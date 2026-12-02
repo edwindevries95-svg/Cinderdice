@@ -1,0 +1,367 @@
+{
+  "_meta": {
+    "source": "BALANCING.md v1.0",
+    "status": "Every value is A (assumption) or B (calculated) until a test report upgrades it (BALANCING §0, §16)."
+  },
+  "hero": {
+    "maxHP": 120,
+    "atk": 10,
+    "speed": 1.0,
+    "critRate": 0.05,
+    "critDmg": 1.5,
+    "def": 1,
+    "accuracy": 0,
+    "evasion": 0.03,
+    "lifesteal": 0.0,
+    "regen": 0,
+    "counter": 0.0,
+    "killRecovery": 0.0,
+    "potionCharges": 2,
+    "potionCapacity": 2,
+    "emberStart": 2,
+    "emberMax": 2,
+    "engravingTokens": 0
+  },
+  "caps": {
+    "critRate": 0.75,
+    "critDmg": 3.0,
+    "evasion": 0.5,
+    "lifesteal": 0.25,
+    "counter": 0.4,
+    "killRecovery": 0.25,
+    "speedMin": 0.5,
+    "speedMax": 2.0,
+    "healPerRoundPct": 0.15,
+    "multCap": 6.0,
+    "potionCapacityMin": 1,
+    "potionCapacityMax": 4,
+    "emberMax": 4,
+    "engravingTokensMax": 3,
+    "combatSlotsMax": 5,
+    "beaconsMax": 10,
+    "shadowsOnBoardMax": 4,
+    "shadowsTotalMax": 5,
+    "wayRiteChargesMax": 3,
+    "wayRiteChargesMaxWithRelic": 6,
+    "soulMax": 2,
+    "wildcardsEvaluatedMax": 2,
+    "echoPerRound": 1,
+    "engravingsPerDie": 3,
+    "faceValueMin": 0,
+    "faceValueMax": 9,
+    "enemyDiceMin": 1,
+    "relicShieldCarryPct": 0.2
+  },
+  "structure": {
+    "boardSize": 24,
+    "floorsPerStage": 10,
+    "shopEveryNFloors": 3,
+    "combatSlotsStart": 3,
+    "combatSlotGrowthFloors": [
+      4,
+      8
+    ],
+    "reserveSlots": 3,
+    "pathSlots": 2,
+    "blessingChoiceCount": 3,
+    "sideTileRefreshPct": 0.5,
+    "shadowsFromFloor": 5
+  },
+  "combat": {
+    "strikeDivisor": 3.5,
+    "baseHitChance": 0.95,
+    "hitChanceMin": 0.4,
+    "hitChanceMax": 1.0,
+    "defFloorPct": 0.25,
+    "minDamageIfValuePositive": 1,
+    "rounding": "halfAwayFromZero",
+    "decisionHPThreshold": 0.4,
+    "potionHealPct": 0.3,
+    "gateHealPct": 0.1,
+    "shieldFaceMultiplier": 2.0,
+    "echoMultiplierEchoDie": 1.5,
+    "fistValue": 1
+  },
+  "suddenDeath": {
+    "enabled": true,
+    "startRound": 12,
+    "bossStartRound": 20,
+    "stepPct": 0.15,
+    "_note": "O-3 open; decided with SIM-04"
+  },
+  "statuses": {
+    "scorch": {
+      "damage": 2,
+      "rounds": 2,
+      "maxStacks": 3
+    },
+    "curseSlow": {
+      "speed": -0.2
+    },
+    "burn": {
+      "base": 2,
+      "atkPct": 0.1,
+      "rounds": 2,
+      "maxStacks": 3
+    },
+    "chain": {
+      "maxCarryPctOfTargetHP": 0.5
+    },
+    "shadow": {
+      "def": -3,
+      "rounds": 2,
+      "maxStacks": 2
+    }
+  },
+  "statStep": {
+    "perFloorPerSource": 3,
+    "amounts": {
+      "atk": 1,
+      "maxHP": 6,
+      "def": 1,
+      "speed": 0.05,
+      "critRate": 0.01,
+      "critDmg": 0.05,
+      "evasion": 0.01,
+      "lifesteal": 0.01,
+      "regen": 1,
+      "counter": 0.02,
+      "killRecovery": 0.01,
+      "accuracy": 2
+    }
+  },
+  "gear": {
+    "base": {
+      "atk": 3,
+      "speed": 0.1,
+      "critRate": 0.03,
+      "def": 1,
+      "evasion": 0.03,
+      "lifesteal": 0.02,
+      "regen": 2,
+      "killRecovery": 0.03,
+      "counter": 0.05
+    },
+    "archetypeStrong": 1.2,
+    "archetypeWeak": 0.8,
+    "archetypeHPEvaStrong": 1.1,
+    "archetypeHPEvaWeak": 0.9,
+    "growthPerFloor": 0.12,
+    "stageFactorExponent": 0.6
+  },
+  "rarity": {
+    "statMult": {
+      "common": 1.0,
+      "uncommon": 1.35,
+      "rare": 1.8,
+      "legendary": 2.4
+    },
+    "bonusLines": {
+      "common": 0,
+      "uncommon": 1,
+      "rare": 2,
+      "legendary": 2
+    },
+    "priceMult": {
+      "common": 1.0,
+      "uncommon": 1.6,
+      "rare": 2.8,
+      "legendary": 4.5
+    },
+    "relicStarMult": [
+      1.0,
+      1.5,
+      2.0
+    ]
+  },
+  "scaling": {
+    "stageFactor": [
+      1.0,
+      1.9,
+      3.4,
+      4.6
+    ],
+    "enemyHPPerFloor": 0.18,
+    "enemyATKPerFloor": 0.15,
+    "enemyATKStageExponent": 0.8,
+    "enemyDefFloorStep": 3,
+    "enemyDefPerStage": 2,
+    "traitPerFloor": 0.15,
+    "eliteStatMult": 1.4,
+    "boss": {
+      "hpMultiplier": 8.0,
+      "atkMultiplier": 1.2,
+      "critRate": 0.05,
+      "shadowHPBonus": 0.05,
+      "shadowATKBonus": 0.03,
+      "phase2AtHPPct": 0.5,
+      "phase3AtHPPct": 0.2,
+      "phase3ATKBonus": 0.2,
+      "phase3FromAscension": 6
+    }
+  },
+  "drops": {
+    "normalGoldBase": 8,
+    "normalGoldPerFloor": 2,
+    "shadowGoldMult": 1.5,
+    "eliteGoldMult": 2.0,
+    "bossGoldPerStage": 100,
+    "normalGearChance": 0.3,
+    "normalDieChance": 0.1,
+    "shadowGearChance": 0.6,
+    "shadowDieChance": 0.25,
+    "rarityByFloor": [
+      {
+        "fromFloor": 1,
+        "common": 0.7,
+        "uncommon": 0.25,
+        "rare": 0.05,
+        "legendary": 0.0
+      },
+      {
+        "fromFloor": 4,
+        "common": 0.45,
+        "uncommon": 0.38,
+        "rare": 0.15,
+        "legendary": 0.02
+      },
+      {
+        "fromFloor": 7,
+        "common": 0.25,
+        "uncommon": 0.4,
+        "rare": 0.28,
+        "legendary": 0.07
+      },
+      {
+        "fromFloor": 10,
+        "common": 0.1,
+        "uncommon": 0.35,
+        "rare": 0.4,
+        "legendary": 0.15
+      }
+    ]
+  },
+  "economy": {
+    "diePrice": {
+      "common": 30,
+      "uncommon": 65,
+      "rare": 120
+    },
+    "gearPrice": [
+      30,
+      50,
+      90,
+      160
+    ],
+    "potionChargePrice": 35,
+    "engravingBase": 30,
+    "engravingGrowth": 1.5,
+    "shopRerollBase": 10,
+    "shopRerollStep": 5,
+    "inflationPerPurchase": 0.1,
+    "nightMarketMult": 1.5,
+    "meltGold": 20,
+    "beaconGoldPerPass": 5,
+    "goldFromTriggersPerFloor": 60,
+    "gateLandGold": 15
+  },
+  "tileWeights": {
+    "core": {
+      "tile.blood_path": 38,
+      "tile.quiet_road": 12,
+      "tile.blessing_shrine": 10,
+      "tile.omen": 10,
+      "tile.doom": 10,
+      "tile.fortune_wheel": 8,
+      "tile.crucible": 7,
+      "tile.duel_ring": 5
+    },
+    "expanded": {
+      "tile.blood_path": 34,
+      "tile.elite_camp": 4,
+      "tile.quiet_road": 10,
+      "tile.blessing_shrine": 9,
+      "tile.omen": 9,
+      "tile.doom": 9,
+      "tile.fortune_wheel": 6,
+      "tile.crucible": 7,
+      "tile.duel_ring": 4,
+      "tile.cursed_shrine": 3,
+      "tile.wandering_trader": 3,
+      "tile.rite_stone": 2
+    },
+    "eliteCampFromFloor": 3
+  },
+  "settlement": {
+    "embersPerFloor": 5,
+    "duelEmbers": 10,
+    "eliteEmbers": 10,
+    "cursedShrineShards": 3,
+    "bossEmbersPerStage": 100,
+    "bossShardsPerStage": 5,
+    "shadowShards": 1,
+    "firstWinEmbers": 200,
+    "firstWinShards": 10,
+    "ascensionBonusPerLevel": 0.1
+  },
+  "meta": {
+    "trainingBase": 20,
+    "trainingGrowth": 1.22,
+    "trainingLevels": 20,
+    "trainingPerLevel": {
+      "atk": 0.02,
+      "maxHP": 0.03,
+      "def": 0.5,
+      "accuracy": 1,
+      "critRate": 0.005
+    },
+    "forgeTypeChange": 100,
+    "heirloomEngraveBase": 60,
+    "heirloomEngraveGrowth": 1.4,
+    "heirloomEngravesMax": 2,
+    "heirloomSlots": 3,
+    "petLevelBase": 40,
+    "petLevelGrowth": 1.3,
+    "petLevelMax": 10,
+    "appraiserShards": 10,
+    "appraiserChoices": 3,
+    "relicSlots": 4
+  },
+  "budgets": {
+    "statGainPerFloor": 3,
+    "emberGainPerFloor": 3,
+    "recursionDepth": 1,
+    "lastWakePerRun": 1,
+    "goldenDiePerCombat": 1
+  },
+  "resonance": {
+    "thresholds": [
+      2,
+      4
+    ],
+    "combo": {
+      "2": 0.1,
+      "4": 0.25
+    },
+    "crit": {
+      "2": 0.03,
+      "4": 0.15
+    },
+    "sustain": {
+      "2": 1,
+      "4": 0.02
+    },
+    "risk": {
+      "2": 0.05,
+      "4": 0.1
+    },
+    "dice": {
+      "2": 1,
+      "4": 2
+    },
+    "element": {
+      "2": 0.2,
+      "4": 0.4
+    }
+  }
+}

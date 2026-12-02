@@ -13,7 +13,7 @@ let package = Package(
         // Rules, content, RNG and persistence. Foundation only; never imports CinderExpansion (TECH §2).
         .target(
             name: "CinderCore",
-            resources: [.copy("Content/Packs")]
+            resources: [.copy("Content/Packs"), .copy("Content/Balance")]
         ),
         // EXPANSION and lab modules; hook into CinderCore through extension points (TECH §3.2).
         .target(name: "CinderExpansion", dependencies: ["CinderCore"]),

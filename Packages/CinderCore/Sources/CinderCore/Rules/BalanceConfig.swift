@@ -1,0 +1,272 @@
+import Foundation
+
+/// All balance numbers (BALANCING v1.0), loaded from `Content/Balance/balance.json` plus a profile overlay
+/// (`balance.<profile>.json`). Code reads numbers only from here (TECH §8, P6). Keys starting with `_` are comments.
+///
+/// Loading is strict: an unknown key or a missing key is an error, so a typo in the JSON can never silently fall
+/// back to a default (UT-CFG-01).
+public struct BalanceConfig: Codable, Equatable, Sendable {
+    public struct Hero: Codable, Equatable, Sendable {
+        public var maxHP: Int, atk: Int, speed: Double, critRate: Double, critDmg: Double, def: Int, accuracy: Int
+        public var evasion: Double, lifesteal: Double, regen: Int, counter: Double, killRecovery: Double
+        public var potionCharges: Int, potionCapacity: Int, emberStart: Int, emberMax: Int, engravingTokens: Int
+    }
+    public struct Caps: Codable, Equatable, Sendable {
+        public var critRate: Double, critDmg: Double, evasion: Double, lifesteal: Double, counter: Double
+        public var killRecovery: Double, speedMin: Double, speedMax: Double, healPerRoundPct: Double, multCap: Double
+        public var potionCapacityMin: Int, potionCapacityMax: Int, emberMax: Int, engravingTokensMax: Int
+        public var combatSlotsMax: Int, beaconsMax: Int, shadowsOnBoardMax: Int, shadowsTotalMax: Int
+        public var wayRiteChargesMax: Int, wayRiteChargesMaxWithRelic: Int, soulMax: Int, wildcardsEvaluatedMax: Int
+        public var echoPerRound: Int, engravingsPerDie: Int, faceValueMin: Int, faceValueMax: Int, enemyDiceMin: Int
+        public var relicShieldCarryPct: Double
+    }
+    public struct Structure: Codable, Equatable, Sendable {
+        public var boardSize: Int, floorsPerStage: Int, shopEveryNFloors: Int, combatSlotsStart: Int
+        public var combatSlotGrowthFloors: [Int], reserveSlots: Int, pathSlots: Int, blessingChoiceCount: Int
+        public var sideTileRefreshPct: Double, shadowsFromFloor: Int
+    }
+    public enum Rounding: String, Codable, Sendable { case halfAwayFromZero }
+    public struct Combat: Codable, Equatable, Sendable {
+        public var strikeDivisor: Double, baseHitChance: Double, hitChanceMin: Double, hitChanceMax: Double
+        public var defFloorPct: Double, minDamageIfValuePositive: Int, rounding: Rounding, decisionHPThreshold: Double
+        public var potionHealPct: Double, gateHealPct: Double, shieldFaceMultiplier: Double
+        public var echoMultiplierEchoDie: Double, fistValue: Int
+    }
+    /// O-3: open balance question, decided with SIM-04. Fully configurable until then.
+    public struct SuddenDeath: Codable, Equatable, Sendable {
+        public var enabled: Bool, startRound: Int, bossStartRound: Int, stepPct: Double
+    }
+    public struct Statuses: Codable, Equatable, Sendable {
+        public struct Scorch: Codable, Equatable, Sendable { public var damage: Int, rounds: Int, maxStacks: Int }
+        public struct CurseSlow: Codable, Equatable, Sendable { public var speed: Double }
+        public struct Burn: Codable, Equatable, Sendable { public var base: Int, atkPct: Double, rounds: Int, maxStacks: Int }
+        public struct Chain: Codable, Equatable, Sendable { public var maxCarryPctOfTargetHP: Double }
+        public struct Shadow: Codable, Equatable, Sendable { public var def: Int, rounds: Int, maxStacks: Int }
+        public var scorch: Scorch, curseSlow: CurseSlow, burn: Burn, chain: Chain, shadow: Shadow
+    }
+    public struct StatStep: Codable, Equatable, Sendable {
+        public var perFloorPerSource: Int
+        public var amounts: [String: Double]
+    }
+    public struct Gear: Codable, Equatable, Sendable {
+        public var base: [String: Double]
+        public var archetypeStrong: Double, archetypeWeak: Double, archetypeHPEvaStrong: Double, archetypeHPEvaWeak: Double
+        public var growthPerFloor: Double, stageFactorExponent: Double
+    }
+    public struct RarityTable: Codable, Equatable, Sendable {
+        public var statMult: [String: Double], bonusLines: [String: Int], priceMult: [String: Double]
+        public var relicStarMult: [Double]
+    }
+    public struct Scaling: Codable, Equatable, Sendable {
+        public struct Boss: Codable, Equatable, Sendable {
+            public var hpMultiplier: Double, atkMultiplier: Double, critRate: Double, shadowHPBonus: Double
+            public var shadowATKBonus: Double, phase2AtHPPct: Double, phase3AtHPPct: Double, phase3ATKBonus: Double
+            public var phase3FromAscension: Int
+        }
+        public var stageFactor: [Double], enemyHPPerFloor: Double, enemyATKPerFloor: Double
+        public var enemyATKStageExponent: Double, enemyDefFloorStep: Int, enemyDefPerStage: Int, traitPerFloor: Double
+        public var eliteStatMult: Double, boss: Boss
+    }
+    public struct Drops: Codable, Equatable, Sendable {
+        public struct RarityRow: Codable, Equatable, Sendable {
+            public var fromFloor: Int, common: Double, uncommon: Double, rare: Double, legendary: Double
+        }
+        public var normalGoldBase: Int, normalGoldPerFloor: Int, shadowGoldMult: Double, eliteGoldMult: Double
+        public var bossGoldPerStage: Int, normalGearChance: Double, normalDieChance: Double
+        public var shadowGearChance: Double, shadowDieChance: Double, rarityByFloor: [RarityRow]
+    }
+    public struct Economy: Codable, Equatable, Sendable {
+        public var diePrice: [String: Int], gearPrice: [Int], potionChargePrice: Int, engravingBase: Int
+        public var engravingGrowth: Double, shopRerollBase: Int, shopRerollStep: Int, inflationPerPurchase: Double
+        public var nightMarketMult: Double, meltGold: Int, beaconGoldPerPass: Int, goldFromTriggersPerFloor: Int
+        public var gateLandGold: Int
+    }
+    public struct TileWeights: Codable, Equatable, Sendable {
+        public var core: [String: Double], expanded: [String: Double], eliteCampFromFloor: Int
+    }
+    public struct Settlement: Codable, Equatable, Sendable {
+        public var embersPerFloor: Int, duelEmbers: Int, eliteEmbers: Int, cursedShrineShards: Int
+        public var bossEmbersPerStage: Int, bossShardsPerStage: Int, shadowShards: Int, firstWinEmbers: Int
+        public var firstWinShards: Int, ascensionBonusPerLevel: Double
+    }
+    public struct Meta: Codable, Equatable, Sendable {
+        public var trainingBase: Int, trainingGrowth: Double, trainingLevels: Int, trainingPerLevel: [String: Double]
+        public var forgeTypeChange: Int, heirloomEngraveBase: Int, heirloomEngraveGrowth: Double, heirloomEngravesMax: Int
+        public var heirloomSlots: Int, petLevelBase: Int, petLevelGrowth: Double, petLevelMax: Int
+        public var appraiserShards: Int, appraiserChoices: Int, relicSlots: Int
+    }
+    public struct Budgets: Codable, Equatable, Sendable {
+        public var statGainPerFloor: Int, emberGainPerFloor: Int, recursionDepth: Int, lastWakePerRun: Int
+        public var goldenDiePerCombat: Int
+    }
+    public struct Resonance: Codable, Equatable, Sendable {
+        public var thresholds: [Int]
+        public var combo: [String: Double], crit: [String: Double], sustain: [String: Double]
+        public var risk: [String: Double], dice: [String: Double], element: [String: Double]
+    }
+
+    public var hero: Hero
+    public var caps: Caps
+    public var structure: Structure
+    public var combat: Combat
+    public var suddenDeath: SuddenDeath
+    public var statuses: Statuses
+    public var statStep: StatStep
+    public var gear: Gear
+    public var rarity: RarityTable
+    public var scaling: Scaling
+    public var drops: Drops
+    public var economy: Economy
+    public var tileWeights: TileWeights
+    public var settlement: Settlement
+    public var meta: Meta
+    public var budgets: Budgets
+    public var resonance: Resonance
+
+    /// SHA-256 of the merged JSON (comments excluded); goes into every simulation report (TECH §8).
+    public private(set) var hash: String = ""
+    /// The merged JSON the config was decoded from, for reports (`value(at:)`).
+    public private(set) var source: JSONValue = .null
+
+    private enum CodingKeys: String, CodingKey {
+        case hero, caps, structure, combat, suddenDeath, statuses, statStep, gear, rarity, scaling, drops, economy
+        case tileWeights, settlement, meta, budgets, resonance
+    }
+}
+
+public enum BalanceConfigError: Error, Equatable, CustomStringConvertible {
+    case missingFile(String)
+    case invalidJSON(String, String)
+    case unknownKeys([String])
+    case missingKeys([String])
+    case decoding(String)
+    case invalidValue(String)
+
+    public var description: String {
+        switch self {
+        case .missingFile(let f): return "balance file missing: \(f)"
+        case .invalidJSON(let f, let e): return "invalid JSON in \(f): \(e)"
+        case .unknownKeys(let k): return "unknown balance keys: \(k.joined(separator: ", "))"
+        case .missingKeys(let k): return "missing balance keys: \(k.joined(separator: ", "))"
+        case .decoding(let e): return "balance decoding failed: \(e)"
+        case .invalidValue(let e): return "invalid balance value: \(e)"
+        }
+    }
+}
+
+extension BalanceConfig {
+    public static var bundledURL: URL {
+        get throws {
+            guard let url = Bundle.module.url(forResource: "Balance", withExtension: nil) else {
+                throw BalanceConfigError.missingFile("Bundle.module/Balance")
+            }
+            return url
+        }
+    }
+
+    /// Overlay chain per profile: core = base; expanded = base + expanded; lab = base + expanded + lab.
+    static func overlays(for profile: RulesetProfile) -> [String] {
+        switch profile {
+        case .core: []
+        case .expanded: ["expanded"]
+        case .lab: ["expanded", "lab"]
+        }
+    }
+
+    public static func load(profile: RulesetProfile, from directory: URL? = nil) throws -> BalanceConfig {
+        let dir = try directory ?? bundledURL
+        var merged = try read(dir.appendingPathComponent("balance.json"))
+        for name in overlays(for: profile) {
+            let url = dir.appendingPathComponent("balance.\(name).json")
+            guard FileManager.default.fileExists(atPath: url.path) else { continue }
+            merged = merge(merged, try read(url))
+        }
+        return try decode(merged)
+    }
+
+    /// Strictly decodes a merged balance JSON.
+    public static func decode(_ json: JSONValue) throws -> BalanceConfig {
+        let clean = stripComments(json)
+        var config: BalanceConfig
+        do { config = try clean.decode(BalanceConfig.self) } catch {
+            throw BalanceConfigError.decoding(RecordParser.describe(error))
+        }
+        // Strictness: the keys of the file must equal the keys of the typed config.
+        let roundTrip = try JSONValue.encode(config)
+        let fileKeys = keyPaths(clean), typedKeys = keyPaths(roundTrip)
+        let unknown = fileKeys.subtracting(typedKeys).sorted()
+        if !unknown.isEmpty { throw BalanceConfigError.unknownKeys(unknown) }
+        let missing = typedKeys.subtracting(fileKeys).sorted()
+        if !missing.isEmpty { throw BalanceConfigError.missingKeys(missing) }
+        try config.checkInvariants()
+        config.source = clean
+        config.hash = SHA256.hex(clean.canonicalString())
+        return config
+    }
+
+    /// Value at a dotted key, e.g. `caps.critRate` (BALANCING keys in reports).
+    public func value(at path: String) -> JSONValue? {
+        var current: JSONValue? = source
+        for part in path.split(separator: ".") { current = current?[String(part)] }
+        return current
+    }
+
+    func checkInvariants() throws {
+        func require(_ ok: Bool, _ message: String) throws { if !ok { throw BalanceConfigError.invalidValue(message) } }
+        try require(scaling.stageFactor.count == 4, "scaling.stageFactor needs 4 stages")
+        try require(caps.multCap >= 1, "caps.multCap must be ≥ 1")
+        try require(structure.combatSlotsStart + structure.combatSlotGrowthFloors.count <= caps.combatSlotsMax,
+                    "slot growth exceeds caps.combatSlotsMax")
+        try require(combat.hitChanceMin <= combat.hitChanceMax, "hit chance bounds")
+        for p in [caps.critRate, caps.evasion, caps.lifesteal, caps.counter, caps.killRecovery, caps.healPerRoundPct, combat.defFloorPct] {
+            try require((0...1).contains(p), "percentages must be within 0–1")
+        }
+        for row in drops.rarityByFloor {
+            let sum = row.common + row.uncommon + row.rare + row.legendary
+            try require(abs(sum - 1) < 1e-9, "drops.rarityByFloor from floor \(row.fromFloor) sums to \(sum)")
+        }
+        try require(caps.critDmg >= hero.critDmg && caps.critRate >= hero.critRate, "hero base above a cap")
+    }
+
+    static func read(_ url: URL) throws -> JSONValue {
+        guard let data = FileManager.default.contents(atPath: url.path) else { throw BalanceConfigError.missingFile(url.lastPathComponent) }
+        do { return try JSONValue.parse(data) } catch { throw BalanceConfigError.invalidJSON(url.lastPathComponent, "\(error)") }
+    }
+
+    /// Deep merge: objects merge key by key, everything else is replaced by the overlay.
+    public static func merge(_ base: JSONValue, _ overlay: JSONValue) -> JSONValue {
+        guard case .object(var b) = base, case .object(let o) = overlay else { return overlay }
+        for (k, v) in o { b[k] = b[k].map { merge($0, v) } ?? v }
+        return .object(b)
+    }
+
+    static func stripComments(_ v: JSONValue) -> JSONValue {
+        switch v {
+        case .object(let o):
+            return .object(o.filter { !$0.key.hasPrefix("_") }.mapValues(stripComments))
+        case .array(let a):
+            return .array(a.map(stripComments))
+        default:
+            return v
+        }
+    }
+
+    /// Object key paths; dictionaries keyed by data (stat names, tile IDs) count as leaves of their parent.
+    static func keyPaths(_ v: JSONValue, prefix: String = "") -> Set<String> {
+        guard case .object(let o) = v else { return [] }
+        var out = Set<String>()
+        for (k, child) in o {
+            let path = prefix.isEmpty ? k : "\(prefix).\(k)"
+            out.insert(path)
+            if !dataKeyedDictionaries.contains(path) { out.formUnion(keyPaths(child, prefix: path)) }
+        }
+        return out
+    }
+
+    /// Dictionaries whose keys are data rather than schema.
+    static let dataKeyedDictionaries: Set<String> = [
+        "statStep.amounts", "gear.base", "rarity.statMult", "rarity.bonusLines", "rarity.priceMult", "economy.diePrice",
+        "tileWeights.core", "tileWeights.expanded", "meta.trainingPerLevel", "resonance.combo", "resonance.crit",
+        "resonance.sustain", "resonance.risk", "resonance.dice", "resonance.element",
+    ]
+}
