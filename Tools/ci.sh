@@ -12,6 +12,20 @@ python3 Tools/check_doc_refs.py
 step "Catalog IDs = pack IDs (387, D36)"
 python3 Tools/catalog_to_packs.py --check
 
+step "Toolchain"
+if [ "$(uname)" = "Darwin" ]; then
+    dev="$(xcode-select -p 2>/dev/null || true)"
+    echo "developer dir: ${dev:-<geen>}"
+    case "$dev" in
+        *CommandLineTools*|"")
+            echo "FOUT: alleen de Command Line Tools zijn actief; daarin zit XCTest niet, dus 'swift test' kan niet draaien."
+            echo "Installeer Xcode (App Store) en kies het met:"
+            echo "  sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"
+            exit 1 ;;
+    esac
+fi
+swift --version
+
 step "Build"
 cd Packages/CinderCore
 swift build
