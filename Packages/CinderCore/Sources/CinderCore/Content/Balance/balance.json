@@ -65,7 +65,12 @@
     "pathSlots": 2,
     "blessingChoiceCount": 3,
     "sideTileRefreshPct": 0.5,
-    "shadowsFromFloor": 5
+    "shadowsFromFloor": 5,
+    "startingDice": [
+      "die.bone",
+      "die.bone",
+      "die.bone"
+    ]
   },
   "combat": {
     "strikeDivisor": 3.5,

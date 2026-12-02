@@ -24,6 +24,21 @@ public struct RunSeed: Hashable, Codable, Sendable, CustomStringConvertible {
 
     public var description: String { code }
 
+    /// Encoded as its seed code (exact, readable, shareable).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        let code = try c.decode(String.self)
+        guard let seed = RunSeed(code: code) else {
+            throw DecodingError.dataCorruptedError(in: c, debugDescription: "invalid seed code \(code)")
+        }
+        self = seed
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(code)
+    }
+
     /// Parses a seed code. Returns nil for invalid characters, wrong length or overflow.
     public init?(code: String) {
         var v: UInt64 = 0

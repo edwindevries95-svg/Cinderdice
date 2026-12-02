@@ -1,0 +1,189 @@
+import Foundation
+import XCTest
+@testable import CinderCore
+
+/// Savegame schema v1 (Fase 2 stap 5): RunFactory, Codable round-trips (SV-01) and deterministic encoding.
+final class SaveSchemaTests: XCTestCase {
+    static let runID = UUID(uuidString: "00000000-0000-4000-8000-000000000001")!
+    static let profileID = UUID(uuidString: "00000000-0000-4000-8000-000000000002")!
+    static let seed = RunSeed(code: "7ZK3-M9QW-1XHT-R")!
+
+    func makeRun(_ ruleset: Ruleset = .core, meta: MetaLoadout = .empty, stage: ContentID = "stage.gravefields") throws -> (RunState, BalanceConfig) {
+        let db = try PackLoader.load(profile: ruleset.profile).database
+        let balance = try BalanceConfig.load(profile: ruleset.profile)
+        let run = try RunFactory.newRun(runID: Self.runID, seed: Self.seed, ruleset: ruleset, stage: stage, meta: meta,
+                                        database: db, balance: balance)
+        return (run, balance)
+    }
+
+    // MARK: RunFactory
+
+    func test_runFactory_valuesComeFromBalanceAndContent() throws {
+        let (run, balance) = try makeRun()
+        XCTAssertEqual(run.schemaVersion, RunState.currentSchemaVersion)
+        XCTAssertEqual(run.hero.hp, balance.hero.maxHP)
+        XCTAssertEqual(run.hero.potionCharges, balance.hero.potionCharges)
+        XCTAssertEqual(run.hero.potionCapacity, balance.hero.potionCapacity)
+        XCTAssertEqual(run.hero.engravingTokens, balance.hero.engravingTokens)
+        XCTAssertEqual(run.hero.combatSlots, balance.structure.combatSlotsStart)
+        XCTAssertEqual(run.hero.dice.map(\.defID.rawValue), Array(balance.structure.startingDice.prefix(balance.structure.combatSlotsStart)))
+        XCTAssertEqual(run.hero.dice.map(\.iid), (1...run.hero.dice.count).map(DieIID.init))
+        XCTAssertEqual(run.hero.dice.map(\.location), (0..<run.hero.dice.count).map(DieLocation.row))
+        XCTAssertTrue(run.hero.dice.allSatisfy { $0.origin == .start })
+        XCTAssertEqual(run.nextDieIID, run.hero.dice.count + 1)
+        XCTAssertEqual(run.balanceHash, balance.hash)
+        XCTAssertEqual(run.rng, RNGStreams(seed: Self.seed.value))
+        XCTAssertEqual(run.phase, .awaitingRoll)
+        XCTAssertEqual(run.counters, .zero)
+        XCTAssertNil(run.combat)
+    }
+
+    func test_runFactory_deterministic() throws {
+        let a = try makeRun().0, b = try makeRun().0
+        XCTAssertEqual(a, b)
+        XCTAssertEqual(try JSONValue.encode(a).canonicalString(), try JSONValue.encode(b).canonicalString())
+    }
+
+    func test_runFactory_heirloomsFirst() throws {
+        let meta = MetaLoadout(training: ["atk": 2],
+                               heirlooms: [HeirloomLoadout(slot: 1, defID: "die.bone", engravings: [1, 0, 0]),
+                                           HeirloomLoadout(slot: 0, defID: "die.bone", engravings: [0, 0, 0, 0, 0, 2])],
+                               relics: [RelicLoadoutEntry(defID: "relic.cup_deep", stars: 1)], pet: nil, startOption: nil)
+        let (run, balance) = try makeRun(meta: meta)
+        let slots = balance.structure.combatSlotsStart
+        XCTAssertEqual(run.hero.dice.count, slots)
+        XCTAssertEqual(run.hero.dice[0].origin, .heirloom)
+        XCTAssertEqual(run.hero.dice[0].engravings, [0, 0, 0, 0, 0, 2], "slot 0 comes first")
+        XCTAssertEqual(run.hero.dice[1].engravings, [1, 0, 0, 0, 0, 0], "engravings padded to six faces")
+        XCTAssertEqual(run.hero.dice[2...].map(\.origin), Array(repeating: .start, count: slots - 2))
+        XCTAssertEqual(run.metaSnapshot, meta, "relics arrive only via the frozen meta loadout (D39)")
+    }
+
+    func test_runFactory_errors() throws {
+        let core = try PackLoader.load(profile: .core).database
+        let balance = try BalanceConfig.load(profile: .core)
+        func make(_ ruleset: Ruleset, stage: ContentID = "stage.gravefields", meta: MetaLoadout = .empty) throws -> RunState {
+            try RunFactory.newRun(runID: Self.runID, seed: Self.seed, ruleset: ruleset, stage: stage, meta: meta,
+                                  database: core, balance: balance)
+        }
+        XCTAssertThrowsError(try make(.core, stage: "stage.drowned_abbey")) {
+            XCTAssertEqual($0 as? RunFactory.Error, .stageNotPlayable("stage.drowned_abbey"), "stub stage")
+        }
+        XCTAssertThrowsError(try make(.core, stage: "die.bone")) {
+            XCTAssertEqual($0 as? RunFactory.Error, .stageNotPlayable("die.bone"), "wrong kind")
+        }
+        XCTAssertThrowsError(try make(.expanded)) {
+            XCTAssertEqual($0 as? RunFactory.Error, .profileMismatch(content: .core, ruleset: .expanded))
+        }
+        XCTAssertThrowsError(try make(Ruleset(profile: .core, ascension: 3))) {
+            guard case .invalidRuleset? = $0 as? RunFactory.Error else { return XCTFail("\($0)") }
+        }
+        let stubHeirloom = MetaLoadout(training: [:], heirlooms: [HeirloomLoadout(slot: 0, defID: "die.blessed", engravings: [])],
+                                       relics: [], pet: nil, startOption: nil)
+        XCTAssertThrowsError(try make(.core, meta: stubHeirloom)) {
+            XCTAssertEqual($0 as? RunFactory.Error, .dieNotPlayable("die.blessed"))
+        }
+    }
+
+    func test_runFactory_expandedProfile() throws {
+        let (run, balance) = try makeRun(.expanded)
+        XCTAssertEqual(run.ruleset.profile, .expanded)
+        XCTAssertEqual(run.hero.combatSlots, balance.structure.combatSlotsStart)
+        XCTAssertNotEqual(run.contentHash, try makeRun(.core).0.contentHash, "content hash differs per profile")
+    }
+
+    // MARK: SV-01 round-trips
+
+    /// A run with every optional part filled, so the round-trip covers the whole schema.
+    func fullRun() throws -> RunState {
+        var run = try makeRun(.expanded).0
+        _ = run.rng.with(.combat) { rng in (0..<17).map { _ in rng.next() } }
+        run.hero.gear["weapon"] = GearInstance(defID: "gear.rusted_blade", rarity: .rare, affixes: ["affix.keen"])
+        run.hero.statuses = [StatusInstance(status: "burn", stacks: 2, roundsLeft: 3)]
+        run.hero.dice[0].faceOverrides["3"] = FaceSpec(value: 6)
+        run.hero.dice[0].element = .init(face: 2, element: "ember")
+        run.hero.dice[0].counters["rolls"] = 4
+        run.hero.dice.append(DieInstance(iid: DieIID(run.nextDieIID), defID: "die.bone", origin: .run, location: .reserve(0)))
+        run.nextDieIID += 1
+        run.board = BoardState(tiles: ["tile.empty", "tile.combat"], position: 1, beacons: [0], shadows: [1])
+        run.counters.perFloor["event.shrine"] = 1
+        run.counters.pendingShards = 3
+        run.stats.highestStrike = 42
+        run.combat = CombatState(encounter: .elite, enemyID: "enemy.chain_knight", enemyHP: 31, round: 2, heroShield: 4,
+                                 enemyShield: 0, heroHealedThisRound: 0, budgets: ["leech": 1])
+        run.phase = .combat
+        run.extensions["ext.omen"] = ["charge": 2, "faces": [1, 6]]
+        return run
+    }
+
+    func test_SV_01_runStateRoundTrip() throws {
+        let run = try fullRun()
+        let json = try JSONValue.encode(run)
+        let decoded = try json.decode(RunState.self)
+        XCTAssertEqual(decoded, run)
+        XCTAssertEqual(try JSONValue.encode(decoded).canonicalString(), json.canonicalString(), "re-encoding is byte-identical")
+        // The RNG continues exactly where it left off.
+        var a = run.rng, b = decoded.rng
+        for stream in RNGStream.allCases {
+            XCTAssertEqual(a.with(stream) { $0.next() }, b.with(stream) { $0.next() })
+        }
+    }
+
+    func test_SV_01_profileAndSettingsRoundTrip() throws {
+        let db = try PackLoader.load(profile: .expanded).database
+        var profile = ProfileState.new(profileID: Self.profileID, database: db)
+        XCTAssertFalse(profile.unlocks.contains("die.blessed"), "stubs are never unlocked")
+        XCTAssertTrue(profile.unlocks.allSatisfy { db[$0]?.isReady == true })
+        profile.embers = 120
+        profile.relics["relic.cup_deep"] = 2
+        profile.relicLoadout = ["relic.cup_deep"]
+        profile.heirlooms = [.init(slot: 0, defID: "die.bone", engravings: [0, 1, 0, 0, 0, 0])]
+        profile.codex.insert("enemy.ash_wraith")
+        profile.achievements["ach.first_win"] = .init(progress: 1, unlocked: true)
+        profile.daily = .init(lastCountedDate: "2026-12-02", bestScoreByDate: ["2026-12-02": 900])
+        profile.activeRunID = Self.runID
+        let decoded = try JSONValue.encode(profile).decode(ProfileState.self)
+        XCTAssertEqual(decoded, profile)
+
+        let settings = Settings.defaults(balance: try BalanceConfig.load(profile: .expanded))
+        XCTAssertEqual(try JSONValue.encode(settings).decode(Settings.self), settings)
+        XCTAssertEqual(settings.language, .nl)
+    }
+
+    // MARK: Deterministic encoding
+
+    func test_encodingIsCanonical() throws {
+        let run = try fullRun()
+        let json = try JSONValue.encode(run)
+        // Sets are sorted arrays; 64-bit values are strings; the seed is its code.
+        XCTAssertEqual(json["ruleset"]?["flags"]?.arrayValue?.compactMap(\.stringValue),
+                       run.ruleset.flags.map(\.rawValue).sorted())
+        XCTAssertEqual(json["seed"], .string(Self.seed.code))
+        XCTAssertEqual(json["rng"]?["seed"]?.stringValue?.count, 16)
+        XCTAssertEqual(json["rng"]?["streams"]?["combat"]?.arrayValue?.count, 4)
+        // Same state built in a different insertion order → identical bytes.
+        var other = try makeRun(Ruleset(profile: .expanded, flags: Set(RulesetProfile.expanded.defaultFlags.reversed()))).0
+        var first = try makeRun(.expanded).0
+        other.extensions = ["b": 1, "a": 2]; first.extensions = ["a": 2, "b": 1]
+        XCTAssertEqual(try JSONValue.encode(other).canonicalString(), try JSONValue.encode(first).canonicalString())
+    }
+
+    func test_decodingRejectsBadValues() throws {
+        var json = try JSONValue.encode(try makeRun().0)
+        json["seed"] = "NOT-A-SEED"
+        XCTAssertThrowsError(try json.decode(RunState.self))
+        json = try JSONValue.encode(try makeRun().0)
+        json["rng"]?["streams"]?["combat"] = ["0", "0", "0", "0"]
+        XCTAssertThrowsError(try json.decode(RunState.self), "all-zero xoshiro state")
+    }
+
+    func test_missingRNGStreamStartsFresh() throws {
+        let run = try makeRun().0
+        var json = try JSONValue.encode(run)
+        guard case .object(var streams)? = json["rng"]?["streams"] else { return XCTFail() }
+        streams["minigame"] = nil
+        json["rng"]?["streams"] = .object(streams)
+        let decoded = try json.decode(RunState.self)
+        XCTAssertEqual(decoded.rng, run.rng, "an unused stream re-derives from the seed")
+    }
+}

@@ -7,6 +7,8 @@ public enum JSONValue: Hashable, Sendable {
     case null
     case bool(Bool)
     case int(Int64)
+    /// Integers above Int64.max (exact). Prefer strings for such values in schemas.
+    case uint(UInt64)
     case double(Double)
     case string(String)
     case array([JSONValue])
@@ -61,6 +63,7 @@ public enum JSONValue: Hashable, Sendable {
         case .null: out += "null"
         case .bool(let b): out += b ? "true" : "false"
         case .int(let i): out += String(i)
+        case .uint(let u): out += String(u)
         case .double(let d):
             precondition(d.isFinite, "JSON cannot represent NaN or infinity")
             if d.rounded() == d && abs(d) < 1e15 { out += String(Int64(d)) + ".0" } else { out += "\(d)" }
@@ -126,6 +129,7 @@ extension JSONValue: Codable {
         if c.decodeNil() { self = .null; return }
         if let b = try? c.decode(Bool.self) { self = .bool(b); return }
         if let i = try? c.decode(Int64.self) { self = .int(i); return }
+        if let u = try? c.decode(UInt64.self) { self = .uint(u); return }
         if let d = try? c.decode(Double.self) { self = .double(d); return }
         if let s = try? c.decode(String.self) { self = .string(s); return }
         if let a = try? c.decode([JSONValue].self) { self = .array(a); return }
@@ -139,6 +143,7 @@ extension JSONValue: Codable {
         case .null: try c.encodeNil()
         case .bool(let b): try c.encode(b)
         case .int(let i): try c.encode(i)
+        case .uint(let u): try c.encode(u)
         case .double(let d): try c.encode(d)
         case .string(let s): try c.encode(s)
         case .array(let a): try c.encode(a)
@@ -352,6 +357,7 @@ struct JSONParser {
         }
         let text = String(decoding: bytes[start..<index], as: UTF8.self)
         if isInteger, let i = Int64(text) { return .int(i) }
+        if isInteger, let u = UInt64(text) { return .uint(u) }
         guard let d = Double(text), d.isFinite else { throw JSONParseError.invalidNumber(at: start) }
         return .double(d)
     }

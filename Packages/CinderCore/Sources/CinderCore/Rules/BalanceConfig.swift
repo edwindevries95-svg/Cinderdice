@@ -24,6 +24,8 @@ public struct BalanceConfig: Codable, Equatable, Sendable {
         public var boardSize: Int, floorsPerStage: Int, shopEveryNFloors: Int, combatSlotsStart: Int
         public var combatSlotGrowthFloors: [Int], reserveSlots: Int, pathSlots: Int, blessingChoiceCount: Int
         public var sideTileRefreshPct: Double, shadowsFromFloor: Int
+        /// Starting Slagrij when no Erfstenen are equipped (GAME_DESIGN §5.6).
+        public var startingDice: [String]
     }
     public enum Rounding: String, Codable, Sendable { case halfAwayFromZero }
     public struct Combat: Codable, Equatable, Sendable {

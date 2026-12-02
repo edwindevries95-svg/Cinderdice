@@ -36,7 +36,9 @@ final class FoundationTests: XCTestCase {
         XCTAssertEqual(JSONValue.double(3).canonicalString(), "3.0")
         XCTAssertEqual(JSONValue.double(0.1).canonicalString(), "0.1")
         XCTAssertEqual(try JSONValue.parse("-1.25e2"), .double(-125))
-        XCTAssertEqual(try JSONValue.parse("18446744073709551615"), .double(18_446_744_073_709_551_615), "UInt64 max falls back to double")
+        XCTAssertEqual(try JSONValue.parse("18446744073709551615"), .uint(.max), "UInt64 max stays exact")
+        XCTAssertEqual(JSONValue.uint(.max).canonicalString(), "18446744073709551615")
+        XCTAssertEqual(try JSONValue.parse("18446744073709551616"), .double(18_446_744_073_709_551_616), "beyond UInt64 falls back to double")
         XCTAssertEqual(try JSONValue.parse(#""é🎲 Ω""#), .string("é🎲 Ω"))
         XCTAssertEqual(JSONValue.string("a\nb\u{01}").canonicalString(), #""a\nb\u0001""#)
     }

@@ -37,7 +37,11 @@ public struct RNGStreams: Codable, Equatable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        seed = try c.decode(UInt64.self, forKey: .seed)
+        let seedHex = try c.decode(String.self, forKey: .seed)
+        guard let parsed = UInt64(seedHex, radix: 16) else {
+            throw DecodingError.dataCorruptedError(forKey: .seed, in: c, debugDescription: "invalid seed \(seedHex)")
+        }
+        seed = parsed
         let raw = try c.decode([String: SeededRNG].self, forKey: .streams)
         var s: [RNGStream: SeededRNG] = [:]
         for stream in RNGStream.allCases {
@@ -49,7 +53,7 @@ public struct RNGStreams: Codable, Equatable, Sendable {
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
-        try c.encode(seed, forKey: .seed)
+        try c.encode(SeededRNG.hex(seed), forKey: .seed)
         var raw: [String: SeededRNG] = [:]
         for (k, v) in streams { raw[k.rawValue] = v }
         try c.encode(raw, forKey: .streams)

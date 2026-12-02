@@ -19,7 +19,8 @@ public struct SplitMix64: Sendable {
     }
 }
 
-/// xoshiro256** 1.0 (Blackman & Vigna). Its full state is Codable so it can live inside saves.
+/// xoshiro256** 1.0 (Blackman & Vigna). Its full state is Codable so it can live inside saves. The four state words
+/// are encoded as 16-digit hex strings: JSON numbers above 2^53 lose precision in many tools.
 public struct SeededRNG: RandomNumberGenerator, Codable, Equatable, Sendable {
     public private(set) var s0: UInt64
     public private(set) var s1: UInt64
@@ -51,6 +52,33 @@ public struct SeededRNG: RandomNumberGenerator, Codable, Equatable, Sendable {
         s2 ^= t
         s3 = Self.rotl(s3, 45)
         return result
+    }
+
+    public init(from decoder: Decoder) throws {
+        let words = try decoder.singleValueContainer().decode([String].self)
+        guard words.count == 4 else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "expected 4 state words"))
+        }
+        let values = try words.map { w -> UInt64 in
+            guard let v = UInt64(w, radix: 16) else {
+                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "invalid state word \(w)"))
+            }
+            return v
+        }
+        guard values.contains(where: { $0 != 0 }) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "all-zero state"))
+        }
+        (s0, s1, s2, s3) = (values[0], values[1], values[2], values[3])
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode([s0, s1, s2, s3].map(Self.hex))
+    }
+
+    static func hex(_ v: UInt64) -> String {
+        let s = String(v, radix: 16)
+        return String(repeating: "0", count: 16 - s.count) + s
     }
 
     /// Uniform integer in `0..<upperBound` without modulo bias (Lemire's multiply-shift with rejection).
