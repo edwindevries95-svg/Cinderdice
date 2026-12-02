@@ -535,8 +535,9 @@ ander pad muteert `ProfileState` tijdens een run.
   (alleen macOS); de ContentValidator en het ID-script draaien in elke build.
 - `Tools/ci.sh` draait: documentreferenties, catalogus-ID's = pack-ID's, `swift build`, `swift test` en
   `cinder-tool validate` voor core, expanded en lab (+ catalogusvergelijking).
-- **Cloudsessie:** Swift 6.0.3 op Linux (x86_64); CinderCore-tests draaien daar. macOS/arm64 is nog niet
-  getest; voor de app (vanaf P2) is je Mac nodig.
+- **Cloudsessie:** Swift 6.0.3 op Linux (x86_64). **Mac:** Xcode (niet alleen de Command Line Tools: die
+  missen XCTest), Swift 6.4.2, macOS 26 arm64; beide groen. Linux controleert geen `@available`: een
+  macOS-API die nieuwer is dan macOS 14 wordt alleen op de Mac gevonden, dus elke fase eindigt met een Mac-run.
 
 ---
 

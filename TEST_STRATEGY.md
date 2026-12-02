@@ -6,10 +6,10 @@ balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHN
 [DECISION_LOG](DECISION_LOG.md) §6 (V-01..V-10).
 
 > **Huidige stand (2026-12-02, na Fase 2):** CinderCore heeft **69 geautomatiseerde tests, alle geslaagd**
-> (Swift 6.0.3 op Linux x86_64, `Tools/ci.sh`). Ze dekken RNG, canonieke JSON/SHA-256, contentvalidatie,
+> (Swift 6.0.3 op Linux x86_64 en Swift 6.4.2 op macOS 26 arm64, `Tools/ci.sh`). Ze dekken RNG, canonieke JSON/SHA-256, contentvalidatie,
 > BalanceConfig, het savegame-schema, persistence en integratie (zie §13). Er zijn nog **geen gameplay-,
-> simulatie- of speeltestresultaten**: worpen, gevechten en het bord bestaan nog niet. macOS/arm64 is nog
-> niet getest (DT-03). De analytische scripts `combo_odds.py` en `round_ev.py` blijven status **B**.
+> simulatie- of speeltestresultaten**: worpen, gevechten en het bord bestaan nog niet. Op macOS slagen de
+> RNG-goldenwaarden die op Linux zijn vastgelegd, en de contenthashes zijn gelijk (eerste bewijs voor DT-03). De analytische scripts `combo_odds.py` en `round_ev.py` blijven status **B**.
 
 ---
 
@@ -224,7 +224,7 @@ Protocol: vaste opdracht, notities per run (duur, begrip, momenten van verveling
 | V-10 | geen item > +15 pp | SIM-07 |
 
 ## 13. Status per test-ID (Fase 2)
-Alleen wat werkelijk als test bestaat en geslaagd is (69/69, 2026-12-02, Linux). Alle andere ID's in dit
+Alleen wat werkelijk als test bestaat en geslaagd is (69/69 op Linux; 68/68 CinderCore op macOS, 2026-12-02). Alle andere ID's in dit
 document zijn nog **ontwerp**.
 | ID's | Status | Testbestand |
 |---|---|---|
@@ -237,4 +237,5 @@ document zijn nog **ontwerp**.
 | INT-01..03 | ✅ geslaagd | `IntegrationTests` |
 | CV-13 | ⬜ Fase 4 (heeft de slagformule nodig) | — |
 | SV-09..11, SV-13..16 | ⬜ Fase 4–5, 7 | — |
-| DT-01..04, DT-06 | ⬜ Fase 4–5 (acties en replay); DT-03 vraagt een macOS-run | — |
+| DT-03 (deels) | 🟨 RNG-goldenwaarden en contenthashes gelijk op Linux x86_64 en macOS arm64; volledige replay volgt in Fase 5 | `RNGTests`, `ci.sh` |
+| DT-01..02, DT-04, DT-06 | ⬜ Fase 4–5 (acties en replay) | — |

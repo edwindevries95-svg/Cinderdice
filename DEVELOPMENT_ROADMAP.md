@@ -46,7 +46,7 @@ P:             P1  P2  P3 ─────────── P4
 | **Tests** | `check_catalog_ids.py --compare` (0 duplicaten, 0 ontbrekend, 0 ongedefinieerd) · rekencontroles `round_ev.py`/`combo_odds.py` (status B). |
 | **Gereed** | Jouw akkoord op het ontwerp. |
 
-## Fase 2 — Technische fundamenten 🟨 (gebouwd; Linux groen, macOS-run open)
+## Fase 2 — Technische fundamenten ✅
 | Onderdeel | Inhoud |
 |---|---|
 | **Doel** | Een stevig, deterministisch fundament waarop alle content als data geladen en gevalideerd wordt. |
@@ -56,7 +56,7 @@ P:             P1  P2  P3 ─────────── P4
 | **Acceptatiecriteria** | Alle packs laden in alle drie de profielen · de validator vindt elke opzettelijk kapotte fixture · saves overleven round-trip, corruptie en de `.bak`-fallback · RNG is reproduceerbaar per stream. |
 | **Tests** | UT-RNG-01..04 · CV-01..12 · SV-01..08 · UT-CFG-01..03 (TEST_STRATEGY). |
 | **Gereed** | `swift test` groen op Linux en macOS; geen TODO in publieke API's; rapport met echte testuitvoer. |
-| **Stand 2026-12-02** | Alle zeven stappen gebouwd ([docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md)). `Tools/ci.sh` groen op Linux: 69/69 tests, 0 validatiefouten in core/expanded/lab, 387 ID's. Extra getest: UT-JSON, UT-SHA, SV-12, INT-01..03, DT-05, DT-07. **Open voor "gereed":** een `swift test`-run op macOS (je Mac). Bewust verschoven: CV-13 (Fase 4), SV-09..11 (Fase 4–5). 10 records `ready`, 377 `stub`. |
+| **Stand 2026-12-02** | Alle zeven stappen gebouwd ([docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md)). `Tools/ci.sh` groen op Linux: 69/69 tests, 0 validatiefouten in core/expanded/lab, 387 ID's. Extra getest: UT-JSON, UT-SHA, SV-12, INT-01..03, DT-05, DT-07. **macOS-run (2026-12-02):** `Tools/ci.sh` groen op je Mac (macOS 26, arm64, Xcode, Swift 6.4.2): build, 68/68 CinderCore-tests, 0 validatiefouten, contenthashes identiek aan Linux. De ene CinderExpansion-test viel in die run buiten het filter van `ci.sh` (sindsdien gerepareerd). Bewust verschoven: CV-13 (Fase 4), SV-09..11 (Fase 4–5). 10 records `ready`, 377 `stub`. |
 
 ## Fase 3 — Dobbelsteensystemen ⬜
 | Onderdeel | Inhoud |
@@ -162,4 +162,4 @@ P:             P1  P2  P3 ─────────── P4
 | Bestanden niet bewaard | alles staat in de GitHub-repository `Cinderdice` |
 
 ## Volgende stap
-Fase 2 afronden met een macOS-run; daarna, na je akkoord: **Fase 3 — Dobbelsteensystemen**.
+Na je akkoord: **Fase 3 — Dobbelsteensystemen**.

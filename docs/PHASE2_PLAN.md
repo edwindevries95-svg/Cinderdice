@@ -1,6 +1,6 @@
 # Fase 2 — Technische fundamenten: implementatieplan
 
-Status: **uitgevoerd** (stappen 1–7; Linux groen, macOS-run open) · basis: DEVELOPMENT_ROADMAP Fase 2, TECHNICAL_ARCHITECTURE v1.0 (§2–§4, §8, §9),
+Status: **afgerond** (stappen 1–7; groen op Linux en macOS) · basis: DEVELOPMENT_ROADMAP Fase 2, TECHNICAL_ARCHITECTURE v1.0 (§2–§4, §8, §9),
 TEST_STRATEGY v1.0. Toolchain: Swift 6.0.3 (Linux in de cloudsessie; macOS later), geen externe dependencies.
 
 ## Uitgangspunten
@@ -49,6 +49,16 @@ kind-specifieke data voor de stub-records.
 | 5 | `522d409` | SV-01, RunFactory, canonieke encoding | ✅ |
 | 6 | `e022029` | SV-02..08, SV-12 (+ mutatiecontrole op de checksum) | ✅ |
 | 7 | (deze commit) | INT-01..03, `Tools/ci.sh` | ✅ 69/69 |
+
+**Na de oplevering, gevonden door de macOS-run:**
+| Commit | Probleem | Oplossing |
+|---|---|---|
+| `c5b02a8` | `String(validating:as:)` bestaat pas vanaf macOS 15; het package mikt op 14. Linux controleert beschikbaarheid niet | stdlib-`UTF8`-decoder; nieuwe fout `invalidUTF8`; extra tests |
+| `ef676ea` | Alleen Command Line Tools actief: geen XCTest | `ci.sh` meldt dit en noemt `xcode-select`; Xcode geïnstalleerd |
+| (deze commit) | `ci.sh` toonde alleen regels "Executed N tests", zodat de enkele CinderExpansion-test op macOS onzichtbaar bleef | `ci.sh` telt zelf geslaagde/gefaalde tests per target |
+
+**macOS-run:** macOS 26 (arm64), Xcode, Swift 6.4.2 → build groen, 68/68 CinderCore-tests, contenthashes
+`895bc435…` (core), `79757b94…` (expanded), `5421609b…` (lab) identiek aan Linux.
 
 **Afwijkingen van het ontwerp** (verwerkt in TECH v1.1): getallen uit de Ruleset naar BalanceConfig;
 loc per pack als JSON; 64-bitwaarden als hex-strings in saves; `moveItem` i.p.v. `replaceItemAt`

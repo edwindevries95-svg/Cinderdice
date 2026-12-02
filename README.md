@@ -4,7 +4,7 @@ Dark-fantasy dice roguelite voor macOS (Swift, SwiftUI, Apple Silicon, offline).
 
 **Status:** Fase 1 (ontwerp) gereed · Fase 2 (technische fundamenten) gebouwd: `Packages/CinderCore` met
 deterministische RNG, 387 content-ID's als packs (10 `ready`, 377 `stub`), ContentValidator, Ruleset +
-BalanceConfig, savegame-schema v1 en SaveManager. 69/69 tests groen op Linux; macOS-run nog open.
+BalanceConfig, savegame-schema v1 en SaveManager. Tests groen op Linux en macOS (Xcode vereist voor `swift test` op de Mac).
 Er is nog geen gameplay (worpen, gevechten, bord) en nog geen app.
 
 ## Bouwen en testen

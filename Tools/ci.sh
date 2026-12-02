@@ -31,8 +31,20 @@ cd Packages/CinderCore
 swift build
 
 step "Tests"
-swift test 2>&1 | tee /tmp/cinderdice-test.log | grep -E "error:|Executed [0-9]+ tests" | tail -n 20
-grep -q "with 0 failures" /tmp/cinderdice-test.log && ! grep -q "error:" /tmp/cinderdice-test.log
+log="${TMPDIR:-/tmp}/cinderdice-test.log"
+swift test > "$log" 2>&1 || { grep -E "error:|failed" "$log" | head -n 40; echo "swift test faalde"; exit 1; }
+grep -E "error:" "$log" | head -n 40 || true
+# Count test cases ourselves: Linux and macOS group suites into bundles differently, so summary lines differ.
+# Linux: Test Case 'Class.test' passed · macOS: Test Case '-[Module.Class test]' passed
+passed=$(grep -cE "^Test Case '.*' passed" "$log" || true)
+failed=$(grep -cE "^Test Case '.*' failed" "$log" || true)
+for target in CinderCoreTests CinderExpansionTests; do
+    classes=$(grep -hoE "class [A-Za-z0-9_]+: XCTestCase" "Tests/$target"/*.swift | awk '{print $2}' | tr -d ':' | paste -sd'|' -)
+    n=$(grep -E "^Test Case '.*' passed" "$log" | grep -cE "[^A-Za-z0-9_](${classes})[ .]" || true)
+    echo "  $target: $n geslaagd"
+done
+echo "tests: $passed geslaagd, $failed gefaald"
+[ "$failed" -eq 0 ] && [ "$passed" -gt 0 ] && ! grep -q "error:" "$log"
 
 step "Content validation per profile"
 for profile in core expanded; do swift run -q cinder-tool validate --profile "$profile"; done
