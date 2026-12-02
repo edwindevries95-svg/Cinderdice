@@ -1,6 +1,6 @@
 # Fase 2 — Technische fundamenten: implementatieplan
 
-Status: **in uitvoering** · basis: DEVELOPMENT_ROADMAP Fase 2, TECHNICAL_ARCHITECTURE v1.0 (§2–§4, §8, §9),
+Status: **uitgevoerd** (stappen 1–7; Linux groen, macOS-run open) · basis: DEVELOPMENT_ROADMAP Fase 2, TECHNICAL_ARCHITECTURE v1.0 (§2–§4, §8, §9),
 TEST_STRATEGY v1.0. Toolchain: Swift 6.0.3 (Linux in de cloudsessie; macOS later), geen externe dependencies.
 
 ## Uitgangspunten
@@ -37,3 +37,19 @@ kind-specifieke data voor de stub-records.
 | Stub-records lijken "klaar" | `status`-veld; validator en rapporten tellen stub/ready apart |
 | Catalogus en packs lopen uiteen | `catalog_to_packs.py --check` + ID-set-test in `swift test` |
 | Getallen in code in plaats van config | alle waarden in `balance.json`; test dat elke BALANCING-sleutel aanwezig is |
+
+## Resultaat (2026-12-02)
+| Stap | Commit | Tests | Resultaat |
+|---|---|---|---|
+| 0 | `9d28d13` | `check_doc_refs.py`, `check_catalog_ids.py` | docs v1.1: O-3 open (SIM-04), O-4 → D39, O-5 → D40 |
+| 1 | `92db13a` | UT-RNG-00..04, DT-05, DT-07, golden reeks | ✅ |
+| 2 | `1aeee21` | UT-JSON-01..04, UT-SHA-01..02 | ✅ |
+| 3 | `219f6ea` | CV-01..12, CV-14, LOAD, 387 ID's | ✅ |
+| 4 | `8ca5606` | UT-CFG-01..03, CapPolicy | ✅ |
+| 5 | `522d409` | SV-01, RunFactory, canonieke encoding | ✅ |
+| 6 | `e022029` | SV-02..08, SV-12 (+ mutatiecontrole op de checksum) | ✅ |
+| 7 | (deze commit) | INT-01..03, `Tools/ci.sh` | ✅ 69/69 |
+
+**Afwijkingen van het ontwerp** (verwerkt in TECH v1.1): getallen uit de Ruleset naar BalanceConfig;
+loc per pack als JSON; 64-bitwaarden als hex-strings in saves; `moveItem` i.p.v. `replaceItemAt`
+(niet beschikbaar op Linux); `structure.startingDice` als nieuwe balanssleutel.

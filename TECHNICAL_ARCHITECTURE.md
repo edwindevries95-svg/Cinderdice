@@ -1,12 +1,13 @@
-# CINDERDICE — Technische Architectuur v1.0
+# CINDERDICE — Technische Architectuur v1.1
 
-Versie **1.0** · 2026-12-02 · Status: **definitieve architectuur, nog geen code**.
+Versie **1.1** · 2026-12-02 · Status: **definitieve architectuur; Fase 2 (fundamenten) geïmplementeerd** —
+zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) voor wat gebouwd en getest is.
 Vervangt v0.3 (D35). Doel: de **volledige Expanded-visie** (GAME_DESIGN §12) moet passen zonder dat
 de fundamenten veranderen. Content toevoegen = **data** toevoegen, geen code (behalve nieuwe
 effecttypes, §6.6).
 Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
 [BALANCING](BALANCING.md) · [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md) ·
-[TEST_STRATEGY](TEST_STRATEGY.md) · [DECISION_LOG](DECISION_LOG.md) (T1–T8).
+[TEST_STRATEGY](TEST_STRATEGY.md) · [DECISION_LOG](DECISION_LOG.md) (T1–T11).
 
 Doelplatform: **macOS 14+ (Sonoma), Apple Silicon (arm64)**, Swift 6, volledig offline, zonder externe
 dependencies.
@@ -45,7 +46,8 @@ Cinderdice/
 │  │  ├─ Content/       ContentID, ContentDefinition (per kind), ContentDatabase, PackLoader,
 │  │  │                 ContentValidator, Localization keys
 │  │  │  └─ Packs/core/*.json · Packs/expansion/*.json · Packs/lab/*.json · tags.json · deprecated.json
-│  │  ├─ Rules/         Ruleset, RulesetProfile, BalanceConfig (+ balance.json), CapPolicy
+│  │  ├─ Rules/         Ruleset, RulesetFlag, RulesetProfile, BalanceConfig, CapPolicy
+│  │  │  (Content/Balance/balance.json + balance.expanded.json + balance.lab.json)
 │  │  ├─ Effects/       Trigger, Condition, Effect, EffectResolver, TriggerBudget, StatModifierStack
 │  │  ├─ Dice/          DieDefinition, FaceDefinition, DieInstance, RollPipeline, ComboDetector,
 │  │  │                 DiceRowManager, Crucible (gravure/herschikken/smelten)
@@ -55,7 +57,9 @@ Cinderdice/
 │  │  ├─ Rewards/       RewardGenerator
 │  │  ├─ Run/           RunManager, RunPhase, GameAction, GameEvent, RunScore, RunStatistics
 │  │  ├─ Progression/   ProfileState, Training, Forge (Erfstenen), Appraiser, Pets, Unlocks, Settlement
-│  │  ├─ Persistence/   SaveManager, SaveEnvelope, Migrations/
+│  │  ├─ Persistence/   SaveManager, SaveEnvelope, SaveDocument, MigrationRegistry, IDRemapper, SaveFixtures
+│  │  ├─ Model/         RunState, HeroState, DieInstance, CombatState (schema), ProfileState, Settings, RunFactory
+│  │  ├─ Foundation/    JSONValue (canonieke JSON), SHA256
 │  │  └─ Extension/     RunExtension-protocol, ExtensionRegistry, ExtensionStateBlob
 │  ├─ Sources/CinderExpansion/              # EXPANSION + Lab (afhankelijk van CinderCore)
 │  │  ├─ PathDice/ (X1) · Ember/ (X2) · WayRites/ (X3) · Omen/ (X4) · Elements/ (X5)
@@ -65,7 +69,10 @@ Cinderdice/
 │  └─ Tests/ CinderCoreTests/ · CinderExpansionTests/ · Fixtures/ (saves per schemaversie, golden traces)
 ├─ Tools/
 │  ├─ Simulator/                           # Swift-CLI op de echte CinderCore (T7)
-│  ├─ check_catalog_ids.py · combo_odds.py · round_ev.py   # analytische hulpmiddelen (tot de engine bestaat)
+│  ├─ ci.sh                                # CI: doc-referenties, ID-check, build, tests, contentvalidatie
+│  ├─ catalog_to_packs.py · check_doc_refs.py   # catalogus → packs (stubs) en controles
+│  ├─ check_catalog_ids.py · combo_odds.py · round_ev.py   # analytische hulpmiddelen
+│  (cinder-tool: Swift-CLI in Packages/CinderCore: validate, seed, daily, make-fixtures)
 └─ *.md (documentenset) · docs/history/
 ```
 **Afhankelijkheidsregel:** `App → CinderExpansion → CinderCore`. CinderCore importeert nooit
@@ -76,29 +83,30 @@ CinderExpansion. De app spreekt de engine alleen aan via `GameSession`.
 ## 3. Ruleset, profielen en extension points
 
 ### 3.1 Ruleset
+De Ruleset bevat alleen **welke regels** gelden; **alle getallen** staan in BalanceConfig (§8). Dat is
+een wijziging ten opzichte van v1.0, waar structuur- en plafondgetallen in de Ruleset stonden: zo is er één
+bron voor balanswaarden en verandert een balanswijziging geen savegame-regels.
 ```swift
 public struct Ruleset: Codable, Equatable, Sendable {
     public var profile: RulesetProfile            // .core | .expanded | .lab   (D16)
-    // Structuur (BALANCING §2, §8)
-    public var boardSize = 24, floorsPerStage = 10
-    public var combatSlotsStart = 3, combatSlotGrowthFloors = [4, 8], combatSlotsMax = 5   // 6 in expanded
-    public var reserveSlots = 3, pathSlots = 2
-    public var blessingChoiceCount = 3            // 1 = Heroll-variant (A)
-    public var metaStatsEnabled = true            // false = Zuivere Run
-    public var decisionHPThreshold = 0.40
-    public var multCap = 6.0                      // 8.0 in expanded
-    // EXPANSION-flags (GAME_DESIGN §12)
-    public var pathDice = false, emberRerolls = false, wayRites = false, omenDie = false
-    public var elements = false, extraContent = false, resonance = false
-    public var challenges = false, ascension = 0, longTerm = false
-    public var diceControl = false, upgrades = false
-    // EXPERIMENTAL (alleen .lab)
-    public var lab: Set<LabFeature> = []          // .ritualStrike, .routeChoice, .tileOwnership, .dice3D,
-                                                  // .endless, .luckyShot, .metaGear, .classicTimeCombat
+    public var flags: Set<RulesetFlag>            // EXPANSION-flags (GAME_DESIGN §12); standaard per profiel
+    public var lab: Set<LabFeature>               // EXPERIMENTAL, alleen in .lab
+    public var ascension: Int                     // 0–10, vereist flag .ascension
+    public var pureRun: Bool                      // Zuivere Run: training uit
+    public var daily: Bool                        // dagelijkse seed (D34), vereist .longTerm en pureRun
 }
-public enum RulesetProfile: String, Codable { case core, expanded, lab }
-extension Ruleset { static let core: Ruleset; static let expanded: Ruleset; static func lab(_: Set<LabFeature>) -> Ruleset }
+public enum RulesetFlag { pathDice, emberRerolls, wayRites, omenDie, elements, extraContent, resonance,
+                          challenges, ascension, longTerm, diceControl, upgrades }   // met afhankelijkheden
+public enum LabFeature { ritualStrike, routeChoice, tileOwnership, dice3D, endless, luckyShot, metaGear, classicTimeCombat }
 ```
+| v1.0-veld in de Ruleset | Nu in BalanceConfig |
+|---|---|
+| `boardSize`, `floorsPerStage`, `combatSlotsStart`, `combatSlotGrowthFloors`, `reserveSlots`, `pathSlots`, `blessingChoiceCount` | `structure.*` |
+| `combatSlotsMax`, `multCap` (6 / 8 in expanded) | `caps.*` (+ `balance.expanded.json`) |
+| `decisionHPThreshold` | `combat.decisionHPThreshold` (standaard voor `Settings`) |
+| `metaStatsEnabled` | `Ruleset.pureRun` (omgekeerd) |
+| startdobbelstenen (nieuw) | `structure.startingDice` (content-ID's) |
+
 - Profielen zijn **vaste presets**. De speler kiest geen profiel; de release draait `expanded`. Een
   speelbare klassieke modus valt buiten de eerste release (D40). `core`
   is de regressiebaseline en het profiel van de vertical slice (D32).
@@ -135,14 +143,21 @@ public protocol RunExtension: Sendable {
 | `core` | `Content/Packs/core/` | core, expanded, lab | core |
 | `expansion` | `Content/Packs/expansion/` | expanded, lab | core, expansion |
 | `lab` | `Content/Packs/lab/` | lab | alles |
-- Eén bestand per kind per pack (`dice.json`, `relics.json`, …). De pack-volgorde is vast
+- Eén bestand per kind per pack (`<pack>/<kind>.json`, bijv. `core/die.json`). De pack-volgorde is vast
   (core → expansion → lab). Een latere pack mag een definitie **niet** overschrijven; dubbele ID's zijn
   een fout (CV-01).
 - In CONTENT_CATALOG heet de expansion-pack kortweg `exp`; in bestanden en code is het `expansion`.
 - `tags.json` bevat de toegestane tags (CATALOG §0.5). `deprecated.json` mapt verwijderde ID's naar een
   fallback-ID (D36).
-- Teksten zijn lokalisatiesleutels (`loc:<id>.name|desc|flavor`) in `Localizable.xcstrings` (EN + NL, D17);
-  CinderCore bevat alleen sleutels en een EN-fallbacktabel voor tests en de simulator.
+- Teksten zijn lokalisatiesleutels (`loc:<id>.name|desc|flavor`). CinderCore bevat per pack
+  `<pack>/loc/en.json` en `<pack>/loc/nl.json` (D17); de app kan die later naar `Localizable.xcstrings` exporteren.
+- **Recordstatus:** `stub` (ID, kind, pack, NL-naam en -tekst uit de catalogus plus de ruwe catalogusvelden in
+  `design`) of `ready` (volledig kind-schema, EN + NL, strenge validatie). Alleen `ready` komt in
+  gameplaypools (`ContentDatabase.ready(_:)`); een stub wordt in de fase van zijn systeem `ready` gemaakt.
+  Stubs worden gegenereerd door `Tools/catalog_to_packs.py` (`--check`, `--refresh-stubs`), dat `ready`-records
+  nooit aanraakt.
+- Expansion-vijanden die in core-stages verschijnen, verwijzen zelf naar de stage (`enemy.stages`), zodat
+  core nooit naar expansion verwijst.
 
 ### 4.2 Schema
 ```swift
@@ -154,7 +169,9 @@ public protocol ContentDefinition: Codable, Sendable {
     var effects: [EffectSpec] { get }; var balance: [String: BalanceValue] { get }; var unlock: UnlockRule? { get }
 }
 ```
-Per kind een concrete struct (`DieDefinition`, `RelicDefinition`, `EnemyDefinition`, `BossDefinition`,
+*Implementatie Fase 2:* één `ContentDefinition`-struct met de gemeenschappelijke velden en een getypeerde
+kind-payload voor `die`, `face`, `enemy` en `stage`; de overige kinds blijven generiek tot hun fase.
+Oorspronkelijk ontwerp: per kind een concrete struct (`DieDefinition`, `RelicDefinition`, `EnemyDefinition`, `BossDefinition`,
 `TileDefinition`, `EventDefinition` met keuzegraaf, `StageDefinition`, …). Het veldschema volgt
 CATALOG §0.1. Placeholders `{x}` in teksten en effecten worden uit `balance` ingevuld.
 
@@ -167,7 +184,8 @@ CATALOG §0.1. Placeholders `{x}` in teksten en effecten worden uit `balance` in
   `identity` aanwezig bij elke steen · geen `core`-content met een EXPANSION-`requires` · Def-waarschuwing (BALANCING §3.3) · geen `relic.*` als runbeloning (D39, CV-14).
 - Draait als unit-test (CI) en bij het opstarten in debug (fail-fast). In release: fouten worden gelogd
   en het item wordt uitgesloten (de run blijft speelbaar).
-- Tot de engine bestaat, controleert `Tools/check_catalog_ids.py` de catalogus (387 ID's, v1.0).
+- Geïmplementeerd: CV-01..12 en CV-14 (+ READY-STUB-waarschuwing). CV-13 (Def-waarschuwing) volgt in Fase 4,
+  omdat het de slagformule nodig heeft. `cinder-tool validate --profile <p>` draait de validator.
 
 ---
 
@@ -413,7 +431,7 @@ ander pad muteert `ProfileState` tijdens een run.
 ---
 
 ## 8. BalanceConfig en CapPolicy
-- `BalanceConfig` = `balance.json` (per profiel een overlay) met alle waarden uit BALANCING §2–§15:
+- `BalanceConfig` = `Content/Balance/balance.json` + overlay `balance.<profiel>.json` (diepe merge) met alle waarden uit BALANCING §2–§15:
   basisstats, plafonds, schaalformule-parameters, drop- en prijstabellen, vakjesgewichten, meta-kosten,
   budgetten, Asniveau-regels.
 - Elke waarde heeft een `key` dat overeenkomt met BALANCING, zodat een simulatierapport een waarde kan
@@ -422,7 +440,10 @@ ander pad muteert `ProfileState` tijdens een run.
   `capHeal(round:)`, `capSlots(_:)`. Contenteffecten kunnen plafonds alleen verhogen via een expliciete
   `capRaise` in BalanceConfig (in v1.0 niet gebruikt).
 - Afronding: `Double`, per slag één keer afronden met `.toNearestOrAwayFromZero` (T6).
-- `BalanceConfig.hash` komt in elk simulatierapport (TEST_STRATEGY §8).
+- `BalanceConfig.hash` komt in elk simulatierapport (TEST_STRATEGY §8) en in elke RunState (`balanceHash`).
+- Laden is **strikt**: onbekende of ontbrekende keys zijn een fout; keys die met `_` beginnen zijn commentaar.
+  Bij het laden controleert `checkInvariants` o.a. dat de slotgroei binnen `caps.combatSlotsMax` blijft, percentages
+  binnen 0–1 liggen, zeldzaamheidskansen per verdieping optellen tot 1 en heldbasiswaarden onder de plafonds liggen.
 
 ---
 
@@ -443,7 +464,24 @@ ander pad muteert `ProfileState` tijdens een run.
 - **Nieuwere save dan de app:** niet laden, niet overschrijven; alleen-lezen-melding.
 - **Andere contentHash:** laden is toegestaan; ontbrekende ID's → fallback; gelogd.
 - **Replay:** `seed + ruleset + [GameAction]` reproduceert een run (debug, bugrapporten, determinisme-tests).
-- Fixtures: elke schemaversie krijgt een opgeslagen voorbeeld in `Tests/Fixtures/` (SV-*).
+- Fixtures: elke schemaversie krijgt een opgeslagen voorbeeld in `Tests/CinderCoreTests/Fixtures/saves/`
+  (`run_v1.json`, `profile_v1.json`, `settings_v1.json`), gemaakt met `cinder-tool make-fixtures`; een bestaande
+  fixture wordt nooit overschreven (SV-06).
+
+**Implementatie Fase 2** (getest: SV-01..08, SV-12, INT-01..03):
+- `SaveDocument`-protocol (`saveKind`, `currentSchemaVersion`, `normalize`, `invariantViolations`); RunState,
+  ProfileState en Settings zijn v1. Een schending van de invarianten telt als corrupt (→ `.bak`).
+- Atomisch: `.tmp` schrijven → vorig geldig bestand naar `.bak` → `.tmp` naar het primaire pad (`moveItem`;
+  `replaceItemAt` bestaat niet op Linux). Na een onderbreking bij elke stap is er een geldige primaire of `.bak`.
+- Checksum: SHA-256 over de **canonieke** JSON van `payload`, dus herformatteren breekt een save niet.
+- 64-bitwaarden (RNG-state, streamseed) staan als hex-strings in de save; de seed als seedcode.
+- Quarantaine: `corrupt/<UTC-tijd>-<bestandsnaam>`, nooit overschreven.
+- Migraties: `MigrationRegistry` met genummerde stappen per `SaveKind`; de productieketen is nog leeg.
+- `IDRemapper` past `deprecated.json` toe op waarden én object-keys; onbekende ID's blijven staan en worden
+  als `Note.unknownID` gemeld. Meldingen (`SaveManager.Note`) zijn het log voor de app.
+- `loadOrCreateProfile`: ontbrekend/leeg/kapot profiel → nieuw profiel (kapotte bestanden in quarantaine).
+- `RunFactory.newRun` maakt de begintoestand uit content + BalanceConfig + bevroren `MetaLoadout`
+  (Erfstenen eerst, dan `structure.startingDice`).
 
 ---
 
@@ -495,8 +533,10 @@ ander pad muteert `ProfileState` tijdens een run.
   **zonder** netwerk-entitlement (de app kan technisch niet online). Signing: "Sign to Run Locally".
 - CI (T8): `swift test` voor CinderCore + CinderExpansion (macOS en Linux); `xcodebuild test` voor de app
   (alleen macOS); de ContentValidator en het ID-script draaien in elke build.
-- **Deze cloudsessie** heeft geen Swift en geen Xcode. CinderCore-tests kunnen op Linux draaien zodra er
-  een Swift-toolchain is; voor de app (vanaf P2) is je Mac nodig.
+- `Tools/ci.sh` draait: documentreferenties, catalogus-ID's = pack-ID's, `swift build`, `swift test` en
+  `cinder-tool validate` voor core, expanded en lab (+ catalogusvergelijking).
+- **Cloudsessie:** Swift 6.0.3 op Linux (x86_64); CinderCore-tests draaien daar. macOS/arm64 is nog niet
+  getest; voor de app (vanaf P2) is je Mac nodig.
 
 ---
 
@@ -519,3 +559,4 @@ ander pad muteert `ProfileState` tijdens een run.
 | v0.2 | Eerste architectuur (tijd-auto-gevecht) |
 | v0.3 | Audit TC-01..11: Dobbelslag, RollPipeline, ComboDetector-contexten, TriggerBudget, CapPolicy, DieInstance (toen §6.1) |
 | v1.0 | Profielen (§3), packs als eigen hoofdstuk (§4), gesloten effectvocabulaire (§6), DieInstance nu §7.2 met `origin`, HeroState met Graveertekens, ProfileState met prestaties/codex/daily, BalanceConfig-keys (§8), replay en contentHash (§9), simulator (§12), risico's (§14) |
+| v1.1 | D39/D40 verwerkt; Fase 2: getallen uit de Ruleset naar BalanceConfig (§3.1), stub/ready en loc per pack (§4), strikte BalanceConfig (§8), implementatie persistence (§9), CI (§13) |

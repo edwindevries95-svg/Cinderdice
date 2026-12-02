@@ -1,15 +1,15 @@
-# CINDERDICE — Test Strategy v1.0
+# CINDERDICE — Test Strategy v1.1
 
-Versie **1.0** · 2026-12-02. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
+Versie **1.1** · 2026-12-02. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
 [BALANCING](BALANCING.md) §0/§16 · [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md) ·
 [DECISION_LOG](DECISION_LOG.md) §6 (V-01..V-10).
 
-> **Huidige stand (2026-12-02): er bestaat nog geen code, dus er zijn nog geen unit-, simulatie- of
-> speeltestresultaten.** Wat wél gedraaid is: `Tools/check_catalog_ids.py` (387 ID's, 0 duplicaten,
-> 0 ongedefinieerde verwijzingen, 0 ontbrekende v0.3-ID's) en de analytische scripts `combo_odds.py`
-> en `round_ev.py` (status **B**, geen meting in het spel). Deze test-ID's beschrijven tests die nog
-> gebouwd moeten worden.
+> **Huidige stand (2026-12-02, na Fase 2):** CinderCore heeft **69 geautomatiseerde tests, alle geslaagd**
+> (Swift 6.0.3 op Linux x86_64, `Tools/ci.sh`). Ze dekken RNG, canonieke JSON/SHA-256, contentvalidatie,
+> BalanceConfig, het savegame-schema, persistence en integratie (zie §13). Er zijn nog **geen gameplay-,
+> simulatie- of speeltestresultaten**: worpen, gevechten en het bord bestaan nog niet. macOS/arm64 is nog
+> niet getest (DT-03). De analytische scripts `combo_odds.py` en `round_ev.py` blijven status **B**.
 
 ---
 
@@ -69,6 +69,7 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | Groep | ID's | Inhoud | Fase |
 |---|---|---|---|
 | RNG | UT-RNG-01..04 | reproduceerbaarheid per seed; onafhankelijke streams (een winkel-reroll verschuift de gevechtsworpen niet); Codable-state; uniformiteit (χ², sanity) | 2 |
+| Basis | UT-JSON-01..04, UT-SHA-01..02 | canonieke JSON (volgorde-onafhankelijk, getallen, strikte parser, Codable-brug); SHA-256 tegen NIST-vectoren en incrementeel | 2 |
 | Config | UT-CFG-01..03 | BalanceConfig laadt alle BALANCING-keys; profieloverlay; `Ruleset.validate()` | 2 |
 | Dobbelstenen | UT-DIE-01..10 | slots 3→4→5 (D19), reserve 3, Tweeling = 2 slots, gravure ≤ 3 en vlak ≤ 9, herschikken, smelten = 20 goud, Graveertekens max 3, Vuist bij 0 stenen | 3 |
 | Pipeline | UT-PIPE-01..09 | volgorde van de 7 stappen; Spiegel (ook alleen-spiegels); Tweeling; Zandloper; held- vs vijand-wijzigers; clamp 0–9; ★ kiest max schade (gelijk → laagste); natuurlijk max na gravure, vóór stap 4–5 | 3 |
@@ -192,8 +193,17 @@ Protocol: vaste opdracht, notities per run (duur, begrip, momenten van verveling
 
 ---
 
+### 5.4 Integratie (INT)
+| ID | Test |
+|---|---|
+| INT-01 | Expanded van begin tot eind: content laden + valideren → BalanceConfig → `RunFactory` → profiel/instellingen → opslaan → laden ⇒ identiek, zonder meldingen |
+| INT-02 | Dezelfde keten voor core, expanded en lab; contenthash per profiel verschillend |
+| INT-03 | Twee onafhankelijke ketens schrijven byte-identieke bestanden; de RNG van een geladen run loopt identiek door |
+
 ## 11. CI en definitie van groen
-- Elke build: CV + UT + PT (kort) + DT + SV + EX (+ REG vanaf Fase 7) op Linux en macOS.
+- Elke build: CV + UT + PT (kort) + DT + SV + INT + EX (+ REG vanaf Fase 7) op Linux en macOS.
+- `Tools/ci.sh` voert dit nu uit voor wat bestaat (documentreferenties, ID-check, build, `swift test`,
+  `cinder-tool validate` per profiel).
 - Nachtelijk: PT (lang) en een SIM-smoke (1.000 runs, geen pass/fail, wel trendbewaking).
 - **Groen** = alle tests geslaagd, geen nieuwe waarschuwingen van de ContentValidator, geen
   gewijzigde REG-uitkomsten zonder beslissing.
@@ -212,3 +222,19 @@ Protocol: vaste opdracht, notities per run (duur, begrip, momenten van verveling
 | V-08 | resonantie niet verplicht | SIM-07 |
 | V-09 | geen grind | SIM-08, PLAY-03 |
 | V-10 | geen item > +15 pp | SIM-07 |
+
+## 13. Status per test-ID (Fase 2)
+Alleen wat werkelijk als test bestaat en geslaagd is (69/69, 2026-12-02, Linux). Alle andere ID's in dit
+document zijn nog **ontwerp**.
+| ID's | Status | Testbestand |
+|---|---|---|
+| UT-RNG-00..04, DT-05 (in UT-RNG-02), DT-07, golden streamreeks | ✅ geslaagd | `RNGTests` |
+| UT-JSON-01..04, UT-SHA-01..02, ContentID-formaat | ✅ geslaagd | `FoundationTests` |
+| CV-01..12, CV-14, LOAD, alle packs geldig, 387 ID's | ✅ geslaagd | `ContentTests` |
+| UT-CFG-01..03, CapPolicy, merge | ✅ geslaagd | `RulesTests` |
+| SV-01 (+ RunFactory, canonieke encoding) | ✅ geslaagd | `SaveSchemaTests` |
+| SV-02..08, SV-12, invariant = corrupt | ✅ geslaagd | `PersistenceTests` |
+| INT-01..03 | ✅ geslaagd | `IntegrationTests` |
+| CV-13 | ⬜ Fase 4 (heeft de slagformule nodig) | — |
+| SV-09..11, SV-13..16 | ⬜ Fase 4–5, 7 | — |
+| DT-01..04, DT-06 | ⬜ Fase 4–5 (acties en replay); DT-03 vraagt een macOS-run | — |

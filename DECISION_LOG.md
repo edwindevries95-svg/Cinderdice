@@ -1,6 +1,6 @@
-# CINDERDICE — Decision Log v1.1
+# CINDERDICE — Decision Log v1.2
 
-Datum: 2026-12-02 (v1.1: O-4 en O-5 besloten). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
+Datum: 2026-12-02 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
 Andere documenten verwijzen hiernaar met het nummer (Dxx, Axx, Oxx, Txx, Vxx).
 
 Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
@@ -166,6 +166,9 @@ opgelost, staan in 1.5 (inconsistenties) en worden hieronder besloten.
 | T6 | Rekenen met `Double` en één vaste afronding per slag (*round half away from zero* = `.toNearestOrAwayFromZero`, vast in BalanceConfig) om platformverschillen te vermijden |
 | T7 | De simulator als Swift-CLI die de echte CinderCore gebruikt (geen herimplementatie) |
 | T8 | CI: `swift test` op Linux voor CinderCore; `xcodebuild test` op macOS voor de app |
+| T9 | Alle getallen in BalanceConfig, niet in de Ruleset; de Ruleset bevat alleen profiel, flags, lab-features, Asniveau, Zuivere Run en dagelijkse run (Fase 2, TECH §3.1) |
+| T10 | Content-records hebben `status` `stub`/`ready`; alleen `ready` komt in gameplaypools. Alle 387 ID's bestaan als record vanaf Fase 2 (D36) |
+| T11 | Saves: canonieke JSON, checksum over de payload, 64-bitwaarden als hex-strings, seed als seedcode; schema's beginnen op v1 met een lege productie-migratieketen |
 
 ## 6. Pas door testen vast te stellen (V)
 | # | Vraag | Test (TEST_STRATEGY) |
@@ -186,5 +189,6 @@ opgelost, staan in 1.5 (inconsistenties) en worden hieronder besloten.
 |---|---|---|
 | v0.2 | 2026-12-02 | D1–D9 |
 | v0.3 | 2026-12-02 | D10–D15 (audit 1.0) |
+| v1.2 | 2026-12-02 | Fase 2: T9–T11 (BalanceConfig als enige bron voor getallen, stub/ready, saveformaat) |
 | v1.1 | 2026-12-02 | O-4 → D39 (relics alleen meta) · O-5 → D40 (klassieke modus buiten de eerste release) · O-3 blijft open, beslissing via SIM-04 |
 | v1.0 | 2026-12-02 | Analyse §1; D16–D38; A, O, T, V; D15 vervangen door D21. Controle: `check_catalog_ids.py --compare docs/history/CONTENT_CATALOG_v0.3.md` → 387 concrete ID's, 0 duplicaten, 0 ongedefinieerde verwijzingen, 0 ontbrekende v0.3-ID's (208). `ROADMAP.md` → `docs/history/ROADMAP_v0.3.md` (D35) |

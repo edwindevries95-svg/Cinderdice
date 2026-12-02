@@ -1,6 +1,6 @@
-# CINDERDICE — Development Roadmap v1.0
+# CINDERDICE — Development Roadmap v1.1
 
-Versie **1.0** · 2026-12-02. **Vervangt `ROADMAP.md` v0.3** (D35; het oude bestand staat in
+Versie **1.1** · 2026-12-02. **Vervangt `ROADMAP.md` v0.3** (D35; het oude bestand staat in
 `docs/history/ROADMAP_v0.3.md`).
 Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
 [TEST_STRATEGY](TEST_STRATEGY.md) · [BALANCING](BALANCING.md) · [DECISION_LOG](DECISION_LOG.md).
@@ -46,7 +46,7 @@ P:             P1  P2  P3 ─────────── P4
 | **Tests** | `check_catalog_ids.py --compare` (0 duplicaten, 0 ontbrekend, 0 ongedefinieerd) · rekencontroles `round_ev.py`/`combo_odds.py` (status B). |
 | **Gereed** | Jouw akkoord op het ontwerp. |
 
-## Fase 2 — Technische fundamenten ⬜
+## Fase 2 — Technische fundamenten 🟨 (gebouwd; Linux groen, macOS-run open)
 | Onderdeel | Inhoud |
 |---|---|
 | **Doel** | Een stevig, deterministisch fundament waarop alle content als data geladen en gevalideerd wordt. |
@@ -56,6 +56,7 @@ P:             P1  P2  P3 ─────────── P4
 | **Acceptatiecriteria** | Alle packs laden in alle drie de profielen · de validator vindt elke opzettelijk kapotte fixture · saves overleven round-trip, corruptie en de `.bak`-fallback · RNG is reproduceerbaar per stream. |
 | **Tests** | UT-RNG-01..04 · CV-01..12 · SV-01..08 · UT-CFG-01..03 (TEST_STRATEGY). |
 | **Gereed** | `swift test` groen op Linux en macOS; geen TODO in publieke API's; rapport met echte testuitvoer. |
+| **Stand 2026-12-02** | Alle zeven stappen gebouwd ([docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md)). `Tools/ci.sh` groen op Linux: 69/69 tests, 0 validatiefouten in core/expanded/lab, 387 ID's. Extra getest: UT-JSON, UT-SHA, SV-12, INT-01..03, DT-05, DT-07. **Open voor "gereed":** een `swift test`-run op macOS (je Mac). Bewust verschoven: CV-13 (Fase 4), SV-09..11 (Fase 4–5). 10 records `ready`, 377 `stub`. |
 
 ## Fase 3 — Dobbelsteensystemen ⬜
 | Onderdeel | Inhoud |
@@ -156,9 +157,9 @@ P:             P1  P2  P3 ─────────── P4
 |---|---|
 | Dobbelslag voelt te passief | beslispunten, Asgloed, duidelijke presentatie; vroege speltest (P3, PLAY-01); E1 als terugvaloptie |
 | Balans rust op aannames | simulator-basis al in Fase 4; status per waarde; geen getal is "gevalideerd" zonder rapport |
-| Geen Mac in de cloudsessie | Fase 2–4 en P1 kunnen op Linux; vanaf P2 je Mac koppelen of lokaal bouwen |
+| Geen Mac in de cloudsessie | Fase 2–4 en P1 draaien op Linux (Swift 6.0.3 aanwezig); macOS-run van `Tools/ci.sh` op je Mac; vanaf P2 je Mac koppelen of lokaal bouwen |
 | Scope-groei | Expanded pas na REG-01 (Fase 7); nieuwe mechanieken alleen via DECISION_LOG (D38) |
-| Bestanden niet bewaard | de cloudsessie is tijdelijk: koppel een GitHub-repository om alles te bewaren |
+| Bestanden niet bewaard | alles staat in de GitHub-repository `Cinderdice` |
 
 ## Volgende stap
-Na je akkoord: **Fase 2 — Technische fundamenten**.
+Fase 2 afronden met een macOS-run; daarna, na je akkoord: **Fase 3 — Dobbelsteensystemen**.
