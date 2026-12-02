@@ -1,0 +1,401 @@
+# CINDERDICE — Balancing v1.0
+
+De centrale bron voor **alle formules, plafonds en startwaarden**. In code staan deze waarden in
+`BalanceConfig` (data, TECH §8). Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) ·
+[CONTENT_CATALOG](CONTENT_CATALOG.md) · [DECISION_LOG](DECISION_LOG.md) · [TEST_STRATEGY](TEST_STRATEGY.md).
+
+## 0. Bewijsniveaus (status per waarde)
+| Code | Niveau | Betekenis | Bijgewerkt door |
+|---|---|---|---|
+| **H** | Heroll | geverifieerde Heroll-regel | onderzoek |
+| **A** | Aanname (theoretische balans) | ontwerpkeuze, niet gecontroleerd | ontwerp |
+| **B** | Berekend (analytisch) | exact of met een verwachtingswaarde berekend met `Tools/*.py`; **nog niet in het spel gemeten** | ontwerp |
+| **U** | Unit-test | de formule is in code geïmplementeerd en klopt met golden tests | Fase 2–4 |
+| **S** | Simulatie | het effect op runs is gemeten met de simulator (rapport + commit-hash) | Fase 10 |
+| **P** | Speeltest | bevestigd in echte speelsessies (logboek) | Fase 5+ |
+
+**Huidige stand: alle waarden zijn A of B. Er zijn nog geen U-, S- of P-resultaten** (er bestaat nog
+geen code). Een waarde gaat alleen omhoog in status met een verwijzing naar het testrapport (§16).
+
+---
+
+## 1. Doelen
+| # | Doel | Waarde | Status | Validatie |
+|---|---|---|---|---|
+| G1 | Runduur (1 Stage) | 25–40 min bij 1× | A | PLAY-03 |
+| G2 | Beurten per verdieping | ≈ 3,4 (24 vakjes ÷ 7) | B | U |
+| G3 | Rondes per normaal gevecht (f1) | 2–4 | B (§13) | SIM-02 |
+| G4 | Rondes per baasgevecht | 7–12 | B (§13) | SIM-02, V-03 |
+| G5 | HP-verlies per normaal gevecht (f1, zonder build) | 10–20% | B (§13) | SIM-02, V-05 |
+| G6 | Winstkans Stage 1, nieuw profiel | 20–35% | A | SIM-01 |
+| G7 | Winstkans Stage 1 na ~10 runs | 50–65% | A | SIM-08 |
+| G8 | Winstkans per archetype | 35–60%; geen archetype > 1,3× het gemiddelde | A | SIM-03, V-02 |
+| G9 | Dobbelsteen-aandeel in de schadevariatie tussen builds | ≥ 50% | A | SIM-05, V-01 |
+| G10 | Geen item met winst-delta > +15 procentpunt | — | A | SIM-07, V-10 |
+
+---
+
+## 2. Held-basiswaarden
+| Stat | Basis | Min | Plafond | Status |
+|---|---|---|---|---|
+| Max HP | 120 | 1 | — | A |
+| ATK | 10 | 1 | — | A |
+| ATK Speed | 1,0 | 0,5 | 2,0 | A |
+| Crit Rate | 5% | 0 | 75% (totale crit-kans per slag) | A |
+| Crit DMG | ×1,5 | ×1,0 | ×3,0 | A |
+| Defense | 1 | 0 | zie §3.3 | A |
+| Accuracy | 0 | 0 | — | A |
+| Evasion | 3% | 0 | 50% | A |
+| Lifesteal | 0% | 0 | 25% | A |
+| HP Regen | 0 per ronde | 0 | heal-plafond §3.5 | A |
+| Counter ATK | 0% | 0 | 40% | A |
+| Kill Recovery | 0% | 0 | 25% | A |
+| Slagrij | 3 slots | — | 5 (`core`) / 6 (`expanded`) | A |
+| Drankjes | 2 ladingen, capaciteit 2 | — | capaciteit 4 | A |
+| Asgloed (`expanded`) | 2, max 2 | 0 | max 4 | A |
+| Graveertekens | 0 | 0 | 3 | A |
+
+---
+
+## 3. Gevechtsformules (Dobbelslag)
+
+### 3.1 Volgorde
+Zie GAME_DESIGN §6.1. Een slag volgt de StrikeResolver-volgorde in §3.2–3.4.
+
+### 3.2 Slagschade
+```
+basis        = ATK × waarde / 3,5                                     (waarde = definitieve waarde 0–9)    A
+mult         = (riteMult_scorend + Σ additieve mult) × Π multiplicatieve effecten                              A
+mult         = min(mult, multCap)        multCap = 6 (core) / 8 (expanded)                                    A
+crit         = natuurlijk maximum  OF  rng < min(CritRate, 0,75)                                               A (D20)
+voor-Def     = basis × mult × (crit ? min(CritDMG, 3,0) : 1) + platte slagbonussen                              A
+na-Def       = max(voor-Def × 0,25 , voor-Def − Def_doel)                                                       A
+na-schild    = na-Def − geabsorbeerd schild
+schade       = afronden(na-schild)  [half away from zero];  min 1 als waarde ≥ 1;  0 als waarde = 0           A
+```
+- Niet-scorende stenen: riteMult = 1,0 (wel additieve en multiplicatieve effecten).
+- Echo: basis met de waarde van de hoogste steen (of `die.echo` × 1,5), riteMult 1,0, geen natuurlijke
+  crit (D29).
+- Counter: basis met de waarde van de laagste steen van deze ronde, riteMult 1,0, geen natuurlijke crit.
+
+### 3.3 Treffen en verdediging
+```
+trefkans     = clamp(0,95 + (Acc_aanvaller − Eva_doel×100) / 100 ; 0,40 ; 1,00)                               A
+natuurlijk maximum mist nooit                                                                                   A
+Defense      = platte aftrek per ontvangen slag, met een bodem van 25% van voor-Def                             A
+Def-waarschuwing: ContentValidator waarschuwt als vijand-Def > 60% van de gemiddelde held-slag op die verdieping  A
+```
+**Waarom plat per slag (D14):** lage waarden worden door Defense grotendeels weggevaagd, hoge niet. Dat
+maakt gravure en hoge stenen nuttig tegen pantser, en breedte nuttig tegen ontwijking.
+
+### 3.4 ATK Speed, initiatief en Echo
+```
+initiatief   = hoogste Speed slaat eerst; gelijk → held                                                        A
+echoAcc     += (Speed − 1,0) aan het begin van elke ronde (alleen als Speed > 1,0)                              A
+zolang echoAcc ≥ 1,0:  +1 Echo-slag, echoAcc −= 1,0   (max 1 Echo per ronde)                                    A
+Speed < 1,0: geen straf behalve het initiatief                                                                  A
+```
+
+### 3.5 Healing
+```
+drankje        = 30% max HP (Tollenaar fase 1: × 0,5); 1 per ronde; tussen rondes                              A
+capaciteit     = 2 (+1 `relic.cup_deep`; −1 `upgrade.barter`) · min 1, max 4; `start.potion` eenmalig erboven      A
+herstel        = +1 lading bij het passeren van de Poort (tot de capaciteit)                                    H concept / A waarde
+Poort          = heal 10% max HP bij passeren (Asniveau 9: 0)                                                   A
+passieve heal per ronde (Lifesteal + Regen + triggered heals) ≤ 15% max HP; het overschot vervalt (D28)          A
+Kill Recovery  = KR × max HP bij een kill (buiten het plafond, max 25%)                                         A
+overheal       = niet mogelijk; schild is de enige tijdelijke buffer                                            A
+```
+
+### 3.6 Schild
+`schild` absorbeert schade vóór HP; vervalt aan het einde van de ronde (tenzij `relic.ward_seal`: blijft,
+max 20% max HP). Schildvlak: waarde × 2 (× 1,5 met Torenschild). **A**
+
+### 3.7 Statuseffecten
+| Status | Scope | Effect | Stapels | Status |
+|---|---|---|---|---|
+| Schroei (`trait.scorch`) | core | 2 × verdiepingsschaal schade aan rondestart, 2 rondes | max 3 | A |
+| Ketenvloek (`modifier.curse_slow`) | core | Speed −0,2 | — | A |
+| Brand | exp | per stapel: 2 + 10% van de ATK van de bron per ronde, 2 rondes (verversen) | max 3 | A |
+| Bevroren | exp | het doel verliest volgende ronde zijn hoogste steen (baas: −1 waarde op alle stenen) | — | A |
+| Keten | exp | overkill → schade aan het begin van het volgende gevecht, max 50% max HP van het nieuwe doel | — | A |
+| Schaduw | exp | Def −3, 2 rondes | max 2 | A |
+
+### 3.8 Sudden death (O-3, V-04)
+Vanaf gevechtsronde 12 (baas: 20): beide kanten +15% schade per ronde (cumulatief, multiplicatief na
+multCap). **A — open balansvraag.**
+
+---
+
+## 4. Statwaarden van content
+
+### 4.1 Zegeningen en relics
+Zie de effecten in CATALOG §7 en §9 (status A). Relic-sterren: ×1,0 / ×1,5 / ×2,0.
+
+### 4.2 Gear-basiswaarden (gewoon, verdieping 1)
+| Stat | Waarde | Status |
+|---|---|---|
+| ATK | +3 | A |
+| Speed | +0,10 | A |
+| Crit Rate | +3% | A |
+| Def | +1 | A |
+| Evasion | +3% | A |
+| Lifesteal | +2% | A |
+| Regen | +2 | A |
+| Kill Recovery | +3% | A |
+| Counter | +5% | A |
+
+### 4.3 Archetype-regel [H]
+Versterkte stat ×1,2, verzwakte stat ×0,8; HP en Evasion ×1,1 / ×0,9. **H**
+
+### 4.4 Stat-stap (`statUp(random)`, o.a. `relic.twin_coin`)
+Uniform één van: ATK +1 · max HP +6 · Def +1 · Speed +0,05 · Crit +1% · Crit DMG +0,05 · Evasion +1% ·
+Lifesteal +1% · Regen +1 · Counter +2% · Kill Recovery +1% · Accuracy +2. Stats op hun plafond worden
+overgeslagen. Budget: 3 per verdieping per bron. **A**
+
+---
+
+## 5. Dobbelstenen en rites (Berekend)
+Script: `Tools/combo_odds.py` (beste Slagrite volgens §3.2, standaard d6's, alle worpen opgesomd).
+
+| Stenen | E[Σ waarde × riteMult] | Factor t.o.v. zonder rites | Rite-verdeling | Status |
+|---|---|---|---|---|
+| 3 | 12,19 | ×1,16 | geen 44% · Paar 42% · K.Straat 11% · Drieling 3% | B |
+| 4 | 18,25 | ×1,30 | Paar 44% · K.Straat 22% · geen 11% · Drieling 9% · Twee Paar 7% · G.Straat 6% · Viering 0,5% | B |
+| 5 | 25,92 | ×1,48 | Twee Paar 23% · K.Straat 21% · Paar 19% · Drieling 15% · G.Straat 12% · Vol Huis 4% · Kroonstraat 3% · Viering 2% | B |
+
+Gevolg: een slot is +50% (3→4) en +42% (4→5) rondeschade. Daarom is slotgroei vast in de run ingebouwd
+(D19) en zijn extra slots zeldzaam. **B**
+
+**E[waarde] per steen** (vóór Def, zonder effecten): Benen 3,50 · IJzer 3,50 · Gebroken 3,17 · Bloed 5,50 ·
+Goud 3,50 (×0,75) · Gezegend 2,67 (+ schild ≈ 2,3 per ronde) · Kroon 2,83 (+0,5 mult op 1/6) · Spiegel
+= max van de andere · Sintel 3,00 · Vorst 3,33 · Storm 3,33 · Vervloekt 3,50 · Ster ≥ 3,5 · Ziel 2,5 (+2 max) ·
+Lood 5,00 · Zandloper 3,5 + (ronde − 3). **B**
+
+---
+
+## 6. Zeldzaamheid en schaal
+| Zeldzaamheid | Stat-mult | Bonusregels (gear) | Prijs-mult | Status |
+|---|---|---|---|---|
+| Gewoon | ×1,0 | 0 | ×1,0 | A |
+| Ongewoon | ×1,35 | 1 | ×1,6 | A |
+| Zeldzaam | ×1,8 | 2 | ×2,8 | A |
+| Legendarisch | ×2,4 | 2 + uniek | ×4,5 | A |
+| Mythisch (relics, stenen) | — | uniek | — | A |
+```
+gearStat(f, s) = basis × rariteitMult × (1 + 0,12 × (f − 1)) × stageFactor[s]^0,6                              A
+```
+
+---
+
+## 7. Vijanden en bazen
+
+### 7.1 Schaal
+```
+stageFactor     = [1,0 ; 1,9 ; 3,4 ; 4,6]                                                                     A
+vijandHP(f,s)   = basisHP  × (1 + 0,18 × (f − 1)) × stageFactor[s]                                            A
+vijandATK(f,s)  = basisATK × (1 + 0,15 × (f − 1)) × stageFactor[s]^0,8                                         A
+vijandDef(f,s)  = basisDef + ⌊(f − 1)/3⌋ + (s − 1) × 2                                                        A
+Regen/schroei-traits × (1 + 0,15 × (f − 1))                                                                   A
+```
+### 7.2 Stenen
+Normaal 2 · Schaduwwacht/Elite/Kampioen 3 (Kampioen: basis + 1) · Baas 3–4 (CATALOG §4). Normale
+vijanden: geen rites. Bazen: Slagrites, Crit 5%. **A**
+
+### 7.3 Elites (exp)
+Stage-vijand × 1,4 HP/ATK + 1 affix + 3 stenen. **A**
+
+### 7.4 Bazen (D21)
+```
+baasHP   = gem(basisHP van de Stage-pool) × (1 + 0,18 × 9) × stageFactor × 8 × (1 + 0,05 × schaduwen)         A (B-gecontroleerd §13)
+baasATK  = gem(basisATK) × (1 + 0,15 × 9) × stageFactor^0,8 × 1,2 × (1 + 0,03 × schaduwen)                    A
+schaduwen ≤ 5 (D30)  →  max +25% HP, +15% ATK                                                                  A
+fase 2 bij ≤ 50% HP; Asniveau ≥ 6: fase 3 bij ≤ 20% HP (+20% ATK)                                              A
+```
+
+---
+
+## 8. Drops, winkels en het bord
+
+### 8.1 Drops
+| Bron | Goud | Gear | Steen | Overig | Status |
+|---|---|---|---|---|---|
+| Normaal gevecht | 8 + 2f (× √stageFactor) | 30% | 10% (1 uit 2) | — | A |
+| Schaduwwacht | × 1,5 | 60% | 25% | +1 scherf | A |
+| Kampioen (duel) | — | reeks | reeks | — | A |
+| Elite (exp) | × 2 | 100% zeldzaam+ (1 uit 2) | of 1 steen | — | A |
+| Baas | 100 × s | 100% legendarisch (1 uit 3) | 100% zeldzaam+ (1 uit 3) | Teken (1 uit 3, exp) | A |
+
+| Verdieping | Gewoon | Ongewoon | Zeldzaam | Legendarisch | Status |
+|---|---|---|---|---|---|
+| 1–3 | 70% | 25% | 5% | 0% | A |
+| 4–6 | 45% | 38% | 15% | 2% | A |
+| 7–9 | 25% | 40% | 28% | 7% | A |
+| 10 | 10% | 35% | 40% | 15% | A |
+
+### 8.2 Prijzen
+| Item | Prijs | Status |
+|---|---|---|
+| Steen | gewoon 30 · ongewoon 65 · zeldzaam 120 (of de catalogusprijs) | A |
+| Gear | 30 / 50 / 90 / 160 | A |
+| Drankjeslading | 35 | A |
+| Gravure (dienst) | 30 × 1,5^n (n = bestaande gravures op die steen) | A |
+| Smous-reroll | 10, +5 per keer | A |
+| Inflatie | +10% per aankoop per bezoek | A |
+| Nachtmarkt | × 1,5 | A |
+
+### 8.3 Vakjesverdeling (zijvakjes; per Stage aanpasbaar)
+`core`: Bloedpad 38% · Stille Weg 12% · Zegenschrijn 10% · Voorteken 10% · Onheil 10% · Fortuinrad 8% ·
+Smeltkroes 7% · Duelkring 5%. **A**
+`expanded` (vervangt deels): Bloedpad 34% · Elitekamp 4% (f ≥ 3) · Stille Weg 10% · Zegenschrijn 9% ·
+Voorteken 9% · Onheil 9% · Fortuinrad 6% · Smeltkroes 7% · Duelkring 4% · Vervloekte Schrijn 3% ·
+Zwervende Handelaar 3% · Ritesteen 2%. **A**
+Vast: 1 Smous. Schaduwen: vanaf f5, +1 per verdieping op een Bloedpad, max 4 op het bord. **A**
+
+---
+
+## 9. Economie en meta-progressie
+
+### 9.1 Run-economie (goud)
+| | Verwacht per Stage 1-run | Status |
+|---|---|---|
+| Goud uit gevechten (~16) | ≈ 300 | B (formule × verwacht aantal) |
+| Bakens (gemiddeld 5 bakens × ~4 passages × 5) | ≈ 100 | B |
+| Events, Fortuinrad, Poort | ≈ 80 | A |
+| **Totaal** | **≈ 480** | A/B |
+| Doel restgoud aan het einde | 10–20% | A (SIM-06) |
+**Triggerbudget goud:** max 60 per verdieping (Gouden Steen, Zevenster, Raaf, Gelukspad, bakens tellen
+**niet** mee). **A**
+
+### 9.2 Afrekening (meta)
+| Bron | Sintels | Scherven | Status |
+|---|---|---|---|
+| Per bereikte verdieping | 5 × stageFactor | — | A |
+| Schaduwwacht verslagen | — | 1 | A |
+| Duel gewonnen | 10 | — | A |
+| Elite verslagen (exp) | 10 | — | A |
+| Vervloekte Schrijn (exp) | — | 3 | A |
+| Baas | 100 × s | 5 × s | A |
+| Eerste winst van een Stage | +200 | +10 | A |
+| Asniveau-bonus | × (1 + 0,1 × niveau) | — | A |
+| Dagelijkse seed | × 1,0 | × 1,0 | A |
+| **Verwacht:** winst Stage 1 / verlies op f6 | ≈ 180 / ≈ 45 | ≈ 7 / ≈ 1 | B |
+
+### 9.3 Meta-kosten en plafonds
+| Systeem | Kosten | Plafond | Status |
+|---|---|---|---|
+| Training (per stat) | 20 × 1,22^n (n = 0–19) | ATK +40% · HP +60% · Def +10 · Acc +20 · Crit +10% | A |
+| Training: totaal één stat | ≈ 4.760 Sintels (≈ 26 Stage 1-winsten) | — | B |
+| Erfsteen smeden (type wisselen) | 100 | — | A |
+| Erfgravure | 60 × 1,4^n (n = 0–1) | +2 per Erfsteen | A |
+| Gezelniveau | 40 × 1,3^n (n = 1–9) | niveau 10 (+72%) | A |
+| Taxateur | 10 scherven per trekking | — | A |
+| Startopties | gratis na ontgrendeling | 1 per run | A |
+**Meta-bijdrage op het maximum ≈ +45% effectieve kracht** (B, op basis van ATK +40%, HP +60%, Def +10).
+Zuivere Run: training uit. Asniveau 10: ook de Erfgravures uit.
+
+---
+
+## 10. Relic-resonantie (D33, exp)
+| Tag | 2 relics met deze tag | 4 relics | Status |
+|---|---|---|---|
+| combo | +0,1 mult op rites ≥ Paar | +0,25 | A |
+| crit | +3% Crit Rate | +0,15 Crit DMG | A |
+| sustain | +1 Regen | +2% Lifesteal | A |
+| risk | +5% ATK onder 50% HP | +10% | A |
+| dice | +1 Graveerteken bij de start | +2 | A |
+| element | +20% elementschade | +40% | A |
+Max één resonantie per tag. 4 relics met dezelfde tag is alleen mogelijk als alle 4 types die tag
+hebben. Validatie: V-08.
+
+---
+
+## 11. Archetypen: tegenwichten
+Zie GAME_DESIGN §7.1 (kern, zwakte, baas). Balansregels:
+1. Elk percentage heeft een plafond (§2).
+2. Multiplicatieve effecten zijn voorwaardelijk (drempel, kans of nadeel).
+3. Elke baas straft ≥ 1 archetype af en beloont een ander (CATALOG §4).
+4. Defense: platte aftrek met een bodem, zodat stapelen nooit onkwetsbaar maakt.
+5. Geen steen is strikt beter dan Benen (D22; test CV-09).
+
+---
+
+## 12. Synergiebeperkingen en budgetten
+| Regel | Waarde | Status | Waarom |
+|---|---|---|---|
+| Multiplier-plafond per slag | ×6 (`core`) / ×8 (`expanded`) | A | OP-01 |
+| Kroonvlakken | additief +0,5 | A | OP-01 |
+| Recursiediepte | 1 (een getriggerd effect triggert niets) | A | eindeloze ketens |
+| Counter | geen counter op een counter; plafond 40% | A | OP-06 |
+| Stat-winst-triggers | 3 per verdieping per bron | A | OP-03 |
+| Goud uit triggers | 60 per verdieping | A | OP-04 |
+| Asgloed-winst | 3 per verdieping | A | V-07 |
+| Graveertekens | max 3 tegelijk | A | — |
+| Passieve heal | 15% max HP per ronde | A | OP-02 |
+| Slots | 5 / 6; Tweeling = 2 slots | A | OP-08 |
+| Wildcards | max 2 geëvalueerd | A | prestaties |
+| Steen verwijderen | vijand min 1; bazen immuun | A | OP-10 |
+| Zielensteen | max +2 | A | OP-09 |
+| Laatste Wake | 1 per run | A | OP-07 |
+| Wegrite-ladingen | 3 (6 met een relic); vervallen na 1 gevecht | A | RE-06 |
+| Echo | max 1 per ronde | A | — |
+| Bakens | max 10 | A | D30 |
+| Schaduwen | max 4 op het bord, 5 totaal | A | D30 |
+
+---
+
+## 13. Rekencontroles (status B)
+Tool: `Tools/round_ev.py` (exacte verwachtingswaarde per ronde, inclusief rites, natuurlijke crits,
+crit-kans, trefkans, Def met bodem, Echo; zonder schilden, sustain, statussen of triggers).
+
+| Scenario | Invoer | E[rondeschade] | Gevolg | Status |
+|---|---|---|---|---|
+| Held f1 vs Grafkruiper | ATK 10, 3 stenen, Def 1 | 36,2 | 50 HP → **2 rondes** | B |
+| Held f1 vs Ketenknecht | Def 4 | 28,3 | 65 HP → **3 rondes** (bedoeld contrast) | B |
+| Held f1 vs Asgeest | Def 0, trefkans 0,75 | 33,9 | 38 HP → **2 rondes** | B |
+| Bijdrage van rites op f1 | met / zonder rites | 36,2 / 30,9 | rites ≈ **+17%** | B |
+| Vijand f1 vs held | ATK 5, 2 stenen, held Def 1, trefkans 0,92 | 9,2 per ronde | × 2–3 rondes = 18–27 HP = **15–23%** van 120 | B (rand van G5) |
+| Held f10 vs baas 1 | ATK 18, **5** stenen, crit 10%, Speed 1,15, baas Def 3 | 140,6 | baasHP ≈ 48,75 × 2,62 × 8 ≈ **1.022** → **≈ 7,3 rondes** | B |
+| Held f10 zonder slotgroei | idem, 4 stenen | 98,6 | ≈ 10,4 rondes | B |
+| Baas 1 vs held | ATK 14,8, 3 stenen + rites, held Def 6, trefkans 0,90 | 40,4 per ronde | × 7,3 ≈ 295 schade vs held 170 HP + 2 drankjes (102) + sustain → **krap** | B → V-03 |
+| ~~v0.3: baas ×6~~ | 5 stenen | — | 5,5 rondes, te kort → D21 (×8) | B |
+
+Conclusie: de doelen G3–G5 liggen binnen of op de rand van het bereik. De baas is "krap winbaar" met een
+gemiddelde build. Dat is bedoeld, maar dit is een **berekening, geen meting**; de simulator beslist (V-03).
+
+---
+
+## 14. Asniveaus (exp), cumulatief, per Stage
+| Niveau | Regel | Status |
+|---|---|---|
+| 1 | vijanden +10% HP | A |
+| 2 | −1 drankjeslading bij de start | A |
+| 3 | schaduwen vanaf verdieping 3 | A |
+| 4 | winkelprijzen +25% | A |
+| 5 | Elitekamp-kans ×2 | A |
+| 6 | bazen krijgen fase 3 | A |
+| 7 | zegeningen: kies 1 uit 2 | A |
+| 8 | vijanden +0,2 Speed | A |
+| 9 | de Poort heelt niet | A |
+| 10 | Zuivere Run, ook zonder Erfgravures | A |
+
+---
+
+## 15. Asgloed (exp, D31)
+Start 2, max 2 (+1 per `upgrade.ember_cup`, `relic.cup_reroll`, `upgrade.barter`: max 4). Bronnen: Stille Weg +1, Slangenogen +1, Askelk +1,
+Gokkershandschoenen (`gear.cursed.gamblers_gloves`) +1. Winstbudget 3 per verdieping. Kosten: 1 per steen. Bleke Tollenaar: 3% HP per
+reroll. **A**, validatie V-07.
+
+---
+
+## 16. Validatieproces en changelog
+- Een waarde gaat van **A/B → U** als een golden test de formule vastlegt (TEST_STRATEGY UT-*).
+- **→ S** als een simulatierapport (`reports/sim-<datum>-<commit>.md`) het doel bevestigt.
+- **→ P** als het speeltestlogboek (`reports/playtest-*.md`) het bevestigt.
+- Elke wijziging van een waarde komt in de changelog hieronder, met reden en bewijs.
+
+| Datum | Wijziging | Reden | Bewijs |
+|---|---|---|---|
+| 2026-12-02 | v0.2 startwaarden | Fase 1 | — |
+| 2026-12-02 | v0.3 Dobbelslag-formules, platte Def, Echo, heal-plafond | audit | analytisch |
+| 2026-12-02 | v1.0: baas ×8 (D21); held HP 120; stat-stap-tabel; resonantie; Asgloed; Expanded-vakjesverdeling; vijand-crits (D20); nieuwe stenen | consolidatie | `Tools/round_ev.py`, `Tools/combo_odds.py` (B) |

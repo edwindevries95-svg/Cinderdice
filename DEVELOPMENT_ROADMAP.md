@@ -1,0 +1,164 @@
+# CINDERDICE — Development Roadmap v1.0
+
+Versie **1.0** · 2026-12-02. **Vervangt `ROADMAP.md` v0.3** (D35; het oude bestand staat in
+`docs/history/ROADMAP_v0.3.md`).
+Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
+[TEST_STRATEGY](TEST_STRATEGY.md) · [BALANCING](BALANCING.md) · [DECISION_LOG](DECISION_LOG.md).
+
+**Principe:** de volledige Expanded-visie ligt vast in het ontwerp en de architectuur; de bouw gebeurt
+gecontroleerd per fase. Elke fase eindigt met een **stabiele, testbare** stand (alle tests groen, geen
+bekende crashes). Na elke fase rapporteer ik: wat er gebouwd is · gewijzigde bestanden · testresultaten
+(echte uitvoer) · openstaande problemen · volgende stap.
+
+Status: ✅ klaar · 🟡 bezig · ⬜ gepland · ⏸ wacht op een beslissing
+
+---
+
+## 0. Volgorde en motivering van wijzigingen
+De fasen 1–10 volgen jouw indeling. Er zijn twee aanpassingen (D32), beide zonder een fase te verplaatsen:
+1. **Parallel presentatiespoor P1–P4.** In de oorspronkelijke volgorde komt er pas na Fase 9 een
+   speelbare app; dan worden UX-problemen (bijv. "voelt Dobbelslag passief?", V-06) te laat ontdekt.
+   Het P-spoor bouwt de app mee, telkens op een stabiele engine-fase.
+2. **Vertical slice aan het einde van Fase 5** (P3): één Stage van begin tot eind speelbaar in de app,
+   profiel `core`. Dit is de eerste speeltest (PLAY-01).
+
+Daarnaast wordt de **simulator-basis** al in Fase 4 gebouwd (niet pas in Fase 10), omdat de
+rekencontroles van BALANCING §13 (V-03, V-05) bepalen of Fase 5–6 op de juiste getallen voortbouwen.
+Fase 10 breidt de simulator uit tot de volledige validatie.
+
+```
+Fase:  1 ─ 2 ─ 3 ─ 4 ─ 5 ─ 6 ─ 7 ─ 8 ─ 9 ─ 10
+P:             P1  P2  P3 ─────────── P4
+               CLI app  slice        presentatie
+```
+**Mac nodig vanaf P2** (Xcode). Fase 2–4 en P1 kunnen zonder Mac (Swift-toolchain op Linux).
+
+---
+
+## Fase 1 — Definitief ontwerp ✅ (deze oplevering)
+| Onderdeel | Inhoud |
+|---|---|
+| **Doel** | Eén samenhangende Expanded-visie met consistente termen, ID's en formules. |
+| **Deliverables** | GAME_DESIGN v1.0 · CONTENT_CATALOG v1.0 (387 ID's) · BALANCING v1.0 · TECHNICAL_ARCHITECTURE v1.0 · DEVELOPMENT_ROADMAP v1.0 · DECISION_LOG v1.0 · TEST_STRATEGY v1.0 · `Tools/check_catalog_ids.py`, `combo_odds.py`, `round_ev.py` |
+| **Systemen** | Geen code. |
+| **Afhankelijkheden** | Onderzoek (R1–R25), CONTENT_AUDIT 1.0. |
+| **Acceptatiecriteria** | Alle 18 contentcategorieën uitgewerkt · elke waarde A of B · geen ID verdwenen t.o.v. v0.3 · elke kruisverwijzing tussen documenten klopt · O-1/O-2 besloten, O-3 open. |
+| **Tests** | `check_catalog_ids.py --compare` (0 duplicaten, 0 ontbrekend, 0 ongedefinieerd) · rekencontroles `round_ev.py`/`combo_odds.py` (status B). |
+| **Gereed** | Jouw akkoord op het ontwerp. |
+
+## Fase 2 — Technische fundamenten ⬜
+| Onderdeel | Inhoud |
+|---|---|
+| **Doel** | Een stevig, deterministisch fundament waarop alle content als data geladen en gevalideerd wordt. |
+| **Deliverables** | Swift Package `CinderCore` (+ leeg `CinderExpansion`) · SeededRNG + streams · `ContentID`, contentschema per kind (TECH §4.2) · PackLoader + ContentDatabase · **ContentValidator** · `tags.json`, `deprecated.json` · `Ruleset` + profielen · `BalanceConfig` + `CapPolicy` (waarden uit BALANCING) · SaveEnvelope + SaveManager + migratieketen (v1) · core-pack met een eerste subset (Stage 1, Benen Steen, 3 vijanden) · CI-script. |
+| **Systemen** | TECH §2, §3.1, §4, §8, §9 |
+| **Afhankelijkheden** | Fase 1. |
+| **Acceptatiecriteria** | Alle packs laden in alle drie de profielen · de validator vindt elke opzettelijk kapotte fixture · saves overleven round-trip, corruptie en de `.bak`-fallback · RNG is reproduceerbaar per stream. |
+| **Tests** | UT-RNG-01..04 · CV-01..12 · SV-01..08 · UT-CFG-01..03 (TEST_STRATEGY). |
+| **Gereed** | `swift test` groen op Linux en macOS; geen TODO in publieke API's; rapport met echte testuitvoer. |
+
+## Fase 3 — Dobbelsteensystemen ⬜
+| Onderdeel | Inhoud |
+|---|---|
+| **Doel** | Het hart van het spel: stenen, de Slagrij, de pipeline en de rites — volledig getest vóór er gevochten wordt. |
+| **Deliverables** | `DieDefinition`/`FaceDefinition`/`DieInstance` · DiceRowManager (Slagrij 3→5, reserve 3, Padslots 2, slotkosten, D19) · **RollPipeline** (7 stappen) · **ComboDetector** (contexten combat/movement) · Slagrites (`combo.*`) · Crucible (gravure, herschikken, smelten) · Graveertekens · alle CORE-stenen in de core-pack · `RollTrace`. |
+| **Systemen** | TECH §5.4, §7.2; GAME_DESIGN §5 |
+| **Afhankelijkheden** | Fase 2 (content, RNG, BalanceConfig). |
+| **Acceptatiecriteria** | De rite-verdeling van 3/4/5 standaardstenen ligt binnen ±0,5 procentpunt van `combo_odds.py` (10⁶ worpen) · alle randgevallen uit GAME_DESIGN §5.3/5.5 (Spiegel, Tweeling, 0-waarden, geen wrap-around, ★) · elke steen voldoet aan D22 (CV-09). |
+| **Tests** | UT-DIE-01..10 · UT-PIPE-01..09 · UT-COMBO-01..08 · PT-01..03 (property). |
+| **Gereed** | Tests groen; de rite-kansen zijn gemeten en gerapporteerd (status B → U voor BALANCING §5). |
+
+## Fase 4 — Combat ⬜  (+ P1)
+| Onderdeel | Inhoud |
+|---|---|
+| **Doel** | Dobbelslag volledig en uitlegbaar: elke slag reproduceerbaar en terug te rekenen naar BALANCING. |
+| **Deliverables** | StatModifierStack · EffectResolver + gesloten vocabulaire (TECH §6) · **TriggerBudget** · CombatEngine (rondes, initiatief, Echo, beslispunten, sudden death als config) · **StrikeResolver** + `StrikeTrace` · vijandstenen · statussen (Schroei, Ketenvloek) · BossRules (fasen) · bazen van Stage 1 · **simulator-basis** (gevechten in batch). |
+| **Systemen** | TECH §5.2, §5.3, §5.5, §6, §7.3 |
+| **Afhankelijkheden** | Fase 3. |
+| **Acceptatiecriteria** | Golden tests reproduceren elke formule van BALANCING §3 exact · de verwachte rondeschade uit de simulator wijkt ≤ 2% af van `round_ev.py` voor de scenario's van BALANCING §13 · alle plafonds en budgetten worden afgedwongen · elk OP-scenario (OP-01..10) is begrensd. |
+| **Tests** | UT-STAT-01..06 · UT-STR-01..12 · UT-CMB-01..10 · UT-BUD-01..06 · EX-01..10 · DT-01..03 · eerste SIM-02 (alleen gevechten). |
+| **Gereed** | Tests groen; rapport met de gemeten rondeschade en het aantal rondes (BALANCING §13 van B → U/S, voor zover gemeten). |
+| **P1 — Debug-CLI** | Een tekstinterface (`swift run cinder-cli`) om gevechten en later runs te spelen; toont traces. Geen Mac nodig. |
+
+## Fase 5 — Bord en runstructuur ⬜  (+ P2, P3 = vertical slice)
+| Onderdeel | Inhoud |
+|---|---|
+| **Doel** | Een volledige run (`core`-profiel) van start tot afrekening. |
+| **Deliverables** | BoardGenerator (gewogen vakjes, 50% verversing) · MovementResolver (passeren/landen, Poort) · TileResolver + alle CORE-vakjes (CATALOG §2) · events (keuzegraaf) · Smous, Nachtmarkt, gravure-dienst · minigames (Eenentwintig, Bouwveld, Fortuinrad) · resources (goud, drankjes, bakens, schaduwen) · RewardGenerator · **RunManager** + `legalActions()` · RunScore, RunStatistics · Stage 1–3 content (core). |
+| **Systemen** | TECH §5.1, §7.1; GAME_DESIGN §3, §4, §8–§10 |
+| **Afhankelijkheden** | Fase 4. |
+| **Acceptatiecriteria** | 10.000 willekeurige runs (bot `random`) eindigen zonder crash en zonder illegale state · elke actie uit `legalActions()` slaagt · opslaan + laden na elke actie geeft een identiek vervolg · de goud-budgetten worden niet overschreden. |
+| **Tests** | UT-BRD-01..08 · UT-RUN-01..08 · UT-ENC-01..08 · PT-04..06 · SV-09..12 · DT-04..06 · SIM-02 (volledige runs). |
+| **Gereed** | Tests groen + de vertical slice is speelbaar op de Mac (P3). |
+| **P2 — App-skelet** (Mac) | Xcode-project, GameSession, EventPlayer, Gevechtsscherm + Slagrij-editor (functioneel). |
+| **P3 — Vertical slice** (Mac) | Hoofdmenu → Nieuwe Run → bord → gevechten → baas → Runoverzicht, voor Stage 1 in `core`. **Eerste speeltest: PLAY-01** (V-06). |
+
+## Fase 6 — Content en builds ⬜
+| Onderdeel | Inhoud |
+|---|---|
+| **Doel** | Alle CORE-buildlagen, zodat de 13 archetypen (GAME_DESIGN §7.1) speelbaar zijn. |
+| **Deliverables** | Zegeningen · relics (in-run effecten) · sub-uitrusting (bases, uniques, affixen, sets, vervloekt) · gezellen + vaardigheden · alle speciale CORE-stenen · synergieën (tags, conditionele mults). |
+| **Systemen** | EffectResolver, RewardGenerator, StatModifierStack |
+| **Afhankelijkheden** | Fase 5. |
+| **Acceptatiecriteria** | Alle CORE-ID's uit de catalogus zitten in de packs en valideren · elk item heeft een golden test van zijn effect · geen item verandert de winstkans met > +15 procentpunt (eerste meting) · elk archetype is met de bot haalbaar. |
+| **Tests** | CV-* op alle packs · UT-EFF-xx (één per effecttype) · EX-01..10 opnieuw · SIM-03, SIM-07 (eerste meting). |
+| **Gereed** | CORE-content compleet; simulatierapport per archetype. |
+
+## Fase 7 — Meta-progressie ⬜
+| Onderdeel | Inhoud |
+|---|---|
+| **Doel** | Langetermijnvoortgang met een harde run/meta-scheiding. |
+| **Deliverables** | Settlement (afrekening) · Training (5 × 20) · Smidse + Erfstenen (3 slots, erfgravures) · Taxateur (relics ☆1–3) · gezelniveaus · ontgrendelingen · Zuivere Run · Archief-schermen (P-spoor). |
+| **Systemen** | TECH §7.4; GAME_DESIGN §11; BALANCING §9 |
+| **Afhankelijkheden** | Fase 6 (relics en gezellen bestaan). |
+| **Acceptatiecriteria** | Alleen Settlement muteert het profiel · de kosten en plafonds kloppen met BALANCING §9.3 · een corrupte run raakt het profiel niet · meta op het maximum ≈ +45% kracht (gemeten). |
+| **Tests** | UT-PROG-01..08 · SV-13..16 · SIM-08. |
+| **Gereed** | **CORE compleet.** Een CORE-baseline (seeds + uitkomsten) wordt bevroren als regressietest REG-01. |
+
+## Fase 8 — Expanded-systemen ⬜
+| Onderdeel | Inhoud |
+|---|---|
+| **Doel** | Het `expanded`-profiel: meer dobbelsteencontrole, variatie en uitdaging, zonder de CORE-regels te wijzigen. |
+| **Deliverables** | X1 Padstenen · X2 Asgloed · X3 Wegrites · X4 Voortekensteen · diceControl · X5 elementen + statussen · X6 extra content (stenen, zegeningen, gear, events, vijanden, gezellen) · X7 resonantie · upgrades (Tekens, `upgrade.sixth_finger`) · Stage 4 (Asroos-tuin) · elites + affixen · baasvarianten · extra vakjes en events. |
+| **Systemen** | CinderExpansion (TECH §3.2), alle `requires`-flags |
+| **Afhankelijkheden** | Fase 7 (REG-01 bestaat). |
+| **Acceptatiecriteria** | REG-01 blijft groen in `core` · elke flag is apart aan/uit te zetten · fallbacks werken · Asgloed-, lading- en resonantie-budgetten worden afgedwongen. |
+| **Tests** | UT-EXP-xx per module · REG-01, REG-02 · EX-* uitgebreid · SIM-06, SIM-07. |
+| **Gereed** | `expanded` is volledig speelbaar in de app; simulatierapport. |
+
+## Fase 9 — Langetermijnprogressie ⬜  (+ P4)
+| Onderdeel | Inhoud |
+|---|---|
+| **Doel** | Herspeelbaarheid voor lange tijd. |
+| **Deliverables** | Asniveaus 0–10 · 30 prestaties · Codex + lore · dagelijkse seed (D34) · modifiers/uitdagingen · startopties · aanvullende buildopties (ontgrendelbare stenen en relics). |
+| **Systemen** | CinderExpansion/Challenges, LongTerm; ProfileState |
+| **Afhankelijkheden** | Fase 8. |
+| **Acceptatiecriteria** | De dagelijkse seed is per datum identiek · elke prestatie is haalbaar (bot of scripted) · Asniveaus zijn cumulatief en correct. |
+| **Tests** | UT-LT-01..08 · DT-07 · SIM-01, SIM-08 per Asniveau. |
+| **Gereed** | Alle 18 contentcategorieën zitten in het spel. |
+| **P4 — Presentatie** (Mac) | Dark-fantasy-identiteit: gloeiende stenen, animaties, deeltjes, audio, EN/NL-teksten, toegankelijkheid. |
+
+## Fase 10 — Balans en releasevoorbereiding ⬜
+| Onderdeel | Inhoud |
+|---|---|
+| **Doel** | Een release die stabiel en gebalanceerd is, met bewijs. |
+| **Deliverables** | Volledige simulator (alle bots, rapporten) · balansanalyses en bijgestelde BALANCING (A/B → S) · exploittests · eindvalidatie van content · save-tests over alle schemaversies · UX-tests (XCUITest) · progressievalidatie · performance · README, CREDITS · evaluatie van E1–E8. |
+| **Systemen** | Simulator, alle tests |
+| **Afhankelijkheden** | Fase 9. |
+| **Acceptatiecriteria** | Doelen G1–G10 (BALANCING §1) gehaald of bewust aangepast (met changelog) · O-3 besloten · geen open 🔴/🟠-bugs · 120 fps op het bord, < 2 s opstarten · offline geverifieerd (geen netwerk-entitlement). |
+| **Tests** | Alle suites uit TEST_STRATEGY, inclusief SIM-01..08, PLAY-01..03, UX-01..06, PF-01..05. |
+| **Gereed** | Releasekandidaat; alle waarden met minimaal status S of een gedocumenteerde reden. |
+
+---
+
+## Risico's
+| Risico | Maatregel |
+|---|---|
+| Dobbelslag voelt te passief | beslispunten, Asgloed, duidelijke presentatie; vroege speltest (P3, PLAY-01); E1 als terugvaloptie |
+| Balans rust op aannames | simulator-basis al in Fase 4; status per waarde; geen getal is "gevalideerd" zonder rapport |
+| Geen Mac in de cloudsessie | Fase 2–4 en P1 kunnen op Linux; vanaf P2 je Mac koppelen of lokaal bouwen |
+| Scope-groei | Expanded pas na REG-01 (Fase 7); nieuwe mechanieken alleen via DECISION_LOG (D38) |
+| Bestanden niet bewaard | de cloudsessie is tijdelijk: koppel een GitHub-repository om alles te bewaren |
+
+## Volgende stap
+Na je akkoord: **Fase 2 — Technische fundamenten**.

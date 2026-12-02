@@ -1,0 +1,516 @@
+# CINDERDICE — Technische Architectuur v1.0
+
+Versie **1.0** · 2026-12-02 · Status: **definitieve architectuur, nog geen code**.
+Vervangt v0.3 (D35). Doel: de **volledige Expanded-visie** (GAME_DESIGN §12) moet passen zonder dat
+de fundamenten veranderen. Content toevoegen = **data** toevoegen, geen code (behalve nieuwe
+effecttypes, §6.6).
+Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
+[BALANCING](BALANCING.md) · [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md) ·
+[TEST_STRATEGY](TEST_STRATEGY.md) · [DECISION_LOG](DECISION_LOG.md) (T1–T8).
+
+Doelplatform: **macOS 14+ (Sonoma), Apple Silicon (arm64)**, Swift 6, volledig offline, zonder externe
+dependencies.
+
+---
+
+## 1. Uitgangspunten
+| # | Principe | Gevolg |
+|---|---|---|
+| P1 | **Logica ⟂ content ⟂ presentatie** | `CinderCore` (alleen Foundation) kent geen UI. Content is JSON. De app kent geen regels. |
+| P2 | **Determinisme** | Alle willekeur via geseede, benoemde RNG-streams in de state (T2). Seed + acties ⇒ identieke run. |
+| P3 | **Eén ingang** | Alleen `RunManager.apply(GameAction)` wijzigt state; `legalActions()` bepaalt wat mag. |
+| P4 | **Event-gedreven** | Elke actie geeft `[GameEvent]` terug; de app speelt ze af (EventPlayer). |
+| P5 | **Declaratief** | Content = definities in packs; gedrag = triggers × condities × effecten uit een gesloten vocabulaire (§6). |
+| P6 | **Centrale balans** | Elk getal staat in `BalanceConfig` (BALANCING) of in het `balance`-blok van content. Geen magische getallen in code. |
+| P7 | **Begrensd** | Plafonds (CapPolicy) en budgetten (TriggerBudget) zijn engine-regels, geen contentregels. |
+| P8 | **Scope-isolatie** | EXPANSION haakt in via extension points; EXPERIMENTAL zit achter `lab`-flags en kan `core`/`expanded` niet beïnvloeden (regressietests). |
+| P9 | **Uitlegbaar** | Elke worp, stat en slag heeft een trace (`RollTrace`, `StatBreakdown`, `StrikeTrace`) voor UI en tests. |
+| P10 | **Veilige saves** | Versieerd, atomisch, met checksum, back-up, migraties en quarantaine (§9). |
+
+---
+
+## 2. Projectstructuur
+```
+Cinderdice/
+├─ Cinderdice.xcodeproj
+├─ App/                                    # macOS SwiftUI-app (presentatie, §10)
+│  ├─ CinderdiceApp.swift · AppModel.swift
+│  ├─ Session/GameSession.swift            # @MainActor: acties → engine, events → EventPlayer, autosave
+│  ├─ Presentation/EventPlayer.swift       # event-queue, snelheid 1×/2×/4×/direct, overslaan
+│  ├─ Screens/ · Components/ · Rendering/ (SpriteKit-deeltjes) · Audio/ · Theme/
+│  └─ Resources/ (Assets, fonts, audio, Localizable.xcstrings: EN + NL)
+├─ Packages/CinderCore/
+│  ├─ Sources/CinderCore/
+│  │  ├─ Random/        SeededRNG (Xoshiro256**), RNGStreams
+│  │  ├─ Content/       ContentID, ContentDefinition (per kind), ContentDatabase, PackLoader,
+│  │  │                 ContentValidator, Localization keys
+│  │  │  └─ Packs/core/*.json · Packs/expansion/*.json · Packs/lab/*.json · tags.json · deprecated.json
+│  │  ├─ Rules/         Ruleset, RulesetProfile, BalanceConfig (+ balance.json), CapPolicy
+│  │  ├─ Effects/       Trigger, Condition, Effect, EffectResolver, TriggerBudget, StatModifierStack
+│  │  ├─ Dice/          DieDefinition, FaceDefinition, DieInstance, RollPipeline, ComboDetector,
+│  │  │                 DiceRowManager, Crucible (gravure/herschikken/smelten)
+│  │  ├─ Board/         BoardGenerator, MovementResolver, TileResolver
+│  │  ├─ Combat/        CombatEngine, StrikeResolver, EnemyBehavior, BossRules, StatusSystem
+│  │  ├─ Encounters/    Events, Shop, NightMarket, Blackjack21, Builder, Fortune, Duel
+│  │  ├─ Rewards/       RewardGenerator
+│  │  ├─ Run/           RunManager, RunPhase, GameAction, GameEvent, RunScore, RunStatistics
+│  │  ├─ Progression/   ProfileState, Training, Forge (Erfstenen), Appraiser, Pets, Unlocks, Settlement
+│  │  ├─ Persistence/   SaveManager, SaveEnvelope, Migrations/
+│  │  └─ Extension/     RunExtension-protocol, ExtensionRegistry, ExtensionStateBlob
+│  ├─ Sources/CinderExpansion/              # EXPANSION + Lab (afhankelijk van CinderCore)
+│  │  ├─ PathDice/ (X1) · Ember/ (X2) · WayRites/ (X3) · Omen/ (X4) · Elements/ (X5)
+│  │  ├─ Resonance/ (X7) · Challenges/ (X8: Asniveaus, elites, modifiers) · LongTerm/ (X9: prestaties,
+│  │  │  codex, startopties, dagelijkse seed) · DiceControl/ · Upgrades/ (Tekens)
+│  │  └─ Lab/ (E1 RitualStrike, E5 Endless, E8 ClassicTimeCombat …)
+│  └─ Tests/ CinderCoreTests/ · CinderExpansionTests/ · Fixtures/ (saves per schemaversie, golden traces)
+├─ Tools/
+│  ├─ Simulator/                           # Swift-CLI op de echte CinderCore (T7)
+│  ├─ check_catalog_ids.py · combo_odds.py · round_ev.py   # analytische hulpmiddelen (tot de engine bestaat)
+└─ *.md (documentenset) · docs/history/
+```
+**Afhankelijkheidsregel:** `App → CinderExpansion → CinderCore`. CinderCore importeert nooit
+CinderExpansion. De app spreekt de engine alleen aan via `GameSession`.
+
+---
+
+## 3. Ruleset, profielen en extension points
+
+### 3.1 Ruleset
+```swift
+public struct Ruleset: Codable, Equatable, Sendable {
+    public var profile: RulesetProfile            // .core | .expanded | .lab   (D16)
+    // Structuur (BALANCING §2, §8)
+    public var boardSize = 24, floorsPerStage = 10
+    public var combatSlotsStart = 3, combatSlotGrowthFloors = [4, 8], combatSlotsMax = 5   // 6 in expanded
+    public var reserveSlots = 3, pathSlots = 2
+    public var blessingChoiceCount = 3            // 1 = Heroll-variant (A)
+    public var metaStatsEnabled = true            // false = Zuivere Run
+    public var decisionHPThreshold = 0.40
+    public var multCap = 6.0                      // 8.0 in expanded
+    // EXPANSION-flags (GAME_DESIGN §12)
+    public var pathDice = false, emberRerolls = false, wayRites = false, omenDie = false
+    public var elements = false, extraContent = false, resonance = false
+    public var challenges = false, ascension = 0, longTerm = false
+    public var diceControl = false, upgrades = false
+    // EXPERIMENTAL (alleen .lab)
+    public var lab: Set<LabFeature> = []          // .ritualStrike, .routeChoice, .tileOwnership, .dice3D,
+                                                  // .endless, .luckyShot, .metaGear, .classicTimeCombat
+}
+public enum RulesetProfile: String, Codable { case core, expanded, lab }
+extension Ruleset { static let core: Ruleset; static let expanded: Ruleset; static func lab(_: Set<LabFeature>) -> Ruleset }
+```
+- Profielen zijn **vaste presets**. De speler kiest geen profiel; de release draait `expanded`. `core`
+  is de regressiebaseline en het profiel van de vertical slice (D32).
+- `Ruleset.validate()` weigert inconsistenties (bijv. `omenDie` zonder `pathDice`, lab-feature buiten
+  `.lab`).
+- De Ruleset wordt bij de runstart bevroren in `RunState` (een save heeft altijd zijn eigen regels).
+
+### 3.2 Extension points
+```swift
+public protocol RunExtension: Sendable {
+    static var id: ExtensionID { get }
+    static var requiredFlags: Set<RulesetFlag> { get }
+    func rollPipelineStages() -> [RollPipelineStage]                       // invoegen in stap 2–6 (§5.4)
+    func decisionPoints(_ c: CombatState, _ r: RunState) -> [DecisionPoint] // X2: reroll na de worp
+    func onMovementRolled(_ roll: RollResult, _ s: inout RunState) -> [GameEvent]  // X3 ladingen
+    func statModifiers(_ s: RunState) -> [StatModifier]                    // X7 resonantie, X5
+    func tileTypes() -> [TileKind]                                         // Elitekamp, Vervloekte Schrijn …
+    func legalActions(_ s: RunState) -> [GameAction]
+    func apply(_ a: ExtensionAction, _ s: inout RunState) throws -> [GameEvent]
+    func effectHandlers() -> [EffectKind: EffectHandler]                   // EXP-effecten (§6.3)
+}
+```
+- De `ExtensionRegistry` registreert extensies in een **vaste volgorde** (op `id`). Alleen extensies
+  waarvan alle `requiredFlags` aan staan, zijn actief.
+- Extensie-state: `RunState.extensions[ExtensionID]: ExtensionStateBlob` (versieerde Codable).
+  Een save zonder blob laadt met een lege standaardstate.
+
+---
+
+## 4. Content: packs, schema en validatie
+### 4.1 Packs
+| Pack | Map | Laadt in profiel | Mag verwijzen naar |
+|---|---|---|---|
+| `core` | `Content/Packs/core/` | core, expanded, lab | core |
+| `expansion` | `Content/Packs/expansion/` | expanded, lab | core, expansion |
+| `lab` | `Content/Packs/lab/` | lab | alles |
+- Eén bestand per kind per pack (`dice.json`, `relics.json`, …). De pack-volgorde is vast
+  (core → expansion → lab). Een latere pack mag een definitie **niet** overschrijven; dubbele ID's zijn
+  een fout (CV-01).
+- In CONTENT_CATALOG heet de expansion-pack kortweg `exp`; in bestanden en code is het `expansion`.
+- `tags.json` bevat de toegestane tags (CATALOG §0.5). `deprecated.json` mapt verwijderde ID's naar een
+  fallback-ID (D36).
+- Teksten zijn lokalisatiesleutels (`loc:<id>.name|desc|flavor`) in `Localizable.xcstrings` (EN + NL, D17);
+  CinderCore bevat alleen sleutels en een EN-fallbacktabel voor tests en de simulator.
+
+### 4.2 Schema
+```swift
+public struct ContentID: Hashable, Codable, Sendable, RawRepresentable { public let rawValue: String } // "<kind>.<name>"
+public protocol ContentDefinition: Codable, Sendable {
+    var id: ContentID { get }; var pack: PackID { get }; var origin: Origin { get }   // H, H?, A, X, E
+    var name: LocKey { get }; var description: LocKey { get }; var flavor: LocKey? { get }
+    var rarity: Rarity? { get }; var tags: [Tag] { get }; var requires: Set<RulesetFlag> { get }
+    var effects: [EffectSpec] { get }; var balance: [String: BalanceValue] { get }; var unlock: UnlockRule? { get }
+}
+```
+Per kind een concrete struct (`DieDefinition`, `RelicDefinition`, `EnemyDefinition`, `BossDefinition`,
+`TileDefinition`, `EventDefinition` met keuzegraaf, `StageDefinition`, …). Het veldschema volgt
+CATALOG §0.1. Placeholders `{x}` in teksten en effecten worden uit `balance` ingevuld.
+
+### 4.3 ContentDatabase en ContentValidator
+- `ContentDatabase.load(profile:)` → laadt de packs, lost referenties op en bouwt indexen (per kind, per
+  tag, per unlock).
+- **ContentValidator** (regels: CATALOG §0.4, tests CV-*): verplichte velden · ID-formaat en uniciteit ·
+  referenties bestaan · placeholders ↔ `balance` · trigger-, conditie- en effectnamen uit §6 ·
+  `requires` ↔ fallback · `contexts` ↔ triggers · tags uit `tags.json` · lokalisatie EN + NL compleet ·
+  `identity` aanwezig bij elke steen · geen `core`-content met een EXPANSION-`requires` · Def-waarschuwing (BALANCING §3.3).
+- Draait als unit-test (CI) en bij het opstarten in debug (fail-fast). In release: fouten worden gelogd
+  en het item wordt uitgesloten (de run blijft speelbaar).
+- Tot de engine bestaat, controleert `Tools/check_catalog_ids.py` de catalogus (387 ID's, v1.0).
+
+---
+
+## 5. Kernstromen
+
+### 5.1 Actie → state → events, en `legalActions()`
+```swift
+public enum RunPhase: Codable { case awaitingRoll, movementPreview(RollResult), resolvingTile,
+    combat(CombatState), choice(PendingChoice), shop(ShopState), event(EventState),
+    minigame(MinigameState), rowEditor, bossIntro, victory, defeat }
+
+public enum GameAction: Codable, Equatable {
+    case rollMovement, confirmMovement, continueAfterTile
+    case usePotion
+    case advanceCombat(until: CombatAdvance)            // .nextDecision | .end
+    case moveDie(iid: DieIID, to: DieLocation)          // buiten gevechten
+    case crucible(CrucibleOp)                           // graveren | herschikken | smelten
+    case useEngravingToken(iid: DieIID, face: Int)      // Graveerteken (D23)
+    case choose(index: Int), skipChoice
+    case buy(slot: Int), sell(itemID: ItemIID), rerollShop, buyEngraving(iid: DieIID, face: Int), leaveShop
+    case minigame(MinigameAction)                       // hit / stand / bouwveld-keuze …
+    case equip(itemID: ItemIID), discard(itemID: ItemIID)
+    case abandonRun
+    case ext(ExtensionID, ExtensionAction)              // bijv. Asgloed-reroll, Wegrite-lading inzetten
+}
+public final class RunManager {
+    public func legalActions() -> [GameAction]
+    public func apply(_ a: GameAction) throws -> [GameEvent]   // gooit .illegalAction als a ∉ legalActions()
+}
+```
+**Regel:** de UI zet een knop alleen aan als zijn actie in `legalActions()` staat; `apply` controleert
+hetzelfde opnieuw. Property-test: elke actie uit `legalActions()` slaagt; elke andere gooit (UT-RUN-02).
+
+### 5.2 Gevecht in rondes (Dobbelslag)
+`CombatEngine.advance(_:until:)` speelt hele rondes af volgens GAME_DESIGN §6.1:
+1. **Rondestart:** regen (heal-plafond), statussen tikken, schilden van de vorige ronde vervallen,
+   cooldowns −1, Echo-accumulator, sudden-death-factor.
+2. **Worpen:** held (RollPipeline `combat`) en vijand (`die.enemy.*`, zelfde pipeline, stap 4 = vijand-
+   wijzigers op zichzelf).
+3. **Rite:** ComboDetector → beste rite (held, bazen).
+4. **Beslispunt "na de worp"** (EXP, `emberRerolls`, optioneel): Asgloed-rerolls → opnieuw stap 7 van de
+   pipeline en stap 3.
+5. **Initiatief:** hoogste Speed; gelijk → held.
+6. **Slagen om en om** (StrikeResolver §5.5); een zijde zonder resterende stenen wacht. Kill → gevecht
+   eindigt na afhandeling van `onKill`.
+7. **Echo** (max 1 per zijde per ronde) · **rondeeinde:** `onRoundEnd`, beslispunt drankje bij HP < 40%.
+
+Uitvoer: `[CombatEvent]` (`roundStarted`, `diceRolled(side, RollTrace)`, `riteFormed`, `strike(StrikeTrace)`,
+`echo`, `counter`, `statusTick`, `heal(capped:)`, `decision`, `roundEnded`, `combatEnded`). Opslaan kan
+na elke ronde; `CombatState` bevat de RNG-stream, dus herladen geeft een identiek vervolg (SV-10).
+
+### 5.3 Volgorde van effecten (deterministisch)
+Geldt voor de StatModifierStack, stap 4 van de RollPipeline en voor triggers met dezelfde trigger:
+```
+basisstats → archetype (×1,2/×0,8) → meta (training, Erfstenen) → relics (loadout-volgorde)
+→ sub-uitrusting (slotvolgorde) → zegeningen (volgorde van verkrijgen) → Tekens → gezel
+→ extensies (registratievolgorde) → baas-/vloek-/modifier-regels → CapPolicy
+```
+Stat-formule: `(basis + Σplat) × (1 + Σpct) × Πmul`, daarna plafonds. Binnen een bron: volgorde in de
+definitie. Gelijk moment, verschillende zijden: eerst de zijde die aan zet is.
+
+### 5.4 RollPipeline (GAME_DESIGN §5.3)
+```swift
+public enum RollContext { case movement, combat(side: Side), minigame(MinigameKind) }
+public struct RollPipeline { public func roll(_ dice: [DieInstance], _ ctx: RollContext,
+                                              _ s: RollEnvironment, rng: inout SeededRNG) -> RollResult }
+```
+| Stap | Wat | Uitbreidbaar via |
+|---|---|---|
+| 1 Gooien | uniform vlak per steen (stream per context) | — |
+| 2 Basis | vlakwaarde + gravures + tellers (Ziel, As) | extensie-stage |
+| 3 Afgeleid | Spiegel, Tweeling, Zandloper | — |
+| 4 Held-wijzigers | effecten in volgorde §5.3 | effecten |
+| 5 Vijand-/baas-wijzigers | Zesloze Koning, Moeder der Ketenen, affixen; clamp 0–9 | effecten |
+| 6 Wildcards | ★ kiest 1–6 die de rondeschade maximaliseert (gelijk → laagste); max 2 ★ geëvalueerd | — |
+| 7 Definitief | ComboDetector, `naturalMax`-vlaggen, triggers `onFaceRolled`/`onNaturalMax`/`onCombo` | EXP: `onRite` |
+`RollResult` bevat per steen: `rolledFace`, `base`, `derived`, `final`, `isNaturalMax`, `special`,
+en een `RollTrace` (welke bron wat veranderde).
+
+**ComboDetector:** een pure functie `(finalValues, context, ruleset) → [ComboCandidate]`, tabelgedreven
+uit `combo.*` (combat) en `rite.*` (movement, EXP). De keuze van de beste rite rekent de verwachte
+schade per kandidaat uit (zonder RNG). Bij gelijke schade wint de hoogste rang. Wildcards: brute force
+≤ 6².
+
+### 5.5 StrikeResolver (BALANCING §3.2–3.4)
+```
+1 trefkans (natuurlijk max → raak)    2 crit (natuurlijk max of kans, CapPolicy)
+3 basis = ATK × waarde / 3,5          4 mult = (rite + Σadd) × Πmul → min(multCap)
+5 × CritDMG (≤ ×3) + platte bonussen  6 Def: max(0,25x, x − Def)
+7 schild                              8 afronden (half away from zero, T6); min 1 als waarde ≥ 1
+9 HP − schade; lifesteal → heal-pool (plafond 15%/ronde)
+10 triggers onHit/onCrit/onDamageTaken (TriggerBudget, recursie 1)    11 counter-check (geen counter op counter)
+```
+Uitvoer: `StrikeTrace` met alle tussenwaarden (UT-STR-* gebruikt deze als golden).
+
+---
+
+## 6. Triggers, condities en effecten
+Een effect in content: `{ trigger, condition?, effect, budget?, stacking?, fallback?, requires? }`
+(CATALOG §0.1). De vocabulaire is **gesloten**: alleen onderstaande namen zijn geldig (CV-04).
+
+### 6.1 Triggers
+| Groep | CORE | EXP |
+|---|---|---|
+| Run/bord | `passive`, `onRunStart`, `onFloorStart`, `onMovementRoll`, `onDouble`, `onPassTile`, `onLandTile`, `onLapComplete`, `onShopEnter`, `onChoiceOffered` | `onRite(k)`, `onRiteCharge`, `onReroll` |
+| Gevecht | `onCombatStart`, `onBossStart`, `onRoundStart`, `onCombatRoll`, `onEnemyRoll`, `onFaceRolled(v)`, `onNaturalMax`, `onCombo(k)`, `onStrike`, `onHit`, `onCrit`, `onMiss`, `onEcho`, `onCounter`, `onDamageTaken`, `onShieldGained`, `onShieldBroken`, `onSelfDamage`, `onKill`, `onPotionUsed`, `onLowHP(p)`, `onRoundEnd`, `onCombatEnd` | `onElementApplied`, `onStatusTick` |
+| Dobbelsteen | `onDieUpgraded`, `onDieAcquired`, `onDieMelted` | — |
+
+### 6.2 Condities
+`rollIs(double | sumEq(n) | sumGte(n) | sumLte(n) | contains(v))`, `comboAtLeast(k)`, `faceIs(f)`,
+`valueIs(v)`, `dieIs(id)`, `dieTag(t)`, `hpBelowPct(p)`, `hpAbovePct(p)`, `floorGte(n)`, `stageIs(id)`,
+`tagCount(t, n)`, `chance(p)`, `roundGte(n)`, `isBoss`, `goldGte(n)`, `and[…]`, `or[…]`, `not(…)`.
+EXP: `riteIs(k)`, `elementOn(e)`, `emberGte(n)`.
+`chance(p)` trekt uit de stream van de lopende context (determinisme).
+
+### 6.3 Effecten
+| Groep | CORE | EXP |
+|---|---|---|
+| Stats | `statAdd`, `statMul`, `statUp(random)` (BALANCING §4.4) | `resonanceBonus` |
+| Leven | `heal`, `healPct`, `addShield`, `gainPotionCharge`, `selfDamage` | — |
+| Economie | `gainGold`, `gainEngravingToken`, `modifyPrice` | `gainEmber` |
+| Slag | `bonusDamage`, `modifyStrike` (mult/add/crit), `addEcho`, `critRangeAdd`, `comboMultAdd` | `applyElement` |
+| Dobbelsteen | `dieValueAdd`, `setDieValue`, `modifyFace`, `engrave`, `removeEnemyDie` (min 1, bazen immuun) | `gainReroll`, `riteCharge`, `setPathValue` (diceControl) |
+| Bord | `modifyTileWeights`, `placeBeacon`, `teleport(n)` | — |
+| Status | `applyStatus(curse_slow, scorch)` | `applyStatus(burn, frozen, chain, shadow)` |
+| Overig | `custom(id)`: alleen voor bazen en events, met een golden test per id | — |
+
+### 6.4 Budget en stapelen
+- `budget`: `perStrike | perRound | perCombat | perFloor | perRun` + max (standaard: BALANCING §12).
+- `stacking`: `additive` (standaard) · `multiplicative` (vereist een conditie, BALANCING §11, regel 2) ·
+  `highestOnly` · `unique`.
+- **TriggerBudget** telt per `(bron-instantie, effect-index, scope)` en reset op scopegrenzen.
+  **Recursiediepte 1:** een effect dat door een trigger is ontstaan, vuurt zelf geen triggers
+  (het event wordt wel gelogd).
+
+### 6.5 Fallback
+Een effect met `requires` dat in een profiel zonder die flag draait, gebruikt zijn `fallback` (bijv.
+`gainReroll` → `gainGold(10)`), of wordt overgeslagen als het hele item die `requires` heeft (dan zit het
+niet in de pool).
+
+### 6.6 Een nieuw effecttype toevoegen
+1. Enum-case + `EffectHandler` (CORE of extensie). 2. Validatorregel. 3. Golden test. 4. Vermelding in
+deze tabel. Content die het gebruikt, kan pas daarna in een pack.
+
+---
+
+## 7. State-model
+### 7.1 RunState en HeroState
+```swift
+public struct RunState: Codable, Equatable {
+    public var schemaVersion: Int
+    public var runID: UUID, seed: UInt64, ruleset: Ruleset, contentHash: String   // packversie bij de start
+    public var rng: RNGStreams                    // board, movement, combat, rewards, events, shop, minigame
+    public var stageID: ContentID, floor: Int, turn: Int, ascension: Int, dailySeed: String?
+    public var phase: RunPhase
+    public var board: BoardState                  // vakjes, positie, bakens (≤ 10), schaduwen (≤ 4)
+    public var hero: HeroState
+    public var pet: PetState?
+    public var metaSnapshot: MetaLoadout          // training, Erfstenen, relic-loadout (★), startoptie — bevroren
+    public var counters: Counters                 // budgetten perFloor/perRun, Laatste Wake, goud-uit-triggers
+    public var runStats: RunStatistics            // voor Runscore en Statistieken
+    public var extensions: [ExtensionID: ExtensionStateBlob]
+}
+public struct HeroState: Codable, Equatable {
+    public var archetype: ContentID?, hp: Int, gold: Int
+    public var potions: (charges: Int, capacity: Int)
+    public var engravingTokens: Int               // Graveertekens, max 3 (D23)
+    public var gear: [GearSlot: GearInstance]     // 4 slots
+    public var blessings: [ContentID], upgrades: [ContentID]    // Tekens (EXP)
+    public var dice: [DieInstance]                // alle stenen; locatie in DieInstance.location
+    public var combatSlots: Int                   // 3 → 5/6 (D19)
+    public var statuses: [StatusInstance]
+}
+// EXP-state in extensieblobs: Ember { current, max }, WayRites { charges ≤ 3 }, Omen { slotUnlocked }
+```
+
+### 7.2 DieDefinition, FaceDefinition, DieInstance
+```swift
+public struct FaceDefinition: Codable, Equatable { public var value: Int; public var special: ContentID? } // face.*
+public struct DieDefinition: ContentDefinition {
+    public var faces: [FaceDefinition]            // altijd 6
+    public var contexts: DieContexts              // .path | .combat | .both
+    public var rerollable: Bool, slotCost: Int    // Tweeling = 2
+    public var identity: DieIdentity              // rol, voordeel, nadeel (D22)
+    public var counters: [CounterSpec]            // bijv. soul max 2
+}
+public struct DieInstance: Codable, Equatable, Identifiable {
+    public var iid: DieIID                        // deterministisch (rewards-stream), uniek in de run
+    public var defID: ContentID
+    public var origin: DieOrigin                  // .run | .heirloom (D26) | .start
+    public var faceOverrides: [Int: FaceDefinition]   // alleen afwijkingen (herschikt, beitel, vloek)
+    public var engravings: [Int]                  // per vlakindex; som ≤ 3; vlak ≤ 9
+    public var element: (face: Int, element: Element)? // EXP
+    public var counters: [String: Int]
+    public var location: DieLocation              // .path(i) | .omen | .row(i) | .reserve(i)
+}
+```
+Vijand- en systeemstenen (`die.enemy.*`, `die.system.*`) zijn `DieDefinition`s zonder held-instantie;
+vijanden krijgen tijdelijke instanties in `CombatState`. Een worp staat nooit in de DieInstance, maar in
+`CombatState.lastRolls`.
+
+### 7.3 CombatState
+```swift
+public struct CombatState: Codable, Equatable {
+    public var encounter: EncounterKind           // normal, shadow, champion, elite, boss
+    public var enemy: EnemyInstance               // stats, stenen, schild, statussen, fase, affixen
+    public var round: Int, suddenDeathFactor: Double
+    public var echoAccumulator: SidePair<Double>, shields: SidePair<Int>
+    public var healThisRound: SidePair<Int>       // heal-plafond
+    public var lastRolls: SidePair<RollResult?>
+    public var strikeCounter: Int, budgets: TriggerBudgetState
+    public var pendingDecision: DecisionPoint?, rng: SeededRNG
+}
+```
+
+### 7.4 ProfileState (meta)
+```swift
+public struct ProfileState: Codable {
+    public var schemaVersion: Int
+    public var embers: Int, relicShards: Int                // Sintels, Relikwiescherven (D37: geen andere)
+    public var training: [StatKey: Int]                     // 0–20
+    public var heirlooms: [HeirloomSlot]                    // 3 slots: defID + erfgravures (≤ 2)
+    public var relics: [ContentID: RelicStars]              // ☆1–3
+    public var relicLoadout: [ContentID]
+    public var pets: [ContentID: Int]                       // niveau
+    public var unlocks: Set<ContentID>, startOptions: Set<ContentID>
+    public var ascension: [ContentID: Int]                  // hoogste Asniveau per Stage
+    public var achievements: [ContentID: AchievementProgress]
+    public var codex: Set<ContentID>                        // ontdekte content en lore
+    public var daily: DailyRecord                           // laatste datum, beste score per seed
+    public var statistics: LifetimeStatistics
+    public var activeRunID: UUID?                           // anti-dubbeltelling
+}
+```
+**Harde run/meta-scheiding:** alleen `Settlement.apply(run:profile:)` schrijft van run naar profiel
+(Sintels, scherven, statistieken, ontgrendelingen, prestaties, codex). Unit-test UT-PROG-01: geen enkel
+ander pad muteert `ProfileState` tijdens een run.
+
+---
+
+## 8. BalanceConfig en CapPolicy
+- `BalanceConfig` = `balance.json` (per profiel een overlay) met alle waarden uit BALANCING §2–§15:
+  basisstats, plafonds, schaalformule-parameters, drop- en prijstabellen, vakjesgewichten, meta-kosten,
+  budgetten, Asniveau-regels.
+- Elke waarde heeft een `key` dat overeenkomt met BALANCING, zodat een simulatierapport een waarde kan
+  noemen (`caps.critRate = 0.75`).
+- **CapPolicy** is de enige plek waar plafonds worden toegepast: `clamp(stat:)`, `capMult(_:)`,
+  `capHeal(round:)`, `capSlots(_:)`. Contenteffecten kunnen plafonds alleen verhogen via een expliciete
+  `capRaise` in BalanceConfig (in v1.0 niet gebruikt).
+- Afronding: `Double`, per slag één keer afronden met `.toNearestOrAwayFromZero` (T6).
+- `BalanceConfig.hash` komt in elk simulatierapport (TEST_STRATEGY §8).
+
+---
+
+## 9. Persistence (savegame-schema)
+| Bestand (`~/Library/Application Support/Cinderdice/`) | Inhoud | Moment |
+|---|---|---|
+| `active_run.json` | `SaveEnvelope<RunState>` | na elke actie (debounced ≤ 250 ms), na elke gevechtsronde, bij afsluiten en bij app-deactivatie |
+| `profile.json` | `SaveEnvelope<ProfileState>` | na de afrekening, na Archief-acties |
+| `settings.json` | taal, audio, animatie, snelheid, beslisdrempel | bij wijziging |
+| `history/` | laatste 50 runoverzichten (+ replay: seed + acties) | na een run |
+
+**SaveEnvelope:** `{ format: "cinderdice", kind, schemaVersion, appVersion, contentHash, savedAt, sha256, payload }`.
+- **Atomisch:** schrijven naar `.tmp` → `replaceItemAt`; het vorige bestand wordt `.bak`.
+- **Laden:** formaat → checksum → decode → migratieketen `vN → vN+1 → … → huidig` (genummerde, pure
+  functies op JSON, T5) → `deprecated.json`-mapping voor onbekende ID's → validatie van de invarianten.
+- **Fout:** `.bak` proberen → anders `corrupt/<timestamp>.json` (quarantaine) + melding. Een corrupte
+  run raakt het profiel nooit.
+- **Nieuwere save dan de app:** niet laden, niet overschrijven; alleen-lezen-melding.
+- **Andere contentHash:** laden is toegestaan; ontbrekende ID's → fallback; gelogd.
+- **Replay:** `seed + ruleset + [GameAction]` reproduceert een run (debug, bugrapporten, determinisme-tests).
+- Fixtures: elke schemaversie krijgt een opgeslagen voorbeeld in `Tests/Fixtures/` (SV-*).
+
+---
+
+## 10. Presentatielaag (app)
+- **SwiftUI** voor alle schermen (GAME_DESIGN §15); `AppModel.screen` voor de navigatie.
+- **GameSession** (`@MainActor @Observable`): roept `legalActions()` aan, stuurt acties, zet events in de
+  **EventPlayer**, triggert autosave en audio.
+- **EventPlayer:** speelt `GameEvent`s af als animaties (snelheid 1×/2×/4×/direct, overslaan). De UI-state
+  wordt afgeleid van de engine-state na afloop; animaties wijzigen nooit gameplay.
+- **Dobbelstenen:** `DieView` (2,5D: gradients, bevel, gloed per zeldzaamheid en speciaal vlak).
+  E4 (echte 3D, SpriteKit/SceneKit) alleen in `lab`.
+- **Uitleg:** tooltips tonen `StatBreakdown`, `RollTrace` en `StrikeTrace`.
+- **Deeltjes:** SpriteKit `SKEmitterNode` als achtergrondlaag; respecteert Reduce Motion.
+- **Audio:** `AudioManager` (AVAudioEngine) met de mapping `GameEvent → SoundID`.
+- Venster minimaal 1100×720, volledig scherm, sneltoetsen via `Commands`. Taal EN/NL.
+
+---
+
+## 11. Modules (overzicht)
+| Module | Verantwoordelijkheid | Fase |
+|---|---|---|
+| SeededRNG / RNGStreams | Xoshiro256**, Codable-state, onafhankelijke streams | 2 |
+| ContentDatabase / PackLoader / ContentValidator | §4 | 2 |
+| SaveManager / Migrations | §9 | 2 |
+| BalanceConfig / CapPolicy | §8 | 2 |
+| DieDefinition / DieInstance / DiceRowManager / Crucible | stenen, slots, gravure, herschikken, smelten | 3 |
+| RollPipeline / ComboDetector | §5.4 | 3 |
+| EffectResolver / TriggerBudget / StatModifierStack | §5.3, §6 | 3–4 |
+| CombatEngine / StrikeResolver / EnemyBehavior / BossRules / StatusSystem | §5.2, §5.5 | 4 |
+| BoardGenerator / MovementResolver / TileResolver / Encounters / RewardGenerator / RunManager | bord, vakjes, events, winkels, runs | 5 |
+| Settlement / Training / Forge / Appraiser / Pets / Unlocks | meta (§7.4) | 7 |
+| CinderExpansion-modules | X1–X9 | 8–9 |
+| Simulator (Tools) | batches runs met bots, rapporten | 4 (basis) → 10 |
+| App: GameSession / EventPlayer / Screens / Audio | §10 | P1–P4 (D32) |
+
+---
+
+## 12. Simulator en bots
+- `swift run simulator --profile expanded --stage gravefields --runs 10000 --bot greedy --seed 1`.
+- Bots: `random` (legale acties), `greedy` (hoogste verwachte waarde per keuze), `archetype(<id>)`
+  (voorkeur voor tags). Bots gebruiken alleen `legalActions()` en `apply()`.
+- Uitvoer: `reports/sim-<datum>-<commit>.md` + CSV met de commit, het BalanceConfig-hash en de
+  contentHash. Gebruikt voor SIM-01..08 (TEST_STRATEGY §6).
+
+---
+
+## 13. Bouwomgeving en CI
+- Xcode 16+, Swift 6 (strict concurrency), macOS 14+, arm64. Geen externe dependencies. App Sandbox
+  **zonder** netwerk-entitlement (de app kan technisch niet online). Signing: "Sign to Run Locally".
+- CI (T8): `swift test` voor CinderCore + CinderExpansion (macOS en Linux); `xcodebuild test` voor de app
+  (alleen macOS); de ContentValidator en het ID-script draaien in elke build.
+- **Deze cloudsessie** heeft geen Swift en geen Xcode. CinderCore-tests kunnen op Linux draaien zodra er
+  een Swift-toolchain is; voor de app (vanaf P2) is je Mac nodig.
+
+---
+
+## 14. Technische risico's
+| # | Risico | Maatregel |
+|---|---|---|
+| TR-1 | Effectvocabulaire groeit ongecontroleerd | gesloten enum + §6.6-procedure; `custom(id)` alleen voor bazen en events |
+| TR-2 | Niet-determinisme (Dictionary-volgorde, floating point) | geordende collecties, één afronding per slag, replay-tests |
+| TR-3 | Saves breken bij contentwijzigingen | stabiele ID's (D36), `deprecated.json`, contentHash, fixtures |
+| TR-4 | Wildcard-/rite-evaluatie wordt traag | max 2 ★, max 6 stenen → ≤ 36 evaluaties; performancetest PF-02 |
+| TR-5 | Lab lekt in de release | lab-pack laadt alleen in `.lab`; regressietest REG-02 |
+| TR-6 | EventPlayer en engine lopen uit sync | UI leest de state na de events; geen gameplay in animaties |
+| TR-7 | Balanswaarden verspreid in code | BalanceConfig-keys; lint-test "geen numerieke literals in Combat/Effects" (UT-LINT-01) |
+
+---
+
+## 15. Wijzigingshistorie
+| Versie | Wijziging |
+|---|---|
+| v0.2 | Eerste architectuur (tijd-auto-gevecht) |
+| v0.3 | Audit TC-01..11: Dobbelslag, RollPipeline, ComboDetector-contexten, TriggerBudget, CapPolicy, DieInstance (toen §6.1) |
+| v1.0 | Profielen (§3), packs als eigen hoofdstuk (§4), gesloten effectvocabulaire (§6), DieInstance nu §7.2 met `origin`, HeroState met Graveertekens, ProfileState met prestaties/codex/daily, BalanceConfig-keys (§8), replay en contentHash (§9), simulator (§12), risico's (§14) |

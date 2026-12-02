@@ -1,0 +1,187 @@
+# CINDERDICE — Decision Log v1.0
+
+Datum: 2026-12-02. Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
+Andere documenten verwijzen hiernaar met het nummer (Dxx, Axx, Oxx, Txx, Vxx).
+
+Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
+[BALANCING](BALANCING.md) · [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
+[DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md) · [TEST_STRATEGY](TEST_STRATEGY.md) ·
+[CONTENT_AUDIT](CONTENT_AUDIT.md) (historisch, v1.0)
+
+**Vijf soorten vermeldingen** (zoals gevraagd):
+| Soort | Prefix | Betekenis |
+|---|---|---|
+| Vaststaand ontwerpbesluit | **D** | Geldt; alleen te wijzigen met een nieuw besluit dat het vorige expliciet vervangt |
+| Aanname | **A** | Werkhypothese; geldt tot een test of besluit iets anders bepaalt |
+| Open beslissing | **O** | Wacht op de product owner (jij) |
+| Technische aanbeveling | **T** | Technische keuze; kan door de lead developer worden herzien met motivatie |
+| Pas door testen vast te stellen | **V** | Validatievraag; gekoppeld aan een test in TEST_STRATEGY |
+
+---
+
+## 1. Integrale analyse (v0.3 → v1.0)
+
+### 1.1 Wat definitief behouden blijft
+- Het **Heroll-fundament**: een rond bord, 2 Padstenen (som = stappen), Heroll-vakjestypen, verdiepingen
+  met oplopende moeilijkheid, een baas na de laatste verdieping, automatische gevechten, de
+  Heroll-statistieken, sub-uitrusting (4 slots), zegeningen, relics (meta, 4 types), gezellen,
+  stat-training, de winkel elke 3 verdiepingen en de Nachtmarkt zonder reroll.
+- Alle content en content-ID's uit v0.3 (213 concrete ID's). **Geen ID gemigreerd.**
+- De architectuurprincipes: CinderCore zonder UI, deterministische RNG-streams, data-gedreven content,
+  een event-gedreven presentatie, een versieerd opslagformaat (JSON + envelope), een extension-mechanisme.
+- Alle maatregelen uit de audit (OP-01 t/m OP-10, plafonds, budgets, recursiediepte 1).
+
+### 1.2 Wat door de audit is gewijzigd (bevestigd als besluit)
+Dobbelslag in CORE (D10), Slagrites in CORE met één ComboDetector (D11), Slagrij, reserve, Smeltkroes en
+gravure in CORE (D12), Erfstenen in plaats van permanente uitrusting (D13), platte Defense per slag en
+Speed → Echo (D14), `relic.void_eye` naar EXPANSION, tijdgebaseerd gevecht naar EXPERIMENTAL (E8),
+stabiele ID's voor alle content.
+**Gecontroleerd tegen de documentinhoud (v0.3):** alle zes blokkerende punten (GI-01/02/03, DR-01, CB-01,
+TC-01) zijn daadwerkelijk in de documenten verwerkt. **Restpunten** die de audit niet volledig had
+opgelost, staan in 1.5 (inconsistenties) en worden hieronder besloten.
+
+### 1.3 Wat de Expanded-keuze toevoegt
+- Eén productvisie: de releaseversie bevat CORE én EXPANSION (D16). CORE/EXPANSION/EXPERIMENTAL is een
+  **ontwikkel- en stabiliteitsindeling**, geen productindeling.
+- Volledig uitgewerkte EXPANSION-content in plaats van placeholders: extra dobbelstenen (7 nieuw),
+  zegeningen (12 nieuw), relics (16 nieuw), vijanden (10), Stage 4 met baas en variant, sets en vervloekte
+  items, events (10), prestaties (30), lore (10), startopties (6), modifiers (3 nieuw), dagelijkse seed.
+- Ruleset-**profielen** `core` en `expanded` (D16). De max van 6 Slagslots en het multiplierplafond ×8
+  gelden in het releaseprofiel `expanded`.
+
+### 1.4 Wat nog ontbrak (en nu is toegevoegd)
+| # | Ontbrekend in v0.3 | Opgelost in v1.0 |
+|---|---|---|
+| M-01 | Geen manier om in een run van 3 naar 5 Slagslots te groeien (alleen via één relic) | **Slagrij-groei** op verdieping 4 en 8 (D19) |
+| M-02 | Runscore-formule verdwenen in v0.3 | Hersteld (GAME_DESIGN §9.3) |
+| M-03 | Statistiekenlijst verdwenen in v0.3 | Hersteld (GAME_DESIGN §9.4) |
+| M-04 | "Stat-stap" (Tweelingmunt) ongedefinieerd | Tabel in BALANCING §4.4 |
+| M-05 | Bazen zonder Def/Evasion/Speed/crit | Volledige statregels (CATALOG §4) |
+| M-06 | Bakens: goudwaarde, levensduur en maximum ontbraken | D30 |
+| M-07 | `unlock: milestone` zonder verwijzing | Mijlpalen = prestatie-ID's (D27) |
+| M-08 | Tekens (upgrades) zonder bron | D24 |
+| M-09 | "+1 gravure"-beloningen zonder resource | **Graveertekens** (D23) |
+| M-10 | Vijand-natuurlijke-crit niet gedefinieerd | D20 |
+| M-11 | Echo/Counter: natuurlijke crit en triggers onduidelijk | D29 |
+| M-12 | Heal-plafond: welke heals tellen mee? | D28 |
+| M-13 | Resonantie (X7) zonder regels | D33 + BALANCING §10 |
+| M-14 | Dagelijkse seed zonder regels | D34 |
+| M-15 | Geen presentatie-/UI-spoor in de door jou voorgestelde fasering | D32 (parallel P-spoor) |
+| M-16 | Codex en prestaties zonder content | CATALOG §16–17 |
+| M-17 | Vijanddobbelstenen als inline-data in plaats van content | `die.enemy.*` (D25) |
+
+### 1.5 Tegenstrijdigheden en ontwerpfouten die in v1.0 zijn opgelost
+| # | Tegenstrijdigheid | Besluit |
+|---|---|---|
+| C-01 | Gezegende Steen en Kroonsteen hadden dezelfde vlakwaarden als Benen Steen plus een bonus → **strikt beter**, in strijd met "voor- én nadelen" | D22: lagere waarden |
+| C-02 | Sintel-, Vorst- en Stormsteen idem | D22 |
+| C-03 | Zielensteen: start gelijk aan Benen en groeit → strikt beter | D22: vlakken 0–5 |
+| C-04 | `relic.chain_link` (+1 slot permanent) is altijd de beste Talisman → dominante keuze | D19: wordt "begin met de groei van verdieping 4" |
+| C-05 | Board max 4 schaduwen vs bonus tot 5 schaduwen | D30 + CATALOG: board max 4, event kan er 1 extra toevoegen (totaal 5) |
+| C-06 | v0.3-regel "CORE ×6, EXP ×8" in één product | D16: het profiel bepaalt het plafond; release = `expanded` (×8) |
+| C-07 | Opdracht noemt "Relics" onder run-progressie, ontwerp heeft relics als meta-items (Heroll-wiki) | **O-4** (open), met een aanbeveling |
+| C-08 | D15 (baas ×6 HP) klopt niet meer na M-01 (meer slots → meer schade) | D21: baas ×8 HP |
+| C-09 | Asgloed was een "bewuste afwijking van Heroll" (R24), en is in de Expanded-release standaard aan | D31: geaccepteerd en gedocumenteerd |
+| C-10 | `D1` noemde uitbreidingen "schakelbaar voor de speler" | D16: flags zijn technisch (ontwikkeling/test); speleropties zijn beperkt (D16) |
+
+---
+
+## 2. Vaststaande ontwerpbesluiten (D)
+
+| # | Besluit | Reden | Bron | Status |
+|---|---|---|---|---|
+| D1 | Heroll is het fundament; Cinderdice-systemen zijn technisch gescheiden (aparte modules, flags). *Verfijnd door D16: flags zijn geen spelersmodi.* | Richtlijn | v0.2 | geldt (verfijnd) |
+| D2 | ~~Gevechten in CORE puur op statistieken~~ | — | v0.2 | **vervangen door D10** |
+| D3 | Geen rerolls in het CORE-profiel (Heroll R24). Rerolls via Asgloed (X2) | Trouw + RNG-kritiek | v0.2 | geldt; zie D31 |
+| D4 | ~~Combinaties alleen via Worprites~~ | — | v0.2 | **vervangen door D11** |
+| D5 | Relics zijn meta-items (4 types: Kroon, Zegel, Kelk, Talisman), verkregen via de Taxateur (kies 1 uit 3); duplicaat → ☆ | Heroll-wiki; geen loot-box | v0.2 | geldt; zie O-4 |
+| D6 | Stat-training (Heroll) met plafonds; optie Zuivere Run | Trouw + strategie | v0.2 | geldt |
+| D7 | Zegeningen: kies 1 uit 3 (Ruleset `blessingChoiceCount`) | Diepte | v0.2 | geldt |
+| D8 | Opslag: JSON + Codable + envelope; geen SwiftData | Migraties, testbaarheid | v0.2 | geldt |
+| D9 | → zie D17 | | v0.2 | gesloten |
+| **D10** | **Dobbelslag** is het CORE-gevechtsmodel: automatische rondes, elke Slagsteen = een slag, schade = ATK × waarde ÷ 3,5 | Dobbelstenen centraal | audit GI-01; **bevestigd O-2** | geldt |
+| **D11** | **Slagrites** in CORE; één ComboDetector met contexten (`combat`, `movement`); Wegrites = EXPANSION | Audit GI-02/04 | audit | geldt |
+| **D12** | Slagrij (start 3, max 5 / 6) + reserve (max 3), Smeltkroes, gravure en dobbelsteenprogressie in CORE | Audit GI-03 | audit | geldt |
+| D13 | Smidse smeedt **Erfstenen**; permanente meta-uitrusting → EXPERIMENTAL (E7) | Overlap met training | audit CC-27 | geldt |
+| D14 | Platte Defense per slag (25%-bodem); ATK Speed = initiatief + Echo-accumulator; centrale plafonds (CapPolicy) en budgets (TriggerBudget) | Audit CB-02/04, OP-* | audit | geldt |
+| D15 | ~~Baas ×6 HP / ×1,2 ATK~~ | — | audit | **vervangen door D21** |
+| **D16** | **Expanded is de productvisie.** Release = Ruleset-profiel `expanded` (alle EXPANSION-systemen aan). Profiel `core` bestaat als ontwikkel- en regressiebaseline. CORE/EXPANSION/EXPERIMENTAL = **implementatievolgorde en stabiliteitsniveau**, niet "na release". Speleropties zijn beperkt tot: Zuivere Run, Asniveau, dagelijkse seed, snelheid en presentatie-instellingen. EXPERIMENTAL is alleen zichtbaar in een debugbuild. | Keuze Expanded (jouw opdracht §1, §6) | v1.0 | geldt |
+| **D17** | Talen: **Engels en Nederlands** (String Catalog), vanaf de eerste UI | **O-1 beslist** | v1.0 | geldt |
+| **D18** | Dobbelslag in CORE is **definitief** | **O-2 beslist** | v1.0 | geldt |
+| **D19** | **Slagrij-groei:** iedere run start met 3 Slagslots, +1 bij het bereiken van verdieping 4 en +1 bij verdieping 8 (CORE-max 5). `relic.chain_link` laat de eerste groei direct bij de start ingaan (start 4, max blijft 5). Een 6e slot alleen via `upgrade.sixth_finger` (EXPANSION). | M-01, C-04: de combinatietabel voor 4–5 stenen moet ook zonder relic bereikbaar zijn; de relic mag niet dominant zijn | v1.0 | geldt |
+| **D20** | **Natuurlijk maximum = crit voor alle strijders** (ook vijanden). Vijanden hebben standaard Crit Rate 0% en Crit DMG ×1,5 | Symmetrie, leesbaarheid (M-10) | v1.0 | geldt |
+| **D21** | Baas: HP = gemiddelde vijand-HP(f10) × **8**, ATK × 1,2 (+ schaduwbonus) | Herberekend na D19 (BALANCING §13) | v1.0 | geldt; **V-03** |
+| **D22** | **Elke dobbelsteen heeft een voordeel én een nadeel.** Vlakwaarden aangepast (ID's ongewijzigd): `die.blessed`, `die.crown`, `die.ember`, `die.frost`, `die.storm`, `die.soul` | C-01/02/03 | v1.0 | geldt |
+| **D23** | Nieuwe run-resource **Graveertekens** (max 3): een gratis gravure, op elk moment buiten een gevecht te gebruiken | M-09: vervangt de ad-hoc "+1 gravure"-beloningen; geen extra modale keuzes op het bord | v1.0 | geldt |
+| **D24** | Tekens (`upgrade.*`) komen uit: de Smeltkroes (EXPANSION-optie "Teken": kies 1 uit 3), baasbeloningen (kies 1 uit 3) en duelreeks 2 | M-08 | v1.0 | geldt |
+| **D25** | Vijand- en systeemdobbelstenen zijn content (`die.enemy.*`, `die.system.*`), met dezelfde pipeline | M-17: één taxonomie | v1.0 | geldt |
+| **D26** | "Erfsteen" is een **herkomst** (`origin: heirloom`) van een Slagsteen, geen dobbelsteentype | Eén taxonomie | v1.0 | geldt |
+| **D27** | `unlock: milestone(x)` verwijst altijd naar een prestatie-ID (`ach.*`) | M-07 | v1.0 | geldt |
+| **D28** | Het heal-plafond (15% max HP per ronde) geldt voor **passieve heal** in een gevecht: Lifesteal, Regen en triggered heals (bijv. Kaarsmot-passief, Sintelkelk). Uitgezonderd: drankjes, gezelvaardigheden, Kill Recovery, en heals buiten gevechten | M-12 | v1.0 | geldt |
+| **D29** | Echo- en counterslagen zijn **geen worpen**: geen natuurlijke crit, geen `onFaceRolled`/`onCombatRoll`, geen rite-mult (uitzondering: `bless.echoing`); Crit Rate geldt wel. Echo telt voor `onStrike`, counter niet | M-11 | v1.0 | geldt |
+| **D30** | Bakens blijven de hele run op hun vakje (ook bij het verversen van vakjes); passeren = 5 × stageFactor goud per baken; max 10 bakens op het bord; +25 runscore per gebouwd baken | M-06, C-05 | v1.0 | geldt |
+| **D31** | Asgloed (rerolls) is in de releaseversie standaard aan. Dit is een **bewuste afwijking van Heroll** (R24) die de belangrijkste spelerskritiek oplost; schaars gehouden (max 2–4) | C-09; jouw opdracht §4 | v1.0 | geldt; V-07 |
+| **D32** | Ontwikkelvolgorde volgens jouw voorstel, met twee motiveerde wijzigingen: (1) een **parallel presentatiespoor** (P1–P4), omdat de fasering anders pas na Fase 9 een speelbare app oplevert; (2) een **eerste speelbare verticale slice** aan het einde van Fase 5 | M-15; "elke fase een stabiele, testbare applicatie" | v1.0 | geldt |
+| **D33** | **Resonantie**: 2 of 4 gelijke resonantie-tags over de uitgeruste relics geven een kleine bonus (BALANCING §10); alleen tags uit een vaste lijst | M-13 | v1.0 | geldt; V-08 |
+| **D34** | **Dagelijkse seed**: datum (lokale tijd, YYYYMMDD) → seed; vaste Stage-rotatie; 2 modifiers; Zuivere Run verplicht; alleen lokale geschiedenis (offline, geen ranglijst online) | M-14 | v1.0 | geldt |
+| **D35** | `ROADMAP.md` is vervangen door `DEVELOPMENT_ROADMAP.md` | Gevraagde oplevering | v1.0 | geldt |
+| **D36** | Content-ID's uit v0.3 blijven ongewijzigd. Inhoudelijke wijzigingen (✎) zijn toegestaan zolang het ID dezelfde *rol* houdt | ID-policy | v1.0 | geldt |
+| **D37** | Er komen **geen nieuwe valuta** bij behalve wat in het resource-register staat (GAME_DESIGN §10) | Economie | v1.0 | geldt |
+| **D38** | Ontwerptoets voor nieuwe content: *"Verandert dit hoe ik over mijn dobbelstenen beslis?"* Is het antwoord nee, dan moet het item een duidelijke andere rol hebben (sustain, economie, bord) en mag het niet de belangrijkste schadebron zijn | Filosofie | v1.0 | geldt |
+
+---
+
+## 3. Aannames (A)
+| # | Aanname | Gevolg als die niet klopt |
+|---|---|---|
+| A1 | Bord van 24 vakjes, 10 verdiepingen per Stage | Ruleset-config aanpassen |
+| A2 | Runduur 25–40 min bij 1× | Verdiepingen of bordgrootte aanpassen |
+| A3 | Een automatisch gevecht met beslispunten voelt niet te passief | E1 (Rituele Slag) of meer beslispunten |
+| A4 | De Heroll-statistieken (R15) zijn bruikbaar binnen Dobbelslag zonder extra stats | Een stat toevoegen of schrappen (nieuw D-besluit) |
+| A5 | Alle getallen in BALANCING (status A) | Tuning via de simulator |
+| A6 | De Taxateur zonder gokgevoel (kies 1 uit 3) is motiverend genoeg | Een pity-systeem of een andere verdeling |
+| A7 | 3 Stages + 1 EXP-Stage zijn genoeg voor de herspeelbaarheid (samen met Asniveaus en de dagelijkse seed) | Een extra Stage (content) |
+| A8 | Wildcard-evaluatie (≤ 6² combinaties per ronde) is snel genoeg | De engine cachet per worp |
+| A9 | De resultaten van het Heroll-onderzoek ([H]/[H?]) zijn juist | Een correctie in GAME_DESIGN §1; ontwerp alleen aanpassen bij [H] |
+
+## 4. Open beslissingen (O)
+| # | Vraag | Opties | Aanbeveling | Status |
+|---|---|---|---|---|
+| O-1 | Talen | EN / NL / beide | beide | **gesloten → D17** |
+| O-2 | Dobbelslag in CORE | ja / nee | ja | **gesloten → D18** |
+| O-3 | Sudden death vanaf gevechtsronde 12 (baas 20) | waarden aanpassen / ander mechanisme | huidige waarden, evalueren met de simulator | **open (balansvraag)** → V-04 |
+| O-4 | Relics: alleen meta (Heroll-wiki, D5), of ook relics die je **tijdens** een run vindt? Je opdracht noemt relics zowel onder run- als onder meta-progressie | (a) alleen meta: relics worden per run bevroren (huidig); (b) meta + "Verdwaalde Relics" in de run (een 5e tijdelijk slot) | **(a)**: run-progressie zit al in zegeningen, gear, dobbelstenen en Tekens; (b) zou een vijfde overlappend systeem toevoegen. Herzien na de speltest (Fase 6) | **open** |
+| O-5 | Een speleroptie "Klassieke Heroll-regels" (profiel `core` als spelmodus)? | ja / nee | nee voor v1.0 (D16); eventueel na release | open (laag) |
+
+## 5. Technische aanbevelingen (T)
+| # | Aanbeveling |
+|---|---|
+| T1 | Swift 6, macOS 14+, arm64; geen externe dependencies |
+| T2 | Xoshiro256** met benoemde streams; nooit `SystemRandomNumberGenerator` in gameplaycode |
+| T3 | Content in JSON-packs onder `CinderCore/Content/Packs/{core,expansion,lab}`; ContentValidator als test én bij het opstarten |
+| T4 | Alle gameplayformules als pure functies met golden tests |
+| T5 | Save-migraties als genummerde, geteste stappen; fixtures van elke schemaversie bewaren |
+| T6 | Rekenen met `Double` en één vaste afronding per slag (*round half away from zero* = `.toNearestOrAwayFromZero`, vast in BalanceConfig) om platformverschillen te vermijden |
+| T7 | De simulator als Swift-CLI die de echte CinderCore gebruikt (geen herimplementatie) |
+| T8 | CI: `swift test` op Linux voor CinderCore; `xcodebuild test` op macOS voor de app |
+
+## 6. Pas door testen vast te stellen (V)
+| # | Vraag | Test (TEST_STRATEGY) |
+|---|---|---|
+| V-01 | Komt ≥ 50% van de schadevariatie tussen builds uit dobbelstenen, rites en vlakken? | SIM-05 |
+| V-02 | Zitten alle archetypen binnen 35–60% winstkans? | SIM-03 |
+| V-03 | Duurt een baasgevecht 7–12 rondes met een gemiddelde build? | SIM-02 |
+| V-04 | Is sudden death vanaf ronde 12 nodig, en is hij goed afgesteld? | SIM-04 |
+| V-05 | HP-verlies per normaal gevecht op verdieping 1: 10–20%? | SIM-02 |
+| V-06 | Voelt Dobbelslag actief genoeg? | PLAY-01 |
+| V-07 | Is Asgloed (max 2–4) schaars genoeg om strategisch te blijven? | SIM-06, PLAY-02 |
+| V-08 | Is resonantie geen verplichte keuze? | SIM-07 |
+| V-09 | Is de meta-progressie geen grind (≈ 26 winsten voor één gemaximaliseerde stat)? | SIM-08, PLAY-03 |
+| V-10 | Geen item met winst-delta > +15 procentpunt | SIM-07 |
+
+## 7. Wijzigingshistorie
+| Versie | Datum | Wijziging |
+|---|---|---|
+| v0.2 | 2026-12-02 | D1–D9 |
+| v0.3 | 2026-12-02 | D10–D15 (audit 1.0) |
+| v1.0 | 2026-12-02 | Analyse §1; D16–D38; A, O, T, V; D15 vervangen door D21. Controle: `check_catalog_ids.py --compare docs/history/CONTENT_CATALOG_v0.3.md` → 387 concrete ID's, 0 duplicaten, 0 ongedefinieerde verwijzingen, 0 ontbrekende v0.3-ID's (208). `ROADMAP.md` → `docs/history/ROADMAP_v0.3.md` (D35) |
