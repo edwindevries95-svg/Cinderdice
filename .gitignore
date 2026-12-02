@@ -2,5 +2,7 @@
 __pycache__/
 *.pyc
 .build/
+.swiftpm/
 DerivedData/
 xcuserdata/
+Package.resolved
