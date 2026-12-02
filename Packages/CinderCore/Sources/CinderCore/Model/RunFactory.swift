@@ -31,21 +31,28 @@ public enum RunFactory {
         var nextIID = 1
         var dice: [DieInstance] = []
         let slots = balance.structure.combatSlotsStart
-        func playable(_ id: ContentID) throws -> ContentID {
+        var usedSlots = 0
+        /// Slot cost of a playable combat die (Tweeling 2).
+        func slotCost(_ id: ContentID) throws -> Int {
             guard let def = database[id], def.isReady, let die = def.dieData, die.contexts.allowsCombat else { throw Error.dieNotPlayable(id) }
-            return id
+            return die.slotCost
         }
-        // Erfstenen first (GAME_DESIGN §5.6), then the starting dice until the starting slots are filled.
-        for heirloom in meta.heirlooms.sorted(by: { $0.slot < $1.slot }) where dice.count < slots {
+        // Erfstenen first (GAME_DESIGN §5.6), then the starting dice until the starting slots are filled; a die
+        // whose slot cost no longer fits is skipped.
+        for heirloom in meta.heirlooms.sorted(by: { $0.slot < $1.slot }) {
+            let cost = try slotCost(heirloom.defID)
+            guard usedSlots + cost <= slots else { continue }
             var engravings = heirloom.engravings + Array(repeating: 0, count: max(0, 6 - heirloom.engravings.count))
             engravings = Array(engravings.prefix(6))
-            dice.append(DieInstance(iid: DieIID(nextIID), defID: try playable(heirloom.defID), origin: .heirloom,
+            dice.append(DieInstance(iid: DieIID(nextIID), defID: heirloom.defID, origin: .heirloom,
                                     location: .row(dice.count), engravings: engravings))
-            nextIID += 1
+            nextIID += 1; usedSlots += cost
         }
-        for id in balance.structure.startingDice where dice.count < slots {
-            dice.append(DieInstance(iid: DieIID(nextIID), defID: try playable(ContentID(id)), origin: .start, location: .row(dice.count)))
-            nextIID += 1
+        for id in balance.structure.startingDice.map({ ContentID($0) }) {
+            let cost = try slotCost(id)
+            guard usedSlots + cost <= slots else { continue }
+            dice.append(DieInstance(iid: DieIID(nextIID), defID: id, origin: .start, location: .row(dice.count)))
+            nextIID += 1; usedSlots += cost
         }
 
         let h = balance.hero
