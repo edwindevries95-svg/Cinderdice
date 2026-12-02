@@ -1,0 +1,392 @@
+[
+  {
+    "id": "ach.all_stages",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.all_stages.name",
+    "description": "loc:ach.all_stages.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "win alle 4 Stages",
+      "Ontgrendelt": "lore.the_ring"
+    }
+  },
+  {
+    "id": "ach.ascension_10",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.ascension_10.name",
+    "description": "loc:ach.ascension_10.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "win op Asniveau 10",
+      "Ontgrendelt": "lore.rekindled_star (titel)"
+    }
+  },
+  {
+    "id": "ach.ascension_5",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.ascension_5.name",
+    "description": "loc:ach.ascension_5.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "win op Asniveau 5",
+      "Ontgrendelt": "lore.ash_crown"
+    }
+  },
+  {
+    "id": "ach.blessings_20",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.blessings_20.name",
+    "description": "loc:ach.blessings_20.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "20 zegeningen in één run",
+      "Ontgrendelt": "start.blessing"
+    }
+  },
+  {
+    "id": "ach.boss_slayer_1",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.boss_slayer_1.name",
+    "description": "loc:ach.boss_slayer_1.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "versla De Bleke Tollenaar 3×",
+      "Ontgrendelt": "boss.sixless_king"
+    }
+  },
+  {
+    "id": "ach.boss_slayer_2",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.boss_slayer_2.name",
+    "description": "loc:ach.boss_slayer_2.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "versla Moeder der Ketenen 3×",
+      "Ontgrendelt": "boss.countess_mirrorsea"
+    }
+  },
+  {
+    "id": "ach.boss_slayer_3",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.boss_slayer_3.name",
+    "description": "loc:ach.boss_slayer_3.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "versla De Gedoofde Ster 3×",
+      "Ontgrendelt": "boss.the_unrolled"
+    }
+  },
+  {
+    "id": "ach.boss_slayer_4",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.boss_slayer_4.name",
+    "description": "loc:ach.boss_slayer_4.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "versla De Asroosmoeder 3×",
+      "Ontgrendelt": "boss.withered_gardener"
+    }
+  },
+  {
+    "id": "ach.broken_six",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.broken_six.name",
+    "description": "loc:ach.broken_six.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "3 Gebroken Stenen tegelijk op 6",
+      "Ontgrendelt": "heirloom.broken"
+    }
+  },
+  {
+    "id": "ach.burn_kill",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.burn_kill.name",
+    "description": "loc:ach.burn_kill.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "dood een baas met Brand",
+      "Ontgrendelt": "pet.cinder_snake"
+    }
+  },
+  {
+    "id": "ach.codex_full",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.codex_full.name",
+    "description": "loc:ach.codex_full.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "ontdek alle content",
+      "Ontgrendelt": "lore.last_page"
+    }
+  },
+  {
+    "id": "ach.counter_50",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.counter_50.name",
+    "description": "loc:ach.counter_50.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "50 counters in één run",
+      "Ontgrendelt": "pet.mirror_cat"
+    }
+  },
+  {
+    "id": "ach.crown_straight",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.crown_straight.name",
+    "description": "loc:ach.crown_straight.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "gooi een Kroonstraat",
+      "Ontgrendelt": "die.prism"
+    }
+  },
+  {
+    "id": "ach.daily_7",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.daily_7.name",
+    "description": "loc:ach.daily_7.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "7 dagelijkse seeds gewonnen",
+      "Ontgrendelt": "een cosmetische dobbelsteengloed (presentatie)"
+    }
+  },
+  {
+    "id": "ach.doubles_100",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.doubles_100.name",
+    "description": "loc:ach.doubles_100.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "100 bewegingsdubbels (totaal)",
+      "Ontgrendelt": "pet.dice_beetle"
+    }
+  },
+  {
+    "id": "ach.echo_100",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.echo_100.name",
+    "description": "loc:ach.echo_100.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "100 Echo-slagen",
+      "Ontgrendelt": "die.echo"
+    }
+  },
+  {
+    "id": "ach.engrave_30",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.engrave_30.name",
+    "description": "loc:ach.engrave_30.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "30 gravures (totaal)",
+      "Ontgrendelt": "start.engraver"
+    }
+  },
+  {
+    "id": "ach.first_boss",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.first_boss.name",
+    "description": "loc:ach.first_boss.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "versla een baas",
+      "Ontgrendelt": "legendarische gear in de pool"
+    }
+  },
+  {
+    "id": "ach.first_win",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.first_win.name",
+    "description": "loc:ach.first_win.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "win een run",
+      "Ontgrendelt": "heirloom_2, heirloom.blessed, start.extra_die, relic-tier 2, dagelijkse seed"
+    }
+  },
+  {
+    "id": "ach.five_kind",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.five_kind.name",
+    "description": "loc:ach.five_kind.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "gooi een Vijfling",
+      "Ontgrendelt": "die.star"
+    }
+  },
+  {
+    "id": "ach.full_lap_7",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.full_lap_7.name",
+    "description": "loc:ach.full_lap_7.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "voltooi een verdieping in 2 beurten",
+      "Ontgrendelt": "die.compass"
+    }
+  },
+  {
+    "id": "ach.gold_hoard",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.gold_hoard.name",
+    "description": "loc:ach.gold_hoard.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "heb 300 goud tegelijk",
+      "Ontgrendelt": "die.gold, start.purse"
+    }
+  },
+  {
+    "id": "ach.high_roller",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.high_roller.name",
+    "description": "loc:ach.high_roller.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "één slag ≥ 200 schade",
+      "Ontgrendelt": "heirloom.lead"
+    }
+  },
+  {
+    "id": "ach.long_fight",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.long_fight.name",
+    "description": "loc:ach.long_fight.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "win een gevecht dat ≥ 10 rondes duurt",
+      "Ontgrendelt": "die.hourglass, heirloom.hourglass"
+    }
+  },
+  {
+    "id": "ach.low_hp_win",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.low_hp_win.name",
+    "description": "loc:ach.low_hp_win.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "versla een baas met ≤ 10% HP",
+      "Ontgrendelt": "die.cursed, start.blood_pact"
+    }
+  },
+  {
+    "id": "ach.no_reroll_win",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.no_reroll_win.name",
+    "description": "loc:ach.no_reroll_win.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "win zonder Asgloed te gebruiken (expanded)",
+      "Ontgrendelt": "lore.heroll_echo"
+    }
+  },
+  {
+    "id": "ach.pairs_100",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.pairs_100.name",
+    "description": "loc:ach.pairs_100.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "gooi 100 Paren (totaal)",
+      "Ontgrendelt": "die.twin"
+    }
+  },
+  {
+    "id": "ach.potion_saver",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.potion_saver.name",
+    "description": "loc:ach.potion_saver.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "win een Stage zonder drankjes",
+      "Ontgrendelt": "start.potion"
+    }
+  },
+  {
+    "id": "ach.pure_win",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.pure_win.name",
+    "description": "loc:ach.pure_win.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "win een Zuivere Run",
+      "Ontgrendelt": "codex: lore.pure_flame"
+    }
+  },
+  {
+    "id": "ach.wayrites_50",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ach.wayrites_50.name",
+    "description": "loc:ach.wayrites_50.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "16",
+      "Voorwaarde": "vorm 50 Wegrites",
+      "Ontgrendelt": "die.omen"
+    }
+  }
+]

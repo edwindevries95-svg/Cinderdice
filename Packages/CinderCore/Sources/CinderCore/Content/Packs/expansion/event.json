@@ -1,0 +1,152 @@
+[
+  {
+    "id": "event.abbey.drowned_bell",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:event.abbey.drowned_bell.name",
+    "description": "loc:event.abbey.drowned_bell.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "De Verdronken Klok ✚",
+      "Pack": "exp",
+      "Soort": "slecht (Stage 2)",
+      "Opties (exact)": "luiden: alle vijanden deze verdieping trait.toll; beloning: +1 Teken (keuze)"
+    }
+  },
+  {
+    "id": "event.ashrose.thorn_garden",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:event.ashrose.thorn_garden.name",
+    "description": "loc:event.ashrose.thorn_garden.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "Doornentuin ✚",
+      "Pack": "exp",
+      "Soort": "slecht (Stage 4)",
+      "Opties (exact)": "A: −20% HP · B: een Slagsteen: 2 vlakken −1"
+    }
+  },
+  {
+    "id": "event.chain.lost_die_1",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:event.chain.lost_die_1.name",
+    "description": "loc:event.chain.lost_die_1.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "De Verloren Teerling I ✚",
+      "Pack": "exp",
+      "Soort": "keten",
+      "Opties (exact)": "vind een fragment (keten start); A: volgen · B: negeren (keten stopt)"
+    }
+  },
+  {
+    "id": "event.chain.lost_die_2",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:event.chain.lost_die_2.name",
+    "description": "loc:event.chain.lost_die_2.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "De Verloren Teerling II ✚",
+      "Pack": "exp",
+      "Soort": "keten",
+      "Opties (exact)": "(≥ 2 verdiepingen later, op een Voorteken) A: −15% HP voor een tweede fragment · B: stoppen + 40 goud"
+    }
+  },
+  {
+    "id": "event.chain.lost_die_3",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:event.chain.lost_die_3.name",
+    "description": "loc:event.chain.lost_die_3.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "De Verloren Teerling III ✚",
+      "Pack": "exp",
+      "Soort": "keten",
+      "Opties (exact)": "(verdieping ≥ 8) beloning: die.soul of 2 Graveertekens + 60 goud"
+    }
+  },
+  {
+    "id": "event.crater.falling_star",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:event.crater.falling_star.name",
+    "description": "loc:event.crater.falling_star.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "Vallende Ster ✚",
+      "Pack": "exp",
+      "Soort": "goed (Stage 3)",
+      "Opties (exact)": "A: vang hem (zeldzame steen) · B: wens (+1 relic-scherf, uitbetaald bij de afrekening; D39)"
+    }
+  },
+  {
+    "id": "event.forge_spirit",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:event.forge_spirit.name",
+    "description": "loc:event.forge_spirit.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "Smeedgeest ✚",
+      "Pack": "exp",
+      "Soort": "goed",
+      "Opties (exact)": "A: herschik 2× · B: verwijder een vloek-vlak (face.curse → plain)"
+    }
+  },
+  {
+    "id": "event.gravefields.mourners",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:event.gravefields.mourners.name",
+    "description": "loc:event.gravefields.mourners.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "Rouwstoet ✚",
+      "Pack": "exp",
+      "Soort": "goed (Stage 1)",
+      "Opties (exact)": "A: loop mee (+1 zegen, −10% HP) · B: groet (+15 goud)"
+    }
+  },
+  {
+    "id": "event.lore.dicewielder",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:event.lore.dicewielder.name",
+    "description": "loc:event.lore.dicewielder.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "De Eerste Dobbelaar ✚",
+      "Pack": "exp",
+      "Soort": "lore",
+      "Opties (exact)": "ontgrendelt lore.first_wielder; A: +1 Graveerteken"
+    }
+  },
+  {
+    "id": "event.wager",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:event.wager.name",
+    "description": "loc:event.wager.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "De Weddenschap ✚",
+      "Pack": "exp",
+      "Soort": "risico",
+      "Opties (exact)": "gooi je Slagrij: rite ≥ Drieling → 60 goud · anders −20% HP; C: weigeren"
+    }
+  }
+]

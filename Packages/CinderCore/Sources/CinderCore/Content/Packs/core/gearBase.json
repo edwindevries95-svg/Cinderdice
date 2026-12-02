@@ -1,0 +1,226 @@
+[
+  {
+    "id": "gearBase.axe",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gearBase.axe.name",
+    "description": "loc:gearBase.axe.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.1",
+      "Slot": "Wapen",
+      "Naam": "Bijl",
+      "Primair": "ATK ×1,2",
+      "Afweging": "Speed ×0,8",
+      "Dobbelsteenkoppeling": "slagen met waarde ≥ 5: +2 schade"
+    }
+  },
+  {
+    "id": "gearBase.blood_gloves",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gearBase.blood_gloves.name",
+    "description": "loc:gearBase.blood_gloves.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.1",
+      "Slot": "Handschoenen",
+      "Naam": "Bloedhandschoenen",
+      "Primair": "Lifesteal",
+      "Afweging": "—",
+      "Dobbelsteenkoppeling": "—"
+    }
+  },
+  {
+    "id": "gearBase.buckler",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gearBase.buckler.name",
+    "description": "loc:gearBase.buckler.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.1",
+      "Slot": "Schild",
+      "Naam": "Beukelaar",
+      "Primair": "Evasion ×1,1",
+      "Afweging": "Def ×0,8",
+      "Dobbelsteenkoppeling": "—"
+    }
+  },
+  {
+    "id": "gearBase.cleaver_shield",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gearBase.cleaver_shield.name",
+    "description": "loc:gearBase.cleaver_shield.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.1",
+      "Slot": "Schild",
+      "Naam": "Kliefschild",
+      "Primair": "Counter +8%",
+      "Afweging": "Def ×0,8",
+      "Dobbelsteenkoppeling": "counter met je hoogste steen"
+    }
+  },
+  {
+    "id": "gearBase.dagger",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gearBase.dagger.name",
+    "description": "loc:gearBase.dagger.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.1",
+      "Slot": "Wapen",
+      "Naam": "Dolk",
+      "Primair": "crit-bereik +1",
+      "Afweging": "ATK ×0,8",
+      "Dobbelsteenkoppeling": "natuurlijke crit op max en max−1"
+    }
+  },
+  {
+    "id": "gearBase.hammer",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gearBase.hammer.name",
+    "description": "loc:gearBase.hammer.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.1",
+      "Slot": "Wapen",
+      "Naam": "Hamer",
+      "Primair": "ATK ×1,2",
+      "Afweging": "Accuracy −10",
+      "Dobbelsteenkoppeling": "waarden ≤ 2 +1 (stap 4)"
+    }
+  },
+  {
+    "id": "gearBase.iron_gloves",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gearBase.iron_gloves.name",
+    "description": "loc:gearBase.iron_gloves.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.1",
+      "Slot": "Handschoenen",
+      "Naam": "IJzeren",
+      "Primair": "ATK",
+      "Afweging": "—",
+      "Dobbelsteenkoppeling": "—"
+    }
+  },
+  {
+    "id": "gearBase.moss_treads",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gearBase.moss_treads.name",
+    "description": "loc:gearBase.moss_treads.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.1",
+      "Slot": "Beenstukken",
+      "Naam": "Mosstappers",
+      "Primair": "Regen",
+      "Afweging": "—",
+      "Dobbelsteenkoppeling": "—"
+    }
+  },
+  {
+    "id": "gearBase.mourning_boots",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gearBase.mourning_boots.name",
+    "description": "loc:gearBase.mourning_boots.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.1",
+      "Slot": "Beenstukken",
+      "Naam": "Rouwlaarzen",
+      "Primair": "Kill Recovery",
+      "Afweging": "—",
+      "Dobbelsteenkoppeling": "—"
+    }
+  },
+  {
+    "id": "gearBase.shadow_steps",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gearBase.shadow_steps.name",
+    "description": "loc:gearBase.shadow_steps.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.1",
+      "Slot": "Beenstukken",
+      "Naam": "Schaduwtreden",
+      "Primair": "Evasion",
+      "Afweging": "—",
+      "Dobbelsteenkoppeling": "—"
+    }
+  },
+  {
+    "id": "gearBase.silk_gloves",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gearBase.silk_gloves.name",
+    "description": "loc:gearBase.silk_gloves.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.1",
+      "Slot": "Handschoenen",
+      "Naam": "Zijden",
+      "Primair": "Speed",
+      "Afweging": "—",
+      "Dobbelsteenkoppeling": "—"
+    }
+  },
+  {
+    "id": "gearBase.spear",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gearBase.spear.name",
+    "description": "loc:gearBase.spear.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.1",
+      "Slot": "Wapen",
+      "Naam": "Speer",
+      "Primair": "Speed ×1,2",
+      "Afweging": "ATK ×0,8",
+      "Dobbelsteenkoppeling": "—"
+    }
+  },
+  {
+    "id": "gearBase.sword",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gearBase.sword.name",
+    "description": "loc:gearBase.sword.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.1",
+      "Slot": "Wapen",
+      "Naam": "Zwaard",
+      "Primair": "ATK",
+      "Afweging": "—",
+      "Dobbelsteenkoppeling": "Paar +0,1 mult"
+    }
+  },
+  {
+    "id": "gearBase.tower",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gearBase.tower.name",
+    "description": "loc:gearBase.tower.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.1",
+      "Slot": "Schild",
+      "Naam": "Torenschild",
+      "Primair": "Def ×1,2",
+      "Afweging": "Speed ×0,8",
+      "Dobbelsteenkoppeling": "schildvlakken +50%"
+    }
+  }
+]

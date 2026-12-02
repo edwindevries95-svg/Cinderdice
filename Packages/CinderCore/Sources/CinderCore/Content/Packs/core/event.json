@@ -1,0 +1,197 @@
+[
+  {
+    "id": "event.ash_rain",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:event.ash_rain.name",
+    "description": "loc:event.ash_rain.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "Asregen",
+      "Pack": "core",
+      "Soort": "slecht",
+      "Opties (exact)": "−10% HP"
+    }
+  },
+  {
+    "id": "event.candle_window",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:event.candle_window.name",
+    "description": "loc:event.candle_window.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "Kaars in het Raam",
+      "Pack": "core",
+      "Soort": "goed",
+      "Opties (exact)": "A: zegen (1 uit 2)"
+    }
+  },
+  {
+    "id": "event.chain_curse",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:event.chain_curse.name",
+    "description": "loc:event.chain_curse.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "Ketenvloek",
+      "Pack": "core",
+      "Soort": "slecht",
+      "Opties (exact)": "modifier.curse_slow voor 2 verdiepingen · uitweg: betaal 50 goud"
+    }
+  },
+  {
+    "id": "event.crooked_dice",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:event.crooked_dice.name",
+    "description": "loc:event.crooked_dice.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "De Scheve Teerling",
+      "Pack": "core",
+      "Soort": "slecht",
+      "Opties (exact)": "A: een willekeurige Slagsteen: hoogste vlak −1 · B: betaal 40 goud"
+    }
+  },
+  {
+    "id": "event.forgotten_grave",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:event.forgotten_grave.name",
+    "description": "loc:event.forgotten_grave.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "Vergeten Graf",
+      "Pack": "core",
+      "Soort": "goed",
+      "Opties (exact)": "A: gear (ongewoon+) · B: graven (50%: zeldzame steen · 50%: −15% HP)"
+    }
+  },
+  {
+    "id": "event.lost_pilgrim",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:event.lost_pilgrim.name",
+    "description": "loc:event.lost_pilgrim.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "De Verdwaalde Pelgrim",
+      "Pack": "core",
+      "Soort": "goed",
+      "Opties (exact)": "A: heal 20% · B: 30 goud"
+    }
+  },
+  {
+    "id": "event.old_smith",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:event.old_smith.name",
+    "description": "loc:event.old_smith.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "Oude Smid",
+      "Pack": "core",
+      "Soort": "goed",
+      "Opties (exact)": "A: gear-zeldzaamheid +1 · B: één Slagsteen herschikken + graveren"
+    }
+  },
+  {
+    "id": "event.raven_gift",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:event.raven_gift.name",
+    "description": "loc:event.raven_gift.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "Kraaiengift",
+      "Pack": "core",
+      "Soort": "goed",
+      "Opties (exact)": "A: 25 goud"
+    }
+  },
+  {
+    "id": "event.shadow_grows",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:event.shadow_grows.name",
+    "description": "loc:event.shadow_grows.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "Schaduw Groeit",
+      "Pack": "core",
+      "Soort": "slecht",
+      "Opties (exact)": "+1 schaduw (verdieping ≥ 3, mag de 5e zijn); anders −10% HP"
+    }
+  },
+  {
+    "id": "event.singing_well",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:event.singing_well.name",
+    "description": "loc:event.singing_well.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "De Zingende Put",
+      "Pack": "core",
+      "Soort": "goed ✎",
+      "Opties (exact)": "A: +1 drankjeslading · B: +1 Graveerteken"
+    }
+  },
+  {
+    "id": "event.thief",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:event.thief.name",
+    "description": "loc:event.thief.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "Diefstal",
+      "Pack": "core",
+      "Soort": "slecht",
+      "Opties (exact)": "A: verlies 25% goud · B: gevecht tegen enemy.thief (winst: goud terug + 20)"
+    }
+  },
+  {
+    "id": "event.toll_gate",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:event.toll_gate.name",
+    "description": "loc:event.toll_gate.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "Tolpoort",
+      "Pack": "core",
+      "Soort": "slecht",
+      "Opties (exact)": "A: betaal 30 goud · B: −15% HP"
+    }
+  },
+  {
+    "id": "event.withered_blessing",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:event.withered_blessing.name",
+    "description": "loc:event.withered_blessing.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "11",
+      "Naam": "Verdorde Zegen",
+      "Pack": "core",
+      "Soort": "slecht",
+      "Opties (exact)": "A: verlies een willekeurige zegen · B: −20% HP"
+    }
+  }
+]

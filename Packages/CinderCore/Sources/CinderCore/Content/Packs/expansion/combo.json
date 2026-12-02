@@ -1,0 +1,53 @@
+[
+  {
+    "id": "combo.ashflood",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:combo.ashflood.name",
+    "description": "loc:combo.ashflood.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "6.1",
+      "Naam": "Asvloed",
+      "Voorwaarde": "6 gelijk",
+      "Min. stenen": "6",
+      "Mult": "×4,5",
+      "Rang": "10",
+      "Pack": "exp"
+    }
+  },
+  {
+    "id": "combo.even_row",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:combo.even_row.name",
+    "description": "loc:combo.even_row.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "6.1",
+      "Naam": "Even Rij",
+      "Voorwaarde": "≥ 4 stenen, alle even (0 = even)",
+      "Min. stenen": "4",
+      "Mult": "×1,6",
+      "Rang": "3",
+      "Pack": "exp"
+    }
+  },
+  {
+    "id": "combo.odd_row",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:combo.odd_row.name",
+    "description": "loc:combo.odd_row.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "6.1",
+      "Naam": "Oneven Rij",
+      "Voorwaarde": "≥ 4 stenen, alle oneven",
+      "Min. stenen": "4",
+      "Mult": "×1,6",
+      "Rang": "3",
+      "Pack": "exp"
+    }
+  }
+]

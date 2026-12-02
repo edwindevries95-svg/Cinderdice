@@ -1,0 +1,392 @@
+[
+  {
+    "id": "bless.balance",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.balance.name",
+    "description": "loc:bless.balance.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "combo"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van Evenwicht",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect": "Even/Oneven Rij +0,4 mult",
+      "Tags": "combo",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.blood",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.blood.name",
+    "description": "loc:bless.blood.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "risk"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van het Bloed",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect": "onSelfDamage → +5% ATK tot het einde van het gevecht (max +20%)",
+      "Tags": "risk",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.blood_oath",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.blood_oath.name",
+    "description": "loc:bless.blood_oath.desc",
+    "rarity": "rare",
+    "tags": [
+      "risk"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Bloedeed",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect": "+25% ATK, −15% max HP",
+      "Tags": "risk",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.echoing",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.echoing.name",
+    "description": "loc:bless.echoing.desc",
+    "rarity": "rare",
+    "tags": [
+      "speed"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Galmende Zegen",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect": "Echo-slagen krijgen de rite-mult van je hoogste scorende steen",
+      "Tags": "speed",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.fire",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.fire.name",
+    "description": "loc:bless.fire.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "fire",
+      "element"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van het Vuur",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect": "Brand +50%",
+      "Tags": "fire, element",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.first_light",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.first_light.name",
+    "description": "loc:bless.first_light.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "atk"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Eerste Licht",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect": "gevechtsronde 1: alle eigen slagen +40%",
+      "Tags": "atk",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.fortune",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.fortune.name",
+    "description": "loc:bless.fortune.desc",
+    "rarity": "common",
+    "tags": [
+      "board"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van Fortuin",
+      "Pack": "exp",
+      "Zeld.": "common",
+      "Effect": "Fortuinrad: gooi 2 Lotstenen, kies 1",
+      "Tags": "board",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.house",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.house.name",
+    "description": "loc:bless.house.desc",
+    "rarity": "rare",
+    "tags": [
+      "combo"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van het Huis",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect": "Vol Huis +0,5 mult",
+      "Tags": "combo",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.ice",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.ice.name",
+    "description": "loc:bless.ice.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "ice",
+      "element"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van het IJs",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect": "Bevroren: ook −1 op de andere vijandstenen",
+      "Tags": "ice, element",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.lucky_road",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.lucky_road.name",
+    "description": "loc:bless.lucky_road.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "board",
+      "gold"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Gelukspad",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect": "Stille Weg geeft ook 10 goud",
+      "Tags": "board, gold",
+      "Budget": "goudbudget"
+    }
+  },
+  {
+    "id": "bless.patience",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.patience.name",
+    "description": "loc:bless.patience.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "combo",
+      "scaling"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van Geduld",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect": "vanaf gevechtsronde 3: +0,3 mult op alle rites ≥ Paar",
+      "Tags": "combo, scaling",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.reckless",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.reckless.name",
+    "description": "loc:bless.reckless.desc",
+    "rarity": "rare",
+    "tags": [
+      "crit",
+      "risk"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Roekeloze Zegen",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect": "natuurlijke crits +0,5 Crit DMG; andere slagen −10%",
+      "Tags": "crit, risk",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.serpent",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.serpent.name",
+    "description": "loc:bless.serpent.desc",
+    "rarity": "rare",
+    "tags": [
+      "rite"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Slang",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect": "Slangenogen → +1 extra Asgloed (requires emberRerolls, wayRites)",
+      "Tags": "rite",
+      "Budget": "1/verdieping"
+    }
+  },
+  {
+    "id": "bless.shadow",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.shadow.name",
+    "description": "loc:bless.shadow.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "shadow",
+      "element"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Schaduw",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect": "natuurlijke maxima geven Schaduw (Def −3, 2 rondes)",
+      "Tags": "shadow, element",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.shield_wall",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.shield_wall.name",
+    "description": "loc:bless.shield_wall.desc",
+    "rarity": "rare",
+    "tags": [
+      "defense"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Schildmuur",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect": "schildvlakken ×2; Lifesteal telt niet",
+      "Tags": "defense",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.storm",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.storm.name",
+    "description": "loc:bless.storm.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "lightning",
+      "element"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Storm",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect": "Keten-maximum 75%",
+      "Tags": "lightning, element",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.thrift",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.thrift.name",
+    "description": "loc:bless.thrift.desc",
+    "rarity": "common",
+    "tags": [
+      "gold",
+      "economy"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zuinige Zegen",
+      "Pack": "exp",
+      "Zeld.": "common",
+      "Effect": "Smous en Nachtmarkt −15%",
+      "Tags": "gold, economy",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.weighted",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.weighted.name",
+    "description": "loc:bless.weighted.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "dice",
+      "control"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Verzwaarde Hand",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect": "stap 4: laagste Slagsteen +1, hoogste −1",
+      "Tags": "dice, control",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.zero",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:bless.zero.name",
+    "description": "loc:bless.zero.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "risk",
+      "low"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van Niets",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect": "0-slagen doen ATK × 0,5 schade",
+      "Tags": "risk, low",
+      "Budget": "—"
+    }
+  }
+]

@@ -1,0 +1,53 @@
+[
+  {
+    "id": "stage.drowned_abbey",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:stage.drowned_abbey.name",
+    "description": "loc:stage.drowned_abbey.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "1",
+      "Naam": "Het Verdronken Klooster",
+      "Pack": "core",
+      "Vijandpool": "lanternless_monk, weir_ghost, bell_ringer, mirror_serpent · EXP: drowned_bishop, candle_wraith",
+      "Baas": "boss.mother_of_chains",
+      "Baasvariant": "boss.countess_mirrorsea",
+      "Unlock": "winStage(stage.gravefields)"
+    }
+  },
+  {
+    "id": "stage.gravefields",
+    "pack": "core",
+    "status": "ready",
+    "name": "loc:stage.gravefields.name",
+    "description": "loc:stage.gravefields.desc",
+    "flavor": "loc:stage.gravefields.flavor",
+    "origin": "X",
+    "tags": [],
+    "unlock": {
+      "type": "default"
+    },
+    "stage": {
+      "order": 1,
+      "boss": "boss.pale_toll"
+    }
+  },
+  {
+    "id": "stage.star_crater",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:stage.star_crater.name",
+    "description": "loc:stage.star_crater.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "1",
+      "Naam": "De Sterkrater",
+      "Pack": "core",
+      "Vijandpool": "cinder_witch, crater_colossus, sky_moth, extinguished_knight · EXP: star_shard, ash_titan",
+      "Baas": "boss.extinguished_star",
+      "Baasvariant": "boss.the_unrolled",
+      "Unlock": "winStage(stage.drowned_abbey)"
+    }
+  }
+]

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "meta.metagear",
+    "pack": "lab",
+    "status": "stub",
+    "name": "loc:meta.metagear.name",
+    "description": "loc:meta.metagear.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Permanente uitrusting",
+      "Pack": "lab",
+      "Effect": "E7",
+      "Kosten": "—"
+    }
+  }
+]

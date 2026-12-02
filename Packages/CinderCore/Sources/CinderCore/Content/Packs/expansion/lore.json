@@ -1,0 +1,145 @@
+[
+  {
+    "id": "lore.ash_crown",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:lore.ash_crown.name",
+    "description": "loc:lore.ash_crown.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "17",
+      "Titel": "De askroon",
+      "Ontgrendeld door": "ach.ascension_5"
+    }
+  },
+  {
+    "id": "lore.ashrose",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:lore.ashrose.name",
+    "description": "loc:lore.ashrose.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "17",
+      "Titel": "De tuin van as",
+      "Ontgrendeld door": "boss.ashrose_mother verslagen"
+    }
+  },
+  {
+    "id": "lore.dead_star",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:lore.dead_star.name",
+    "description": "loc:lore.dead_star.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "17",
+      "Titel": "Toen de ster doofde",
+      "Ontgrendeld door": "boss.extinguished_star verslagen"
+    }
+  },
+  {
+    "id": "lore.first_wielder",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:lore.first_wielder.name",
+    "description": "loc:lore.first_wielder.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "17",
+      "Titel": "De Eerste Dobbelaar",
+      "Ontgrendeld door": "event.lore.dicewielder"
+    }
+  },
+  {
+    "id": "lore.heroll_echo",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:lore.heroll_echo.name",
+    "description": "loc:lore.heroll_echo.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "17",
+      "Titel": "Een oude echo",
+      "Ontgrendeld door": "ach.no_reroll_win"
+    }
+  },
+  {
+    "id": "lore.last_page",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:lore.last_page.name",
+    "description": "loc:lore.last_page.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "17",
+      "Titel": "De laatste bladzijde",
+      "Ontgrendeld door": "ach.codex_full"
+    }
+  },
+  {
+    "id": "lore.mother",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:lore.mother.name",
+    "description": "loc:lore.mother.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "17",
+      "Titel": "Ketenmoeder",
+      "Ontgrendeld door": "boss.mother_of_chains verslagen"
+    }
+  },
+  {
+    "id": "lore.pale_toll",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:lore.pale_toll.name",
+    "description": "loc:lore.pale_toll.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "17",
+      "Titel": "Wie tol heft",
+      "Ontgrendeld door": "boss.pale_toll verslagen"
+    }
+  },
+  {
+    "id": "lore.pure_flame",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:lore.pure_flame.name",
+    "description": "loc:lore.pure_flame.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "17",
+      "Titel": "Zuivere vlam",
+      "Ontgrendeld door": "ach.pure_win"
+    }
+  },
+  {
+    "id": "lore.rekindled_star",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:lore.rekindled_star.name",
+    "description": "loc:lore.rekindled_star.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "17",
+      "Titel": "De herontstoken ster",
+      "Ontgrendeld door": "ach.ascension_10"
+    }
+  },
+  {
+    "id": "lore.the_ring",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:lore.the_ring.name",
+    "description": "loc:lore.the_ring.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "17",
+      "Titel": "De Asring",
+      "Ontgrendeld door": "ach.all_stages"
+    }
+  }
+]

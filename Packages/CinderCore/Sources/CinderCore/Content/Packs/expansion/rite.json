@@ -1,0 +1,156 @@
+[
+  {
+    "id": "rite.ascent",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:rite.ascent.name",
+    "description": "loc:rite.ascent.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "6.2",
+      "Naam": "Opgang",
+      "Voorwaarde": "opeenvolgend",
+      "Lading (volgend gevecht, ronde 1 t/m einde)": "+0,15 Speed"
+    }
+  },
+  {
+    "id": "rite.double",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:rite.double.name",
+    "description": "loc:rite.double.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "6.2",
+      "Naam": "Dubbel",
+      "Voorwaarde": "2 gelijk",
+      "Lading (volgend gevecht, ronde 1 t/m einde)": "+10% ATK"
+    }
+  },
+  {
+    "id": "rite.double_six",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:rite.double_six.name",
+    "description": "loc:rite.double_six.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "6.2",
+      "Naam": "Dubbel Zes",
+      "Voorwaarde": "6-6",
+      "Lading (volgend gevecht, ronde 1 t/m einde)": "+0,2 Crit DMG"
+    }
+  },
+  {
+    "id": "rite.even_path",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:rite.even_path.name",
+    "description": "loc:rite.even_path.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "6.2",
+      "Naam": "Even Pad",
+      "Voorwaarde": "alle even",
+      "Lading (volgend gevecht, ronde 1 t/m einde)": "+3% Lifesteal"
+    }
+  },
+  {
+    "id": "rite.high_throw",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:rite.high_throw.name",
+    "description": "loc:rite.high_throw.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "6.2",
+      "Naam": "Hoge Worp",
+      "Voorwaarde": "som ≥ 10",
+      "Lading (volgend gevecht, ronde 1 t/m einde)": "+5% Crit Rate"
+    }
+  },
+  {
+    "id": "rite.holy_seven",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:rite.holy_seven.name",
+    "description": "loc:rite.holy_seven.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "6.2",
+      "Naam": "Heilige Zeven",
+      "Voorwaarde": "som 7",
+      "Lading (volgend gevecht, ronde 1 t/m einde)": "+3 Def"
+    }
+  },
+  {
+    "id": "rite.low_throw",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:rite.low_throw.name",
+    "description": "loc:rite.low_throw.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "6.2",
+      "Naam": "Lage Worp",
+      "Voorwaarde": "som ≤ 4",
+      "Lading (volgend gevecht, ronde 1 t/m einde)": "+3 Regen"
+    }
+  },
+  {
+    "id": "rite.odd_path",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:rite.odd_path.name",
+    "description": "loc:rite.odd_path.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "6.2",
+      "Naam": "Oneven Pad",
+      "Voorwaarde": "alle oneven",
+      "Lading (volgend gevecht, ronde 1 t/m einde)": "+6% Counter"
+    }
+  },
+  {
+    "id": "rite.snake_eyes",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:rite.snake_eyes.name",
+    "description": "loc:rite.snake_eyes.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "6.2",
+      "Naam": "Slangenogen",
+      "Voorwaarde": "1-1",
+      "Lading (volgend gevecht, ronde 1 t/m einde)": "+1 Asgloed (fallback zonder X2: +10% Evasion)"
+    }
+  },
+  {
+    "id": "rite.straight",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:rite.straight.name",
+    "description": "loc:rite.straight.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "6.2",
+      "Naam": "Straat (X4)",
+      "Voorwaarde": "3 opeenvolgend",
+      "Lading (volgend gevecht, ronde 1 t/m einde)": "+0,3 Speed"
+    }
+  },
+  {
+    "id": "rite.triple",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:rite.triple.name",
+    "description": "loc:rite.triple.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "6.2",
+      "Naam": "Drieling (X4)",
+      "Voorwaarde": "3 gelijk",
+      "Lading (volgend gevecht, ronde 1 t/m einde)": "+30% ATK"
+    }
+  }
+]

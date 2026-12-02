@@ -1,0 +1,47 @@
+[
+  {
+    "id": "meta.pet_level.cinder_snake",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:meta.pet_level.cinder_snake.name",
+    "description": "loc:meta.pet_level.cinder_snake.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Gezeltraining",
+      "Pack": "core/exp",
+      "Effect": "niveau 1–10",
+      "Kosten": "BALANCING §9"
+    }
+  },
+  {
+    "id": "meta.pet_level.dice_beetle",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:meta.pet_level.dice_beetle.name",
+    "description": "loc:meta.pet_level.dice_beetle.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Gezeltraining",
+      "Pack": "core/exp",
+      "Effect": "niveau 1–10",
+      "Kosten": "BALANCING §9"
+    }
+  },
+  {
+    "id": "meta.pet_level.mirror_cat",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:meta.pet_level.mirror_cat.name",
+    "description": "loc:meta.pet_level.mirror_cat.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Gezeltraining",
+      "Pack": "core/exp",
+      "Effect": "niveau 1–10",
+      "Kosten": "BALANCING §9"
+    }
+  }
+]

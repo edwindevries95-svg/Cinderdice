@@ -1,0 +1,65 @@
+[
+  {
+    "id": "boss.extinguished_star",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:boss.extinguished_star.name",
+    "description": "loc:boss.extinguished_star.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "4",
+      "Naam": "De Gedoofde Ster",
+      "Pack": "core",
+      "Stage": "3",
+      "Def": "4",
+      "Eva": "5%",
+      "Speed": "1,0",
+      "Stenen": "d6 ×4",
+      "Fase 1": "Regen 3% max HP per ronde",
+      "Fase 2 (≤ 50%)": "elke 3e ronde schild 10% max HP; +1 steen",
+      "Straft af / beloont": "straft crit/burst af / beloont sustained schade, rites, lifesteal"
+    }
+  },
+  {
+    "id": "boss.mother_of_chains",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:boss.mother_of_chains.name",
+    "description": "loc:boss.mother_of_chains.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "4",
+      "Naam": "Moeder der Ketenen",
+      "Pack": "core",
+      "Stage": "2",
+      "Def": "6",
+      "Eva": "0%",
+      "Speed": "0,9",
+      "Stenen": "abbey ×3",
+      "Fase 1": "—",
+      "Fase 2 (≤ 50%)": "je hoogste Slagsteen telt elke ronde als 1",
+      "Straft af / beloont": "straft hoge waarden en Echo af / beloont breedte en straten"
+    }
+  },
+  {
+    "id": "boss.pale_toll",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:boss.pale_toll.name",
+    "description": "loc:boss.pale_toll.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "4",
+      "Naam": "De Bleke Tollenaar",
+      "Pack": "core",
+      "Stage": "1",
+      "Def": "3",
+      "Eva": "0%",
+      "Speed": "1,0",
+      "Stenen": "d6 ×3",
+      "Fase 1": "drankjes helen 50% minder; elke Asgloed-reroll kost 3% HP (EXP)",
+      "Fase 2 (≤ 50%)": "Speed +0,5",
+      "Straft af / beloont": "straft drankjes en rerolls af / beloont burst, sustain"
+    }
+  }
+]

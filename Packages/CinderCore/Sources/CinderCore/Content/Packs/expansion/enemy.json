@@ -1,0 +1,212 @@
+[
+  {
+    "id": "enemy.ash_titan",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:enemy.ash_titan.name",
+    "description": "loc:enemy.ash_titan.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Astitaan",
+      "Pack": "exp",
+      "Stage": "3",
+      "HP": "130",
+      "ATK": "6",
+      "Def": "2",
+      "Eva": "0%",
+      "Speed": "0,5",
+      "Stenen": "titan ×4",
+      "Trait": "—"
+    }
+  },
+  {
+    "id": "enemy.bone_choir",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:enemy.bone_choir.name",
+    "description": "loc:enemy.bone_choir.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Bottenkoor",
+      "Pack": "exp",
+      "Stage": "1",
+      "HP": "45",
+      "ATK": "4",
+      "Def": "1",
+      "Eva": "0%",
+      "Speed": "1,0",
+      "Stenen": "d6 ×2 (+1 per ronde, max 4)",
+      "Trait": "trait.swelling"
+    }
+  },
+  {
+    "id": "enemy.candle_wraith",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:enemy.candle_wraith.name",
+    "description": "loc:enemy.candle_wraith.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Kaarsgeest",
+      "Pack": "exp",
+      "Stage": "2",
+      "HP": "42",
+      "ATK": "6",
+      "Def": "0",
+      "Eva": "15%",
+      "Speed": "1,1",
+      "Stenen": "d6 ×2",
+      "Trait": "trait.snuff (elke 2e ronde: je hoogste steen −2)"
+    }
+  },
+  {
+    "id": "enemy.drowned_bishop",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:enemy.drowned_bishop.name",
+    "description": "loc:enemy.drowned_bishop.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Verdronken Bisschop",
+      "Pack": "exp",
+      "Stage": "2",
+      "HP": "58",
+      "ATK": "5",
+      "Def": "2",
+      "Eva": "0%",
+      "Speed": "0,9",
+      "Stenen": "d6 ×2",
+      "Trait": "trait.drown_ones (jouw 1-en tellen als 0)"
+    }
+  },
+  {
+    "id": "enemy.gardener",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:enemy.gardener.name",
+    "description": "loc:enemy.gardener.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Tuinman",
+      "Pack": "exp",
+      "Stage": "4",
+      "HP": "60",
+      "ATK": "5",
+      "Def": "1",
+      "Eva": "0%",
+      "Speed": "1,0",
+      "Stenen": "d6 ×2",
+      "Trait": "trait.prune_pairs (jouw Paar/Twee Paar −0,2 mult)"
+    }
+  },
+  {
+    "id": "enemy.petal_swarm",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:enemy.petal_swarm.name",
+    "description": "loc:enemy.petal_swarm.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Bloesemzwerm",
+      "Pack": "exp",
+      "Stage": "4",
+      "HP": "32",
+      "ATK": "3",
+      "Def": "0",
+      "Eva": "25%",
+      "Speed": "1,5",
+      "Stenen": "d6 ×4",
+      "Trait": "—"
+    }
+  },
+  {
+    "id": "enemy.rose_golem",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:enemy.rose_golem.name",
+    "description": "loc:enemy.rose_golem.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Rozengolem",
+      "Pack": "exp",
+      "Stage": "4",
+      "HP": "90",
+      "ATK": "5",
+      "Def": "3",
+      "Eva": "0%",
+      "Speed": "0,7",
+      "Stenen": "chain ×2",
+      "Trait": "trait.bloom_shield (schild 15% max HP per ronde)"
+    }
+  },
+  {
+    "id": "enemy.star_shard",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:enemy.star_shard.name",
+    "description": "loc:enemy.star_shard.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Sterrenscherf",
+      "Pack": "exp",
+      "Stage": "3",
+      "HP": "34",
+      "ATK": "6",
+      "Def": "8",
+      "Eva": "0%",
+      "Speed": "1,0",
+      "Stenen": "d6 ×2",
+      "Trait": "trait.crystal (Def 8; natuurlijke maxima negeren Def)"
+    }
+  },
+  {
+    "id": "enemy.thorn_bride",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:enemy.thorn_bride.name",
+    "description": "loc:enemy.thorn_bride.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Doornbruid",
+      "Pack": "exp",
+      "Stage": "4",
+      "HP": "52",
+      "ATK": "6",
+      "Def": "1",
+      "Eva": "5%",
+      "Speed": "1,0",
+      "Stenen": "d6 ×2",
+      "Trait": "trait.riposte + trait.thorns (20% van ontvangen schade terug)"
+    }
+  },
+  {
+    "id": "enemy.toll_hound",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:enemy.toll_hound.name",
+    "description": "loc:enemy.toll_hound.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Tolhond",
+      "Pack": "exp",
+      "Stage": "1",
+      "HP": "40",
+      "ATK": "5",
+      "Def": "0",
+      "Eva": "10%",
+      "Speed": "1,4",
+      "Stenen": "d6 ×2",
+      "Trait": "trait.gold_bite (−2 goud per treffer, max 20 per gevecht)"
+    }
+  }
+]

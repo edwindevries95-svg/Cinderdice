@@ -1,0 +1,135 @@
+[
+  {
+    "id": "trait.armored",
+    "pack": "core",
+    "status": "ready",
+    "name": "loc:trait.armored.name",
+    "description": "loc:trait.armored.desc",
+    "origin": "X",
+    "tags": [
+      "defense"
+    ],
+    "effects": []
+  },
+  {
+    "id": "trait.chill",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:trait.chill.name",
+    "description": "loc:trait.chill.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "treffer → jouw ATK Speed −0,2 tot het einde van de volgende ronde (stapelt niet)"
+    }
+  },
+  {
+    "id": "trait.flee",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:trait.flee.name",
+    "description": "loc:trait.flee.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "ontsnapt aan het einde van ronde 4"
+    }
+  },
+  {
+    "id": "trait.leech",
+    "pack": "core",
+    "status": "ready",
+    "name": "loc:trait.leech.name",
+    "description": "loc:trait.leech.desc",
+    "origin": "X",
+    "tags": [
+      "sustain"
+    ],
+    "balance": {
+      "lifesteal": 0.15
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "lifesteal",
+            "amount": "{lifesteal}"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "trait.potion_leech",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:trait.potion_leech.name",
+    "description": "loc:trait.potion_leech.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "jouw drankje → hij heelt 10% max HP"
+    }
+  },
+  {
+    "id": "trait.regenerate",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:trait.regenerate.name",
+    "description": "loc:trait.regenerate.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "Regen 4 per ronde (× verdiepingsschaal)"
+    }
+  },
+  {
+    "id": "trait.riposte",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:trait.riposte.name",
+    "description": "loc:trait.riposte.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "Counter 25%"
+    }
+  },
+  {
+    "id": "trait.savage",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:trait.savage.name",
+    "description": "loc:trait.savage.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "crit-bereik +1 (natuurlijke crit op 5 en 6)"
+    }
+  },
+  {
+    "id": "trait.scorch",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:trait.scorch.name",
+    "description": "loc:trait.scorch.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "elke treffer: Schroei 2 schade per ronde, 2 rondes (max 3 stapels; core-status, BALANCING §3.7)"
+    }
+  },
+  {
+    "id": "trait.toll",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:trait.toll.name",
+    "description": "loc:trait.toll.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "elke 3e ronde alle slagen ×2; de ronde ervoor getelegrafeerd"
+    }
+  }
+]

@@ -1,0 +1,197 @@
+[
+  {
+    "id": "meta.appraiser",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:meta.appraiser.name",
+    "description": "loc:meta.appraiser.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Taxateur",
+      "Pack": "core",
+      "Effect": "relic: kies 1 uit 3",
+      "Kosten": "10 scherven"
+    }
+  },
+  {
+    "id": "meta.forge.engrave",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:meta.forge.engrave.name",
+    "description": "loc:meta.forge.engrave.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Erfgravure",
+      "Pack": "core",
+      "Effect": "+1 gravure op een Erfsteen (max +2 per steen)",
+      "Kosten": "BALANCING §9"
+    }
+  },
+  {
+    "id": "meta.forge.heirloom_1",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:meta.forge.heirloom_1.name",
+    "description": "loc:meta.forge.heirloom_1.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Erfslot I",
+      "Pack": "core",
+      "Effect": "1 Erfsteen",
+      "Kosten": "0 (standaard: Benen)"
+    }
+  },
+  {
+    "id": "meta.forge.heirloom_2",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:meta.forge.heirloom_2.name",
+    "description": "loc:meta.forge.heirloom_2.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Erfslot II",
+      "Pack": "core",
+      "Effect": "2e Erfsteen",
+      "Kosten": "ach.first_win"
+    }
+  },
+  {
+    "id": "meta.forge.heirloom_3",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:meta.forge.heirloom_3.name",
+    "description": "loc:meta.forge.heirloom_3.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Erfslot III",
+      "Pack": "core",
+      "Effect": "3e Erfsteen",
+      "Kosten": "winStage(stage.drowned_abbey)"
+    }
+  },
+  {
+    "id": "meta.pet_level.ash_raven",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:meta.pet_level.ash_raven.name",
+    "description": "loc:meta.pet_level.ash_raven.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Gezeltraining",
+      "Pack": "core/exp",
+      "Effect": "niveau 1–10",
+      "Kosten": "BALANCING §9"
+    }
+  },
+  {
+    "id": "meta.pet_level.candle_moth",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:meta.pet_level.candle_moth.name",
+    "description": "loc:meta.pet_level.candle_moth.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Gezeltraining",
+      "Pack": "core/exp",
+      "Effect": "niveau 1–10",
+      "Kosten": "BALANCING §9"
+    }
+  },
+  {
+    "id": "meta.pet_level.grave_hound",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:meta.pet_level.grave_hound.name",
+    "description": "loc:meta.pet_level.grave_hound.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Gezeltraining",
+      "Pack": "core/exp",
+      "Effect": "niveau 1–10",
+      "Kosten": "BALANCING §9"
+    }
+  },
+  {
+    "id": "meta.training.acc",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:meta.training.acc.name",
+    "description": "loc:meta.training.acc.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Training: Vizier",
+      "Pack": "core",
+      "Effect": "+1 Accuracy per niveau",
+      "Kosten": "idem"
+    }
+  },
+  {
+    "id": "meta.training.atk",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:meta.training.atk.name",
+    "description": "loc:meta.training.atk.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Training: Kracht",
+      "Pack": "core",
+      "Effect": "+2% ATK per niveau (20 niveaus)",
+      "Kosten": "BALANCING §9"
+    }
+  },
+  {
+    "id": "meta.training.crit",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:meta.training.crit.name",
+    "description": "loc:meta.training.crit.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Training: Instinct",
+      "Pack": "core",
+      "Effect": "+0,5% Crit Rate per niveau",
+      "Kosten": "idem"
+    }
+  },
+  {
+    "id": "meta.training.def",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:meta.training.def.name",
+    "description": "loc:meta.training.def.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Training: Weerstand",
+      "Pack": "core",
+      "Effect": "+0,5 Def per niveau",
+      "Kosten": "idem"
+    }
+  },
+  {
+    "id": "meta.training.hp",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:meta.training.hp.name",
+    "description": "loc:meta.training.hp.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Naam": "Training: Uithouding",
+      "Pack": "core",
+      "Effect": "+3% max HP per niveau",
+      "Kosten": "idem"
+    }
+  }
+]

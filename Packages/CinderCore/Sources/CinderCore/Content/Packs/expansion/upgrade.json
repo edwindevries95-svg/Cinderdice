@@ -1,0 +1,128 @@
+[
+  {
+    "id": "upgrade.barter",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:upgrade.barter.name",
+    "description": "loc:upgrade.barter.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "12",
+      "Naam": "Ruil",
+      "Effect": "−1 drankjescapaciteit ↔ +1 max Asgloed (requires emberRerolls)",
+      "Plafond": "—"
+    }
+  },
+  {
+    "id": "upgrade.element_inlay",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:upgrade.element_inlay.name",
+    "description": "loc:upgrade.element_inlay.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "12",
+      "Naam": "Elementinleg",
+      "Effect": "een vlak → 🔥/❄/⚡ (requires elements)",
+      "Plafond": "1 per steen"
+    }
+  },
+  {
+    "id": "upgrade.ember_cup",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:upgrade.ember_cup.name",
+    "description": "loc:upgrade.ember_cup.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "12",
+      "Naam": "Asbeker",
+      "Effect": "+1 max Asgloed (requires emberRerolls)",
+      "Plafond": "max 4"
+    }
+  },
+  {
+    "id": "upgrade.face_chisel",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:upgrade.face_chisel.name",
+    "description": "loc:upgrade.face_chisel.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "12",
+      "Naam": "Vlakbeitel",
+      "Effect": "een vlak → speciaal vlak (🛡/👑, EXP: ★ niet)",
+      "Plafond": "+1 speciaal vlak per steen"
+    }
+  },
+  {
+    "id": "upgrade.face_engrave",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:upgrade.face_engrave.name",
+    "description": "loc:upgrade.face_engrave.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "12",
+      "Naam": "Vlakgraveur",
+      "Effect": "+2 Graveertekens",
+      "Plafond": "Graveertekens max 3"
+    }
+  },
+  {
+    "id": "upgrade.glowing_reroll",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:upgrade.glowing_reroll.name",
+    "description": "loc:upgrade.glowing_reroll.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "12",
+      "Naam": "Gloeiende Reroll",
+      "Effect": "een reroll die hoger uitvalt → die slag +20% (requires emberRerolls)",
+      "Plafond": "—"
+    }
+  },
+  {
+    "id": "upgrade.prune",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:upgrade.prune.name",
+    "description": "loc:upgrade.prune.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "12",
+      "Naam": "Snoeien",
+      "Effect": "een steen vernietigen → +1 Graveerteken",
+      "Plafond": "—"
+    }
+  },
+  {
+    "id": "upgrade.rite_initiation",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:upgrade.rite_initiation.name",
+    "description": "loc:upgrade.rite_initiation.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "12",
+      "Naam": "Rite-inwijding",
+      "Effect": "een Slagrite +0,2 mult",
+      "Plafond": "+0,6 per rite"
+    }
+  },
+  {
+    "id": "upgrade.sixth_finger",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:upgrade.sixth_finger.name",
+    "description": "loc:upgrade.sixth_finger.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "12",
+      "Naam": "Zesde Vinger",
+      "Effect": "Slagrij-max 6 en +1 slot",
+      "Plafond": "1× per run"
+    }
+  }
+]

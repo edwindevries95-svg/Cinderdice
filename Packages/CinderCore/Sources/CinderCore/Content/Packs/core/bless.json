@@ -1,0 +1,388 @@
+[
+  {
+    "id": "bless.anvil",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.anvil.name",
+    "description": "loc:bless.anvil.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "dice",
+      "low"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van het Aambeeld",
+      "Pack": "core",
+      "Zeld.": "uncommon",
+      "Effect": "Slagstenen: 1 telt als 2 (stap 4)",
+      "Tags": "dice, low",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.ember",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.ember.name",
+    "description": "loc:bless.ember.desc",
+    "rarity": "rare",
+    "tags": [
+      "crit"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Sintel",
+      "Pack": "core",
+      "Zeld.": "rare",
+      "Effect": "eerste eigen slag van elk gevecht = natuurlijke crit",
+      "Tags": "crit",
+      "Budget": "1/gevecht"
+    }
+  },
+  {
+    "id": "bless.gate",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.gate.name",
+    "description": "loc:bless.gate.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "dice",
+      "lap"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Poortzegen",
+      "Pack": "core",
+      "Zeld.": "uncommon",
+      "Effect": "de Poort passeren → +1 Graveerteken",
+      "Tags": "dice, lap",
+      "Budget": "1/verdieping"
+    }
+  },
+  {
+    "id": "bless.hare",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.hare.name",
+    "description": "loc:bless.hare.desc",
+    "rarity": "common",
+    "tags": [
+      "speed"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Haas",
+      "Pack": "core",
+      "Zeld.": "common",
+      "Effect": "+0,15 ATK Speed",
+      "Tags": "speed",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.harvest",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.harvest.name",
+    "description": "loc:bless.harvest.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "sustain"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Oogst",
+      "Pack": "core",
+      "Zeld.": "uncommon",
+      "Effect": "Kill Recovery +6%",
+      "Tags": "sustain",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.ladder",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.ladder.name",
+    "description": "loc:bless.ladder.desc",
+    "rarity": "rare",
+    "tags": [
+      "combo",
+      "straight"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Ladder",
+      "Pack": "core",
+      "Zeld.": "rare",
+      "Effect": "alle straten: +0,4 mult",
+      "Tags": "combo, straight",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.leech",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.leech.name",
+    "description": "loc:bless.leech.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "sustain"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Bloedzuiger",
+      "Pack": "core",
+      "Zeld.": "uncommon",
+      "Effect": "+4% Lifesteal",
+      "Tags": "sustain",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.mirror",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.mirror.name",
+    "description": "loc:bless.mirror.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "counter"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Spiegel",
+      "Pack": "core",
+      "Zeld.": "uncommon",
+      "Effect": "+10% Counter",
+      "Tags": "counter",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.mist",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.mist.name",
+    "description": "loc:bless.mist.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "evasion"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Nevel",
+      "Pack": "core",
+      "Zeld.": "uncommon",
+      "Effect": "+6% Evasion",
+      "Tags": "evasion",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.moss",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.moss.name",
+    "description": "loc:bless.moss.desc",
+    "rarity": "common",
+    "tags": [
+      "sustain"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van het Mos",
+      "Pack": "core",
+      "Zeld.": "common",
+      "Effect": "+3 Regen per ronde",
+      "Tags": "sustain",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.owl",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.owl.name",
+    "description": "loc:bless.owl.desc",
+    "rarity": "common",
+    "tags": [
+      "crit"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Uil",
+      "Pack": "core",
+      "Zeld.": "common",
+      "Effect": "+5% Crit Rate",
+      "Tags": "crit",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.pairs",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.pairs.name",
+    "description": "loc:bless.pairs.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "combo"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen der Paren",
+      "Pack": "core",
+      "Zeld.": "uncommon",
+      "Effect": "Paar en Twee Paar: +0,3 mult",
+      "Tags": "combo",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.pilgrim",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.pilgrim.name",
+    "description": "loc:bless.pilgrim.desc",
+    "rarity": "rare",
+    "tags": [
+      "lap",
+      "hp"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Pelgrim",
+      "Pack": "core",
+      "Zeld.": "rare",
+      "Effect": "voltooide verdieping → +4 max HP (run-blijvend)",
+      "Tags": "lap, hp",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.raven",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.raven.name",
+    "description": "loc:bless.raven.desc",
+    "rarity": "common",
+    "tags": [
+      "gold"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Raaf",
+      "Pack": "core",
+      "Zeld.": "common",
+      "Effect": "+8 goud na elk gewonnen gevecht",
+      "Tags": "gold",
+      "Budget": "goudbudget"
+    }
+  },
+  {
+    "id": "bless.seven",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.seven.name",
+    "description": "loc:bless.seven.desc",
+    "rarity": "rare",
+    "tags": [
+      "dice",
+      "seven"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van Zeven",
+      "Pack": "core",
+      "Zeld.": "rare",
+      "Effect": "bewegingssom 7 → +1 drankjeslading",
+      "Tags": "dice, seven",
+      "Budget": "1/verdieping"
+    }
+  },
+  {
+    "id": "bless.stone",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.stone.name",
+    "description": "loc:bless.stone.desc",
+    "rarity": "common",
+    "tags": [
+      "def"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Steen",
+      "Pack": "core",
+      "Zeld.": "common",
+      "Effect": "+3 Def",
+      "Tags": "def",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.sun",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.sun.name",
+    "description": "loc:bless.sun.desc",
+    "rarity": "common",
+    "tags": [
+      "atk"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Zon",
+      "Pack": "core",
+      "Zeld.": "common",
+      "Effect": "+8% ATK",
+      "Tags": "atk",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "bless.twins",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.twins.name",
+    "description": "loc:bless.twins.desc",
+    "rarity": "rare",
+    "tags": [
+      "dice",
+      "double"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen der Tweelingen",
+      "Pack": "core",
+      "Zeld.": "rare",
+      "Effect": "bewegingsdubbel → heal 10%",
+      "Tags": "dice, double",
+      "Budget": "3/verdieping"
+    }
+  },
+  {
+    "id": "bless.wolf",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:bless.wolf.name",
+    "description": "loc:bless.wolf.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "crit"
+    ],
+    "design": {
+      "catalogSection": "7",
+      "Naam": "Zegen van de Wolf",
+      "Pack": "core",
+      "Zeld.": "uncommon",
+      "Effect": "+0,25 Crit DMG",
+      "Tags": "crit",
+      "Budget": "—"
+    }
+  }
+]

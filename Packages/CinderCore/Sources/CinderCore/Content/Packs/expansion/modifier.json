@@ -1,0 +1,128 @@
+[
+  {
+    "id": "modifier.blood_moon",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:modifier.blood_moon.name",
+    "description": "loc:modifier.blood_moon.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "18",
+      "Pack": "exp",
+      "Effect": "vijanden Lifesteal 10%",
+      "Pools": "daily, vloek"
+    }
+  },
+  {
+    "id": "modifier.brittle",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:modifier.brittle.name",
+    "description": "loc:modifier.brittle.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "18",
+      "Pack": "exp",
+      "Effect": "schildvlakken −50%",
+      "Pools": "daily, vloek"
+    }
+  },
+  {
+    "id": "modifier.curse_bleed",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:modifier.curse_bleed.name",
+    "description": "loc:modifier.curse_bleed.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "18",
+      "Pack": "exp",
+      "Effect": "−2 HP per gevechtsronde",
+      "Pools": "vloek"
+    }
+  },
+  {
+    "id": "modifier.curse_weak",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:modifier.curse_weak.name",
+    "description": "loc:modifier.curse_weak.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "18",
+      "Pack": "exp",
+      "Effect": "−10% ATK",
+      "Pools": "vloek"
+    }
+  },
+  {
+    "id": "modifier.echo_world",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:modifier.echo_world.name",
+    "description": "loc:modifier.echo_world.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "18",
+      "Pack": "exp",
+      "Effect": "iedereen +0,3 Speed",
+      "Pools": "daily"
+    }
+  },
+  {
+    "id": "modifier.fragile",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:modifier.fragile.name",
+    "description": "loc:modifier.fragile.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "18",
+      "Pack": "exp",
+      "Effect": "max HP −20%, goud +30%",
+      "Pools": "daily"
+    }
+  },
+  {
+    "id": "modifier.greed",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:modifier.greed.name",
+    "description": "loc:modifier.greed.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "18",
+      "Pack": "exp",
+      "Effect": "+50% goud, prijzen +50%",
+      "Pools": "daily"
+    }
+  },
+  {
+    "id": "modifier.heavy_dice",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:modifier.heavy_dice.name",
+    "description": "loc:modifier.heavy_dice.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "18",
+      "Pack": "exp",
+      "Effect": "jouw 6-en tellen als 5",
+      "Pools": "daily, vloek"
+    }
+  },
+  {
+    "id": "modifier.short_road",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:modifier.short_road.name",
+    "description": "loc:modifier.short_road.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "18",
+      "Pack": "exp",
+      "Effect": "bord 20 vakjes",
+      "Pools": "daily"
+    }
+  }
+]

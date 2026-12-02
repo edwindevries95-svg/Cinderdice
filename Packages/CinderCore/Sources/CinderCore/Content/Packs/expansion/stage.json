@@ -1,0 +1,19 @@
+[
+  {
+    "id": "stage.ashrose_garden",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:stage.ashrose_garden.name",
+    "description": "loc:stage.ashrose_garden.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "1",
+      "Naam": "De Asroos-tuin ✎",
+      "Pack": "exp",
+      "Vijandpool": "thorn_bride, rose_golem, petal_swarm, gardener",
+      "Baas": "boss.ashrose_mother ✚",
+      "Baasvariant": "boss.withered_gardener ✚",
+      "Unlock": "ascension(3) op een willekeurige Stage"
+    }
+  }
+]

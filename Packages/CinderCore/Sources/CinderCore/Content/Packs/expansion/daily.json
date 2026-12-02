@@ -1,0 +1,15 @@
+[
+  {
+    "id": "daily.standard",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:daily.standard.name",
+    "description": "loc:daily.standard.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "18",
+      "Pack": "exp",
+      "Definitie": "de dagelijkse seed volgens D34 (zie hieronder)"
+    }
+  }
+]

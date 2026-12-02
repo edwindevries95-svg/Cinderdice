@@ -1,0 +1,86 @@
+[
+  {
+    "id": "face.curse",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:face.curse.name",
+    "description": "loc:face.curse.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "5.1",
+      "Symbool": "☠",
+      "Pack": "exp",
+      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "slag + jij verliest 5% max HP (onSelfDamage)"
+    }
+  },
+  {
+    "id": "face.fire",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:face.fire.name",
+    "description": "loc:face.fire.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "5.1",
+      "Symbool": "🔥",
+      "Pack": "exp",
+      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "slag + Brand"
+    }
+  },
+  {
+    "id": "face.frost",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:face.frost.name",
+    "description": "loc:face.frost.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "5.1",
+      "Symbool": "❄",
+      "Pack": "exp",
+      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "slag + Bevroren"
+    }
+  },
+  {
+    "id": "face.rite",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:face.rite.name",
+    "description": "loc:face.rite.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "5.1",
+      "Symbool": "✦",
+      "Pack": "exp",
+      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "Pad-context: +1 Wegrite-lading; Slag-context: geen effect"
+    }
+  },
+  {
+    "id": "face.storm",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:face.storm.name",
+    "description": "loc:face.storm.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "5.1",
+      "Symbool": "⚡",
+      "Pack": "exp",
+      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "slag + Keten"
+    }
+  },
+  {
+    "id": "face.wild",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:face.wild.name",
+    "description": "loc:face.wild.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "5.1",
+      "Symbool": "★",
+      "Pack": "exp",
+      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "waarde wordt gekozen in pipeline stap 6"
+    }
+  }
+]

@@ -1,0 +1,107 @@
+[
+  {
+    "id": "boss.ashrose_mother",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:boss.ashrose_mother.name",
+    "description": "loc:boss.ashrose_mother.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "4",
+      "Naam": "De Asroosmoeder ✚",
+      "Pack": "exp",
+      "Stage": "4",
+      "Def": "5",
+      "Eva": "5%",
+      "Speed": "1,0",
+      "Stenen": "abbey ×4",
+      "Fase 1": "Doornen: elke eigen slag met waarde ≤ 2 kost jou 3 HP",
+      "Fase 2 (≤ 50%)": "Speed +0,3; Lifesteal 10%",
+      "Straft af / beloont": "straft breedte en lage waarden af / beloont hoge waarden"
+    }
+  },
+  {
+    "id": "boss.countess_mirrorsea",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:boss.countess_mirrorsea.name",
+    "description": "loc:boss.countess_mirrorsea.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "4",
+      "Naam": "Gravin Spiegelzee",
+      "Pack": "exp",
+      "Stage": "2",
+      "Def": "4",
+      "Eva": "10%",
+      "Speed": "1,0",
+      "Stenen": "d6 ×3",
+      "Fase 1": "kopieert jouw hoogste stat-bonus (excl. HP)",
+      "Fase 2 (≤ 50%)": "een herhaalde Slagrite (dezelfde als de vorige ronde) doet halve schade",
+      "Straft af / beloont": "straft combinatie-spam af / beloont variatie"
+    }
+  },
+  {
+    "id": "boss.sixless_king",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:boss.sixless_king.name",
+    "description": "loc:boss.sixless_king.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "4",
+      "Naam": "De Zesloze Koning",
+      "Pack": "exp",
+      "Stage": "1",
+      "Def": "2",
+      "Eva": "0%",
+      "Speed": "1,0",
+      "Stenen": "d6 ×3",
+      "Fase 1": "jouw 6-en tellen als 0 (ook voor rites en triggers)",
+      "Fase 2 (≤ 50%)": "Speed +0,3",
+      "Straft af / beloont": "straft hoge waarden af / beloont lage waarden en paren"
+    }
+  },
+  {
+    "id": "boss.the_unrolled",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:boss.the_unrolled.name",
+    "description": "loc:boss.the_unrolled.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "4",
+      "Naam": "Het Ongerolde",
+      "Pack": "exp",
+      "Stage": "3",
+      "Def": "4",
+      "Eva": "0%",
+      "Speed": "1,0",
+      "Stenen": "d6 ×4",
+      "Fase 1": "verbiedt elke fase 1 Slagrite (willekeurig uit jouw meest gebruikte 3)",
+      "Fase 2 (≤ 50%)": "verbiedt 2",
+      "Straft af / beloont": "straft eenzijdige builds af / beloont flexibiliteit, wildcards"
+    }
+  },
+  {
+    "id": "boss.withered_gardener",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:boss.withered_gardener.name",
+    "description": "loc:boss.withered_gardener.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "4",
+      "Naam": "De Verdorde Hovenier ✚",
+      "Pack": "exp",
+      "Stage": "4",
+      "Def": "3",
+      "Eva": "0%",
+      "Speed": "1,0",
+      "Stenen": "d6 ×4",
+      "Fase 1": "elke 2e ronde: je laagste Slagsteen wordt voor de rest van het gevecht uitgeschakeld (min 3 actief)",
+      "Fase 2 (≤ 50%)": "+1 steen",
+      "Straft af / beloont": "straft brede, zwakke rijen af / beloont een kleine, sterke rij"
+    }
+  }
+]

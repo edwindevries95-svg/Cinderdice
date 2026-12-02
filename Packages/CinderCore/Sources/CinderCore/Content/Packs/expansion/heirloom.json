@@ -1,0 +1,28 @@
+[
+  {
+    "id": "heirloom.hourglass",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:heirloom.hourglass.name",
+    "description": "loc:heirloom.hourglass.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Steen": "die.hourglass (exp)",
+      "Unlock": "ach.long_fight"
+    }
+  },
+  {
+    "id": "heirloom.lead",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:heirloom.lead.name",
+    "description": "loc:heirloom.lead.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Steen": "die.lead (exp)",
+      "Unlock": "ach.high_roller"
+    }
+  }
+]

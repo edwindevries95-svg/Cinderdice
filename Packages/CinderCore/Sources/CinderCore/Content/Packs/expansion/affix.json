@@ -1,0 +1,62 @@
+[
+  {
+    "id": "affix.fire",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:affix.fire.name",
+    "description": "loc:affix.fire.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.3",
+      "Effect": "natuurlijke maxima geven Brand"
+    }
+  },
+  {
+    "id": "affix.frost",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:affix.frost.name",
+    "description": "loc:affix.frost.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.3",
+      "Effect": "10%: een slag geeft Bevroren"
+    }
+  },
+  {
+    "id": "affix.rite",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:affix.rite.name",
+    "description": "loc:affix.rite.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.3",
+      "Effect": "een specifieke Slagrite +0,1 mult (willekeurig bij de drop)"
+    }
+  },
+  {
+    "id": "affix.shadow",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:affix.shadow.name",
+    "description": "loc:affix.shadow.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.3",
+      "Effect": "crits geven Schaduw"
+    }
+  },
+  {
+    "id": "affix.storm",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:affix.storm.name",
+    "description": "loc:affix.storm.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.3",
+      "Effect": "Keten-maximum +10 procentpunt"
+    }
+  }
+]

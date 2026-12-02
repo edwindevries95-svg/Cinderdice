@@ -1,0 +1,136 @@
+[
+  {
+    "id": "gear.boots.gravewalker_boots",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:gear.boots.gravewalker_boots.name",
+    "description": "loc:gear.boots.gravewalker_boots.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.4",
+      "set": "gearSet.gravewalker",
+      "Setbonus": "bewegingsdubbel → +1 Graveerteken (1/verdieping)"
+    }
+  },
+  {
+    "id": "gear.cursed.gamblers_gloves",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:gear.cursed.gamblers_gloves.name",
+    "description": "loc:gear.cursed.gamblers_gloves.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.5",
+      "Basis": "silk_gloves",
+      "Effect": "elke natuurlijke max: +1 Asgloed (budget 1/gevecht)",
+      "Vloek": "elke 1: 3 schade aan jezelf"
+    }
+  },
+  {
+    "id": "gear.cursed.glass_buckler",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:gear.cursed.glass_buckler.name",
+    "description": "loc:gear.cursed.glass_buckler.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.5",
+      "Basis": "buckler",
+      "Effect": "+15% Evasion",
+      "Vloek": "elke ontvangen treffer: −1 Def tot het einde van het gevecht"
+    }
+  },
+  {
+    "id": "gear.cursed.heavy_greaves",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:gear.cursed.heavy_greaves.name",
+    "description": "loc:gear.cursed.heavy_greaves.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.5",
+      "Basis": "moss_treads",
+      "Effect": "+6 Regen",
+      "Vloek": "Padsteen-som −1 (min 2)"
+    }
+  },
+  {
+    "id": "gear.cursed.hungry_blade",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:gear.cursed.hungry_blade.name",
+    "description": "loc:gear.cursed.hungry_blade.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.5",
+      "Basis": "axe",
+      "Effect": "+40% ATK",
+      "Vloek": "−3% max HP per gewonnen gevecht (run-blijvend)"
+    }
+  },
+  {
+    "id": "gear.gloves.bellwarden_gauntlets",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:gear.gloves.bellwarden_gauntlets.name",
+    "description": "loc:gear.gloves.bellwarden_gauntlets.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.4",
+      "set": "gearSet.bellwarden",
+      "Setbonus": "elke 3e gevechtsronde: alle eigen slagen ×1,5"
+    }
+  },
+  {
+    "id": "gear.gloves.starseer_wraps",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:gear.gloves.starseer_wraps.name",
+    "description": "loc:gear.gloves.starseer_wraps.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.4",
+      "set": "gearSet.starseer",
+      "Setbonus": "Echo-slagen krijgen natuurlijke crit als je hoogste steen een maximum is"
+    }
+  },
+  {
+    "id": "gear.shield.bellwarden_bulwark",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:gear.shield.bellwarden_bulwark.name",
+    "description": "loc:gear.shield.bellwarden_bulwark.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.4",
+      "set": "gearSet.bellwarden",
+      "Setbonus": "elke 3e gevechtsronde: alle eigen slagen ×1,5"
+    }
+  },
+  {
+    "id": "gear.weapon.gravewalker_blade",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:gear.weapon.gravewalker_blade.name",
+    "description": "loc:gear.weapon.gravewalker_blade.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.4",
+      "set": "gearSet.gravewalker",
+      "Setbonus": "bewegingsdubbel → +1 Graveerteken (1/verdieping)"
+    }
+  },
+  {
+    "id": "gear.weapon.starseer_spear",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:gear.weapon.starseer_spear.name",
+    "description": "loc:gear.weapon.starseer_spear.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.4",
+      "set": "gearSet.starseer",
+      "Setbonus": "Echo-slagen krijgen natuurlijke crit als je hoogste steen een maximum is"
+    }
+  }
+]

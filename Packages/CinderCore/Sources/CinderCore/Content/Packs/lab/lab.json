@@ -1,0 +1,86 @@
+[
+  {
+    "id": "lab.classic_time_combat",
+    "pack": "lab",
+    "status": "stub",
+    "name": "loc:lab.classic_time_combat.name",
+    "description": "loc:lab.classic_time_combat.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "19",
+      "Systeem": "E8"
+    }
+  },
+  {
+    "id": "lab.dice_3d",
+    "pack": "lab",
+    "status": "stub",
+    "name": "loc:lab.dice_3d.name",
+    "description": "loc:lab.dice_3d.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "19",
+      "Systeem": "E4 (presentatie)"
+    }
+  },
+  {
+    "id": "lab.endless",
+    "pack": "lab",
+    "status": "stub",
+    "name": "loc:lab.endless.name",
+    "description": "loc:lab.endless.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "19",
+      "Systeem": "E5"
+    }
+  },
+  {
+    "id": "lab.lucky_shot",
+    "pack": "lab",
+    "status": "stub",
+    "name": "loc:lab.lucky_shot.name",
+    "description": "loc:lab.lucky_shot.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "19",
+      "Systeem": "E6"
+    }
+  },
+  {
+    "id": "lab.ritual_strike",
+    "pack": "lab",
+    "status": "stub",
+    "name": "loc:lab.ritual_strike.name",
+    "description": "loc:lab.ritual_strike.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "19",
+      "Systeem": "E1"
+    }
+  },
+  {
+    "id": "lab.route_choice",
+    "pack": "lab",
+    "status": "stub",
+    "name": "loc:lab.route_choice.name",
+    "description": "loc:lab.route_choice.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "19",
+      "Systeem": "E2"
+    }
+  },
+  {
+    "id": "lab.tile_ownership",
+    "pack": "lab",
+    "status": "stub",
+    "name": "loc:lab.tile_ownership.name",
+    "description": "loc:lab.tile_ownership.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "19",
+      "Systeem": "E3"
+    }
+  }
+]

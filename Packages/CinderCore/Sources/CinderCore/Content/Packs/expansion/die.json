@@ -1,0 +1,417 @@
+[
+  {
+    "id": "die.ash",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.ash.name",
+    "description": "loc:die.ash.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "scaling"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Assteen",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Context": "combat",
+      "Vlakken": "1 2 3 4 5 6",
+      "Effect": "na elk gewonnen gevecht +1 op een willekeurig vlak (max +3); niet te graveren",
+      "Tags": "scaling",
+      "Prijs": "75",
+      "Unlock": "default"
+    }
+  },
+  {
+    "id": "die.compass",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.compass.name",
+    "description": "loc:die.compass.desc",
+    "rarity": "rare",
+    "tags": [
+      "control",
+      "movement"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Kompassteen",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Context": "path",
+      "Vlakken": "1 2 3 4 5 5",
+      "Effect": "na de bewegingsworp mag je deze steen ±1 aanpassen (requires diceControl)",
+      "Tags": "control, movement",
+      "Prijs": "100",
+      "Unlock": "ach.full_lap_7"
+    }
+  },
+  {
+    "id": "die.cursed",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.cursed.name",
+    "description": "loc:die.cursed.desc",
+    "rarity": "rare",
+    "tags": [
+      "risk",
+      "rite"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Vervloekte Steen",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Context": "both",
+      "Vlakken": "1☠ 1☠ 1☠ 6 6 6",
+      "Effect": "combat: 6 = slag ×1,5; path: 6 = +1 Wegrite-lading; niet te rerollen",
+      "Tags": "risk, rite",
+      "Prijs": "90",
+      "Unlock": "ach.low_hp_win"
+    }
+  },
+  {
+    "id": "die.echo",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.echo.name",
+    "description": "loc:die.echo.desc",
+    "rarity": "rare",
+    "tags": [
+      "speed"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Echosteen",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Context": "combat",
+      "Vlakken": "1 2 3 4 5 6",
+      "Effect": "Echo-slagen gebruiken de waarde van deze steen ×1,5 in plaats van de hoogste",
+      "Tags": "speed",
+      "Prijs": "110",
+      "Unlock": "ach.echo_100"
+    }
+  },
+  {
+    "id": "die.ember",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.ember.name",
+    "description": "loc:die.ember.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "fire",
+      "element"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Sintelsteen",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Context": "combat",
+      "Vlakken": "1 2 3 4 5 3🔥",
+      "Effect": "vuurvlak",
+      "Tags": "fire, element",
+      "Prijs": "70",
+      "Unlock": "default"
+    }
+  },
+  {
+    "id": "die.enemy.titan",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.enemy.titan.name",
+    "description": "loc:die.enemy.titan.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "5.4",
+      "Pack": "exp",
+      "Vlakken": "1 2 3 3 4 5",
+      "Gebruikt door": "Astitaan"
+    }
+  },
+  {
+    "id": "die.frost",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.frost.name",
+    "description": "loc:die.frost.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "ice",
+      "element"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Vorststeen",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Context": "combat",
+      "Vlakken": "1❄ 2❄ 3 4 5 5",
+      "Effect": "vorstvlakken",
+      "Tags": "ice, element",
+      "Prijs": "70",
+      "Unlock": "default"
+    }
+  },
+  {
+    "id": "die.hourglass",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.hourglass.name",
+    "description": "loc:die.hourglass.desc",
+    "rarity": "rare",
+    "tags": [
+      "scaling"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Zandloper",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Context": "combat",
+      "Vlakken": "1 2 3 4 5 6",
+      "Effect": "waarde + (ronde − 3), grenzen 0–9",
+      "Tags": "scaling",
+      "Prijs": "110",
+      "Unlock": "ach.long_fight"
+    }
+  },
+  {
+    "id": "die.lead",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.lead.name",
+    "description": "loc:die.lead.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "high",
+      "crit"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Loden Steen",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Context": "combat",
+      "Vlakken": "4 4 5 5 6 6",
+      "Effect": "−0,1 ATK Speed per Loden Steen in de rij",
+      "Tags": "high, crit",
+      "Prijs": "80",
+      "Unlock": "default"
+    }
+  },
+  {
+    "id": "die.omen",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.omen.name",
+    "description": "loc:die.omen.desc",
+    "rarity": "rare",
+    "tags": [
+      "rite"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Voortekensteen",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Context": "path (Voortekenslot)",
+      "Vlakken": "1 2 3 4 5 6",
+      "Effect": "telt niet voor de beweging",
+      "Tags": "rite",
+      "Prijs": "100",
+      "Unlock": "ach.wayrites_50"
+    }
+  },
+  {
+    "id": "die.pilgrim",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.pilgrim.name",
+    "description": "loc:die.pilgrim.desc",
+    "rarity": "common",
+    "tags": [
+      "movement"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Pelgrimssteen",
+      "Pack": "exp",
+      "Zeld.": "common",
+      "Context": "path",
+      "Vlakken": "1 1 2 2 3 3",
+      "Effect": "—",
+      "Tags": "movement",
+      "Prijs": "30",
+      "Unlock": "default"
+    }
+  },
+  {
+    "id": "die.prism",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.prism.name",
+    "description": "loc:die.prism.desc",
+    "rarity": "rare",
+    "tags": [
+      "straight",
+      "combo"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Prismasteen",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Context": "combat",
+      "Vlakken": "1 2 3 4 5 6",
+      "Effect": "mag in een straat één ontbrekende waarde vullen; eigen slag ×0,5",
+      "Tags": "straight, combo",
+      "Prijs": "120",
+      "Unlock": "ach.crown_straight"
+    }
+  },
+  {
+    "id": "die.soul",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.soul.name",
+    "description": "loc:die.soul.desc",
+    "rarity": "mythic",
+    "tags": [
+      "scaling"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Zielensteen",
+      "Pack": "exp",
+      "Zeld.": "mythic",
+      "Context": "combat",
+      "Vlakken": "0 1 2 3 4 5 (+n)",
+      "Effect": "+1 op alle vlakken per elite- of baas-kill terwijl hij in de rij staat (max +2)",
+      "Tags": "scaling",
+      "Prijs": "— (alleen drop)",
+      "Unlock": "ascension(2)"
+    }
+  },
+  {
+    "id": "die.star",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.star.name",
+    "description": "loc:die.star.desc",
+    "rarity": "rare",
+    "tags": [
+      "control",
+      "combo"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Sterrensteen",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Context": "combat",
+      "Vlakken": "1 2 3 4 5 ★",
+      "Effect": "wildcard",
+      "Tags": "control, combo",
+      "Prijs": "140",
+      "Unlock": "ach.five_kind"
+    }
+  },
+  {
+    "id": "die.storm",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.storm.name",
+    "description": "loc:die.storm.desc",
+    "rarity": "rare",
+    "tags": [
+      "lightning",
+      "element"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Stormsteen",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Context": "combat",
+      "Vlakken": "1 2 3 4 5⚡ 5",
+      "Effect": "stormvlak",
+      "Tags": "lightning, element",
+      "Prijs": "110",
+      "Unlock": "default"
+    }
+  },
+  {
+    "id": "die.thorn",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.thorn.name",
+    "description": "loc:die.thorn.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "counter",
+      "defense"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Doornsteen",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Context": "combat",
+      "Vlakken": "1 2 3 4 5 6",
+      "Effect": "slaat niet; geeft deze ronde Counter +5% per pip (plafond geldt)",
+      "Tags": "counter, defense",
+      "Prijs": "65",
+      "Unlock": "default"
+    }
+  },
+  {
+    "id": "die.twin",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.twin.name",
+    "description": "loc:die.twin.desc",
+    "rarity": "rare",
+    "tags": [
+      "combo"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Tweelingstenen",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Context": "combat",
+      "Vlakken": "1–6 (gedeeld)",
+      "Effect": "slotkosten 2; twee slagen met dezelfde waarde; telt als ≥ Paar",
+      "Tags": "combo",
+      "Prijs": "130",
+      "Unlock": "ach.pairs_100"
+    }
+  },
+  {
+    "id": "die.windrunner",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:die.windrunner.name",
+    "description": "loc:die.windrunner.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "movement",
+      "lap"
+    ],
+    "design": {
+      "catalogSection": "5.2",
+      "Naam": "Windloper",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Context": "path",
+      "Vlakken": "4 4 5 5 6 6",
+      "Effect": "—",
+      "Tags": "movement, lap",
+      "Prijs": "60",
+      "Unlock": "default"
+    }
+  }
+]

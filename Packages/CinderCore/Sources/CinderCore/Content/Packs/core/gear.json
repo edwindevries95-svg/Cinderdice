@@ -1,0 +1,114 @@
+[
+  {
+    "id": "gear.boots.last_march",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gear.boots.last_march.name",
+    "description": "loc:gear.boots.last_march.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.2",
+      "Naam": "Rouwlaarzen van de Laatste Mars",
+      "Basis": "mourning_boots",
+      "Uniek effect": "Kill Recovery ×2 op verdiepingen ≥ 7"
+    }
+  },
+  {
+    "id": "gear.boots.pilgrim_soles",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gear.boots.pilgrim_soles.name",
+    "description": "loc:gear.boots.pilgrim_soles.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.2",
+      "Naam": "Pelgrimszolen ✎",
+      "Basis": "moss_treads",
+      "Uniek effect": "de Poort passeren → +1 Graveerteken (D23)"
+    }
+  },
+  {
+    "id": "gear.gloves.dice_gloves",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gear.gloves.dice_gloves.name",
+    "description": "loc:gear.gloves.dice_gloves.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.2",
+      "Naam": "Dobbelaarshandschoenen",
+      "Basis": "iron_gloves",
+      "Uniek effect": "stap 4: je laagste Slagsteen +1"
+    }
+  },
+  {
+    "id": "gear.gloves.leech_grip",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gear.gloves.leech_grip.name",
+    "description": "loc:gear.gloves.leech_grip.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.2",
+      "Naam": "Zuigersgreep",
+      "Basis": "blood_gloves",
+      "Uniek effect": "Lifesteal ×2 op natuurlijke crits"
+    }
+  },
+  {
+    "id": "gear.shield.vigil_shield",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gear.shield.vigil_shield.name",
+    "description": "loc:gear.shield.vigil_shield.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.2",
+      "Naam": "Waakschild",
+      "Basis": "tower",
+      "Uniek effect": "een ronde zonder ontvangen schade → +4 schild volgende ronde"
+    }
+  },
+  {
+    "id": "gear.weapon.bell_hammer",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gear.weapon.bell_hammer.name",
+    "description": "loc:gear.weapon.bell_hammer.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.2",
+      "Naam": "Klokhamer",
+      "Basis": "hammer",
+      "Uniek effect": "Drieling of beter → alle slagen deze ronde negeren Def"
+    }
+  },
+  {
+    "id": "gear.weapon.toll_crown_sword",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gear.weapon.toll_crown_sword.name",
+    "description": "loc:gear.weapon.toll_crown_sword.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.2",
+      "Naam": "Kroonzwaard van de Tollenaar",
+      "Basis": "sword",
+      "Uniek effect": "elke 5e eigen slag (Echo inbegrepen, Counter niet) in een gevecht ×2"
+    }
+  },
+  {
+    "id": "gear.weapon.twin_dagger",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:gear.weapon.twin_dagger.name",
+    "description": "loc:gear.weapon.twin_dagger.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.2",
+      "Naam": "Tweelingdolk",
+      "Basis": "dagger",
+      "Uniek effect": "bewegingsdubbel → volgend gevecht +15% Crit Rate"
+    }
+  }
+]

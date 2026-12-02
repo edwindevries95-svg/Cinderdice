@@ -1,0 +1,15 @@
+[
+  {
+    "id": "ascension.level",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:ascension.level.name",
+    "description": "loc:ascension.level.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "18",
+      "Pack": "exp",
+      "Definitie": "niveau 0–10 per Stage, cumulatieve regels (BALANCING §14); ontgrendeling: §14"
+    }
+  }
+]

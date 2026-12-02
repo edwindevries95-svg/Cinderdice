@@ -1,0 +1,87 @@
+[
+  {
+    "id": "tile.cursed_shrine",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:tile.cursed_shrine.name",
+    "description": "loc:tile.cursed_shrine.desc",
+    "origin": "X",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Vervloekte Schrijn",
+      "Pack": "exp",
+      "Herkomst": "[X]",
+      "Plaats": "zijde",
+      "Effect (exact)": "Neem een willekeurige vloek (modifier.curse_*) voor de rest van de Stage → +3 scherven; of loop door."
+    }
+  },
+  {
+    "id": "tile.elite_camp",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:tile.elite_camp.name",
+    "description": "loc:tile.elite_camp.desc",
+    "origin": "X",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Elitekamp",
+      "Pack": "exp",
+      "Herkomst": "[X]",
+      "Plaats": "zijde (verdieping ≥ 3)",
+      "Effect (exact)": "Stage-vijand + 1 affix (§3.3), 3 stenen. Gegarandeerd: zeldzame gear of steen (kies 1 uit 2)."
+    }
+  },
+  {
+    "id": "tile.gamblers_alcove",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:tile.gamblers_alcove.name",
+    "description": "loc:tile.gamblers_alcove.desc",
+    "origin": "X",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Gokkersnis",
+      "Pack": "exp",
+      "Herkomst": "[X]",
+      "Plaats": "zijde",
+      "Effect (exact)": "Gokkerskrocht-variant; inzet max 20."
+    }
+  },
+  {
+    "id": "tile.rite_stone",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:tile.rite_stone.name",
+    "description": "loc:tile.rite_stone.desc",
+    "origin": "X",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Ritesteen",
+      "Pack": "exp",
+      "Herkomst": "[X]",
+      "Plaats": "zijde",
+      "Effect (exact)": "De Wegrite-ladingen van je volgende bewegingsworp tellen dubbel (max blijft gelden)."
+    }
+  },
+  {
+    "id": "tile.wandering_trader",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:tile.wandering_trader.name",
+    "description": "loc:tile.wandering_trader.desc",
+    "origin": "X",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Zwervende Handelaar",
+      "Pack": "exp",
+      "Herkomst": "[X]",
+      "Plaats": "zijde",
+      "Effect (exact)": "Ruil 1 steen of gear voor 1 uit 3 van dezelfde zeldzaamheid."
+    }
+  }
+]

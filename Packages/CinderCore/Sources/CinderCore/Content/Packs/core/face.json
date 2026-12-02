@@ -1,0 +1,43 @@
+[
+  {
+    "id": "face.crown",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:face.crown.name",
+    "description": "loc:face.crown.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "5.1",
+      "Symbool": "👑",
+      "Pack": "core",
+      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "slag + +0,5 mult op de scorende stenen, alleen als de rite ≥ Paar is (additief)"
+    }
+  },
+  {
+    "id": "face.plain",
+    "pack": "core",
+    "status": "ready",
+    "name": "loc:face.plain.name",
+    "description": "loc:face.plain.desc",
+    "origin": "X",
+    "tags": [],
+    "face": {
+      "symbol": "",
+      "pathEffect": false
+    }
+  },
+  {
+    "id": "face.shield",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:face.shield.name",
+    "description": "loc:face.shield.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "5.1",
+      "Symbool": "🛡",
+      "Pack": "core",
+      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "slag + schild = waarde × 2 (tot het einde van de ronde)"
+    }
+  }
+]

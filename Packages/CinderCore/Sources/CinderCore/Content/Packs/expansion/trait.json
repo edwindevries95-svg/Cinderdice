@@ -1,0 +1,170 @@
+[
+  {
+    "id": "trait.affix_armored",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:trait.affix_armored.name",
+    "description": "loc:trait.affix_armored.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.3",
+      "Effect": "+3 Def"
+    }
+  },
+  {
+    "id": "trait.affix_cursed",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:trait.affix_cursed.name",
+    "description": "loc:trait.affix_cursed.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.3",
+      "Effect": "jouw 6-en tellen als 5 (pipeline stap 5)"
+    }
+  },
+  {
+    "id": "trait.affix_frenzied",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:trait.affix_frenzied.name",
+    "description": "loc:trait.affix_frenzied.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.3",
+      "Effect": "+0,4 Speed"
+    }
+  },
+  {
+    "id": "trait.affix_possessed",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:trait.affix_possessed.name",
+    "description": "loc:trait.affix_possessed.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.3",
+      "Effect": "+1 steen"
+    }
+  },
+  {
+    "id": "trait.affix_vampiric",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:trait.affix_vampiric.name",
+    "description": "loc:trait.affix_vampiric.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.3",
+      "Effect": "Lifesteal 20%"
+    }
+  },
+  {
+    "id": "trait.affix_warded",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:trait.affix_warded.name",
+    "description": "loc:trait.affix_warded.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.3",
+      "Effect": "schild 10% max HP aan rondestart"
+    }
+  },
+  {
+    "id": "trait.bloom_shield",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:trait.bloom_shield.name",
+    "description": "loc:trait.bloom_shield.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "schild 15% max HP aan rondestart"
+    }
+  },
+  {
+    "id": "trait.crystal",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:trait.crystal.name",
+    "description": "loc:trait.crystal.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "natuurlijke maxima negeren Def"
+    }
+  },
+  {
+    "id": "trait.drown_ones",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:trait.drown_ones.name",
+    "description": "loc:trait.drown_ones.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "pipeline stap 5: 1 → 0"
+    }
+  },
+  {
+    "id": "trait.gold_bite",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:trait.gold_bite.name",
+    "description": "loc:trait.gold_bite.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "treffer: −2 goud (max 20 per gevecht)"
+    }
+  },
+  {
+    "id": "trait.prune_pairs",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:trait.prune_pairs.name",
+    "description": "loc:trait.prune_pairs.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "Paar en Twee Paar van de held −0,2 mult"
+    }
+  },
+  {
+    "id": "trait.snuff",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:trait.snuff.name",
+    "description": "loc:trait.snuff.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "pipeline stap 5: elke 2e ronde hoogste steen −2"
+    }
+  },
+  {
+    "id": "trait.swelling",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:trait.swelling.name",
+    "description": "loc:trait.swelling.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "+1 steen per ronde (max 4)"
+    }
+  },
+  {
+    "id": "trait.thorns",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:trait.thorns.name",
+    "description": "loc:trait.thorns.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.2",
+      "Effect": "reflecteert 20% van de ontvangen slagschade (telt niet als counter)"
+    }
+  }
+]

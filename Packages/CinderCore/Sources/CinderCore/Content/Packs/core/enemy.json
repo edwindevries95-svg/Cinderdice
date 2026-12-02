@@ -1,0 +1,345 @@
+[
+  {
+    "id": "enemy.ash_wraith",
+    "pack": "core",
+    "status": "ready",
+    "name": "loc:enemy.ash_wraith.name",
+    "description": "loc:enemy.ash_wraith.desc",
+    "flavor": "loc:enemy.ash_wraith.flavor",
+    "origin": "X",
+    "tags": [
+      "evasion"
+    ],
+    "enemy": {
+      "stats": {
+        "hp": 38,
+        "atk": 5,
+        "def": 0,
+        "evasion": 0.2,
+        "speed": 1.2
+      },
+      "dice": [
+        "die.enemy.d6",
+        "die.enemy.d6"
+      ],
+      "traits": [],
+      "stages": [
+        "stage.gravefields"
+      ]
+    }
+  },
+  {
+    "id": "enemy.bell_ringer",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:enemy.bell_ringer.name",
+    "description": "loc:enemy.bell_ringer.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Klokkenluider",
+      "Pack": "core",
+      "Stage": "2",
+      "HP": "60",
+      "ATK": "6",
+      "Def": "1",
+      "Eva": "0%",
+      "Speed": "0,8",
+      "Stenen": "bell ×2",
+      "Trait": "trait.toll"
+    }
+  },
+  {
+    "id": "enemy.chain_knight",
+    "pack": "core",
+    "status": "ready",
+    "name": "loc:enemy.chain_knight.name",
+    "description": "loc:enemy.chain_knight.desc",
+    "flavor": "loc:enemy.chain_knight.flavor",
+    "origin": "X",
+    "tags": [
+      "defense"
+    ],
+    "enemy": {
+      "stats": {
+        "hp": 65,
+        "atk": 5,
+        "def": 4,
+        "evasion": 0.0,
+        "speed": 0.8
+      },
+      "dice": [
+        "die.enemy.chain",
+        "die.enemy.chain"
+      ],
+      "traits": [
+        "trait.armored"
+      ],
+      "stages": [
+        "stage.gravefields"
+      ]
+    }
+  },
+  {
+    "id": "enemy.champion",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:enemy.champion.name",
+    "description": "loc:enemy.champion.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Kampioen ✚",
+      "Pack": "core",
+      "Stage": "alle",
+      "HP": "willekeurige Stage-vijand ×1,25",
+      "ATK": "×1,25",
+      "Def": "+0",
+      "Eva": "=",
+      "Speed": "=",
+      "Stenen": "= +1 steen",
+      "Trait": "trait van de basisvijand"
+    }
+  },
+  {
+    "id": "enemy.cinder_witch",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:enemy.cinder_witch.name",
+    "description": "loc:enemy.cinder_witch.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Sintelheks",
+      "Pack": "core",
+      "Stage": "3",
+      "HP": "46",
+      "ATK": "6",
+      "Def": "0",
+      "Eva": "5%",
+      "Speed": "1,0",
+      "Stenen": "d6 ×2",
+      "Trait": "trait.scorch"
+    }
+  },
+  {
+    "id": "enemy.crater_colossus",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:enemy.crater_colossus.name",
+    "description": "loc:enemy.crater_colossus.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Kraterkolos",
+      "Pack": "core",
+      "Stage": "3",
+      "HP": "110",
+      "ATK": "7",
+      "Def": "3",
+      "Eva": "0%",
+      "Speed": "0,6",
+      "Stenen": "colossus ×1",
+      "Trait": "—"
+    }
+  },
+  {
+    "id": "enemy.extinguished_knight",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:enemy.extinguished_knight.name",
+    "description": "loc:enemy.extinguished_knight.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Gedoofde Ridder",
+      "Pack": "core",
+      "Stage": "3",
+      "HP": "70",
+      "ATK": "6",
+      "Def": "2",
+      "Eva": "0%",
+      "Speed": "1,0",
+      "Stenen": "d6 ×2",
+      "Trait": "trait.potion_leech"
+    }
+  },
+  {
+    "id": "enemy.grave_crawler",
+    "pack": "core",
+    "status": "ready",
+    "name": "loc:enemy.grave_crawler.name",
+    "description": "loc:enemy.grave_crawler.desc",
+    "flavor": "loc:enemy.grave_crawler.flavor",
+    "origin": "X",
+    "tags": [
+      "sustain"
+    ],
+    "enemy": {
+      "stats": {
+        "hp": 50,
+        "atk": 5,
+        "def": 1,
+        "evasion": 0.0,
+        "speed": 1.0
+      },
+      "dice": [
+        "die.enemy.d6",
+        "die.enemy.d6"
+      ],
+      "traits": [
+        "trait.leech"
+      ],
+      "stages": [
+        "stage.gravefields"
+      ]
+    }
+  },
+  {
+    "id": "enemy.lanternless_monk",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:enemy.lanternless_monk.name",
+    "description": "loc:enemy.lanternless_monk.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Lantaarnloze Monnik",
+      "Pack": "core",
+      "Stage": "2",
+      "HP": "55",
+      "ATK": "5",
+      "Def": "1",
+      "Eva": "0%",
+      "Speed": "1,0",
+      "Stenen": "d6 ×2",
+      "Trait": "trait.regenerate"
+    }
+  },
+  {
+    "id": "enemy.mirror_serpent",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:enemy.mirror_serpent.name",
+    "description": "loc:enemy.mirror_serpent.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Spiegelslang",
+      "Pack": "core",
+      "Stage": "2",
+      "HP": "48",
+      "ATK": "5",
+      "Def": "1",
+      "Eva": "5%",
+      "Speed": "1,0",
+      "Stenen": "d6 ×2",
+      "Trait": "trait.riposte"
+    }
+  },
+  {
+    "id": "enemy.mourning_wolf",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:enemy.mourning_wolf.name",
+    "description": "loc:enemy.mourning_wolf.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Rouwwolf",
+      "Pack": "core",
+      "Stage": "1",
+      "HP": "42",
+      "ATK": "6",
+      "Def": "0",
+      "Eva": "5%",
+      "Speed": "1,3",
+      "Stenen": "d6 ×2",
+      "Trait": "trait.savage"
+    }
+  },
+  {
+    "id": "enemy.shadow_warden",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:enemy.shadow_warden.name",
+    "description": "loc:enemy.shadow_warden.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Schaduwwacht",
+      "Pack": "core",
+      "Stage": "alle",
+      "HP": "Stage-gem. ×1,5",
+      "ATK": "×1,5",
+      "Def": "+1",
+      "Eva": "0%",
+      "Speed": "1,0",
+      "Stenen": "d6 ×3",
+      "Trait": "—"
+    }
+  },
+  {
+    "id": "enemy.sky_moth",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:enemy.sky_moth.name",
+    "description": "loc:enemy.sky_moth.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Hemelvlinder",
+      "Pack": "core",
+      "Stage": "3",
+      "HP": "30",
+      "ATK": "4",
+      "Def": "0",
+      "Eva": "30%",
+      "Speed": "1,6",
+      "Stenen": "d6 ×3",
+      "Trait": "—"
+    }
+  },
+  {
+    "id": "enemy.thief",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:enemy.thief.name",
+    "description": "loc:enemy.thief.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Dief ✚",
+      "Pack": "core",
+      "Stage": "alle",
+      "HP": "Stage-gem. ×0,8",
+      "ATK": "×0,8",
+      "Def": "0",
+      "Eva": "15%",
+      "Speed": "1,3",
+      "Stenen": "d6 ×2",
+      "Trait": "trait.flee (vlucht na ronde 4: geen beloning)"
+    }
+  },
+  {
+    "id": "enemy.weir_ghost",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:enemy.weir_ghost.name",
+    "description": "loc:enemy.weir_ghost.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "3.1",
+      "Naam": "Wiergeest",
+      "Pack": "core",
+      "Stage": "2",
+      "HP": "44",
+      "ATK": "5",
+      "Def": "0",
+      "Eva": "10%",
+      "Speed": "1,2",
+      "Stenen": "d6 ×2",
+      "Trait": "trait.chill"
+    }
+  }
+]

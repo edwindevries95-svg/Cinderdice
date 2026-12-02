@@ -1,0 +1,53 @@
+[
+  {
+    "id": "pet.ash_raven",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:pet.ash_raven.name",
+    "description": "loc:pet.ash_raven.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "10",
+      "Naam": "Askraai",
+      "Pack": "core",
+      "Rol": "schade",
+      "Vaardigheid (cooldown in rondes)": "bij een rite ≥ Paar en klaar: pik = 60% ATK (cd 2)",
+      "Passief": "+3% Crit Rate",
+      "Unlock": "default"
+    }
+  },
+  {
+    "id": "pet.candle_moth",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:pet.candle_moth.name",
+    "description": "loc:pet.candle_moth.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "10",
+      "Naam": "Kaarsmot",
+      "Pack": "core",
+      "Rol": "herstel",
+      "Vaardigheid (cooldown in rondes)": "heal 8% max HP (cd 4)",
+      "Passief": "elke gegooide 1 → +1 HP (max 3 per ronde; heal-plafond)",
+      "Unlock": "winStage(stage.gravefields)"
+    }
+  },
+  {
+    "id": "pet.grave_hound",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:pet.grave_hound.name",
+    "description": "loc:pet.grave_hound.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "10",
+      "Naam": "Grafhond",
+      "Pack": "core",
+      "Rol": "controle",
+      "Vaardigheid (cooldown in rondes)": "brul: vijand volgende ronde −1 steen (min 1; baas: −1 waarde) (cd 3)",
+      "Passief": "+5% max HP",
+      "Unlock": "reachFloor(5)"
+    }
+  }
+]

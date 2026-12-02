@@ -1,0 +1,41 @@
+[
+  {
+    "id": "gearSet.bellwarden",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:gearSet.bellwarden.name",
+    "description": "loc:gearSet.bellwarden.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.4",
+      "Stukken": "gear.shield.bellwarden_bulwark (tower) · gear.gloves.bellwarden_gauntlets (iron_gloves)",
+      "Setbonus": "elke 3e gevechtsronde: alle eigen slagen ×1,5"
+    }
+  },
+  {
+    "id": "gearSet.gravewalker",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:gearSet.gravewalker.name",
+    "description": "loc:gearSet.gravewalker.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.4",
+      "Stukken": "gear.weapon.gravewalker_blade (sword) · gear.boots.gravewalker_boots (shadow_steps)",
+      "Setbonus": "bewegingsdubbel → +1 Graveerteken (1/verdieping)"
+    }
+  },
+  {
+    "id": "gearSet.starseer",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:gearSet.starseer.name",
+    "description": "loc:gearSet.starseer.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "8.4",
+      "Stukken": "gear.weapon.starseer_spear (spear) · gear.gloves.starseer_wraps (silk_gloves)",
+      "Setbonus": "Echo-slagen krijgen natuurlijke crit als je hoogste steen een maximum is"
+    }
+  }
+]

@@ -1,0 +1,67 @@
+[
+  {
+    "id": "heirloom.blessed",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:heirloom.blessed.name",
+    "description": "loc:heirloom.blessed.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Steen": "die.blessed",
+      "Unlock": "ach.first_win"
+    }
+  },
+  {
+    "id": "heirloom.bone",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:heirloom.bone.name",
+    "description": "loc:heirloom.bone.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Steen": "die.bone",
+      "Unlock": "default"
+    }
+  },
+  {
+    "id": "heirloom.broken",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:heirloom.broken.name",
+    "description": "loc:heirloom.broken.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Steen": "die.broken",
+      "Unlock": "ach.broken_six"
+    }
+  },
+  {
+    "id": "heirloom.crown",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:heirloom.crown.name",
+    "description": "loc:heirloom.crown.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Steen": "die.crown",
+      "Unlock": "winStage(stage.drowned_abbey)"
+    }
+  },
+  {
+    "id": "heirloom.iron",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:heirloom.iron.name",
+    "description": "loc:heirloom.iron.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "13",
+      "Steen": "die.iron",
+      "Unlock": "default"
+    }
+  }
+]

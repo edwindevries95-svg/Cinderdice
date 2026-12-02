@@ -1,0 +1,16 @@
+[
+  {
+    "id": "modifier.curse_slow",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:modifier.curse_slow.name",
+    "description": "loc:modifier.curse_slow.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "18",
+      "Pack": "core",
+      "Effect": "Speed −0,2",
+      "Pools": "vloek"
+    }
+  }
+]

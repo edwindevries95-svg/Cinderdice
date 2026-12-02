@@ -1,0 +1,418 @@
+[
+  {
+    "id": "relic.ashen_scepter",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.ashen_scepter.name",
+    "description": "loc:relic.ashen_scepter.desc",
+    "rarity": "rare",
+    "tags": [
+      "combo"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Kroon",
+      "Naam": "Asscepter",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect (☆1)": "Slagrites ≥ Drieling +0,4 mult",
+      "Resonantie": "combo",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.ashflood_crown",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.ashflood_crown.name",
+    "description": "loc:relic.ashflood_crown.desc",
+    "rarity": "mythic",
+    "tags": [
+      "combo"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Kroon",
+      "Naam": "Kroon van Asvloed",
+      "Pack": "exp",
+      "Zeld.": "mythic",
+      "Effect (☆1)": "max Wegrite-ladingen 6 (requires wayRites)",
+      "Resonantie": "combo",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.blood_contract",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.blood_contract.name",
+    "description": "loc:relic.blood_contract.desc",
+    "rarity": "mythic",
+    "tags": [
+      "risk"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Kroon",
+      "Naam": "Bloedcontract",
+      "Pack": "exp",
+      "Zeld.": "mythic",
+      "Effect (☆1)": "alle schade ×1,4; −1% HP per eigen slag",
+      "Resonantie": "risk",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.compass_rose",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.compass_rose.name",
+    "description": "loc:relic.compass_rose.desc",
+    "rarity": "rare",
+    "tags": [
+      "dice"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Talisman",
+      "Naam": "Windroos",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect (☆1)": "±1 op de bewegingssom (requires diceControl)",
+      "Resonantie": "dice",
+      "Budget": "1/verdieping"
+    }
+  },
+  {
+    "id": "relic.cup_ash",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.cup_ash.name",
+    "description": "loc:relic.cup_ash.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "sustain"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Kelk",
+      "Naam": "Askelk",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect (☆1)": "een drankje geeft ook +1 Asgloed (requires emberRerolls)",
+      "Resonantie": "sustain",
+      "Budget": "1/gevecht"
+    }
+  },
+  {
+    "id": "relic.cup_ember",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.cup_ember.name",
+    "description": "loc:relic.cup_ember.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "element"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Kelk",
+      "Naam": "Sintelkelk",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect (☆1)": "per Brand-stapel op de vijand: heal 1 per ronde (heal-plafond)",
+      "Resonantie": "element",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.cup_patience",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.cup_patience.name",
+    "description": "loc:relic.cup_patience.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "sustain"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Kelk",
+      "Naam": "Geduldskelk",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect (☆1)": "vanaf gevechtsronde 4: Regen +4",
+      "Resonantie": "sustain",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.cup_reroll",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.cup_reroll.name",
+    "description": "loc:relic.cup_reroll.desc",
+    "rarity": "rare",
+    "tags": [
+      "dice"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Kelk",
+      "Naam": "Asgloedkelk",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect (☆1)": "+1 max Asgloed (requires emberRerolls)",
+      "Resonantie": "dice",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.frost_seal",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.frost_seal.name",
+    "description": "loc:relic.frost_seal.desc",
+    "rarity": "rare",
+    "tags": [
+      "element"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Zegel",
+      "Naam": "Vorstzegel",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect (☆1)": "Bevroren duurt 2 rondes (niet bij bazen)",
+      "Resonantie": "element",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.gambler_seal",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.gambler_seal.name",
+    "description": "loc:relic.gambler_seal.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "risk"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Zegel",
+      "Naam": "Gokkerszegel",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect (☆1)": "Gokkerskrocht: een bust kost de helft van de inzet",
+      "Resonantie": "risk",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.heirloom_chain",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.heirloom_chain.name",
+    "description": "loc:relic.heirloom_chain.desc",
+    "rarity": "rare",
+    "tags": [
+      "dice"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Talisman",
+      "Naam": "Erfketen",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect (☆1)": "Erfstenen beginnen met +1 extra gravure (boven het smidse-maximum, max +3 totaal)",
+      "Resonantie": "dice",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.hourglass_crown",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.hourglass_crown.name",
+    "description": "loc:relic.hourglass_crown.desc",
+    "rarity": "rare",
+    "tags": [],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Kroon",
+      "Naam": "Zandloperkroon",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect (☆1)": "elke gevechtsronde +5% ATK (max +40%)",
+      "Resonantie": "—",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.merchant_coin",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.merchant_coin.name",
+    "description": "loc:relic.merchant_coin.desc",
+    "rarity": "uncommon",
+    "tags": [],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Talisman",
+      "Naam": "Handelsmunt",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect (☆1)": "de Smous biedt 1 extra steen aan",
+      "Resonantie": "—",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.mirror_seal",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.mirror_seal.name",
+    "description": "loc:relic.mirror_seal.desc",
+    "rarity": "uncommon",
+    "tags": [
+      "crit"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Zegel",
+      "Naam": "Spiegelzegel",
+      "Pack": "exp",
+      "Zeld.": "uncommon",
+      "Effect (☆1)": "counterslagen gebruiken je hoogste steen; Counter −5%",
+      "Resonantie": "crit",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.omen_bone",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.omen_bone.name",
+    "description": "loc:relic.omen_bone.desc",
+    "rarity": "rare",
+    "tags": [
+      "dice"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Talisman",
+      "Naam": "Voortekenbeen",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect (☆1)": "ontgrendelt het Voortekenslot bij de start, met een Voortekensteen (requires omenDie)",
+      "Resonantie": "dice",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.prism_shard",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.prism_shard.name",
+    "description": "loc:relic.prism_shard.desc",
+    "rarity": "legendary",
+    "tags": [
+      "combo"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Talisman",
+      "Naam": "Prismascherf",
+      "Pack": "exp",
+      "Zeld.": "legendary",
+      "Effect (☆1)": "straten mogen één gat hebben (zoals die.prism, niet stapelend)",
+      "Resonantie": "combo",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.snake_skin",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.snake_skin.name",
+    "description": "loc:relic.snake_skin.desc",
+    "rarity": "rare",
+    "tags": [
+      "dice"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Talisman",
+      "Naam": "Slangenleer",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect (☆1)": "Slangenogen telt ook als Dubbel Zes (requires wayRites)",
+      "Resonantie": "dice",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.storm_crown",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.storm_crown.name",
+    "description": "loc:relic.storm_crown.desc",
+    "rarity": "rare",
+    "tags": [
+      "element"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Kroon",
+      "Naam": "Stormkroon",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect (☆1)": "Keten-maximum 100%",
+      "Resonantie": "element",
+      "Budget": "—"
+    }
+  },
+  {
+    "id": "relic.void_eye",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.void_eye.name",
+    "description": "loc:relic.void_eye.desc",
+    "rarity": "mythic",
+    "tags": [
+      "dice"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Talisman",
+      "Naam": "Oog van de Leegte",
+      "Pack": "exp",
+      "Zeld.": "mythic",
+      "Effect (☆1)": "kies de waarde van één Padsteen (requires diceControl)",
+      "Resonantie": "dice",
+      "Budget": "1/verdieping"
+    }
+  },
+  {
+    "id": "relic.ward_seal",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:relic.ward_seal.name",
+    "description": "loc:relic.ward_seal.desc",
+    "rarity": "rare",
+    "tags": [
+      "sustain"
+    ],
+    "design": {
+      "catalogSection": "9",
+      "Type": "Zegel",
+      "Naam": "Wachtzegel",
+      "Pack": "exp",
+      "Zeld.": "rare",
+      "Effect (☆1)": "schild vervalt niet aan het rondeeinde (max 20% max HP)",
+      "Resonantie": "sustain",
+      "Budget": "—"
+    }
+  }
+]

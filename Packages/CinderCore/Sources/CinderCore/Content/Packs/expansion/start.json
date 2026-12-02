@@ -1,0 +1,86 @@
+[
+  {
+    "id": "start.blessing",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:start.blessing.name",
+    "description": "loc:start.blessing.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "15",
+      "Naam": "Ochtendgebed",
+      "Effect": "een willekeurige gewone zegen",
+      "Unlock": "ach.blessings_20"
+    }
+  },
+  {
+    "id": "start.blood_pact",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:start.blood_pact.name",
+    "description": "loc:start.blood_pact.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "15",
+      "Naam": "Bloedpact",
+      "Effect": "Bloedsteen in plaats van een Benen Steen; +20 goud",
+      "Unlock": "ach.low_hp_win"
+    }
+  },
+  {
+    "id": "start.engraver",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:start.engraver.name",
+    "description": "loc:start.engraver.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "15",
+      "Naam": "Graveerkist",
+      "Effect": "2 Graveertekens",
+      "Unlock": "ach.engrave_30"
+    }
+  },
+  {
+    "id": "start.extra_die",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:start.extra_die.name",
+    "description": "loc:start.extra_die.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "15",
+      "Naam": "Extra Steen",
+      "Effect": "een Gebroken Steen in je reserve",
+      "Unlock": "ach.first_win"
+    }
+  },
+  {
+    "id": "start.potion",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:start.potion.name",
+    "description": "loc:start.potion.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "15",
+      "Naam": "Veldfles",
+      "Effect": "+1 drankjeslading (boven de capaciteit, eenmalig)",
+      "Unlock": "ach.potion_saver"
+    }
+  },
+  {
+    "id": "start.purse",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:start.purse.name",
+    "description": "loc:start.purse.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "15",
+      "Naam": "Beurs",
+      "Effect": "+50 goud",
+      "Unlock": "ach.gold_hoard"
+    }
+  }
+]

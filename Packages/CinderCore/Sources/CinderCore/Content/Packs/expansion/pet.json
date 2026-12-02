@@ -1,0 +1,53 @@
+[
+  {
+    "id": "pet.cinder_snake",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:pet.cinder_snake.name",
+    "description": "loc:pet.cinder_snake.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "10",
+      "Naam": "Sintelslang",
+      "Pack": "exp",
+      "Rol": "element",
+      "Vaardigheid (cooldown in rondes)": "eerste eigen slag van elk gevecht geeft Brand (requires elements); vaardigheid: Brand +1 stapel (cd 3)",
+      "Passief": "—",
+      "Unlock": "ach.burn_kill"
+    }
+  },
+  {
+    "id": "pet.dice_beetle",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:pet.dice_beetle.name",
+    "description": "loc:pet.dice_beetle.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "10",
+      "Naam": "Dobbelkever",
+      "Pack": "exp",
+      "Rol": "dobbelsteen",
+      "Vaardigheid (cooldown in rondes)": "bij een bewegingsdubbel: de vaardigheid is direct klaar; vaardigheid: je laagste Slagsteen deze ronde = je hoogste (cd 4)",
+      "Passief": "—",
+      "Unlock": "ach.doubles_100"
+    }
+  },
+  {
+    "id": "pet.mirror_cat",
+    "pack": "expansion",
+    "status": "stub",
+    "name": "loc:pet.mirror_cat.name",
+    "description": "loc:pet.mirror_cat.desc",
+    "tags": [],
+    "design": {
+      "catalogSection": "10",
+      "Naam": "Spiegelkat",
+      "Pack": "exp",
+      "Rol": "counter",
+      "Vaardigheid (cooldown in rondes)": "elke 3e ronde: de volgende counter is gegarandeerd (cd 3)",
+      "Passief": "counterslagen ×1,2",
+      "Unlock": "ach.counter_50"
+    }
+  }
+]

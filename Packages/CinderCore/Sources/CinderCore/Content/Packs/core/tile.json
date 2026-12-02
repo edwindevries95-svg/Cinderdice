@@ -1,0 +1,240 @@
+[
+  {
+    "id": "tile.blessing_shrine",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:tile.blessing_shrine.name",
+    "description": "loc:tile.blessing_shrine.desc",
+    "origin": "H",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Zegenschrijn",
+      "Pack": "core",
+      "Herkomst": "[H]",
+      "Plaats": "zijde",
+      "Effect (exact)": "Kies 1 uit 3 zegeningen (blessingChoiceCount)."
+    }
+  },
+  {
+    "id": "tile.blood_path",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:tile.blood_path.name",
+    "description": "loc:tile.blood_path.desc",
+    "origin": "H",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Bloedpad",
+      "Pack": "core",
+      "Herkomst": "[H]",
+      "Plaats": "zijde",
+      "Effect (exact)": "Gevecht met een normale vijand uit de Stage-pool."
+    }
+  },
+  {
+    "id": "tile.boss_shadow",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:tile.boss_shadow.name",
+    "description": "loc:tile.boss_shadow.desc",
+    "origin": "H",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Asvorst-schaduw",
+      "Pack": "core",
+      "Herkomst": "[H] type / [A]",
+      "Plaats": "zijde, vanaf verdieping 5",
+      "Effect (exact)": "Gevecht met enemy.shadow_warden. Winst: de schaduw verdwijnt + 1 scherf. Staat een schaduw er nog bij het baasgevecht: baas +5% HP en +3% ATK per schaduw. Op het bord max 4; event.shadow_grows kan de 5e toevoegen (D30)."
+    }
+  },
+  {
+    "id": "tile.builder_field",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:tile.builder_field.name",
+    "description": "loc:tile.builder_field.desc",
+    "origin": "H",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Het Bouwveld",
+      "Pack": "core",
+      "Herkomst": "[H]",
+      "Plaats": "hoek 6",
+      "Effect (exact)": "Landen: aparte worp met 2 Padstenen; plaats ⌊som/2⌋ bakens (min 1, max 5) op de volgende vakjes zonder baken. Bakens blijven de hele run; max 10 (D30)."
+    }
+  },
+  {
+    "id": "tile.crucible",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:tile.crucible.name",
+    "description": "loc:tile.crucible.desc",
+    "origin": "X",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Smeltkroes",
+      "Pack": "core",
+      "Herkomst": "[X]",
+      "Plaats": "zijde",
+      "Effect (exact)": "Kies 1: Gravure (gratis) · Herschikken · Smelten (→ 20 goud) · (EXP) Teken (kies 1 uit 3)."
+    }
+  },
+  {
+    "id": "tile.doom",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:tile.doom.name",
+    "description": "loc:tile.doom.desc",
+    "origin": "H",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Onheil",
+      "Pack": "core",
+      "Herkomst": "[H] type",
+      "Plaats": "zijde",
+      "Effect (exact)": "Een willekeurig slecht event (§11)."
+    }
+  },
+  {
+    "id": "tile.duel_ring",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:tile.duel_ring.name",
+    "description": "loc:tile.duel_ring.desc",
+    "origin": "H?",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Duelkring",
+      "Pack": "core",
+      "Herkomst": "[H?]",
+      "Plaats": "zijde",
+      "Effect (exact)": "Duel tegen enemy.champion ✚ (Stage-vijand +25%, geen drankjes; stopt op 1 HP). Reeks 1/2/3+: ongewone gear / Teken (EXP) of zeldzame gear / zeldzame steen. Verlies → reeks 0."
+    }
+  },
+  {
+    "id": "tile.fortune_wheel",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:tile.fortune_wheel.name",
+    "description": "loc:tile.fortune_wheel.desc",
+    "origin": "H",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Fortuinrad",
+      "Pack": "core",
+      "Herkomst": "[H]",
+      "Plaats": "zijde",
+      "Effect (exact)": "Gooi een Lotsteen: 1 = 10 goud · 2 = drankjeslading · 3 = gewone gear · 4 = zegen (1 uit 2) · 5 = 30 goud · 6 = ongewone steen of gear."
+    }
+  },
+  {
+    "id": "tile.gamblers_crypt",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:tile.gamblers_crypt.name",
+    "description": "loc:tile.gamblers_crypt.desc",
+    "origin": "H",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Gokkerskrocht",
+      "Pack": "core",
+      "Herkomst": "[H] regel / [X] stenen",
+      "Plaats": "hoek 18",
+      "Effect (exact)": "Eenentwintig: inzet 0/20/40. Elke trek = een willekeurige Slagsteen uit je rij (definitieve waarde, context minigame). Stop wanneer je wilt; >21 = bust (inzet kwijt). De geest trekt Lotstenen tot ≥ 17. Hoger dan de geest = inzet ×2 + een gewone gear of 15 goud (bij inzet 0); precies 21 = ×3. Gelijk = inzet terug."
+    }
+  },
+  {
+    "id": "tile.gate",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:tile.gate.name",
+    "description": "loc:tile.gate.desc",
+    "origin": "H",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "De Poort",
+      "Pack": "core",
+      "Herkomst": "[H]",
+      "Plaats": "hoek 0",
+      "Effect (exact)": "Passeren: verdieping +1, +1 drankjeslading (tot de capaciteit), heal 10% max HP. Landen: idem + 15 goud. Verdieping 4/8: Slagrij +1 (D19)."
+    }
+  },
+  {
+    "id": "tile.night_market",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:tile.night_market.name",
+    "description": "loc:tile.night_market.desc",
+    "origin": "H",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "De Nachtmarkt",
+      "Pack": "core",
+      "Herkomst": "[H]",
+      "Plaats": "hoek 12",
+      "Effect (exact)": "Winkel: 3 stenen + 3 gear (ongewoon+), 1 dienst; prijzen ×1,5; geen reroll."
+    }
+  },
+  {
+    "id": "tile.omen",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:tile.omen.name",
+    "description": "loc:tile.omen.desc",
+    "origin": "H",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Voorteken",
+      "Pack": "core",
+      "Herkomst": "[H] type",
+      "Plaats": "zijde",
+      "Effect (exact)": "Een willekeurig goed event (§11)."
+    }
+  },
+  {
+    "id": "tile.quiet_road",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:tile.quiet_road.name",
+    "description": "loc:tile.quiet_road.desc",
+    "origin": "H",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Stille Weg",
+      "Pack": "core",
+      "Herkomst": "[H]",
+      "Plaats": "zijde",
+      "Effect (exact)": "Niets. *(EXP: +1 Asgloed.)*"
+    }
+  },
+  {
+    "id": "tile.shop",
+    "pack": "core",
+    "status": "stub",
+    "name": "loc:tile.shop.name",
+    "description": "loc:tile.shop.desc",
+    "origin": "H",
+    "tags": [],
+    "design": {
+      "catalogSection": "2",
+      "Naam": "Smous",
+      "Pack": "core",
+      "Herkomst": "[H]",
+      "Plaats": "zijde (vast)",
+      "Effect (exact)": "Elke 3e verdieping actief (anders Stille Weg). 2 stenen, 3 gear, 1 drankje, 1 dienst (gravure). Reroll 10 goud (+5 per keer)."
+    }
+  }
+]
