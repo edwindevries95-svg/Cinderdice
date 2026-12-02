@@ -57,7 +57,7 @@ kind-specifieke data voor de stub-records.
 | `ef676ea` | Alleen Command Line Tools actief: geen XCTest | `ci.sh` meldt dit en noemt `xcode-select`; Xcode geïnstalleerd |
 | (deze commit) | `ci.sh` toonde alleen regels "Executed N tests", zodat de enkele CinderExpansion-test op macOS onzichtbaar bleef | `ci.sh` telt zelf geslaagde/gefaalde tests per target |
 
-**macOS-run:** macOS 26 (arm64), Xcode, Swift 6.4.2 → build groen, 68/68 CinderCore-tests, contenthashes
+**macOS-run:** macOS 26 (arm64), Xcode, Swift 6.4.2, commit `3d232c2` → build groen, 69/69 tests (68 CinderCore + 1 CinderExpansion), contenthashes
 `895bc435…` (core), `79757b94…` (expanded), `5421609b…` (lab) identiek aan Linux.
 
 **Afwijkingen van het ontwerp** (verwerkt in TECH v1.1): getallen uit de Ruleset naar BalanceConfig;

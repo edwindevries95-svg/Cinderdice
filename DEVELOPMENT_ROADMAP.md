@@ -56,7 +56,7 @@ P:             P1  P2  P3 ─────────── P4
 | **Acceptatiecriteria** | Alle packs laden in alle drie de profielen · de validator vindt elke opzettelijk kapotte fixture · saves overleven round-trip, corruptie en de `.bak`-fallback · RNG is reproduceerbaar per stream. |
 | **Tests** | UT-RNG-01..04 · CV-01..12 · SV-01..08 · UT-CFG-01..03 (TEST_STRATEGY). |
 | **Gereed** | `swift test` groen op Linux en macOS; geen TODO in publieke API's; rapport met echte testuitvoer. |
-| **Stand 2026-12-02** | Alle zeven stappen gebouwd ([docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md)). `Tools/ci.sh` groen op Linux: 69/69 tests, 0 validatiefouten in core/expanded/lab, 387 ID's. Extra getest: UT-JSON, UT-SHA, SV-12, INT-01..03, DT-05, DT-07. **macOS-run (2026-12-02):** `Tools/ci.sh` groen op je Mac (macOS 26, arm64, Xcode, Swift 6.4.2): build, 68/68 CinderCore-tests, 0 validatiefouten, contenthashes identiek aan Linux. De ene CinderExpansion-test viel in die run buiten het filter van `ci.sh` (sindsdien gerepareerd). Bewust verschoven: CV-13 (Fase 4), SV-09..11 (Fase 4–5). 10 records `ready`, 377 `stub`. |
+| **Stand 2026-12-02** | Alle zeven stappen gebouwd ([docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md)). `Tools/ci.sh` groen op Linux: 69/69 tests, 0 validatiefouten in core/expanded/lab, 387 ID's. Extra getest: UT-JSON, UT-SHA, SV-12, INT-01..03, DT-05, DT-07. **macOS-run (2026-12-02):** `Tools/ci.sh` groen op je Mac (macOS 26, arm64, Xcode, Swift 6.4.2): build, 69/69 tests (68 CinderCore + 1 CinderExpansion, commit `3d232c2`), 0 validatiefouten, contenthashes identiek aan Linux. Bewust verschoven: CV-13 (Fase 4), SV-09..11 (Fase 4–5). 10 records `ready`, 377 `stub`. |
 
 ## Fase 3 — Dobbelsteensystemen ⬜
 | Onderdeel | Inhoud |

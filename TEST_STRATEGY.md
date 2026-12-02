@@ -224,7 +224,7 @@ Protocol: vaste opdracht, notities per run (duur, begrip, momenten van verveling
 | V-10 | geen item > +15 pp | SIM-07 |
 
 ## 13. Status per test-ID (Fase 2)
-Alleen wat werkelijk als test bestaat en geslaagd is (69/69 op Linux; 68/68 CinderCore op macOS, 2026-12-02). Alle andere ID's in dit
+Alleen wat werkelijk als test bestaat en geslaagd is (69/69 op Linux x86_64 en op macOS arm64, 2026-12-02). Alle andere ID's in dit
 document zijn nog **ontwerp**.
 | ID's | Status | Testbestand |
 |---|---|---|
