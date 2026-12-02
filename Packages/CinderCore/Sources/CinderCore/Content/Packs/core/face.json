@@ -2,15 +2,32 @@
   {
     "id": "face.crown",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:face.crown.name",
     "description": "loc:face.crown.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "5.1",
-      "Symbool": "👑",
-      "Pack": "core",
-      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "slag + +0,5 mult op de scorende stenen, alleen als de rite ≥ Paar is (additief)"
+    "balance": {
+      "crownMult": 0.5
+    },
+    "effects": [
+      {
+        "trigger": "onFaceRolled",
+        "condition": {
+          "comboAtLeast": "combo.pair"
+        },
+        "effect": {
+          "comboMultAdd": {
+            "amount": "{crownMult}"
+          }
+        },
+        "stacking": "additive"
+      }
+    ],
+    "face": {
+      "symbol": "👑",
+      "pathEffect": false,
+      "role": "crown"
     }
   },
   {
@@ -30,15 +47,25 @@
   {
     "id": "face.shield",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:face.shield.name",
     "description": "loc:face.shield.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "5.1",
-      "Symbool": "🛡",
-      "Pack": "core",
-      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "slag + schild = waarde × 2 (tot het einde van de ronde)"
+    "effects": [
+      {
+        "trigger": "onFaceRolled",
+        "effect": {
+          "addShield": {
+            "valueMult": "@combat.shieldFaceMultiplier"
+          }
+        }
+      }
+    ],
+    "face": {
+      "symbol": "🛡",
+      "pathEffect": false,
+      "role": "shield"
     }
   }
 ]

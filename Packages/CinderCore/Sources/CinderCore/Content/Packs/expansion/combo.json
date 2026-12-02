@@ -2,52 +2,67 @@
   {
     "id": "combo.ashflood",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:combo.ashflood.name",
     "description": "loc:combo.ashflood.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.1",
-      "Naam": "Asvloed",
-      "Voorwaarde": "6 gelijk",
-      "Min. stenen": "6",
-      "Mult": "×4,5",
-      "Rang": "10",
-      "Pack": "exp"
+    "balance": {
+      "mult": 4.5
+    },
+    "combo": {
+      "context": "combat",
+      "pattern": {
+        "type": "ofAKind",
+        "n": 6
+      },
+      "rank": 10,
+      "minDice": 6,
+      "scoring": "matched"
     }
   },
   {
     "id": "combo.even_row",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:combo.even_row.name",
     "description": "loc:combo.even_row.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.1",
-      "Naam": "Even Rij",
-      "Voorwaarde": "≥ 4 stenen, alle even (0 = even)",
-      "Min. stenen": "4",
-      "Mult": "×1,6",
-      "Rang": "3",
-      "Pack": "exp"
+    "balance": {
+      "mult": 1.6
+    },
+    "combo": {
+      "context": "combat",
+      "pattern": {
+        "type": "allEven",
+        "n": 4
+      },
+      "rank": 3,
+      "minDice": 4,
+      "scoring": "all"
     }
   },
   {
     "id": "combo.odd_row",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:combo.odd_row.name",
     "description": "loc:combo.odd_row.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.1",
-      "Naam": "Oneven Rij",
-      "Voorwaarde": "≥ 4 stenen, alle oneven",
-      "Min. stenen": "4",
-      "Mult": "×1,6",
-      "Rang": "3",
-      "Pack": "exp"
+    "balance": {
+      "mult": 1.6
+    },
+    "combo": {
+      "context": "combat",
+      "pattern": {
+        "type": "allOdd",
+        "n": 4
+      },
+      "rank": 3,
+      "minDice": 4,
+      "scoring": "all"
     }
   }
 ]

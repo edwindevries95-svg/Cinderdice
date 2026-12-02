@@ -2,171 +2,218 @@
   {
     "id": "combo.crown_straight",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:combo.crown_straight.name",
     "description": "loc:combo.crown_straight.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.1",
-      "Naam": "Kroonstraat",
-      "Voorwaarde": "5 opeenvolgend",
-      "Min. stenen": "5",
-      "Mult": "×2,8",
-      "Rang": "8",
-      "Pack": "core"
+    "balance": {
+      "mult": 2.8
+    },
+    "combo": {
+      "context": "combat",
+      "pattern": {
+        "type": "straight",
+        "n": 5
+      },
+      "rank": 8,
+      "minDice": 5,
+      "scoring": "matched"
     }
   },
   {
     "id": "combo.five",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:combo.five.name",
     "description": "loc:combo.five.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.1",
-      "Naam": "Vijfling",
-      "Voorwaarde": "5 gelijk",
-      "Min. stenen": "5",
-      "Mult": "×3,5",
-      "Rang": "9",
-      "Pack": "core"
+    "balance": {
+      "mult": 3.5
+    },
+    "combo": {
+      "context": "combat",
+      "pattern": {
+        "type": "ofAKind",
+        "n": 5
+      },
+      "rank": 9,
+      "minDice": 5,
+      "scoring": "matched"
     }
   },
   {
     "id": "combo.four",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:combo.four.name",
     "description": "loc:combo.four.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.1",
-      "Naam": "Viering",
-      "Voorwaarde": "4 gelijk",
-      "Min. stenen": "4",
-      "Mult": "×2,6",
-      "Rang": "7",
-      "Pack": "core"
+    "balance": {
+      "mult": 2.6
+    },
+    "combo": {
+      "context": "combat",
+      "pattern": {
+        "type": "ofAKind",
+        "n": 4
+      },
+      "rank": 7,
+      "minDice": 4,
+      "scoring": "matched"
     }
   },
   {
     "id": "combo.full_house",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:combo.full_house.name",
     "description": "loc:combo.full_house.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.1",
-      "Naam": "Vol Huis",
-      "Voorwaarde": "3 + 2 gelijk",
-      "Min. stenen": "5",
-      "Mult": "×2,2",
-      "Rang": "6",
-      "Pack": "core"
+    "balance": {
+      "mult": 2.2
+    },
+    "combo": {
+      "context": "combat",
+      "pattern": {
+        "type": "fullHouse"
+      },
+      "rank": 6,
+      "minDice": 5,
+      "scoring": "matched"
     }
   },
   {
     "id": "combo.large_straight",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:combo.large_straight.name",
     "description": "loc:combo.large_straight.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.1",
-      "Naam": "Grote Straat",
-      "Voorwaarde": "4 opeenvolgend",
-      "Min. stenen": "4",
-      "Mult": "×2,0",
-      "Rang": "5",
-      "Pack": "core"
+    "balance": {
+      "mult": 2.0
+    },
+    "combo": {
+      "context": "combat",
+      "pattern": {
+        "type": "straight",
+        "n": 4
+      },
+      "rank": 5,
+      "minDice": 4,
+      "scoring": "matched"
     }
   },
   {
     "id": "combo.loose",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:combo.loose.name",
     "description": "loc:combo.loose.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.1",
-      "Naam": "Losse Slag",
-      "Voorwaarde": "geen",
-      "Min. stenen": "1",
-      "Mult": "×1,0",
-      "Rang": "0",
-      "Pack": "core"
+    "balance": {
+      "mult": 1.0
+    },
+    "combo": {
+      "context": "combat",
+      "pattern": {
+        "type": "none"
+      },
+      "rank": 0,
+      "minDice": 1,
+      "scoring": "matched"
     }
   },
   {
     "id": "combo.pair",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:combo.pair.name",
     "description": "loc:combo.pair.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.1",
-      "Naam": "Paar",
-      "Voorwaarde": "2 gelijk",
-      "Min. stenen": "2",
-      "Mult": "×1,3",
-      "Rang": "1",
-      "Pack": "core"
+    "balance": {
+      "mult": 1.3
+    },
+    "combo": {
+      "context": "combat",
+      "pattern": {
+        "type": "ofAKind",
+        "n": 2
+      },
+      "rank": 1,
+      "minDice": 2,
+      "scoring": "matched"
     }
   },
   {
     "id": "combo.small_straight",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:combo.small_straight.name",
     "description": "loc:combo.small_straight.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.1",
-      "Naam": "Kleine Straat",
-      "Voorwaarde": "3 opeenvolgend",
-      "Min. stenen": "3",
-      "Mult": "×1,5",
-      "Rang": "2",
-      "Pack": "core"
+    "balance": {
+      "mult": 1.5
+    },
+    "combo": {
+      "context": "combat",
+      "pattern": {
+        "type": "straight",
+        "n": 3
+      },
+      "rank": 2,
+      "minDice": 3,
+      "scoring": "matched"
     }
   },
   {
     "id": "combo.triple",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:combo.triple.name",
     "description": "loc:combo.triple.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.1",
-      "Naam": "Drieling",
-      "Voorwaarde": "3 gelijk",
-      "Min. stenen": "3",
-      "Mult": "×1,8",
-      "Rang": "4",
-      "Pack": "core"
+    "balance": {
+      "mult": 1.8
+    },
+    "combo": {
+      "context": "combat",
+      "pattern": {
+        "type": "ofAKind",
+        "n": 3
+      },
+      "rank": 4,
+      "minDice": 3,
+      "scoring": "matched"
     }
   },
   {
     "id": "combo.two_pair",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:combo.two_pair.name",
     "description": "loc:combo.two_pair.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.1",
-      "Naam": "Twee Paar",
-      "Voorwaarde": "2 × 2 gelijk",
-      "Min. stenen": "4",
-      "Mult": "×1,5",
-      "Rang": "3",
-      "Pack": "core"
+    "balance": {
+      "mult": 1.5
+    },
+    "combo": {
+      "context": "combat",
+      "pattern": {
+        "type": "twoPair"
+      },
+      "rank": 3,
+      "minDice": 4,
+      "scoring": "matched"
     }
   }
 ]

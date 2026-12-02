@@ -66,6 +66,10 @@
     "blessingChoiceCount": 3,
     "sideTileRefreshPct": 0.5,
     "shadowsFromFloor": 5,
+    "defaultPathDice": [
+      "die.bone",
+      "die.bone"
+    ],
     "startingDice": [
       "die.bone",
       "die.bone",

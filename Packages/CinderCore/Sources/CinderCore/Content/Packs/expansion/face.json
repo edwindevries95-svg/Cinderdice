@@ -2,85 +2,153 @@
   {
     "id": "face.curse",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:face.curse.name",
     "description": "loc:face.curse.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "5.1",
-      "Symbool": "☠",
-      "Pack": "exp",
-      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "slag + jij verliest 5% max HP (onSelfDamage)"
+    "balance": {
+      "hpCostPct": 0.05
+    },
+    "effects": [
+      {
+        "trigger": "onFaceRolled",
+        "effect": {
+          "selfDamage": {
+            "pctMaxHP": "{hpCostPct}"
+          }
+        }
+      }
+    ],
+    "face": {
+      "symbol": "☠",
+      "pathEffect": false,
+      "role": "curse"
     }
   },
   {
     "id": "face.fire",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:face.fire.name",
     "description": "loc:face.fire.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "5.1",
-      "Symbool": "🔥",
-      "Pack": "exp",
-      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "slag + Brand"
+    "requires": [
+      "elements"
+    ],
+    "effects": [
+      {
+        "trigger": "onFaceRolled",
+        "effect": {
+          "applyStatus": {
+            "status": "burn",
+            "stacks": 1
+          }
+        }
+      }
+    ],
+    "face": {
+      "symbol": "🔥",
+      "pathEffect": false,
+      "role": "element"
     }
   },
   {
     "id": "face.frost",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:face.frost.name",
     "description": "loc:face.frost.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "5.1",
-      "Symbool": "❄",
-      "Pack": "exp",
-      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "slag + Bevroren"
+    "requires": [
+      "elements"
+    ],
+    "effects": [
+      {
+        "trigger": "onFaceRolled",
+        "effect": {
+          "applyStatus": {
+            "status": "frozen",
+            "stacks": 1
+          }
+        }
+      }
+    ],
+    "face": {
+      "symbol": "❄",
+      "pathEffect": false,
+      "role": "element"
     }
   },
   {
     "id": "face.rite",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:face.rite.name",
     "description": "loc:face.rite.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "5.1",
-      "Symbool": "✦",
-      "Pack": "exp",
-      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "Pad-context: +1 Wegrite-lading; Slag-context: geen effect"
+    "requires": [
+      "wayRites"
+    ],
+    "effects": [
+      {
+        "trigger": "onMovementRoll",
+        "effect": {
+          "riteCharge": {
+            "charges": 1
+          }
+        }
+      }
+    ],
+    "face": {
+      "symbol": "✦",
+      "pathEffect": true,
+      "role": "rite"
     }
   },
   {
     "id": "face.storm",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:face.storm.name",
     "description": "loc:face.storm.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "5.1",
-      "Symbool": "⚡",
-      "Pack": "exp",
-      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "slag + Keten"
+    "requires": [
+      "elements"
+    ],
+    "effects": [
+      {
+        "trigger": "onFaceRolled",
+        "effect": {
+          "applyStatus": {
+            "status": "chain",
+            "stacks": 1
+          }
+        }
+      }
+    ],
+    "face": {
+      "symbol": "⚡",
+      "pathEffect": false,
+      "role": "element"
     }
   },
   {
     "id": "face.wild",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:face.wild.name",
     "description": "loc:face.wild.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "5.1",
-      "Symbool": "★",
-      "Pack": "exp",
-      "Effect (Slag-context; Pad-context: alleen de waarde, tenzij vermeld)": "waarde wordt gekozen in pipeline stap 6"
+    "face": {
+      "symbol": "★",
+      "pathEffect": false,
+      "role": "wild"
     }
   }
 ]

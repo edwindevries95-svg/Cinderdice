@@ -2,155 +2,412 @@
   {
     "id": "rite.ascent",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:rite.ascent.name",
     "description": "loc:rite.ascent.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.2",
-      "Naam": "Opgang",
-      "Voorwaarde": "opeenvolgend",
-      "Lading (volgend gevecht, ronde 1 t/m einde)": "+0,15 Speed"
+    "requires": [
+      "wayRites"
+    ],
+    "balance": {
+      "speed": 0.15
+    },
+    "effects": [
+      {
+        "trigger": "onRite",
+        "effect": {
+          "riteCharge": {
+            "stat": "speed",
+            "amount": "{speed}"
+          }
+        }
+      }
+    ],
+    "rite": {
+      "context": "movement",
+      "pattern": {
+        "type": "straight",
+        "n": 2
+      },
+      "rank": 4,
+      "minDice": 2,
+      "scoring": "matched"
     }
   },
   {
     "id": "rite.double",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:rite.double.name",
     "description": "loc:rite.double.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.2",
-      "Naam": "Dubbel",
-      "Voorwaarde": "2 gelijk",
-      "Lading (volgend gevecht, ronde 1 t/m einde)": "+10% ATK"
+    "requires": [
+      "wayRites"
+    ],
+    "balance": {
+      "atkPct": 0.1
+    },
+    "effects": [
+      {
+        "trigger": "onRite",
+        "effect": {
+          "riteCharge": {
+            "stat": "atk",
+            "amount": "{atkPct}"
+          }
+        }
+      }
+    ],
+    "rite": {
+      "context": "movement",
+      "pattern": {
+        "type": "ofAKind",
+        "n": 2
+      },
+      "rank": 6,
+      "minDice": 2,
+      "scoring": "matched"
     }
   },
   {
     "id": "rite.double_six",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:rite.double_six.name",
     "description": "loc:rite.double_six.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.2",
-      "Naam": "Dubbel Zes",
-      "Voorwaarde": "6-6",
-      "Lading (volgend gevecht, ronde 1 t/m einde)": "+0,2 Crit DMG"
+    "requires": [
+      "wayRites"
+    ],
+    "balance": {
+      "critDmg": 0.2
+    },
+    "effects": [
+      {
+        "trigger": "onRite",
+        "effect": {
+          "riteCharge": {
+            "stat": "critDmg",
+            "amount": "{critDmg}"
+          }
+        }
+      }
+    ],
+    "rite": {
+      "context": "movement",
+      "pattern": {
+        "type": "contains",
+        "values": [
+          6,
+          6
+        ]
+      },
+      "rank": 8,
+      "minDice": 2,
+      "scoring": "matched"
     }
   },
   {
     "id": "rite.even_path",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:rite.even_path.name",
     "description": "loc:rite.even_path.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.2",
-      "Naam": "Even Pad",
-      "Voorwaarde": "alle even",
-      "Lading (volgend gevecht, ronde 1 t/m einde)": "+3% Lifesteal"
+    "requires": [
+      "wayRites"
+    ],
+    "balance": {
+      "lifesteal": 0.03
+    },
+    "effects": [
+      {
+        "trigger": "onRite",
+        "effect": {
+          "riteCharge": {
+            "stat": "lifesteal",
+            "amount": "{lifesteal}"
+          }
+        }
+      }
+    ],
+    "rite": {
+      "context": "movement",
+      "pattern": {
+        "type": "allEven",
+        "n": 2
+      },
+      "rank": 2,
+      "minDice": 2,
+      "scoring": "all"
     }
   },
   {
     "id": "rite.high_throw",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:rite.high_throw.name",
     "description": "loc:rite.high_throw.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.2",
-      "Naam": "Hoge Worp",
-      "Voorwaarde": "som ≥ 10",
-      "Lading (volgend gevecht, ronde 1 t/m einde)": "+5% Crit Rate"
+    "requires": [
+      "wayRites"
+    ],
+    "balance": {
+      "critRate": 0.05
+    },
+    "effects": [
+      {
+        "trigger": "onRite",
+        "effect": {
+          "riteCharge": {
+            "stat": "critRate",
+            "amount": "{critRate}"
+          }
+        }
+      }
+    ],
+    "rite": {
+      "context": "movement",
+      "pattern": {
+        "type": "sumGte",
+        "n": 10
+      },
+      "rank": 3,
+      "minDice": 2,
+      "scoring": "all"
     }
   },
   {
     "id": "rite.holy_seven",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:rite.holy_seven.name",
     "description": "loc:rite.holy_seven.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.2",
-      "Naam": "Heilige Zeven",
-      "Voorwaarde": "som 7",
-      "Lading (volgend gevecht, ronde 1 t/m einde)": "+3 Def"
+    "requires": [
+      "wayRites"
+    ],
+    "balance": {
+      "def": 3
+    },
+    "effects": [
+      {
+        "trigger": "onRite",
+        "effect": {
+          "riteCharge": {
+            "stat": "def",
+            "amount": "{def}"
+          }
+        }
+      }
+    ],
+    "rite": {
+      "context": "movement",
+      "pattern": {
+        "type": "sumEq",
+        "n": 7
+      },
+      "rank": 5,
+      "minDice": 2,
+      "scoring": "all"
     }
   },
   {
     "id": "rite.low_throw",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:rite.low_throw.name",
     "description": "loc:rite.low_throw.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.2",
-      "Naam": "Lage Worp",
-      "Voorwaarde": "som ≤ 4",
-      "Lading (volgend gevecht, ronde 1 t/m einde)": "+3 Regen"
+    "requires": [
+      "wayRites"
+    ],
+    "balance": {
+      "regen": 3
+    },
+    "effects": [
+      {
+        "trigger": "onRite",
+        "effect": {
+          "riteCharge": {
+            "stat": "regen",
+            "amount": "{regen}"
+          }
+        }
+      }
+    ],
+    "rite": {
+      "context": "movement",
+      "pattern": {
+        "type": "sumLte",
+        "n": 4
+      },
+      "rank": 3,
+      "minDice": 2,
+      "scoring": "all"
     }
   },
   {
     "id": "rite.odd_path",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:rite.odd_path.name",
     "description": "loc:rite.odd_path.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.2",
-      "Naam": "Oneven Pad",
-      "Voorwaarde": "alle oneven",
-      "Lading (volgend gevecht, ronde 1 t/m einde)": "+6% Counter"
+    "requires": [
+      "wayRites"
+    ],
+    "balance": {
+      "counter": 0.06
+    },
+    "effects": [
+      {
+        "trigger": "onRite",
+        "effect": {
+          "riteCharge": {
+            "stat": "counter",
+            "amount": "{counter}"
+          }
+        }
+      }
+    ],
+    "rite": {
+      "context": "movement",
+      "pattern": {
+        "type": "allOdd",
+        "n": 2
+      },
+      "rank": 2,
+      "minDice": 2,
+      "scoring": "all"
     }
   },
   {
     "id": "rite.snake_eyes",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:rite.snake_eyes.name",
     "description": "loc:rite.snake_eyes.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.2",
-      "Naam": "Slangenogen",
-      "Voorwaarde": "1-1",
-      "Lading (volgend gevecht, ronde 1 t/m einde)": "+1 Asgloed (fallback zonder X2: +10% Evasion)"
+    "requires": [
+      "wayRites"
+    ],
+    "balance": {
+      "embers": 1,
+      "evasionPct": 0.1
+    },
+    "effects": [
+      {
+        "trigger": "onRite",
+        "effect": {
+          "riteCharge": {
+            "embers": "{embers}"
+          }
+        },
+        "requires": [
+          "emberRerolls"
+        ],
+        "fallback": {
+          "riteCharge": {
+            "stat": "evasion",
+            "amount": "{evasionPct}"
+          }
+        }
+      }
+    ],
+    "rite": {
+      "context": "movement",
+      "pattern": {
+        "type": "contains",
+        "values": [
+          1,
+          1
+        ]
+      },
+      "rank": 7,
+      "minDice": 2,
+      "scoring": "matched"
     }
   },
   {
     "id": "rite.straight",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:rite.straight.name",
     "description": "loc:rite.straight.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.2",
-      "Naam": "Straat (X4)",
-      "Voorwaarde": "3 opeenvolgend",
-      "Lading (volgend gevecht, ronde 1 t/m einde)": "+0,3 Speed"
+    "requires": [
+      "wayRites"
+    ],
+    "balance": {
+      "speed": 0.3
+    },
+    "effects": [
+      {
+        "trigger": "onRite",
+        "effect": {
+          "riteCharge": {
+            "stat": "speed",
+            "amount": "{speed}"
+          }
+        }
+      }
+    ],
+    "rite": {
+      "context": "movement",
+      "pattern": {
+        "type": "straight",
+        "n": 3
+      },
+      "rank": 9,
+      "minDice": 3,
+      "scoring": "matched"
     }
   },
   {
     "id": "rite.triple",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:rite.triple.name",
     "description": "loc:rite.triple.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "6.2",
-      "Naam": "Drieling (X4)",
-      "Voorwaarde": "3 gelijk",
-      "Lading (volgend gevecht, ronde 1 t/m einde)": "+30% ATK"
+    "requires": [
+      "wayRites"
+    ],
+    "balance": {
+      "atkPct": 0.3
+    },
+    "effects": [
+      {
+        "trigger": "onRite",
+        "effect": {
+          "riteCharge": {
+            "stat": "atk",
+            "amount": "{atkPct}"
+          }
+        }
+      }
+    ],
+    "rite": {
+      "context": "movement",
+      "pattern": {
+        "type": "ofAKind",
+        "n": 3
+      },
+      "rank": 10,
+      "minDice": 3,
+      "scoring": "matched"
     }
   }
 ]

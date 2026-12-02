@@ -1,0 +1,55 @@
+{
+  "1": {
+    "counts": {
+      "combo.loose": 6
+    },
+    "expectedDamage": 3.5,
+    "rolls": 6
+  },
+  "2": {
+    "counts": {
+      "combo.loose": 30,
+      "combo.pair": 6
+    },
+    "expectedDamage": 7.35,
+    "rolls": 36
+  },
+  "3": {
+    "counts": {
+      "combo.loose": 96,
+      "combo.pair": 90,
+      "combo.small_straight": 24,
+      "combo.triple": 6
+    },
+    "expectedDamage": 12.191666667,
+    "rolls": 216
+  },
+  "4": {
+    "counts": {
+      "combo.four": 6,
+      "combo.large_straight": 72,
+      "combo.loose": 144,
+      "combo.pair": 576,
+      "combo.small_straight": 288,
+      "combo.triple": 120,
+      "combo.two_pair": 90
+    },
+    "expectedDamage": 18.24537037,
+    "rolls": 1296
+  },
+  "5": {
+    "counts": {
+      "combo.crown_straight": 240,
+      "combo.five": 6,
+      "combo.four": 150,
+      "combo.full_house": 300,
+      "combo.large_straight": 960,
+      "combo.pair": 1500,
+      "combo.small_straight": 1640,
+      "combo.triple": 1180,
+      "combo.two_pair": 1800
+    },
+    "expectedDamage": 25.922646605,
+    "rolls": 7776
+  }
+}

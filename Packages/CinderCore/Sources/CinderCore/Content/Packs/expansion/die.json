@@ -2,416 +2,1068 @@
   {
     "id": "die.ash",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.ash.name",
     "description": "loc:die.ash.desc",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "scaling"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Assteen",
-      "Pack": "exp",
-      "Zeld.": "uncommon",
-      "Context": "combat",
-      "Vlakken": "1 2 3 4 5 6",
-      "Effect": "na elk gewonnen gevecht +1 op een willekeurig vlak (max +3); niet te graveren",
-      "Tags": "scaling",
-      "Prijs": "75",
-      "Unlock": "default"
+    "balance": {
+      "price": 75,
+      "weight": 1.0,
+      "growthMax": 3
+    },
+    "unlock": {
+      "type": "default"
+    },
+    "effects": [
+      {
+        "trigger": "onCombatEnd",
+        "effect": {
+          "dieCounterAdd": {
+            "counter": "growth",
+            "amount": 1,
+            "face": "random"
+          }
+        }
+      }
+    ],
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 1,
+      "engravable": false,
+      "counters": {
+        "growth": {
+          "scope": "perFace",
+          "max": "{growthMax}"
+        }
+      },
+      "identity": {
+        "role": "loc:die.ash.role",
+        "advantage": "loc:die.ash.advantage",
+        "drawback": "loc:die.ash.drawback"
+      }
     }
   },
   {
     "id": "die.compass",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.compass.name",
     "description": "loc:die.compass.desc",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "control",
       "movement"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Kompassteen",
-      "Pack": "exp",
-      "Zeld.": "rare",
-      "Context": "path",
-      "Vlakken": "1 2 3 4 5 5",
-      "Effect": "na de bewegingsworp mag je deze steen ±1 aanpassen (requires diceControl)",
-      "Tags": "control, movement",
-      "Prijs": "100",
-      "Unlock": "ach.full_lap_7"
+    "requires": [
+      "diceControl"
+    ],
+    "balance": {
+      "price": 100,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "achievement",
+      "ref": "ach.full_lap_7"
+    },
+    "effects": [
+      {
+        "trigger": "onMovementRoll",
+        "effect": {
+          "setPathValue": {
+            "delta": 1
+          }
+        }
+      }
+    ],
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 5
+        }
+      ],
+      "contexts": "path",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.compass.role",
+        "advantage": "loc:die.compass.advantage",
+        "drawback": "loc:die.compass.drawback"
+      }
     }
   },
   {
     "id": "die.cursed",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.cursed.name",
     "description": "loc:die.cursed.desc",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "risk",
       "rite"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Vervloekte Steen",
-      "Pack": "exp",
-      "Zeld.": "rare",
-      "Context": "both",
-      "Vlakken": "1☠ 1☠ 1☠ 6 6 6",
-      "Effect": "combat: 6 = slag ×1,5; path: 6 = +1 Wegrite-lading; niet te rerollen",
-      "Tags": "risk, rite",
-      "Prijs": "90",
-      "Unlock": "ach.low_hp_win"
+    "balance": {
+      "price": 90,
+      "weight": 1.0,
+      "sixMult": 1.5
+    },
+    "unlock": {
+      "type": "achievement",
+      "ref": "ach.low_hp_win"
+    },
+    "effects": [
+      {
+        "trigger": "onStrike",
+        "condition": {
+          "valueIs": 6
+        },
+        "effect": {
+          "modifyStrike": {
+            "mult": "{sixMult}"
+          }
+        }
+      },
+      {
+        "trigger": "onMovementRoll",
+        "condition": {
+          "valueIs": 6
+        },
+        "effect": {
+          "riteCharge": {
+            "charges": 1
+          }
+        },
+        "requires": [
+          "wayRites"
+        ],
+        "fallback": null
+      }
+    ],
+    "die": {
+      "faces": [
+        {
+          "value": 1,
+          "special": "face.curse"
+        },
+        {
+          "value": 1,
+          "special": "face.curse"
+        },
+        {
+          "value": 1,
+          "special": "face.curse"
+        },
+        {
+          "value": 6
+        },
+        {
+          "value": 6
+        },
+        {
+          "value": 6
+        }
+      ],
+      "contexts": "both",
+      "rerollable": false,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.cursed.role",
+        "advantage": "loc:die.cursed.advantage",
+        "drawback": "loc:die.cursed.drawback"
+      }
     }
   },
   {
     "id": "die.echo",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.echo.name",
     "description": "loc:die.echo.desc",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "speed"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Echosteen",
-      "Pack": "exp",
-      "Zeld.": "rare",
-      "Context": "combat",
-      "Vlakken": "1 2 3 4 5 6",
-      "Effect": "Echo-slagen gebruiken de waarde van deze steen ×1,5 in plaats van de hoogste",
-      "Tags": "speed",
-      "Prijs": "110",
-      "Unlock": "ach.echo_100"
+    "balance": {
+      "price": 110,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "achievement",
+      "ref": "ach.echo_100"
+    },
+    "effects": [
+      {
+        "trigger": "onEcho",
+        "effect": {
+          "modifyStrike": {
+            "echoValueMult": "@combat.echoMultiplierEchoDie"
+          }
+        },
+        "stacking": "highestOnly"
+      }
+    ],
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.echo.role",
+        "advantage": "loc:die.echo.advantage",
+        "drawback": "loc:die.echo.drawback"
+      }
     }
   },
   {
     "id": "die.ember",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.ember.name",
     "description": "loc:die.ember.desc",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "fire",
       "element"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Sintelsteen",
-      "Pack": "exp",
-      "Zeld.": "uncommon",
-      "Context": "combat",
-      "Vlakken": "1 2 3 4 5 3🔥",
-      "Effect": "vuurvlak",
-      "Tags": "fire, element",
-      "Prijs": "70",
-      "Unlock": "default"
+    "requires": [
+      "elements"
+    ],
+    "balance": {
+      "price": 70,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "default"
+    },
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 3,
+          "special": "face.fire"
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.ember.role",
+        "advantage": "loc:die.ember.advantage",
+        "drawback": "loc:die.ember.drawback"
+      }
     }
   },
   {
     "id": "die.enemy.titan",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.enemy.titan.name",
     "description": "loc:die.enemy.titan.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "5.4",
-      "Pack": "exp",
-      "Vlakken": "1 2 3 3 4 5",
-      "Gebruikt door": "Astitaan"
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": false,
+      "slotCost": 1
     }
   },
   {
     "id": "die.frost",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.frost.name",
     "description": "loc:die.frost.desc",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "ice",
       "element"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Vorststeen",
-      "Pack": "exp",
-      "Zeld.": "uncommon",
-      "Context": "combat",
-      "Vlakken": "1❄ 2❄ 3 4 5 5",
-      "Effect": "vorstvlakken",
-      "Tags": "ice, element",
-      "Prijs": "70",
-      "Unlock": "default"
+    "requires": [
+      "elements"
+    ],
+    "balance": {
+      "price": 70,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "default"
+    },
+    "die": {
+      "faces": [
+        {
+          "value": 1,
+          "special": "face.frost"
+        },
+        {
+          "value": 2,
+          "special": "face.frost"
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 5
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.frost.role",
+        "advantage": "loc:die.frost.advantage",
+        "drawback": "loc:die.frost.drawback"
+      }
     }
   },
   {
     "id": "die.hourglass",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.hourglass.name",
     "description": "loc:die.hourglass.desc",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "scaling"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Zandloper",
-      "Pack": "exp",
-      "Zeld.": "rare",
-      "Context": "combat",
-      "Vlakken": "1 2 3 4 5 6",
-      "Effect": "waarde + (ronde − 3), grenzen 0–9",
-      "Tags": "scaling",
-      "Prijs": "110",
-      "Unlock": "ach.long_fight"
+    "balance": {
+      "price": 110,
+      "weight": 1.0,
+      "roundPivot": 3
+    },
+    "unlock": {
+      "type": "achievement",
+      "ref": "ach.long_fight"
+    },
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 1,
+      "rule": "hourglass",
+      "identity": {
+        "role": "loc:die.hourglass.role",
+        "advantage": "loc:die.hourglass.advantage",
+        "drawback": "loc:die.hourglass.drawback"
+      }
     }
   },
   {
     "id": "die.lead",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.lead.name",
     "description": "loc:die.lead.desc",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "high",
       "crit"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Loden Steen",
-      "Pack": "exp",
-      "Zeld.": "uncommon",
-      "Context": "combat",
-      "Vlakken": "4 4 5 5 6 6",
-      "Effect": "−0,1 ATK Speed per Loden Steen in de rij",
-      "Tags": "high, crit",
-      "Prijs": "80",
-      "Unlock": "default"
+    "balance": {
+      "price": 80,
+      "weight": 1.0,
+      "speedPerDie": -0.1
+    },
+    "unlock": {
+      "type": "default"
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "speed",
+            "amount": "{speedPerDie}"
+          }
+        }
+      }
+    ],
+    "die": {
+      "faces": [
+        {
+          "value": 4
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        },
+        {
+          "value": 6
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.lead.role",
+        "advantage": "loc:die.lead.advantage",
+        "drawback": "loc:die.lead.drawback"
+      }
     }
   },
   {
     "id": "die.omen",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.omen.name",
     "description": "loc:die.omen.desc",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "rite"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Voortekensteen",
-      "Pack": "exp",
-      "Zeld.": "rare",
-      "Context": "path (Voortekenslot)",
-      "Vlakken": "1 2 3 4 5 6",
-      "Effect": "telt niet voor de beweging",
-      "Tags": "rite",
-      "Prijs": "100",
-      "Unlock": "ach.wayrites_50"
+    "requires": [
+      "omenDie"
+    ],
+    "balance": {
+      "price": 100,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "achievement",
+      "ref": "ach.wayrites_50"
+    },
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        }
+      ],
+      "contexts": "path",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.omen.role",
+        "advantage": "loc:die.omen.advantage",
+        "drawback": "loc:die.omen.drawback"
+      }
     }
   },
   {
     "id": "die.pilgrim",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.pilgrim.name",
     "description": "loc:die.pilgrim.desc",
+    "origin": "X",
     "rarity": "common",
     "tags": [
       "movement"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Pelgrimssteen",
-      "Pack": "exp",
-      "Zeld.": "common",
-      "Context": "path",
-      "Vlakken": "1 1 2 2 3 3",
-      "Effect": "—",
-      "Tags": "movement",
-      "Prijs": "30",
-      "Unlock": "default"
+    "balance": {
+      "price": 30,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "default"
+    },
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 3
+        }
+      ],
+      "contexts": "path",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.pilgrim.role",
+        "advantage": "loc:die.pilgrim.advantage",
+        "drawback": "loc:die.pilgrim.drawback"
+      }
     }
   },
   {
     "id": "die.prism",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.prism.name",
     "description": "loc:die.prism.desc",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "straight",
       "combo"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Prismasteen",
-      "Pack": "exp",
-      "Zeld.": "rare",
-      "Context": "combat",
-      "Vlakken": "1 2 3 4 5 6",
-      "Effect": "mag in een straat één ontbrekende waarde vullen; eigen slag ×0,5",
-      "Tags": "straight, combo",
-      "Prijs": "120",
-      "Unlock": "ach.crown_straight"
+    "balance": {
+      "price": 120,
+      "weight": 1.0,
+      "ownStrikeMult": 0.5
+    },
+    "unlock": {
+      "type": "achievement",
+      "ref": "ach.crown_straight"
+    },
+    "effects": [
+      {
+        "trigger": "onStrike",
+        "effect": {
+          "modifyStrike": {
+            "mult": "{ownStrikeMult}"
+          }
+        }
+      }
+    ],
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 1,
+      "rule": "prism",
+      "identity": {
+        "role": "loc:die.prism.role",
+        "advantage": "loc:die.prism.advantage",
+        "drawback": "loc:die.prism.drawback"
+      }
     }
   },
   {
     "id": "die.soul",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.soul.name",
     "description": "loc:die.soul.desc",
+    "origin": "X",
     "rarity": "mythic",
     "tags": [
       "scaling"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Zielensteen",
-      "Pack": "exp",
-      "Zeld.": "mythic",
-      "Context": "combat",
-      "Vlakken": "0 1 2 3 4 5 (+n)",
-      "Effect": "+1 op alle vlakken per elite- of baas-kill terwijl hij in de rij staat (max +2)",
-      "Tags": "scaling",
-      "Prijs": "— (alleen drop)",
-      "Unlock": "ascension(2)"
+    "balance": {
+      "price": 0,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "ascension",
+      "value": 2
+    },
+    "effects": [
+      {
+        "trigger": "onKill",
+        "condition": {
+          "isBoss": true
+        },
+        "effect": {
+          "dieCounterAdd": {
+            "counter": "soul",
+            "amount": 1
+          }
+        }
+      },
+      {
+        "trigger": "onKill",
+        "condition": {
+          "isElite": true
+        },
+        "effect": {
+          "dieCounterAdd": {
+            "counter": "soul",
+            "amount": 1
+          }
+        },
+        "requires": [
+          "challenges"
+        ],
+        "fallback": null
+      }
+    ],
+    "die": {
+      "faces": [
+        {
+          "value": 0
+        },
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 1,
+      "counters": {
+        "soul": {
+          "scope": "allFaces",
+          "max": "@caps.soulMax"
+        }
+      },
+      "identity": {
+        "role": "loc:die.soul.role",
+        "advantage": "loc:die.soul.advantage",
+        "drawback": "loc:die.soul.drawback"
+      }
     }
   },
   {
     "id": "die.star",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.star.name",
     "description": "loc:die.star.desc",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "control",
       "combo"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Sterrensteen",
-      "Pack": "exp",
-      "Zeld.": "rare",
-      "Context": "combat",
-      "Vlakken": "1 2 3 4 5 ★",
-      "Effect": "wildcard",
-      "Tags": "control, combo",
-      "Prijs": "140",
-      "Unlock": "ach.five_kind"
+    "balance": {
+      "price": 140,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "achievement",
+      "ref": "ach.five_kind"
+    },
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 1,
+          "special": "face.wild"
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.star.role",
+        "advantage": "loc:die.star.advantage",
+        "drawback": "loc:die.star.drawback"
+      }
     }
   },
   {
     "id": "die.storm",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.storm.name",
     "description": "loc:die.storm.desc",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "lightning",
       "element"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Stormsteen",
-      "Pack": "exp",
-      "Zeld.": "rare",
-      "Context": "combat",
-      "Vlakken": "1 2 3 4 5⚡ 5",
-      "Effect": "stormvlak",
-      "Tags": "lightning, element",
-      "Prijs": "110",
-      "Unlock": "default"
+    "requires": [
+      "elements"
+    ],
+    "balance": {
+      "price": 110,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "default"
+    },
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5,
+          "special": "face.storm"
+        },
+        {
+          "value": 5
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.storm.role",
+        "advantage": "loc:die.storm.advantage",
+        "drawback": "loc:die.storm.drawback"
+      }
     }
   },
   {
     "id": "die.thorn",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.thorn.name",
     "description": "loc:die.thorn.desc",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "counter",
       "defense"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Doornsteen",
-      "Pack": "exp",
-      "Zeld.": "uncommon",
-      "Context": "combat",
-      "Vlakken": "1 2 3 4 5 6",
-      "Effect": "slaat niet; geeft deze ronde Counter +5% per pip (plafond geldt)",
-      "Tags": "counter, defense",
-      "Prijs": "65",
-      "Unlock": "default"
+    "balance": {
+      "price": 65,
+      "weight": 1.0,
+      "counterPerPip": 0.05
+    },
+    "unlock": {
+      "type": "default"
+    },
+    "effects": [
+      {
+        "trigger": "onCombatRoll",
+        "effect": {
+          "statAdd": {
+            "stat": "counter",
+            "amount": "{counterPerPip}",
+            "perPip": true
+          }
+        },
+        "budget": {
+          "scope": "perRound",
+          "max": 1
+        }
+      },
+      {
+        "trigger": "onStrike",
+        "effect": {
+          "modifyStrike": {
+            "noStrike": true
+          }
+        }
+      }
+    ],
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.thorn.role",
+        "advantage": "loc:die.thorn.advantage",
+        "drawback": "loc:die.thorn.drawback"
+      }
     }
   },
   {
     "id": "die.twin",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.twin.name",
     "description": "loc:die.twin.desc",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "combo"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Tweelingstenen",
-      "Pack": "exp",
-      "Zeld.": "rare",
-      "Context": "combat",
-      "Vlakken": "1–6 (gedeeld)",
-      "Effect": "slotkosten 2; twee slagen met dezelfde waarde; telt als ≥ Paar",
-      "Tags": "combo",
-      "Prijs": "130",
-      "Unlock": "ach.pairs_100"
+    "balance": {
+      "price": 130,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "achievement",
+      "ref": "ach.pairs_100"
+    },
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 2,
+      "rule": "twin",
+      "identity": {
+        "role": "loc:die.twin.role",
+        "advantage": "loc:die.twin.advantage",
+        "drawback": "loc:die.twin.drawback"
+      }
     }
   },
   {
     "id": "die.windrunner",
     "pack": "expansion",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.windrunner.name",
     "description": "loc:die.windrunner.desc",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "movement",
       "lap"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Windloper",
-      "Pack": "exp",
-      "Zeld.": "uncommon",
-      "Context": "path",
-      "Vlakken": "4 4 5 5 6 6",
-      "Effect": "—",
-      "Tags": "movement, lap",
-      "Prijs": "60",
-      "Unlock": "default"
+    "balance": {
+      "price": 60,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "default"
+    },
+    "die": {
+      "faces": [
+        {
+          "value": 4
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        },
+        {
+          "value": 6
+        }
+      ],
+      "contexts": "path",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.windrunner.role",
+        "advantage": "loc:die.windrunner.advantage",
+        "drawback": "loc:die.windrunner.drawback"
+      }
     }
   }
 ]

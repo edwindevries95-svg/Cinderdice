@@ -28,6 +28,7 @@ public struct ContentValidator: Sendable {
         }
         out += validateDeprecated()
         out += validateComboTables()
+        out += validateStructureDice()
         return out
     }
 
@@ -216,6 +217,16 @@ public struct ContentValidator: Sendable {
             guard let stat = args["stat"]?.stringValue else { err("needs a 'stat'"); break }
             if !Vocabulary.stats.contains(stat) { err("unknown stat '\(stat)'") }
             if args["amount"] == nil { err("needs an 'amount'") }
+        case "dieCounterAdd":
+            // Fase 3 (TECH §6.6): raises a counter declared in the die's own `counters`.
+            guard let counter = args["counter"]?.stringValue else { err("needs a 'counter'"); break }
+            if def.kind == .die, def.dieData?.counters?[counter] == nil { err("counter '\(counter)' is not declared in die.counters") }
+            if let a = args["amount"]?.intValue { if a < 1 { err("amount must be ≥ 1") } } else { err("needs an integer 'amount'") }
+            if let face = args["face"] {
+                if face.stringValue != "random" && !(face.intValue.map { (0...5).contains($0) } ?? false) {
+                    err("face must be \"random\" or 0–5")
+                }
+            }
         case "applyStatus":
             let status = args.stringValue ?? args["status"]?.stringValue
             guard let status else { err("needs a status"); break }
@@ -274,7 +285,9 @@ public struct ContentValidator: Sendable {
         if def.isHeroDie {
             if die.identity == nil { err("hero dice need an identity (role, advantage, drawback; D22)") }
             // D22: no die may be strictly better than the Bone Die without paying for it.
-            if def.id != "die.bone", let bone = database.definitions["die.bone"]?.dieData {
+            // Only a die usable everywhere die.bone is usable can be strictly better than it.
+            if def.id != "die.bone", let bone = database.definitions["die.bone"]?.dieData,
+               (!bone.contexts.allowsCombat || die.contexts.allowsCombat) && (!bone.contexts.allowsPath || die.contexts.allowsPath) {
                 let a = die.faces.map(\.value).sorted(), b = bone.faces.map(\.value).sorted()
                 let dominates = a.count == b.count && zip(a, b).allSatisfy { $0 >= $1 } && a != b && die.slotCost <= bone.slotCost
                 if dominates && def.effects.isEmpty {
@@ -406,6 +419,25 @@ extension ContentValidator {
                 out.append(ContentDiagnostic(.error, "CV-16", id: def.id, file: def.file, "same rank and pattern as \(other)"))
             }
             seen[key] = def.id
+        }
+        return out
+    }
+
+    /// CV-15 (BalanceConfig): the dice in `structure.startingDice` and `structure.defaultPathDice` are ready hero
+    /// dice of this profile that work in that context. Only with a BalanceConfig.
+    func validateStructureDice() -> [ContentDiagnostic] {
+        guard let structure = balance?.structure else { return [] }
+        var out: [ContentDiagnostic] = []
+        for (key, ids, combat) in [("startingDice", structure.startingDice, true), ("defaultPathDice", structure.defaultPathDice, false)] {
+            for id in ids {
+                guard let def = database.definitions[ContentID(id)], def.isReady, def.isHeroDie, let die = def.dieData else {
+                    out.append(ContentDiagnostic(.error, "CV-15", "structure.\(key): '\(id)' is not a ready hero die in profile \(database.profile.rawValue)"))
+                    continue
+                }
+                if combat ? !die.contexts.allowsCombat : !die.contexts.allowsPath {
+                    out.append(ContentDiagnostic(.error, "CV-15", id: def.id, "structure.\(key): '\(id)' cannot be used as a \(combat ? "combat" : "path") die"))
+                }
+            }
         }
         return out
     }

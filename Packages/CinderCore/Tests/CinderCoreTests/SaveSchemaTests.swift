@@ -78,10 +78,11 @@ final class SaveSchemaTests: XCTestCase {
         XCTAssertThrowsError(try make(Ruleset(profile: .core, ascension: 3))) {
             guard case .invalidRuleset? = $0 as? RunFactory.Error else { return XCTFail("\($0)") }
         }
-        let stubHeirloom = MetaLoadout(training: [:], heirlooms: [HeirloomLoadout(slot: 0, defID: "die.blessed", engravings: [])],
-                                       relics: [], pet: nil, startOption: nil)
-        XCTAssertThrowsError(try make(.core, meta: stubHeirloom)) {
-            XCTAssertEqual($0 as? RunFactory.Error, .dieNotPlayable("die.blessed"))
+        // Fase 3 made every die ready: an expansion die is missing from core content.
+        let missingHeirloom = MetaLoadout(training: [:], heirlooms: [HeirloomLoadout(slot: 0, defID: "die.soul", engravings: [])],
+                                          relics: [], pet: nil, startOption: nil)
+        XCTAssertThrowsError(try make(.core, meta: missingHeirloom)) {
+            XCTAssertEqual($0 as? RunFactory.Error, .dieNotPlayable("die.soul"))
         }
     }
 
@@ -90,6 +91,11 @@ final class SaveSchemaTests: XCTestCase {
         XCTAssertEqual(run.ruleset.profile, .expanded)
         XCTAssertEqual(run.hero.combatSlots, balance.structure.combatSlotsStart)
         XCTAssertNotEqual(run.contentHash, try makeRun(.core).0.contentHash, "content hash differs per profile")
+        let pathHeirloom = MetaLoadout(training: [:], heirlooms: [HeirloomLoadout(slot: 0, defID: "die.pilgrim", engravings: [])],
+                                       relics: [], pet: nil, startOption: nil)
+        XCTAssertThrowsError(try makeRun(.expanded, meta: pathHeirloom)) {
+            XCTAssertEqual($0 as? RunFactory.Error, .dieNotPlayable("die.pilgrim"), "a path-only die is not a combat die")
+        }
     }
 
     // MARK: SV-01 round-trips
@@ -132,7 +138,8 @@ final class SaveSchemaTests: XCTestCase {
     func test_SV_01_profileAndSettingsRoundTrip() throws {
         let db = try PackLoader.load(profile: .expanded).database
         var profile = ProfileState.new(profileID: Self.profileID, database: db)
-        XCTAssertFalse(profile.unlocks.contains("die.blessed"), "stubs are never unlocked")
+        XCTAssertFalse(profile.unlocks.contains("pet.ash_raven"), "stubs are never unlocked (catalog unlock: default)")
+        XCTAssertTrue(profile.unlocks.contains("die.blessed"), "ready dice with a default unlock are")
         XCTAssertTrue(profile.unlocks.allSatisfy { db[$0]?.isReady == true })
         profile.embers = 120
         profile.relics["relic.cup_deep"] = 2

@@ -26,6 +26,8 @@ public struct BalanceConfig: Codable, Equatable, Sendable {
         public var sideTileRefreshPct: Double, shadowsFromFloor: Int
         /// Starting Slagrij when no Erfstenen are equipped (GAME_DESIGN §5.6).
         public var startingDice: [String]
+        /// Path dice when the run has no Padstenen (core, no X1; F3-4): virtual dice for the movement roll.
+        public var defaultPathDice: [String]
     }
     public enum Rounding: String, Codable, Sendable { case halfAwayFromZero }
     public struct Combat: Codable, Equatable, Sendable {

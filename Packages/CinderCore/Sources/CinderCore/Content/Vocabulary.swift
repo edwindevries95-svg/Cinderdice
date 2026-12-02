@@ -44,14 +44,15 @@ public enum Vocabulary {
     public static let conditions: [String: VocabularyEntry] = index(
         core(["rollIs", "comboAtLeast", "faceIs", "valueIs", "dieIs", "dieTag", "hpBelowPct", "hpAbovePct",
               "floorGte", "stageIs", "tagCount", "chance", "roundGte", "isBoss", "goldGte", "and", "or", "not"]) +
-        exp(.wayRites, ["riteIs"]) + exp(.elements, ["elementOn"]) + exp(.emberRerolls, ["emberGte"])
+        exp(.wayRites, ["riteIs"]) + exp(.elements, ["elementOn"]) + exp(.emberRerolls, ["emberGte"]) +
+        exp(.challenges, ["isElite"])
     )
 
     /// TECH §6.3.
     public static let effects: [String: VocabularyEntry] = index(
         core(["statAdd", "statMul", "statUp", "heal", "healPct", "addShield", "gainPotionCharge", "selfDamage",
               "gainGold", "gainEngravingToken", "modifyPrice", "bonusDamage", "modifyStrike", "addEcho",
-              "critRangeAdd", "comboMultAdd", "dieValueAdd", "setDieValue", "modifyFace", "engrave",
+              "critRangeAdd", "comboMultAdd", "dieValueAdd", "setDieValue", "modifyFace", "engrave", "dieCounterAdd",
               "removeEnemyDie", "modifyTileWeights", "placeBeacon", "teleport", "applyStatus", "custom"]) +
         exp(.resonance, ["resonanceBonus"]) + exp(.emberRerolls, ["gainEmber", "gainReroll"]) +
         exp(.elements, ["applyElement"]) + exp(.wayRites, ["riteCharge"]) + exp(.diceControl, ["setPathValue"])

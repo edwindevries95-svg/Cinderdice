@@ -2,48 +2,145 @@
   {
     "id": "die.blessed",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.blessed.name",
     "description": "loc:die.blessed.desc",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "defense"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Gezegende Steen",
-      "Pack": "core",
-      "Zeld.": "uncommon",
-      "Context": "combat",
-      "Vlakken": "1🛡 1🛡 2🛡 3🛡 4 5",
-      "Effect": "schildvlakken",
-      "Tags": "defense",
-      "Prijs": "65",
-      "Unlock": "default"
+    "balance": {
+      "price": 65,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "default"
+    },
+    "die": {
+      "faces": [
+        {
+          "value": 1,
+          "special": "face.shield"
+        },
+        {
+          "value": 1,
+          "special": "face.shield"
+        },
+        {
+          "value": 2,
+          "special": "face.shield"
+        },
+        {
+          "value": 3,
+          "special": "face.shield"
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.blessed.role",
+        "advantage": "loc:die.blessed.advantage",
+        "drawback": "loc:die.blessed.drawback"
+      }
     }
   },
   {
     "id": "die.blood",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.blood.name",
     "description": "loc:die.blood.desc",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "risk",
       "high"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Bloedsteen",
-      "Pack": "core",
-      "Zeld.": "uncommon",
-      "Context": "both",
-      "Vlakken": "combat: 3 4 5 6 7 8 · path: 1–6",
-      "Effect": "combat: −2% max HP per worp (niet onder 1 HP); path (X1): +1 stap",
-      "Tags": "risk, high",
-      "Prijs": "70",
-      "Unlock": "default"
+    "balance": {
+      "price": 70,
+      "weight": 1.0,
+      "hpCostPct": 0.02,
+      "pathSteps": 1
+    },
+    "unlock": {
+      "type": "default"
+    },
+    "effects": [
+      {
+        "trigger": "onCombatRoll",
+        "effect": {
+          "selfDamage": {
+            "pctMaxHP": "{hpCostPct}",
+            "minHP": 1
+          }
+        }
+      },
+      {
+        "trigger": "onMovementRoll",
+        "effect": {
+          "teleport": {
+            "steps": "{pathSteps}"
+          }
+        }
+      }
+    ],
+    "die": {
+      "faces": [
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        },
+        {
+          "value": 7
+        },
+        {
+          "value": 8
+        }
+      ],
+      "contexts": "both",
+      "rerollable": true,
+      "slotCost": 1,
+      "pathFaces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        }
+      ],
+      "identity": {
+        "role": "loc:die.blood.role",
+        "advantage": "loc:die.blood.advantage",
+        "drawback": "loc:die.blood.drawback"
+      }
     }
   },
   {
@@ -97,77 +194,171 @@
   {
     "id": "die.broken",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.broken.name",
     "description": "loc:die.broken.desc",
+    "origin": "X",
     "rarity": "common",
     "tags": [
       "risk",
       "high"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Gebroken Steen",
-      "Pack": "core",
-      "Zeld.": "common",
-      "Context": "both",
-      "Vlakken": "0 0 1 6 6 6",
-      "Effect": "—",
-      "Tags": "risk, high",
-      "Prijs": "30",
-      "Unlock": "default"
+    "balance": {
+      "price": 30,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "default"
+    },
+    "die": {
+      "faces": [
+        {
+          "value": 0
+        },
+        {
+          "value": 0
+        },
+        {
+          "value": 1
+        },
+        {
+          "value": 6
+        },
+        {
+          "value": 6
+        },
+        {
+          "value": 6
+        }
+      ],
+      "contexts": "both",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.broken.role",
+        "advantage": "loc:die.broken.advantage",
+        "drawback": "loc:die.broken.drawback"
+      }
     }
   },
   {
     "id": "die.crown",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.crown.name",
     "description": "loc:die.crown.desc",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "mult",
       "combo"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Kroonsteen",
-      "Pack": "core",
-      "Zeld.": "rare",
-      "Context": "combat",
-      "Vlakken": "1 1 2 3 4 6👑",
-      "Effect": "kroonvlak",
-      "Tags": "mult, combo",
-      "Prijs": "120",
-      "Unlock": "winStage(stage.gravefields)"
+    "balance": {
+      "price": 120,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "winStage",
+      "ref": "stage.gravefields"
+    },
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 6,
+          "special": "face.crown"
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.crown.role",
+        "advantage": "loc:die.crown.advantage",
+        "drawback": "loc:die.crown.drawback"
+      }
     }
   },
   {
     "id": "die.enemy.abbey",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.enemy.abbey.name",
     "description": "loc:die.enemy.abbey.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "5.4",
-      "Pack": "core",
-      "Vlakken": "2 3 4 5 6 7",
-      "Gebruikt door": "Moeder der Ketenen, Asroosmoeder"
+    "die": {
+      "faces": [
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        },
+        {
+          "value": 7
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": false,
+      "slotCost": 1
     }
   },
   {
     "id": "die.enemy.bell",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.enemy.bell.name",
     "description": "loc:die.enemy.bell.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "5.4",
-      "Pack": "core",
-      "Vlakken": "1 1 2 2 6 6",
-      "Gebruikt door": "Klokkenluider"
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 6
+        },
+        {
+          "value": 6
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": false,
+      "slotCost": 1
     }
   },
   {
@@ -207,15 +398,35 @@
   {
     "id": "die.enemy.colossus",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.enemy.colossus.name",
     "description": "loc:die.enemy.colossus.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "5.4",
-      "Pack": "core",
-      "Vlakken": "3 4 5 6 7 8",
-      "Gebruikt door": "Kraterkolos"
+    "die": {
+      "faces": [
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        },
+        {
+          "value": 7
+        },
+        {
+          "value": 8
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": false,
+      "slotCost": 1
     }
   },
   {
@@ -255,86 +466,218 @@
   {
     "id": "die.gold",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.gold.name",
     "description": "loc:die.gold.desc",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "gold",
       "economy"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Gouden Steen",
-      "Pack": "core",
-      "Zeld.": "uncommon",
-      "Context": "both",
-      "Vlakken": "1 2 3 4 5 6",
-      "Effect": "combat: slagen ×0,75; kill → +goud = laatste waarde × 3 (1× per gevecht). path (X1): +1 goud per pip",
-      "Tags": "gold, economy",
-      "Prijs": "60",
-      "Unlock": "ach.gold_hoard"
+    "balance": {
+      "price": 60,
+      "weight": 1.0,
+      "strikeMult": 0.75,
+      "killGoldPerPip": 3,
+      "pathGoldPerPip": 1
+    },
+    "unlock": {
+      "type": "default"
+    },
+    "effects": [
+      {
+        "trigger": "onStrike",
+        "effect": {
+          "modifyStrike": {
+            "mult": "{strikeMult}"
+          }
+        }
+      },
+      {
+        "trigger": "onKill",
+        "effect": {
+          "gainGold": {
+            "perLastValue": "{killGoldPerPip}"
+          }
+        },
+        "budget": {
+          "scope": "perCombat",
+          "max": 1
+        }
+      },
+      {
+        "trigger": "onMovementRoll",
+        "effect": {
+          "gainGold": {
+            "perPip": "{pathGoldPerPip}"
+          }
+        }
+      }
+    ],
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        }
+      ],
+      "contexts": "both",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.gold.role",
+        "advantage": "loc:die.gold.advantage",
+        "drawback": "loc:die.gold.drawback"
+      }
     }
   },
   {
     "id": "die.iron",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.iron.name",
     "description": "loc:die.iron.desc",
+    "origin": "X",
     "rarity": "common",
     "tags": [
       "control"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "IJzeren Steen",
-      "Pack": "core",
-      "Zeld.": "common",
-      "Context": "combat",
-      "Vlakken": "2 2 3 4 5 5",
-      "Effect": "—",
-      "Tags": "control",
-      "Prijs": "40",
-      "Unlock": "default"
+    "balance": {
+      "price": 40,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "default"
+    },
+    "die": {
+      "faces": [
+        {
+          "value": 2
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 5
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 1,
+      "identity": {
+        "role": "loc:die.iron.role",
+        "advantage": "loc:die.iron.advantage",
+        "drawback": "loc:die.iron.drawback"
+      }
     }
   },
   {
     "id": "die.mirror",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.mirror.name",
     "description": "loc:die.mirror.desc",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "combo",
       "double"
     ],
-    "design": {
-      "catalogSection": "5.2",
-      "Naam": "Spiegelsteen",
-      "Pack": "core",
-      "Zeld.": "rare",
-      "Context": "combat",
-      "Vlakken": "—",
-      "Effect": "waarde = hoogste basiswaarde van de andere Slagstenen; alleen spiegels → als d6",
-      "Tags": "combo, double",
-      "Prijs": "110",
-      "Unlock": "default"
+    "balance": {
+      "price": 110,
+      "weight": 1.0
+    },
+    "unlock": {
+      "type": "default"
+    },
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        }
+      ],
+      "contexts": "combat",
+      "rerollable": true,
+      "slotCost": 1,
+      "rule": "mirror",
+      "identity": {
+        "role": "loc:die.mirror.role",
+        "advantage": "loc:die.mirror.advantage",
+        "drawback": "loc:die.mirror.drawback"
+      }
     }
   },
   {
     "id": "die.system.fate",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:die.system.fate.name",
     "description": "loc:die.system.fate.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "5.4",
-      "Pack": "core",
-      "Vlakken": "1 2 3 4 5 6",
-      "Gebruikt door": "Fortuinrad, de geest in de Gokkerskrocht"
+    "die": {
+      "faces": [
+        {
+          "value": 1
+        },
+        {
+          "value": 2
+        },
+        {
+          "value": 3
+        },
+        {
+          "value": 4
+        },
+        {
+          "value": 5
+        },
+        {
+          "value": 6
+        }
+      ],
+      "contexts": "both",
+      "rerollable": false,
+      "slotCost": 1
     }
   }
 ]

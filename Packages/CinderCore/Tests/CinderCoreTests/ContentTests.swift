@@ -67,7 +67,7 @@ final class ContentPackTests: XCTestCase {
         XCTAssertEqual(db["enemy.chain_knight"]?.enemyData?.stats.def, 4)
         XCTAssertEqual(db.ready(.stage).map(\.id), ["stage.gravefields"])
         XCTAssertTrue(db.all(.relic).allSatisfy { !$0.isReady }, "relics are still stubs in Fase 2")
-        XCTAssertEqual(db.counts.ready, 10)
+        XCTAssertEqual(db.counts.ready, 33, "10 from Fase 2 + 23 core dice, faces and Slagrites (Fase 3)")
     }
 
     /// Every stub has at least a Dutch name or description taken over from the catalog.
