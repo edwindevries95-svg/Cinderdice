@@ -23,7 +23,8 @@
     "tags": [],
     "face": {
       "symbol": "",
-      "pathEffect": false
+      "pathEffect": false,
+      "role": "plain"
     }
   },
   {

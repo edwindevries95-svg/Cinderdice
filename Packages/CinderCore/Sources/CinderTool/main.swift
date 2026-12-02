@@ -18,7 +18,7 @@ func validate(_ args: [String]) -> Int32 {
     do {
         let root = argument("--packs", in: args).map { URL(fileURLWithPath: $0) }
         let result = try PackLoader.load(profile: profile, from: root)
-        let validator = ContentValidator(result.database)
+        let validator = ContentValidator(result.database, balance: try? BalanceConfig.load(profile: profile))
         var diags = result.diagnostics + validator.validate()
         if argument("--catalog", in: args) != nil, profile != .lab {
             print("note: --catalog compares the full catalog and needs --profile lab; skipped for profile \(profile.rawValue)")

@@ -125,6 +125,7 @@ struct RecordParser {
         case .enemy: allowed = EnemyData.keys
         case .stage: allowed = StageData.keys
         case .face: allowed = FaceData.keys
+        case .combo, .rite: allowed = ComboData.keys
         default: return nil
         }
         guard let o = payload.objectValue else { error("CV-03", id, "'\(kind.rawValue)' must be an object"); return nil }
@@ -135,6 +136,7 @@ struct RecordParser {
             case .enemy: return .enemy(try payload.decode(EnemyData.self))
             case .stage: return .stage(try payload.decode(StageData.self))
             case .face: return .face(try payload.decode(FaceData.self))
+            case .combo, .rite: return .combo(try payload.decode(ComboData.self))
             default: return nil
             }
         } catch {

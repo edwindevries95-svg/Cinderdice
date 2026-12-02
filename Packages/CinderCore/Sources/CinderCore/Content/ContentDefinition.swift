@@ -82,10 +82,24 @@ public struct DieData: Codable, Sendable, Equatable {
     public var slotCost: Int
     /// Required for hero dice; enemy and system dice (`die.enemy.*`, `die.system.*`) have none.
     public var identity: DieIdentity?
-    /// Named per-instance counters with their maximum (e.g. `soul: 2`), stored in `DieInstance.counters`.
-    public var counters: [String: Int]?
+    /// Named per-instance counters (Zielensteen, Assteen), stored in `DieInstance.counters`.
+    public var counters: [String: CounterSpec]?
+    /// Faces used in the path context instead of `faces` (Bloedsteen: 1–6 on the board, 3–8 in combat).
+    public var pathFaces: [FaceSpec]?
+    /// `false` blocks engraving (Assteen). Default true.
+    public var engravable: Bool?
+    /// Special pipeline behaviour (closed set, `DieRule`).
+    public var rule: DieRule?
 
-    static let keys: Set<String> = ["faces", "contexts", "rerollable", "slotCost", "identity", "counters"]
+    public var isEngravable: Bool { engravable ?? true }
+
+    /// The faces rolled in a context: `pathFaces` on the board when present, `faces` otherwise.
+    public func faces(for context: DieContexts) -> [FaceSpec] {
+        context == .path ? (pathFaces ?? faces) : faces
+    }
+
+    static let keys: Set<String> = ["faces", "contexts", "rerollable", "slotCost", "identity", "counters", "pathFaces",
+                                    "engravable", "rule"]
 }
 
 public struct EnemyStats: Codable, Sendable, Equatable {
@@ -120,8 +134,10 @@ public struct FaceData: Codable, Sendable, Equatable {
     public var symbol: String
     /// Whether the special face does something in the path (movement) context.
     public var pathEffect: Bool
+    /// What the face is (CATALOG §5.1); the pipeline acts on the role, e.g. `wild` in step 6.
+    public var role: FaceRole
 
-    static let keys: Set<String> = ["symbol", "pathEffect"]
+    static let keys: Set<String> = ["symbol", "pathEffect", "role"]
 }
 
 public enum KindData: Sendable, Equatable {
@@ -129,11 +145,13 @@ public enum KindData: Sendable, Equatable {
     case enemy(EnemyData)
     case stage(StageData)
     case face(FaceData)
+    /// `combo.*` and `rite.*` share one schema (D11: one detector, two contexts).
+    case combo(ComboData)
     /// Kind data whose schema is defined in a later phase (or absent for stubs).
     case untyped(JSONValue?)
 
     /// Kinds with a typed schema in this version.
-    public static let typedKinds: Set<ContentKind> = [.die, .enemy, .stage, .face]
+    public static let typedKinds: Set<ContentKind> = [.die, .enemy, .stage, .face, .combo, .rite]
 }
 
 // MARK: Definition
@@ -168,6 +186,7 @@ public struct ContentDefinition: Sendable, Equatable {
     public var enemyData: EnemyData? { if case .enemy(let d) = data { return d }; return nil }
     public var stageData: StageData? { if case .stage(let d) = data { return d }; return nil }
     public var faceData: FaceData? { if case .face(let d) = data { return d }; return nil }
+    public var comboData: ComboData? { if case .combo(let d) = data { return d }; return nil }
 
     /// Hero dice need an identity and a price; enemy and system dice do not (D25).
     public var isHeroDie: Bool {

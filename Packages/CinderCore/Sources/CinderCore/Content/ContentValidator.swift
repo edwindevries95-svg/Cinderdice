@@ -2,15 +2,17 @@ import Foundation
 
 /// Validates a loaded content database (CONTENT_CATALOG §0.4, TEST_STRATEGY §3).
 ///
-/// Implemented in Fase 2: CV-01..CV-12 and CV-14. CV-13 (defence warning) needs the strike formula and follows in
+/// Implemented in Fase 2: CV-01..CV-12 and CV-14; Fase 3: CV-15 (die mechanics) and CV-16 (combinations). CV-13 (defence warning) needs the strike formula and follows in
 /// Fase 4. `ready` records are checked strictly; `stub` records only for identity, pack, tags and a Dutch name.
 public struct ContentValidator: Sendable {
     public let database: ContentDatabase
+    /// Needed to check `@balance.path` references (CV-15); without it those references are not checked.
+    public let balance: BalanceConfig?
 
-    public init(_ database: ContentDatabase) { self.database = database }
+    public init(_ database: ContentDatabase, balance: BalanceConfig? = nil) { self.database = database; self.balance = balance }
 
     /// Balance keys read by systems rather than by placeholders (CV-05 does not require them to be referenced).
-    public static let systemBalanceKeys: Set<String> = ["price", "weight", "cooldown", "duration", "maxStacks"]
+    public static let systemBalanceKeys: Set<String> = ["price", "weight", "cooldown", "duration", "maxStacks", "mult", "roundPivot"]
 
     /// Keys under which run rewards are declared (CV-14).
     static let rewardKeys: Set<String> = ["reward", "rewards", "drops", "loot", "grants", "offers", "options", "outcome", "outcomes"]
@@ -25,6 +27,7 @@ public struct ContentValidator: Sendable {
             out += validate(def)
         }
         out += validateDeprecated()
+        out += validateComboTables()
         return out
     }
 
@@ -85,7 +88,12 @@ public struct ContentValidator: Sendable {
         out += validatePlaceholders(def)
 
         // CV-09: dice
-        if def.kind == .die { out += validateDie(def) }
+        if def.kind == .die { out += validateDie(def) + validateDieMechanics(def) }
+        if def.kind == .face, let face = def.faceData, face.role == .plain, def.id != "face.plain" {
+            warn("CV-15", "special face with role 'plain'")
+        }
+        // CV-16: combinations
+        if def.kind == .combo || def.kind == .rite { out += validateCombo(def) }
 
         // CV-02 / CV-07: references
         for ref in references(of: def) {
@@ -234,6 +242,9 @@ public struct ContentValidator: Sendable {
     func validatePlaceholders(_ def: ContentDefinition) -> [ContentDiagnostic] {
         var out: [ContentDiagnostic] = []
         var used = Set<String>()
+        for counter in def.dieData?.counters?.values ?? [:].values {
+            if case .placeholder(let k) = counter.max { used.insert(k) }
+        }
         for e in def.effects {
             for s in [e.effect, e.condition ?? .null, e.triggerParam ?? .null, e.fallback ?? .null].flatMap(\.allStrings) {
                 used.formUnion(Self.placeholders(in: s))
@@ -296,7 +307,7 @@ public struct ContentValidator: Sendable {
         case .die(let d): ids += d.faces.compactMap(\.special)
         case .enemy(let d): ids += d.dice + d.traits + d.stages
         case .stage(let d): ids.append(d.boss)
-        case .face: break
+        case .face, .combo: break
         case .untyped(let v): ids += (v?.allStrings ?? []).filter(ContentID.looksLikeReference).map { ContentID($0) }
         }
         if let ref = def.unlock?.ref { ids.append(ref) }
@@ -306,5 +317,96 @@ public struct ContentValidator: Sendable {
         }
         var seen = Set<ContentID>()
         return ids.filter { seen.insert($0).inserted }
+    }
+}
+
+// MARK: Fase 3: dice mechanics and combinations
+
+extension ContentValidator {
+    /// CV-15: rules, counters and context faces of a die are consistent.
+    func validateDieMechanics(_ def: ContentDefinition) -> [ContentDiagnostic] {
+        var out: [ContentDiagnostic] = []
+        func err(_ m: String) { out.append(ContentDiagnostic(.error, "CV-15", id: def.id, file: def.file, m)) }
+        guard def.isReady, let die = def.dieData else { return out }
+        if let pf = die.pathFaces {
+            if pf.count != 6 { err("pathFaces needs exactly 6 faces (has \(pf.count))") }
+            for f in pf where !(0...9).contains(f.value) { err("path face value \(f.value) outside 0–9") }
+            if !die.contexts.allowsPath { err("pathFaces on a die that cannot be a path die") }
+            for f in pf { if let sp = f.special, sp.kind != .face { err("special '\(sp)' is not a face.*") } }
+        }
+        if let rule = die.rule {
+            switch rule {
+            case .twin where die.slotCost < 2: err("rule twin needs slotCost ≥ 2")
+            case .mirror, .hourglass, .prism, .twin:
+                if !die.contexts.allowsCombat { err("rule \(rule.rawValue) only works on combat dice") }
+            }
+            for key in rule.requiredBalanceKeys where def.balance[key]?.doubleValue == nil {
+                err("rule \(rule.rawValue) needs a number in balance.\(key)")
+            }
+        }
+        for (name, counter) in (die.counters ?? [:]).sorted(by: { $0.key < $1.key }) {
+            if name.isEmpty || name.contains(".") { err("counter name '\(name)' must be non-empty without dots") }
+            switch counter.max {
+            case .literal(let d) where d < 1 || d != d.rounded(): err("counter \(name): max must be a whole number ≥ 1")
+            case .placeholder(let k) where def.balance[k]?.doubleValue == nil: err("counter \(name): balance.\(k) is missing")
+            case .balance(let p) where balance != nil && balance?.value(at: p)?.doubleValue == nil:
+                err("counter \(name): BalanceConfig has no number at '\(p)'")
+            default: break
+            }
+        }
+        // Wildcard faces only on combat dice: the movement roll has no damage to maximise.
+        for f in die.faces where f.special.flatMap({ database[$0]?.faceData?.role }) == .wild && die.contexts != .combat {
+            err("a wildcard face needs contexts 'combat'")
+        }
+        return out
+    }
+
+    /// CV-16: a combination's context matches its kind, its pattern is valid and its numbers are present.
+    func validateCombo(_ def: ContentDefinition) -> [ContentDiagnostic] {
+        var out: [ContentDiagnostic] = []
+        func err(_ m: String) { out.append(ContentDiagnostic(.error, "CV-16", id: def.id, file: def.file, m)) }
+        guard def.isReady, let combo = def.comboData else { return out }
+        let expected: ComboContext = def.kind == .combo ? .combat : .movement
+        if combo.context != expected { err("\(def.kind.rawValue).* must have context '\(expected.rawValue)'") }
+        guard let minimum = combo.pattern.minimumDice else {
+            err("invalid pattern \(combo.pattern)"); return out
+        }
+        switch combo.pattern.kind {
+        case .ofAKind, .straight, .allEven, .allOdd, .sumEq, .sumGte, .sumLte:
+            if combo.pattern.values != nil { err("pattern \(combo.pattern.kind.rawValue) takes 'n', not 'values'") }
+        case .contains:
+            if combo.pattern.n != nil { err("pattern contains takes 'values', not 'n'") }
+        case .none, .twoPair, .fullHouse:
+            if combo.pattern.n != nil || combo.pattern.values != nil { err("pattern \(combo.pattern.kind.rawValue) takes no parameters") }
+        }
+        if combo.minDice < minimum { err("minDice \(combo.minDice) is below what the pattern needs (\(minimum))") }
+        if combo.rank < 0 { err("rank must be ≥ 0") }
+        if def.kind == .combo {
+            if let m = def.balance["mult"]?.doubleValue {
+                if m < 1 { err("balance.mult must be ≥ 1 (a rite never lowers damage)") }
+            } else { err("Slagrites need balance.mult") }
+        }
+        return out
+    }
+
+    /// CV-16 (table level): every profile with ready Slagrites has exactly one fallback rite (`none`), and two
+    /// rites never share both rank and pattern.
+    func validateComboTables() -> [ContentDiagnostic] {
+        var out: [ContentDiagnostic] = []
+        let combat = database.definitions.values.filter { $0.isReady && $0.kind == .combo }.compactMap { d in d.comboData.map { (d, $0) } }
+        guard !combat.isEmpty else { return out }
+        let fallbacks = combat.filter { $0.1.pattern.kind == .none }
+        if fallbacks.count != 1 {
+            out.append(ContentDiagnostic(.error, "CV-16", "profile \(database.profile.rawValue) needs exactly one Slagrite with pattern 'none' (has \(fallbacks.count))"))
+        }
+        var seen: [String: ContentID] = [:]
+        for (def, combo) in combat.sorted(by: { $0.0.id < $1.0.id }) {
+            let key = "\(combo.rank)|\(combo.pattern)"
+            if let other = seen[key] {
+                out.append(ContentDiagnostic(.error, "CV-16", id: def.id, file: def.file, "same rank and pattern as \(other)"))
+            }
+            seen[key] = def.id
+        }
+        return out
     }
 }
