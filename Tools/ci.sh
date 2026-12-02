@@ -6,6 +6,12 @@ cd "$(dirname "$0")/.."
 
 step() { printf '\n== %s\n' "$*"; }
 
+if git rev-parse --short HEAD >/dev/null 2>&1; then
+    printf 'Cinderdice %s (%s)\n' "$(git rev-parse --short HEAD)" "$(git log -1 --format=%cd --date=short)"
+else
+    echo "Cinderdice: geen git-checkout (zip?); versie onbekend. Aanbevolen: git clone + git pull."
+fi
+
 step "Document references"
 python3 Tools/check_doc_refs.py
 
