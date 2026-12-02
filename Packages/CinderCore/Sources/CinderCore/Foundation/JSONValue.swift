@@ -168,6 +168,7 @@ public enum JSONParseError: Error, Equatable, CustomStringConvertible {
     case unexpectedCharacter(UInt8, at: Int)
     case invalidNumber(at: Int)
     case invalidEscape(at: Int)
+    case invalidUTF8(at: Int)
     case duplicateKey(String, at: Int)
     case trailingCharacters(at: Int)
     case tooDeep
@@ -178,6 +179,7 @@ public enum JSONParseError: Error, Equatable, CustomStringConvertible {
         case .unexpectedCharacter(let c, let i): return "unexpected character '\(UnicodeScalar(c))' at byte \(i)"
         case .invalidNumber(let i): return "invalid number at byte \(i)"
         case .invalidEscape(let i): return "invalid escape at byte \(i)"
+        case .invalidUTF8(let i): return "invalid UTF-8 in string ending before byte \(i)"
         case .duplicateKey(let k, let i): return "duplicate key '\(k)' at byte \(i)"
         case .trailingCharacters(let i): return "trailing characters at byte \(i)"
         case .tooDeep: return "JSON nested too deeply"
@@ -274,8 +276,17 @@ struct JSONParser {
         var raw: [UInt8] = []
         func flush() throws {
             guard !raw.isEmpty else { return }
-            guard let s = String(validating: raw, as: UTF8.self) else { throw JSONParseError.invalidEscape(at: index) }
-            scalars.append(contentsOf: s.unicodeScalars)
+            // Strict UTF-8 validation with the stdlib decoder (available on every OS version; String(validating:)
+            // needs macOS 15 and the package targets macOS 14).
+            var iterator = raw.makeIterator()
+            var decoder = UTF8()
+            decoding: while true {
+                switch decoder.decode(&iterator) {
+                case .scalarValue(let scalar): scalars.append(scalar)
+                case .emptyInput: break decoding
+                case .error: throw JSONParseError.invalidUTF8(at: index)
+                }
+            }
             raw.removeAll(keepingCapacity: true)
         }
         while true {

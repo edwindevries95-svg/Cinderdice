@@ -50,6 +50,14 @@ final class FoundationTests: XCTestCase {
         XCTAssertThrowsError(try JSONValue.parse(#"{"a":1,"a":2}"#)) { error in
             XCTAssertEqual(error as? JSONParseError, .duplicateKey("a", at: 7))
         }
+        // Invalid UTF-8 inside a string (lone continuation byte, truncated sequence, overlong encoding).
+        for bytes: [UInt8] in [[0x22, 0x80, 0x22], [0x22, 0x61, 0xC3, 0x22], [0x22, 0xC0, 0xAF, 0x22]] {
+            XCTAssertThrowsError(try JSONValue.parse(Data(bytes))) {
+                guard case .invalidUTF8? = $0 as? JSONParseError else { return XCTFail("\($0)") }
+            }
+        }
+        // Valid multi-byte text, also mixed with escapes.
+        XCTAssertEqual(try JSONValue.parse(#""Gravevelden ✦ ë \u00e9 🎲""#), .string("Gravevelden ✦ ë é 🎲"))
     }
 
     func test_UT_JSON_04_codableBridge() throws {
