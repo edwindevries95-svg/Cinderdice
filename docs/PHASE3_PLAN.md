@@ -36,6 +36,7 @@ TEST_STRATEGY v1.1. Toolchain: Swift 6.0.3 (Linux) + Mac-run aan het einde.
 | F3-9 | Wat een Smeltkroes-actie doet als hij niet kan | altijd `throws` zonder wijziging; een vloek op een vlak van 0 doet niets (`false`), Graveertekens of tellers boven het plafond gaan verloren en dat wordt teruggegeven |
 | F3-10 | Lege Padslot met X1 | de bewegingsworp gebruikt voor die slot de standaardsteen uit `structure.defaultPathDice`; het Voortekenslot telt nooit voor de beweging |
 | F3-11 | Waar een nieuwe steen landt | eerste vrije plek in volgorde Slagrij (als de slotkosten passen) → Padslot → reserve; geen plek = fout (de keuze smelten/weigeren is Fase 5) |
+| F3-12 | Reroll en afgeleide waarden | een reroll trekt één nieuw getal voor die ene steen en rekent stap 2+ opnieuw uit voor de hele worp (een Spiegel volgt de nieuwe waarde); elke steen trekt in stap 1 ook als zijn waarde later vervangen wordt (Spiegel), zodat de RNG-volgorde niet van de inhoud van de rij afhangt |
 
 ## Stappen
 | Stap | Inhoud | Bestanden (nieuw/gewijzigd) | Tests | Acceptatie |
