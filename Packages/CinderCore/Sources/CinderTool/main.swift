@@ -6,6 +6,7 @@ import Foundation
 //   cinder-tool validate [--profile core|expanded|lab] [--packs DIR] [--catalog FILE] [--warnings]
 //   cinder-tool seed [CODE]          show a seed code, or a fresh one
 //   cinder-tool daily YYYY-MM-DD     show the daily seed for a date
+//   cinder-tool make-fixtures DIR [--force]   write the save fixtures of the current schema versions (SV-06)
 
 func argument(_ name: String, in args: [String]) -> String? {
     guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
@@ -54,7 +55,24 @@ case "daily":
     guard parts.count == 3 else { print("usage: cinder-tool daily YYYY-MM-DD"); exit(1) }
     let seed = RunSeed.daily(year: parts[0], month: parts[1], day: parts[2])
     print("\(seed.code) (day index \(RunSeed.dayIndex(year: parts[0], month: parts[1], day: parts[2])))")
+case "make-fixtures":
+    guard let dir = args.dropFirst().first(where: { !$0.hasPrefix("--") }) else { print("usage: cinder-tool make-fixtures DIR [--force]"); exit(1) }
+    do {
+        let folder = URL(fileURLWithPath: dir)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for (name, data) in try SaveFixtures.files(appVersion: CinderExpansion.version) {
+            let target = folder.appendingPathComponent(name)
+            if FileManager.default.fileExists(atPath: target.path) && !args.contains("--force") {
+                print("kept \(name) (exists; fixtures of released schemas must not change)")
+                continue
+            }
+            try data.write(to: target)
+            print("wrote \(name)")
+        }
+    } catch {
+        print("error: \(error)"); exit(2)
+    }
 default:
-    print("usage: cinder-tool validate|seed|daily …  (CinderExpansion \(CinderExpansion.version))")
+    print("usage: cinder-tool validate|seed|daily|make-fixtures …  (CinderExpansion \(CinderExpansion.version))")
     exit(args.isEmpty ? 0 : 1)
 }

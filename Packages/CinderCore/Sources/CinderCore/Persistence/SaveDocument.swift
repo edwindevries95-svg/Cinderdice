@@ -1,0 +1,96 @@
+import Foundation
+
+// Persistence (TECH §9, Fase 2 stap 6). Everything on disk is a `SaveEnvelope` around a JSON payload. Loading goes
+// format → checksum → schema version → migration chain → normalization → deprecated-ID mapping → decode → invariants.
+
+/// The kind of document in an envelope. A string so that tests (and later modules) can define their own kinds.
+public struct SaveKind: RawRepresentable, Hashable, Codable, Sendable, CustomStringConvertible, ExpressibleByStringLiteral {
+    public let rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(stringLiteral value: String) { rawValue = value }
+    public var description: String { rawValue }
+
+    public static let run: SaveKind = "run"
+    public static let profile: SaveKind = "profile"
+    public static let settings: SaveKind = "settings"
+}
+
+/// A type that can be stored by `SaveManager`.
+public protocol SaveDocument: Codable, Sendable {
+    static var saveKind: SaveKind { get }
+    static var currentSchemaVersion: Int { get }
+    /// Content hash the document was made with (stored in the envelope; a difference only gives a note).
+    var envelopeContentHash: String? { get }
+    /// Fills defaults for optional parts after migration and before decoding (SV-12). Pure; must not remove data.
+    static func normalize(_ payload: inout JSONValue)
+    /// Domain invariants after decoding. Any violation makes the file count as corrupt.
+    func invariantViolations() -> [String]
+}
+
+public extension SaveDocument {
+    var envelopeContentHash: String? { nil }
+    static func normalize(_ payload: inout JSONValue) {}
+    func invariantViolations() -> [String] { [] }
+}
+
+extension RunState: SaveDocument {
+    public static var saveKind: SaveKind { .run }
+    public var envelopeContentHash: String? { contentHash }
+
+    /// SV-12: a missing or malformed `extensions` object loads as "no extension state"; unknown blobs are kept.
+    public static func normalize(_ payload: inout JSONValue) {
+        if payload["extensions"]?.objectValue == nil { payload["extensions"] = .object([:]) }
+    }
+
+    public func invariantViolations() -> [String] {
+        var v: [String] = []
+        if schemaVersion != Self.currentSchemaVersion { v.append("schemaVersion \(schemaVersion) ≠ \(Self.currentSchemaVersion)") }
+        if hero.hp < 0 { v.append("hero.hp < 0") }
+        if hero.gold < 0 { v.append("hero.gold < 0") }
+        if hero.potionCharges < 0 || hero.potionCharges > hero.potionCapacity { v.append("potionCharges outside 0...capacity") }
+        if hero.combatSlots < 1 { v.append("combatSlots < 1") }
+        if floor < 1 { v.append("floor < 1") }
+        let iids = hero.dice.map(\.iid.rawValue)
+        if Set(iids).count != iids.count { v.append("duplicate die iids") }
+        if let maxIID = iids.max(), maxIID >= nextDieIID { v.append("nextDieIID \(nextDieIID) ≤ existing iid \(maxIID)") }
+        for die in hero.dice where die.engravings.count != 6 || die.engravings.contains(where: { $0 < 0 }) {
+            v.append("\(die.iid): engravings must be six values ≥ 0")
+        }
+        let locations = hero.dice.map(\.location)
+        if Set(locations).count != locations.count { v.append("two dice share a location") }
+        let rowCount = hero.dice.filter { $0.location.area == .row }.count
+        if rowCount > hero.combatSlots { v.append("\(rowCount) dice in the row but only \(hero.combatSlots) slots") }
+        if phase == .combat && combat == nil { v.append("phase combat without combat state") }
+        return v
+    }
+}
+
+extension ProfileState: SaveDocument {
+    public static var saveKind: SaveKind { .profile }
+
+    public func invariantViolations() -> [String] {
+        var v: [String] = []
+        if schemaVersion != Self.currentSchemaVersion { v.append("schemaVersion \(schemaVersion) ≠ \(Self.currentSchemaVersion)") }
+        if embers < 0 || relicShards < 0 { v.append("negative currency") }
+        if training.values.contains(where: { $0 < 0 }) { v.append("negative training level") }
+        if relics.values.contains(where: { $0 < 1 }) { v.append("owned relic with fewer than one star") }
+        for id in relicLoadout where relics[id.rawValue] == nil { v.append("relic \(id) in loadout but not owned") }
+        let slots = heirlooms.map(\.slot)
+        if Set(slots).count != slots.count { v.append("duplicate heirloom slot") }
+        return v
+    }
+}
+
+extension Settings: SaveDocument {
+    public static var saveKind: SaveKind { .settings }
+
+    public func invariantViolations() -> [String] {
+        var v: [String] = []
+        if schemaVersion != Self.currentSchemaVersion { v.append("schemaVersion \(schemaVersion) ≠ \(Self.currentSchemaVersion)") }
+        for (name, x) in [("masterVolume", masterVolume), ("musicVolume", musicVolume), ("effectsVolume", effectsVolume),
+                          ("decisionHPThreshold", decisionHPThreshold)] where !(0...1).contains(x) {
+            v.append("\(name) outside 0...1")
+        }
+        return v
+    }
+}
