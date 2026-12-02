@@ -47,7 +47,7 @@ pet, event, upgrade, meta, heirloom, ascension, modifier, start, ach, lore, dail
 
 ### 0.4 Validatieregels (ContentValidator, TEST_STRATEGY CV-*)
 Verplichte velden · placeholders ↔ `balance` · bekende triggers, condities en effecten (TECH §6) ·
-`requires` alleen bestaande flags · een effect met `requires` binnen een item zonder diezelfde `requires`
+`requires` alleen bestaande flags · geen runbeloning verwijst naar een `relic.*` (D39) · een effect met `requires` binnen een item zonder diezelfde `requires`
 moet een `fallback` hebben · `contexts` ↔ triggers · `unlock.ref` verwijst naar een bestaand ID
 (`milestone` → `ach.*`, D27) · unieke ID's over alle packs · lokalisatie EN + NL compleet · elke `die`
 heeft een `identity` (rol, voordeel, nadeel, D22) · geen `core`-content met `requires` op een
@@ -425,6 +425,9 @@ worden gekozen uit de tags van de basis.
 ---
 
 ## 9. Relics (meta, 4 slots) [H] systeem
+**Verkrijging (D39):** uitsluitend via de Taxateur (`meta.appraiser`) met Relikwiescherven. Geen enkele
+runbron (drop, vakje, event, winkel, beloning, Teken) geeft een relic; relics zijn alleen tijdens een run
+*actief* via de loadout. ContentValidator-regel CV-14.
 Types [A]: **Kroon** (aanval) · **Zegel** (verdediging) · **Kelk** (herstel) · **Talisman** (worp/bord).
 Sterren ☆1/☆2/☆3 = `amount` ×1,0/×1,5/×2,0 (niet voor effecten zonder getal; die krijgen ☆-varianten in
 `balance.perStar`). Resonantie-tags: §0.5, BALANCING §10.
@@ -504,7 +507,7 @@ Niveau 1–10: +8% op getallen per niveau (BALANCING §9).
 | event.chain.lost_die_3 | De Verloren Teerling III ✚ | exp | keten | (verdieping ≥ 8) beloning: `die.soul` of 2 Graveertekens + 60 goud |
 | event.gravefields.mourners | Rouwstoet ✚ | exp | goed (Stage 1) | A: loop mee (+1 zegen, −10% HP) · B: groet (+15 goud) |
 | event.abbey.drowned_bell | De Verdronken Klok ✚ | exp | slecht (Stage 2) | luiden: alle vijanden deze verdieping trait.toll; beloning: +1 Teken (keuze) |
-| event.crater.falling_star | Vallende Ster ✚ | exp | goed (Stage 3) | A: vang hem (zeldzame steen) · B: wens (+1 relic-scherf) |
+| event.crater.falling_star | Vallende Ster ✚ | exp | goed (Stage 3) | A: vang hem (zeldzame steen) · B: wens (+1 relic-scherf, uitbetaald bij de afrekening; D39) |
 | event.ashrose.thorn_garden | Doornentuin ✚ | exp | slecht (Stage 4) | A: −20% HP · B: een Slagsteen: 2 vlakken −1 |
 | event.lore.dicewielder | De Eerste Dobbelaar ✚ | exp | lore | ontgrendelt `lore.first_wielder`; A: +1 Graveerteken |
 | event.wager | De Weddenschap ✚ | exp | risico | gooi je Slagrij: rite ≥ Drieling → 60 goud · anders −20% HP; C: weigeren |

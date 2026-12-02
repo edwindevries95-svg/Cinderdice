@@ -60,6 +60,7 @@ uitgevoerd".
 | CV-11 | Lokalisatie EN + NL compleet voor alle sleutels (D17) | 2 |
 | CV-12 | `deprecated.json`: elke oude ID heeft een bestaande fallback; geen ID uit v0.3/v1.0 verdwijnt (`--compare`) | 2 |
 | CV-13 | Def-waarschuwing: vijand-Def > 60% van de gemiddelde held-slag op die verdieping (BALANCING §3.3) | 4 |
+| CV-14 | Geen runbeloningsbron (drop- en beloningstabellen, vakjes, events, winkels, Tekens) verwijst naar een `relic.*` (D39) | 2 |
 
 ---
 
@@ -137,7 +138,7 @@ intervallen worden gerapporteerd.
 | SIM-01 | Winstkans Stage 1 voor een nieuw profiel | G6: 20–35% | — |
 | SIM-02 | Rondes per gevecht en HP-verlies; baasduur | G3–G5: 2–4 / 7–12 rondes; 10–20% | V-03, V-05 |
 | SIM-03 | Winstkans per archetype (13) | G8: 35–60%; geen > 1,3× gemiddelde | V-02 |
-| SIM-04 | Sudden death: hoe vaak, en het effect op de winst | gevechten > 12 rondes < 5% | V-04 (O-3) |
+| SIM-04 | Sudden death: hoe vaak, en het effect op de winst; vergelijk aan/uit en startronde 10/12/14 | gevechten > 12 rondes < 5%; **uitkomst beslist O-3** | V-04 (O-3) |
 | SIM-05 | Variantiedecompositie van de schade: dobbelstenen/rites/vlakken vs stats | G9: ≥ 50% | V-01 |
 | SIM-06 | Economie: restgoud, Asgloed-gebruik, budget-hits | restgoud 10–20% | V-07 |
 | SIM-07 | Winst-delta per item (met/zonder) en per resonantie | G10: ≤ +15 pp | V-08, V-10 |

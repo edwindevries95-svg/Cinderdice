@@ -40,7 +40,8 @@ de *stabiliteitseisen*, niet wat de speler krijgt.
 
 **Ruleset-profielen:** `core` (de regels zonder EXPANSION: geen rerolls, 2 standaard Padstenen, max 5
 slots, mult-plafond ×6) · `expanded` (release: alle EXPANSION-systemen, max 6 slots, mult-plafond ×8) ·
-`lab` (debug). Spelers kiezen geen profiel (D16).
+`lab` (debug). Spelers kiezen geen profiel (D16). Een speelbare "klassieke Heroll-modus" valt buiten de
+eerste release (D40, lage prioriteit).
 
 ---
 
@@ -315,7 +316,7 @@ daar een rol spelen, is niet geverifieerd [H?]. Dobbelslag is ons eigen ontwerp.
 
 Een gevecht eindigt bij 0 HP van een van beiden. Doodt een slag de vijand, dan stoppen de resterende
 slagen (overkill telt alleen voor `onKill` en EXP-bliksem). **Sudden death:** vanaf ronde 12 (baas 20)
-+15% schade per ronde voor beide kanten (O-3, V-04).
++15% schade per ronde voor beide kanten (O-3, V-04; open, beslist met SIM-04).
 
 ### 6.2 Slag (StrikeResolver; formules in BALANCING §3)
 `trefkans → crit (natuurlijk of kans) → ATK × waarde ÷ 3,5 × mult (plafond) × CritDMG → Defense (25%-bodem)
@@ -355,7 +356,7 @@ tussen rondes, geen onderbreking midden in een slag.
 |---|---|---|---|
 | **Zegeningen** (run) | CORE+EXP | [H] systeem, [A]/[X] inhoud | stat-bonussen en dobbelsteenvoorwaarden; kies 1 uit 3 |
 | **Sub-uitrusting** (run, 4 slots) | CORE+EXP | [H] | het wapenarchetype bepaalt de steenrelatie; unieken reageren op rites; EXP: sets, affixen, vervloekt |
-| **Relics** (meta, 4 slots) | CORE+EXP | [H] systeem | Talisman = worp-triggers; resonantie (EXP); per run bevroren (D5, O-4) |
+| **Relics** (meta, 4 slots) | CORE+EXP | [H] systeem | **alleen via meta** (Taxateur, D39); actief in de run, maar nooit als run-loot; Talisman = worp-triggers; resonantie (EXP); per run bevroren (D5) |
 | **Gezellen** (1 actief) | CORE+EXP | [H] | vaardigheden op rites, waarden of patronen |
 | **Tekens** (run) | EXP | [X] | dobbelsteen- en ritemodificaties (D24) |
 | **Smeltkroes** | CORE | [X] | dobbelsteenbewerking op het bord |
@@ -437,7 +438,9 @@ dubbels gegooid · goud verdiend en uitgegeven · gravures · Gokkerskrocht-resu
 
 **Scheidingsregels:** (1) Een run-resource gaat nooit naar het profiel; alleen de afrekening.
 (2) Meta-items (relics, Erfstenen, training, gezelniveau) worden bij de runstart **bevroren** in
-`metaSnapshot`. (3) Er is geen omzetting tussen goud en meta-valuta. (4) Elke trigger die een resource
+`metaSnapshot`. (2b) Relics komen **uitsluitend** uit meta-progressie: geen drop, vakje, event, winkel of
+beloning in een run geeft een relic (D39). Scherven die je in een run verdient, worden pas bij de
+afrekening uitbetaald. (3) Er is geen omzetting tussen goud en meta-valuta. (4) Elke trigger die een resource
 genereert, heeft een budget (BALANCING §12).
 
 ---
@@ -542,7 +545,7 @@ te verminderen.
 ## 18. Beslissingen
 Alle besluiten, aannames en open punten: [DECISION_LOG](DECISION_LOG.md). Belangrijkste:
 D10/D18 Dobbelslag · D11 rites · D12 Slagrij · D16 Expanded als productvisie · D19 Slagrij-groei ·
-D22 dobbelsteenidentiteit · D31 Asgloed · O-3 sudden death (open) · O-4 relics in de run (open).
+D22 dobbelsteenidentiteit · D31 Asgloed · D39 relics alleen meta · D40 klassieke modus buiten de eerste release · O-3 sudden death (open, SIM-04).
 
 ---
 

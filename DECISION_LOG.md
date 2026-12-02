@@ -1,6 +1,6 @@
-# CINDERDICE — Decision Log v1.0
+# CINDERDICE — Decision Log v1.1
 
-Datum: 2026-12-02. Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
+Datum: 2026-12-02 (v1.1: O-4 en O-5 besloten). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
 Andere documenten verwijzen hiernaar met het nummer (Dxx, Axx, Oxx, Txx, Vxx).
 
 Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
@@ -94,7 +94,7 @@ opgelost, staan in 1.5 (inconsistenties) en worden hieronder besloten.
 | D2 | ~~Gevechten in CORE puur op statistieken~~ | — | v0.2 | **vervangen door D10** |
 | D3 | Geen rerolls in het CORE-profiel (Heroll R24). Rerolls via Asgloed (X2) | Trouw + RNG-kritiek | v0.2 | geldt; zie D31 |
 | D4 | ~~Combinaties alleen via Worprites~~ | — | v0.2 | **vervangen door D11** |
-| D5 | Relics zijn meta-items (4 types: Kroon, Zegel, Kelk, Talisman), verkregen via de Taxateur (kies 1 uit 3); duplicaat → ☆ | Heroll-wiki; geen loot-box | v0.2 | geldt; zie O-4 |
+| D5 | Relics zijn meta-items (4 types: Kroon, Zegel, Kelk, Talisman), verkregen via de Taxateur (kies 1 uit 3); duplicaat → ☆ | Heroll-wiki; geen loot-box | v0.2 | geldt; bevestigd en aangescherpt door D39 |
 | D6 | Stat-training (Heroll) met plafonds; optie Zuivere Run | Trouw + strategie | v0.2 | geldt |
 | D7 | Zegeningen: kies 1 uit 3 (Ruleset `blessingChoiceCount`) | Diepte | v0.2 | geldt |
 | D8 | Opslag: JSON + Codable + envelope; geen SwiftData | Migraties, testbaarheid | v0.2 | geldt |
@@ -127,6 +127,8 @@ opgelost, staan in 1.5 (inconsistenties) en worden hieronder besloten.
 | **D35** | `ROADMAP.md` is vervangen door `DEVELOPMENT_ROADMAP.md` | Gevraagde oplevering | v1.0 | geldt |
 | **D36** | Content-ID's uit v0.3 blijven ongewijzigd. Inhoudelijke wijzigingen (✎) zijn toegestaan zolang het ID dezelfde *rol* houdt | ID-policy | v1.0 | geldt |
 | **D37** | Er komen **geen nieuwe valuta** bij behalve wat in het resource-register staat (GAME_DESIGN §10) | Economie | v1.0 | geldt |
+| **D39** | **Relics komen uitsluitend uit meta-progressie** (O-4 → optie a). Relics worden verkregen via de Taxateur met Relikwiescherven, gekozen in de relic-loadout (4 slots) en bij de runstart bevroren in `metaSnapshot`. Tijdens een run zijn ze actief, maar geen enkele runbron (drop, vakje, event, winkel, beloning, Teken) geeft een relic. Scherven die je in een run verdient, worden alleen via de afrekening uitbetaald | O-4; scheiding run/meta; geen vijfde overlappend run-systeem | v1.1 | geldt |
+| **D40** | **Klassieke Heroll-modus** (een speelbare variant met de regels van profiel `core` of zonder Dobbelslag) valt **buiten de eerste release**; lage prioriteit, backlog na release. Profiel `core` blijft een interne regressie- en ontwikkelbaseline, en `lab.classic_time_combat` (E8) blijft een vergelijkingsexperiment | O-5; D16 | v1.1 | geldt |
 | **D38** | Ontwerptoets voor nieuwe content: *"Verandert dit hoe ik over mijn dobbelstenen beslis?"* Is het antwoord nee, dan moet het item een duidelijke andere rol hebben (sustain, economie, bord) en mag het niet de belangrijkste schadebron zijn | Filosofie | v1.0 | geldt |
 
 ---
@@ -149,9 +151,9 @@ opgelost, staan in 1.5 (inconsistenties) en worden hieronder besloten.
 |---|---|---|---|---|
 | O-1 | Talen | EN / NL / beide | beide | **gesloten → D17** |
 | O-2 | Dobbelslag in CORE | ja / nee | ja | **gesloten → D18** |
-| O-3 | Sudden death vanaf gevechtsronde 12 (baas 20) | waarden aanpassen / ander mechanisme | huidige waarden, evalueren met de simulator | **open (balansvraag)** → V-04 |
-| O-4 | Relics: alleen meta (Heroll-wiki, D5), of ook relics die je **tijdens** een run vindt? Je opdracht noemt relics zowel onder run- als onder meta-progressie | (a) alleen meta: relics worden per run bevroren (huidig); (b) meta + "Verdwaalde Relics" in de run (een 5e tijdelijk slot) | **(a)**: run-progressie zit al in zegeningen, gear, dobbelstenen en Tekens; (b) zou een vijfde overlappend systeem toevoegen. Herzien na de speltest (Fase 6) | **open** |
-| O-5 | Een speleroptie "Klassieke Heroll-regels" (profiel `core` als spelmodus)? | ja / nee | nee voor v1.0 (D16); eventueel na release | open (laag) |
+| O-3 | Sudden death vanaf gevechtsronde 12 (baas 20) | waarden aanpassen / ander mechanisme | huidige waarden, evalueren met de simulator | **open (balansvraag)**, wordt beslist met **SIM-04** (V-04); tot dan is sudden death een `BalanceConfig`-instelling (aan, ronde 12/20, +15%) |
+| O-4 | Relics: alleen meta (Heroll-wiki, D5), of ook relics die je **tijdens** een run vindt? Je opdracht noemt relics zowel onder run- als onder meta-progressie | (a) alleen meta: relics worden per run bevroren (huidig); (b) meta + "Verdwaalde Relics" in de run (een 5e tijdelijk slot) | **(a)** | **gesloten → D39** (a) |
+| O-5 | Een speleroptie "Klassieke Heroll-regels" (profiel `core` als spelmodus)? | ja / nee | nee voor v1.0 (D16); eventueel na release | **gesloten → D40** (buiten de eerste release, lage prioriteit) |
 
 ## 5. Technische aanbevelingen (T)
 | # | Aanbeveling |
@@ -184,4 +186,5 @@ opgelost, staan in 1.5 (inconsistenties) en worden hieronder besloten.
 |---|---|---|
 | v0.2 | 2026-12-02 | D1–D9 |
 | v0.3 | 2026-12-02 | D10–D15 (audit 1.0) |
+| v1.1 | 2026-12-02 | O-4 → D39 (relics alleen meta) · O-5 → D40 (klassieke modus buiten de eerste release) · O-3 blijft open, beslissing via SIM-04 |
 | v1.0 | 2026-12-02 | Analyse §1; D16–D38; A, O, T, V; D15 vervangen door D21. Controle: `check_catalog_ids.py --compare docs/history/CONTENT_CATALOG_v0.3.md` → 387 concrete ID's, 0 duplicaten, 0 ongedefinieerde verwijzingen, 0 ontbrekende v0.3-ID's (208). `ROADMAP.md` → `docs/history/ROADMAP_v0.3.md` (D35) |

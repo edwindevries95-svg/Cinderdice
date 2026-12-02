@@ -99,7 +99,8 @@ public struct Ruleset: Codable, Equatable, Sendable {
 public enum RulesetProfile: String, Codable { case core, expanded, lab }
 extension Ruleset { static let core: Ruleset; static let expanded: Ruleset; static func lab(_: Set<LabFeature>) -> Ruleset }
 ```
-- Profielen zijn **vaste presets**. De speler kiest geen profiel; de release draait `expanded`. `core`
+- Profielen zijn **vaste presets**. De speler kiest geen profiel; de release draait `expanded`. Een
+  speelbare klassieke modus valt buiten de eerste release (D40). `core`
   is de regressiebaseline en het profiel van de vertical slice (D32).
 - `Ruleset.validate()` weigert inconsistenties (bijv. `omenDie` zonder `pathDice`, lab-feature buiten
   `.lab`).
@@ -163,7 +164,7 @@ CATALOG §0.1. Placeholders `{x}` in teksten en effecten worden uit `balance` in
 - **ContentValidator** (regels: CATALOG §0.4, tests CV-*): verplichte velden · ID-formaat en uniciteit ·
   referenties bestaan · placeholders ↔ `balance` · trigger-, conditie- en effectnamen uit §6 ·
   `requires` ↔ fallback · `contexts` ↔ triggers · tags uit `tags.json` · lokalisatie EN + NL compleet ·
-  `identity` aanwezig bij elke steen · geen `core`-content met een EXPANSION-`requires` · Def-waarschuwing (BALANCING §3.3).
+  `identity` aanwezig bij elke steen · geen `core`-content met een EXPANSION-`requires` · Def-waarschuwing (BALANCING §3.3) · geen `relic.*` als runbeloning (D39, CV-14).
 - Draait als unit-test (CI) en bij het opstarten in debug (fail-fast). In release: fouten worden gelogd
   en het item wordt uitgesloten (de run blijft speelbaar).
 - Tot de engine bestaat, controleert `Tools/check_catalog_ids.py` de catalogus (387 ID's, v1.0).
@@ -401,6 +402,10 @@ public struct ProfileState: Codable {
     public var activeRunID: UUID?                           // anti-dubbeltelling
 }
 ```
+**Relics (D39):** `RewardGenerator` trekt nooit uit kind `relic`; relics komen alleen in de run via
+`metaSnapshot.relicLoadout`. Scherven die in een run verdiend worden, staan in `RunState.counters.pendingShards`
+en gaan alleen via Settlement naar het profiel.
+
 **Harde run/meta-scheiding:** alleen `Settlement.apply(run:profile:)` schrijft van run naar profiel
 (Sintels, scherven, statistieken, ontgrendelingen, prestaties, codex). Unit-test UT-PROG-01: geen enkel
 ander pad muteert `ProfileState` tijdens een run.

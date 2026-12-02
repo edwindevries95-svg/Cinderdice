@@ -123,14 +123,16 @@ max 20% max HP). Schildvlak: waarde × 2 (× 1,5 met Torenschild). **A**
 
 ### 3.8 Sudden death (O-3, V-04)
 Vanaf gevechtsronde 12 (baas: 20): beide kanten +15% schade per ronde (cumulatief, multiplicatief na
-multCap). **A — open balansvraag.**
+multCap). **A — open balansvraag, wordt beslist met SIM-04.** Tot die beslissing zijn alle drie de
+waarden (`suddenDeath.enabled`, `.startRound`/`.bossStartRound`, `.stepPct`) instelbaar in BalanceConfig.
 
 ---
 
 ## 4. Statwaarden van content
 
 ### 4.1 Zegeningen en relics
-Zie de effecten in CATALOG §7 en §9 (status A). Relic-sterren: ×1,0 / ×1,5 / ×2,0.
+Zie de effecten in CATALOG §7 en §9 (status A). Relic-sterren: ×1,0 / ×1,5 / ×2,0. Relics zitten in
+geen enkele runbeloningstabel (D39); hun kracht wordt alleen via de meta-economie (§9) gedoseerd.
 
 ### 4.2 Gear-basiswaarden (gewoon, verdieping 1)
 | Stat | Waarde | Status |
