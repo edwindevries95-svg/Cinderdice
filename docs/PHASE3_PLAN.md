@@ -32,6 +32,8 @@ TEST_STRATEGY v1.1. Toolchain: Swift 6.0.3 (Linux) + Mac-run aan het einde.
 | F3-5 | Beste rite bij gelijke schade én gelijke rang | de rite met het laagste ID (alleen voor determinisme) |
 | F3-6 | Rondeschade voor de rite- en ★-keuze vóór Fase 4 | Σ waarde × rite-mult op scorende stenen + Σ waarde van de rest (= `combo_odds.py`). Fase 4 vervangt dit door de StrikeResolver via een protocol (`RollEvaluator`) |
 | F3-7 | `combo_odds.py` breekt gelijke schade af op de naam van de rite | gerepareerd: op rang (GAME_DESIGN §5.5); de oude en nieuwe verdeling worden gerapporteerd |
+| F3-8 | Wijzigingen op een steen met eigen Padvlakken (Bloedsteen) | `faceOverrides` (herschikken, vloek, vlakbeitel) vervangen alleen `die.faces`; gravures en tellers gelden per vlakindex in elke context |
+| F3-9 | Wat een Smeltkroes-actie doet als hij niet kan | altijd `throws` zonder wijziging; een vloek op een vlak van 0 doet niets (`false`), Graveertekens of tellers boven het plafond gaan verloren en dat wordt teruggegeven |
 
 ## Stappen
 | Stap | Inhoud | Bestanden (nieuw/gewijzigd) | Tests | Acceptatie |

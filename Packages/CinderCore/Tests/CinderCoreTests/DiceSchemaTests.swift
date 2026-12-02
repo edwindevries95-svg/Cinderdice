@@ -58,7 +58,7 @@ extension ContentValidatorRuleTests {
     }
 
     func test_CV_15_balanceReferenceCheckedWithConfig() throws {
-        try run(["core/die.json": "[\(Self.bone),\(die("die.soul", die: #","counters":{"soul":{"scope":"allFaces","max":"@caps.noSuchCap"}}"#))]"])
+        _ = try run(["core/die.json": "[\(Self.bone),\(die("die.soul", die: #","counters":{"soul":{"scope":"allFaces","max":"@caps.noSuchCap"}}"#))]"])
         let db = try PackLoader.load(packs: RulesetProfile.lab.packs, profile: .lab, from: root).database
         XCTAssertEqual(ContentValidator(db).validate().errors.filter { $0.rule == "CV-15" }, [], "without BalanceConfig @refs are not checked")
         let withConfig = ContentValidator(db, balance: try BalanceConfig.load(profile: .core)).validate()

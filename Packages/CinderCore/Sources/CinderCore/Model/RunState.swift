@@ -64,6 +64,7 @@ public struct DieInstance: Codable, Equatable, Sendable, Identifiable {
 
     public struct ElementInlay: Codable, Equatable, Sendable {
         public var face: Int
+        /// ID of the element face (`face.fire`, `face.frost`, `face.storm`).
         public var element: String
     }
 
