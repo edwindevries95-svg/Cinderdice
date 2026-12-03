@@ -10,7 +10,7 @@ import Foundation
 /// (`drink` heals `combat.potionHealPct` of max HP, at most once per round). Ends with victory or defeat.
 public struct ProbeCombatRules: CombatRules {
     /// Safety net against a rule bug; a probe fight never comes close.
-    public static let roundLimit = 200
+    public static let roundLimit = 200 // lint: allow probe safety net, not a game rule
 
     public init() {}
 

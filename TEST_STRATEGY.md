@@ -1,6 +1,6 @@
-# CINDERDICE — Test Strategy v1.6
+# CINDERDICE — Test Strategy v1.7
 
-Versie **1.6** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
+Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
 [BALANCING](BALANCING.md) §0/§16 · [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md) ·
 [DECISION_LOG](DECISION_LOG.md) §6 (V-01..V-10).
@@ -274,10 +274,11 @@ document zijn nog **ontwerp**.
 | UT-PIPE-05, UT-BUD-01..02 | ✅ geslaagd | `DiceModifierTests` |
 | PT-01..03 | ✅ geslaagd | `DicePropertyTests` |
 | SV-17, DT-08, INT-04 | ✅ geslaagd (Linux en macOS; golden worpen gelijk; SV-17 aangepast aan v2 in Fase 4 stap 2) | `DiceIntegrationTests` |
+| UT-STAT-01..06 (01 basis en laagvolgorde, 02 formule en afronding, 03 bodems en plafonds via CapPolicy, 04 archetype, 05 bronnen: relic-sterren, gezel, zegeningen, wat niet telt, 06 vijand en TimedModifiers), UT-LINT-01..02 | ✅ geslaagd (Fase 4 stap 3, Linux); lint loopt in elke volgende stap mee | `StatStackTests`, `LintTests` |
 | DT-09..11 met het proefgevecht (`ProbeCombatRules`), hervattingscontract, scenariobouwer, harnas faalt bij state buiten RunState | ✅ geslaagd (Fase 4 stap 2a, Linux en macOS); DT-09 blijft de acceptatie van elke volgende stap met de echte regels | `CombatResumeTests`, `ResumeHarness` |
 | SV-18..24, PT-10, UT-JSON-05, P-2-stapvolgorde | ✅ geslaagd (Fase 4 stap 2, Linux en macOS; SV-22 zonder "budget boven max") | `SaveV2Tests` |
 | UT-BUD-03..06 | ⬜ Fase 4 (stat-winst, goud, Asgloed, Laatste Wake) | — |
-| UT-STAT-01..06, UT-STR-01..12, UT-CMB-01..10, UT-ENM-01..06, UT-BOSS-01..06, UT-EFF-xx, UT-LINT-01..02, UT-CFG-04 | ⬜ Fase 4 (ontwerp; plan: docs/PHASE4_PLAN.md) | — |
+| UT-STR-01..12, UT-CMB-01..10, UT-ENM-01..06, UT-BOSS-01..06, UT-EFF-xx, UT-CFG-04 | ⬜ Fase 4 (ontwerp; plan: docs/PHASE4_PLAN.md) | — |
 | PT-06..09, DT-02, DT-09..11 (echte regels), DT-12..13, INT-05..06, EX-01..02, EX-05..07, EX-09..10 | ⬜ Fase 4 (ontwerp) | — |
 | CV-13 | ⬜ Fase 4 (heeft de slagformule nodig) | — |
 | SV-09..11, SV-13..16 | ⬜ Fase 4–5, 7 | — |
@@ -288,6 +289,7 @@ document zijn nog **ontwerp**.
 | Versie | Datum | Wijziging |
 |---|---|---|
 | v1.1 | 2026-12-02 | Fase 2: §13 status, INT-01..03 |
+| v1.7 | 2026-12-03 | Fase 4 stap 3: UT-STAT-01..06, UT-LINT-01..02 geslaagd |
 | v1.6 | 2026-12-03 | Fase 4 stap 2a: DT-09..11 geslaagd met het proefgevecht |
 | v1.5 | 2026-12-03 | Fase 4 stap 2: SV-18..24, PT-10, UT-JSON-05 geslaagd; SV-17 aangepast aan v2; SV-22 "budget boven max" naar de effectmotor |
 | v1.4 | 2026-12-03 | Fase 4 stap 1: CV-17, CV-18 (+ status) |

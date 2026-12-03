@@ -413,4 +413,5 @@ reroll. **A**, validatie V-07.
 | 2026-12-02 | v0.3 Dobbelslag-formules, platte Def, Echo, heal-plafond | audit | analytisch |
 | 2026-12-02 | v1.0: baas ×8 (D21); held HP 120; stat-stap-tabel; resonantie; Asgloed; Expanded-vakjesverdeling; vijand-crits (D20); nieuwe stenen | consolidatie | `Tools/round_ev.py`, `Tools/combo_odds.py` (B) |
 | 2026-12-03 | Fase 4 stap 0: verduidelijkingen in §3.2, §3.5–§3.8, §7.2 volgens F4-4, 8–11, 14, 15, 17, 18, 23, 25 (geen waarde gewijzigd) | ontwerpbesluiten | DECISION_LOG §3.2 |
+| 2026-12-03 | Fase 4 stap 3: `caps.statFloors` (kolom Min van §2: max HP 1, ATK 1, Def/Accuracy/Regen 0) en `meta.trainingRelative` (ATK en max HP relatief, §9.3) in `balance.json`; §2-formule en plafonds A → U (geen waarde gewijzigd) | StatModifierStack | `StatStackTests` (UT-STAT-01..06) |
 | 2026-12-03 | §5 rite-verdeling B → U (geen waarde gewijzigd); `combo_odds.py` kiest bij gelijke schade de hoogste rang (F3-7) | Fase 3 | `ComboDetectorTests` (exact + Monte Carlo) |

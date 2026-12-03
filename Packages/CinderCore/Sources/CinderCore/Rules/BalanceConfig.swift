@@ -19,6 +19,8 @@ public struct BalanceConfig: Codable, Equatable, Sendable {
         public var wayRiteChargesMax: Int, wayRiteChargesMaxWithRelic: Int, soulMax: Int, wildcardsEvaluatedMax: Int
         public var echoPerRound: Int, engravingsPerDie: Int, faceValueMin: Int, faceValueMax: Int, enemyDiceMin: Int
         public var relicShieldCarryPct: Double
+        /// Lower bounds of stats without a cap pair (BALANCING §2, column Min).
+        public var statFloors: [String: Double]
     }
     public struct Structure: Codable, Equatable, Sendable {
         public var boardSize: Int, floorsPerStage: Int, shopEveryNFloors: Int, combatSlotsStart: Int
@@ -101,6 +103,8 @@ public struct BalanceConfig: Codable, Equatable, Sendable {
     }
     public struct Meta: Codable, Equatable, Sendable {
         public var trainingBase: Int, trainingGrowth: Double, trainingLevels: Int, trainingPerLevel: [String: Double]
+        /// Trained stats whose per-level value is relative (+2 % ATK); the others are flat (+0,5 Def) (F4-50).
+        public var trainingRelative: [String]
         public var forgeTypeChange: Int, heirloomEngraveBase: Int, heirloomEngraveGrowth: Double, heirloomEngravesMax: Int
         public var heirloomSlots: Int, petLevelBase: Int, petLevelGrowth: Double, petLevelMax: Int
         public var appraiserShards: Int, appraiserChoices: Int, relicSlots: Int
@@ -281,7 +285,7 @@ extension BalanceConfig {
 
     /// Dictionaries whose keys are data rather than schema.
     static let dataKeyedDictionaries: Set<String> = [
-        "statStep.amounts", "gear.base", "rarity.statMult", "rarity.bonusLines", "rarity.priceMult", "economy.diePrice",
+        "statStep.amounts", "gear.base", "caps.statFloors", "rarity.statMult", "rarity.bonusLines", "rarity.priceMult", "economy.diePrice",
         "tileWeights.core", "tileWeights.expanded", "meta.trainingPerLevel", "resonance.combo", "resonance.crit",
         "resonance.sustain", "resonance.risk", "resonance.dice", "resonance.element",
     ]

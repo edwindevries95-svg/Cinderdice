@@ -1,6 +1,6 @@
-# CINDERDICE — Technische Architectuur v1.6
+# CINDERDICE — Technische Architectuur v1.7
 
-Versie **1.6** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
+Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
 Vervangt v0.3 (D35). Doel: de **volledige Expanded-visie** (GAME_DESIGN §12) moet passen zonder dat
 de fundamenten veranderen. Content toevoegen = **data** toevoegen, geen code (behalve nieuwe
@@ -278,6 +278,15 @@ basisstats → archetype (×1,2/×0,8) → meta (training, Erfstenen) → relics
 ```
 Stat-formule: `(basis + Σplat) × (1 + Σpct) × Πmul`, daarna plafonds. Binnen een bron: volgorde in de
 definitie. Gelijk moment, verschillende zijden: eerst de zijde die aan zet is.
+
+**Implementatie (Fase 4 stap 3, `Combat/StatModifierStack.swift`, `Combat/StatBreakdown.swift`; F4-49..52).**
+`StatModifierStack.hero(run)` en `.enemy(base:traits:ruleset:)` geven een `StatBreakdown`: per `StatKey` (vaste
+volgorde) de basis, de bijdragen (`StatLayer`, bron, plat/pct/mul), de ruwe waarde, de begrensde waarde en welke grens
+gold, plus de overgeslagen statregels met reden; `combatStats` levert de vastgelegde `CombatStats` (R-4).
+`effective(_:modifiers:)` legt de `TimedModifier`s erop tijdens het gevecht. Grenzen alleen via
+`CapPolicy.clamp(_ stat:_:)` (plafonds + `caps.statFloors`). `CombatScenario` neemt beide kanten uit de stack.
+Lint (vanaf stap 3 in elke stap): UT-LINT-01 (geen getallen behalve 0 en 1 in `Combat/`, `Effects/`; uitzondering
+alleen met `// lint: allow <reden>`), UT-LINT-02 (geen ongesorteerde iteratie over Dictionary/Set).
 
 ### 5.4 RollPipeline (GAME_DESIGN §5.3)
 ```swift
@@ -667,6 +676,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v0.2 | Eerste architectuur (tijd-auto-gevecht) |
 | v0.3 | Audit TC-01..11: Dobbelslag, RollPipeline, ComboDetector-contexten, TriggerBudget, CapPolicy, DieInstance (toen §6.1) |
 | v1.0 | Profielen (§3), packs als eigen hoofdstuk (§4), gesloten effectvocabulaire (§6), DieInstance nu §7.2 met `origin`, HeroState met Graveertekens, ProfileState met prestaties/codex/daily, BalanceConfig-keys (§8), replay en contentHash (§9), simulator (§12), risico's (§14) |
+| v1.7 | Fase 4 stap 3: §5.3 implementatie StatModifierStack, StatBreakdown, CapPolicy-grenzen, lint |
 | v1.6 | Fase 4 stap 2a: §5.2 implementatie hervattingsframework (CombatSession, CombatRules, ProbeCombatRules, CombatScenario, `simulate-combat`) |
 | v1.5 | Fase 4 stap 2: §7.3 CombatState v2 gebouwd (Milli, CombatStats, invarianten); §9 implementatie P-1..P-3, R-6, migratie v1 → v2, fixtures `run_v2.json` en golden migratie |
 | v1.4 | Fase 4 stap 1: §6.2 `strikeEvery`; §6.3 `dealDamage`, `surviveLethal`, `custom {id, rule}`, gevechtsschema (argumenten, baas-, gear- en gezelschema; CV-17/18) |

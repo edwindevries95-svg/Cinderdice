@@ -1,6 +1,6 @@
 # CINDERDICE — Decision Log v1.5
 
-Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3; v1.4: F4-1..F4-37 voor Fase 4; v1.5: F4-38..F4-46, schema uit Fase 4-stap 1; v1.6: F4-47..F4-48, savegame v2 uit Fase 4-stap 2). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
+Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3; v1.4: F4-1..F4-37 voor Fase 4; v1.5: F4-38..F4-46, schema uit Fase 4-stap 1; v1.6: F4-47..F4-48, savegame v2 uit Fase 4-stap 2; v1.7: F4-49..F4-52, StatModifierStack uit Fase 4-stap 3). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
 Andere documenten verwijzen hiernaar met het nummer (Dxx, Axx, Oxx, Txx, Vxx).
 
 Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
@@ -274,11 +274,21 @@ zonder bezwaar aanvaard (stap 2).
 | F4-47 | stap 2 | Migratie van een v1-gevecht | Een v1-save met een lopend gevecht (`combat` ≠ null) is **niet** te migreren: v1 kende geen gevechtsmotor, dus cursor, vastgelegde stats en kanten ontbreken. De migratie faalt; volgens P-1 blijft het bestand staan (kopie in `corrupt/` met reden) en valt het laden terug op `.bak`. In de praktijk komt dit niet voor: v1 (Fase 2–3) kon geen gevecht starten |
 | F4-48 | stap 2 | Ongebruikte v1-tellers | `counters.perFloor` en `counters.perRun` (in v1 altijd leeg) gaan naar de ene `TriggerBudget` als `"perFloor|<sleutel>"` / `"perRun|<sleutel>"`; v2 heeft daarnaast `counters.resources` (goud uit triggers en stat-stappen per verdieping, Laatste Wake) en `hero.statGainsMilli`; gear krijgt concrete `lines` in duizendsten (R-2). Elke wijziging staat in `RunMigrations.v1ToV2Changes` (SV-19) |
 
+**StatModifierStack in Fase 4-stap 3 (F4-49..F4-52).** Lezing van TECH §5.3 en BALANCING §2–§4 voor de code; geen
+nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 3.
+| # | Plan | Vraag | Besluit |
+|---|---|---|---|
+| F4-49 | stap 3 | Wat telt mee in de vastgelegde stats (R-4) | alleen **onvoorwaardelijke `passive`** regels `statAdd` (zonder `perPip`), `statMul` en `critRangeAdd` van `ready` records waarvan de `requires`-vlaggen in de ruleset staan. Voorwaardelijke passives (Rouwkroon onder 50 % HP), `perPip` en getriggerde regels worden in het gevecht uitgerekend (EffectResolver); de breakdown noemt overgeslagen statregels met de reden |
+| F4-50 | stap 3 | Lagen en bronnen | basis (BALANCING §2; vijand: content + `enemy.critRate/critDmg`) → **archetype** = de `archetype` van de basis van elk gedragen gearstuk (slotvolgorde), als factor in Πmul → **meta** = training (`meta.trainingRelative`: ATK en max HP relatief in Σpct, de rest plat; uit in een Zuivere Run; Erfstenen geven geen stats) → **relics** in loadout-volgorde, bedrag × `rarity.relicStarMult[★−1]` (crit-bereik afgerond) → **gear** per slot: gerolde regels (plat), dan de effecten van de basis, dan die van het benoemde stuk → **zegeningen** (volgorde van verkrijgen) → **run-winst** (`statGainsMilli`, plat) → **Tekens** → **gezel** (passives; het niveaubonus volgt met de meta in Fase 7) → extensies (nog geen) → vijandtraits |
+| F4-51 | stap 3 | Eenheden, afronding en grenzen | Σplat in de eenheid van de stat (crit +3 % = +0,03, ook voor percentagestats); `statMul` = Σpct; `stacking: multiplicative` = ×(1 + bedrag). Max HP half van nul af naar een geheel getal, de rest in duizendsten (R-2). Grenzen alleen in CapPolicy: de plafonds van §2 en de bodems `caps.statFloors` (kolom Min). Crit-bereik: geheel, zonder plafond |
+| F4-52 | stap 3 | Stats tijdens het gevecht | effectief = `(vastgelegd + Σplat) × (1 + Σpct) × Πmul` van de opgeslagen `TimedModifier`s (lijstvolgorde), daarna opnieuw de grenzen; een relatieve modifier werkt dus op de vastgelegde waarde, niet op de basis |
+
 ## 7. Wijzigingshistorie
 | Versie | Datum | Wijziging |
 |---|---|---|
 | v0.2 | 2026-12-02 | D1–D9 |
 | v0.3 | 2026-12-02 | D10–D15 (audit 1.0) |
+| v1.7 | 2026-12-03 | Fase 4 stap 3: F4-49..F4-52 (StatModifierStack) |
 | v1.6 | 2026-12-03 | Fase 4 stap 2: F4-47..F4-48 (migratie v1 → v2); F4-38..46 aanvaard |
 | v1.5 | 2026-12-03 | Fase 4 stap 1: F4-38..F4-46 (schema voor gevechtseffecten, bazen, gear, gezellen) |
 | v1.4 | 2026-12-03 | Fase 4 stap 0: §3.2 F4-1..F4-37 (ontwerpvragen, determinisme, bewaarpunten, persistence) |

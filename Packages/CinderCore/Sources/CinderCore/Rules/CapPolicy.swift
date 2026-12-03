@@ -1,5 +1,5 @@
-/// The only place where caps are applied (TECH §8, P7). Fase 2 provides the clamp functions; the combat systems
-/// that call them follow in Fase 3–4.
+/// The only place where caps are applied (TECH §8, P7). The StatModifierStack (Fase 4 step 3) applies every stat
+/// floor and cap through `clamp(_:_:)`.
 public struct CapPolicy: Sendable {
     public let caps: BalanceConfig.Caps
 
@@ -20,6 +20,24 @@ public struct CapPolicy: Sendable {
         case .killRecovery: return min(max(value, 0), caps.killRecovery)
         case .speed: return min(max(value, caps.speedMin), caps.speedMax)
         }
+    }
+
+    /// Which bound clamped a stat (StatBreakdown).
+    public enum Bound: String, Codable, Sendable { case floor, cap }
+
+    /// Floor and cap of every combat stat (BALANCING §2): the capped stats above, the floors of `caps.statFloors`.
+    /// Returns the clamped value and the bound that applied.
+    public func clamp(_ stat: StatKey, _ value: Double) -> (Double, Bound?) {
+        let clamped: Double
+        if let capped = CappedStat(rawValue: stat.rawValue) {
+            clamped = clamp(capped, value)
+        } else if let floor = caps.statFloors[stat.rawValue] {
+            clamped = max(value, floor)
+        } else {
+            clamped = value
+        }
+        if clamped == value { return (value, nil) }
+        return (clamped, clamped > value ? .floor : .cap)
     }
 
     /// Strike multiplier cap (×6 core, ×8 expanded). Crit is applied separately and is not part of this cap.

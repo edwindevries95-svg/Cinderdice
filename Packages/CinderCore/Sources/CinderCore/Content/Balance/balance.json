@@ -50,7 +50,14 @@
     "faceValueMin": 0,
     "faceValueMax": 9,
     "enemyDiceMin": 1,
-    "relicShieldCarryPct": 0.2
+    "relicShieldCarryPct": 0.2,
+    "statFloors": {
+      "maxHP": 1,
+      "atk": 1,
+      "def": 0,
+      "accuracy": 0,
+      "regen": 0
+    }
   },
   "structure": {
     "boardSize": 24,
@@ -323,6 +330,7 @@
     "trainingBase": 20,
     "trainingGrowth": 1.22,
     "trainingLevels": 20,
+    "trainingRelative": ["atk", "maxHP"],
     "trainingPerLevel": {
       "atk": 0.02,
       "maxHP": 0.03,
