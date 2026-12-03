@@ -75,7 +75,8 @@ kill, Asgloed als resource (X2), Wegrite-ladingen uitvoeren (X3), groei-triggers
 ## Resultaat (2026-12-03)
 Alle acht stappen zijn gebouwd en gecommit. `Tools/ci.sh` op Linux x86_64 (Swift 6.0.3): **147/147 tests**
 (146 CinderCore + 1 CinderExpansion), 0 validatiefouten in core/expanded/lab, 387 ID's (ready 71, stub 316).
-Op macOS arm64 groen t/m stap 7 (139/139, contenthashes gelijk); stap 8 wacht op een Mac-run.
+**macOS-run (2026-12-03):** macOS 26 (arm64), Swift 6.4.2 → `Tools/ci.sh` groen, 147/147 tests, 0 validatiefouten,
+contenthashes identiek aan Linux (core `9c4b952a…`, expanded `068680ea…`, lab `66163ea4…`), golden worpen DT-08 gelijk.
 
 **Gebouwd en getest**
 | Onderdeel | Code | Tests |

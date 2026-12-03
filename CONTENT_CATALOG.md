@@ -233,6 +233,9 @@ Context: `path` / `combat` / `both`. Prijs = basisprijs bij de Smous. "Max" = na
 | die.echo | Echosteen | exp | ✚ | rare | combat | 1 2 3 4 5 6 | Echo-slagen gebruiken de waarde van deze steen ×1,5 in plaats van de hoogste | speed | 110 | ach.echo_100 |
 | die.compass | Kompassteen | exp | ✚ | rare | path | 1 2 3 4 5 5 | na de bewegingsworp mag je deze steen ±1 aanpassen (requires diceControl) | control, movement | 100 | ach.full_lap_7 |
 
+Noot (Fase 3): in de packs heeft `die.gold` unlock `default`, omdat `ach.gold_hoard` EXP-content is en een
+core-record er niet naar mag verwijzen (DECISION_LOG T12). `die.soul` heeft prijs 0: alleen een drop (T13).
+
 ### 5.3 Identiteit en regelkaart (D22, DR-01)
 **Algemeen:** Padstenen worden gegooid bij `rollMovement`; Slagstenen aan het begin van elke
 gevechtsronde (allemaal tegelijk); minigames volgens GAME_DESIGN §4.3. Waarde via de pipeline
