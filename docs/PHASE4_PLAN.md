@@ -7,8 +7,8 @@ persistence, F4-47..48) gereed, Linux + macOS 168/168 · stap 2a (hervattingsfra
 proefgevecht) gereed, Linux + macOS 178/178 · stap 3 (StatModifierStack + CapPolicy, F4-49..52) gereed, Linux +
 macOS 189/189 · stap 4 (EffectResolver + condities + budgetten, F4-53..57) gereed, Linux +
 macOS 209/209 · stap 5 (StrikeResolver + StrikeEvaluator, F4-58..60) gereed, Linux +
-macOS 223/223 · stap 6 (EnemyFactory + statussen, F4-61..63) gereed, Linux 231/231 · volgende:
-macOS-run stap 6, daarna stap 7 (CombatEngine).
+macOS 223/223 · stap 6 (EnemyFactory + statussen, F4-61..63) gereed, Linux +
+macOS 231/231 · volgende: stap 7 (CombatEngine).
 Basis: GAME_DESIGN §5–§7, BALANCING §2–§4, §7, §11–§13, TECHNICAL_ARCHITECTURE §3, §5.2–§5.5, §6–§9,
 CONTENT_CATALOG §3–§4, §7–§10, CONTENT_AUDIT (OP-01..10), DEVELOPMENT_ROADMAP Fase 4, TEST_STRATEGY §4–§7,
 de code van Fase 2–3 (`Packages/CinderCore`).
