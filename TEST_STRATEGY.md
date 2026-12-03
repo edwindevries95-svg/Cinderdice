@@ -274,7 +274,7 @@ document zijn nog **ontwerp**.
 | UT-PIPE-05, UT-BUD-01..02 | ✅ geslaagd | `DiceModifierTests` |
 | PT-01..03 | ✅ geslaagd | `DicePropertyTests` |
 | SV-17, DT-08, INT-04 | ✅ geslaagd (Linux en macOS; golden worpen gelijk; SV-17 aangepast aan v2 in Fase 4 stap 2) | `DiceIntegrationTests` |
-| UT-STAT-01..06 (01 basis en laagvolgorde, 02 formule en afronding, 03 bodems en plafonds via CapPolicy, 04 archetype, 05 bronnen: relic-sterren, gezel, zegeningen, wat niet telt, 06 vijand en TimedModifiers), UT-LINT-01..02 | ✅ geslaagd (Fase 4 stap 3, Linux); lint loopt in elke volgende stap mee | `StatStackTests`, `LintTests` |
+| UT-STAT-01..06 (01 basis en laagvolgorde, 02 formule en afronding, 03 bodems en plafonds via CapPolicy, 04 archetype, 05 bronnen: relic-sterren, gezel, zegeningen, wat niet telt, 06 vijand en TimedModifiers), UT-LINT-01..02 | ✅ geslaagd (Fase 4 stap 3, Linux en macOS); lint loopt in elke volgende stap mee | `StatStackTests`, `LintTests` |
 | DT-09..11 met het proefgevecht (`ProbeCombatRules`), hervattingscontract, scenariobouwer, harnas faalt bij state buiten RunState | ✅ geslaagd (Fase 4 stap 2a, Linux en macOS); DT-09 blijft de acceptatie van elke volgende stap met de echte regels | `CombatResumeTests`, `ResumeHarness` |
 | SV-18..24, PT-10, UT-JSON-05, P-2-stapvolgorde | ✅ geslaagd (Fase 4 stap 2, Linux en macOS; SV-22 zonder "budget boven max") | `SaveV2Tests` |
 | UT-BUD-03..06 | ⬜ Fase 4 (stat-winst, goud, Asgloed, Laatste Wake) | — |
