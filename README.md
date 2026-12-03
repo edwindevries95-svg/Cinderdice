@@ -15,8 +15,8 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 |---|---|
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency), SwiftUI voor de app (vanaf Fase 5) |
-| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); volgende: stap 10 (simulator), na akkoord** |
-| **Tests** | `Tools/ci.sh`: **346/346 groen** op Linux (Swift 6.0.3); macOS (arm64) laatst 340/340 bij de deelstap INT-05/EX (`8d87a94`), identieke contenthashes; 9.5b nog niet op macOS gecontroleerd, identieke contenthashes |
+| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); volgende: stap 10 (simulator)** |
+| **Tests** | `Tools/ci.sh`: **346/346 groen** op Linux (Swift 6.0.3); macOS (arm64) **346/346 groen** bij 9.5b (`0424a85`): identieke contenthashes, golden bestanden (DT-12, DT-13, INT-05) gelijk |
 | **Content** | 387 content-ID's in packs; 100 `ready` in `expanded` (62 in `core`), de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
 
@@ -244,11 +244,12 @@ ontgrendelingen, startopties, prestaties, codex/lore, en dagelijkse seed met Asn
 | 9.4 | Statistieken binnen de regelstappen, idempotente `finishCombat` (F4-76); een baas vlucht nooit (F4-77) | 316 ✅ |
 | 9.5a | Referentiefixture `run_v2.json` (lopende baasrun), golden vervolg drink/skip, DT-12, DT-13, PT-09, velddekking (F4-78) | 328 ✅ |
 | — | INT-05 combinatiematrix (420 gevechten, golden zonder open ontwerpvragen) en exploittests EX-01/02/05/06/07/09/10 (F4-79); geen problemen gevonden | 340 ✅ (macOS 340) |
-| 9.5b | Savegame v2 bevroren: vastgepinde fixtures, generator weigert ze ook met `--force`, schemavingerafdruk (F4-80) | **346 ✅** |
+| 9.5b | Savegame v2 bevroren: vastgepinde fixtures, generator weigert ze ook met `--force`, schemavingerafdruk (F4-80) | **346 ✅** (macOS 346) |
 | 10 | Simulator-basis en rapport (SIM-02), BALANCING §3/§13 meten | — |
 
 Openstaande ontwerpvragen staan in [DECISION_LOG §4](DECISION_LOG.md) (O-3 sudden-death-waarden, O-6
-interpretaties van de CombatEngine, O-7 `onLowHP`). Ze staan ook als open issues op GitHub. Voor O-3 geldt een
+interpretaties van de CombatEngine, O-7 `onLowHP`). Ze staan ook als open issues op GitHub. O-15 (schaduwgevecht in DT-12) is gesloten met optie (a): het
+schaduwgevecht komt in DT-12 zodra `enemy.shadow_warden` ready is (Fase 5). Voor O-3 geldt een
 **voorlopig besluit**: de huidige instellingen blijven (aan, ronde 12, baas ronde 20, +15 %) tot de simulator
 (SIM-04, stap 10) aan en uit vergelijkt; het issue blijft open.
 
@@ -307,7 +308,7 @@ Alles hieronder zit in het Swift-package `Packages/CinderCore`. Er is nog geen a
   overwinning, anders terug naar het bord; vluchten telt nooit als winst. Een baas vlucht nooit.
 - **Referentiefixture en golden bestanden** (stap 9.5a): `run_v2.json` is een echt gespeelde, lopende baasrun waarin
   elk opgeslagen veld gevuld is (of met reden leeg). Het vervolg met "drinken" en met "overslaan" en vijf
-  referentiegevechten liggen vast als golden bestanden met een hash per bewaarpunt (gelijk op Linux; macOS-controle volgt).
+  referentiegevechten liggen vast als golden bestanden met een hash per bewaarpunt (gelijk op Linux en macOS).
 - **Combinatiematrix en exploittests** (INT-05, EX): 420 gevechten (elke Slagrij × buildlaag × tegenstander × profiel),
   elk twee keer gespeeld met controle van alle invarianten na elk event; de uitkomsten liggen vast in
   `int05_matrix.json`, behalve cellen die een open ontwerpvraag raken (O-6(e), O-6(g); issues 8 en 9). De
@@ -483,7 +484,7 @@ ernaar, en `check_doc_refs.py` controleert dat er geen ongedefinieerde ID's zijn
 | **SV** savegame | schema v1/v2, migraties, corrupte bestanden, inhoudelijke laadcontrole, crashes bij elke schrijfstap, afsluiting, referentiefixture met velddekking, bevroren fixtures (SV-06) en schemavingerafdruk (SV-25) | oude saves blijven laden, niets gaat stil verloren of dubbel |
 | **SIM / PLAY / UX / PF** | simulator, speeltests, UI, performance | volgen in latere fasen |
 
-Huidige stand: **346 tests groen** (345 CinderCore + 1 CinderExpansion) op Linux; macOS laatst 340/340 (deelstap INT-05/EX). De contenthashes
+Huidige stand: **346 tests groen** (345 CinderCore + 1 CinderExpansion) op Linux en op macOS (stap 9.5b, `0424a85`). De contenthashes
 zijn op beide platforms identiek: core `f125cb6c…`, expanded `b4865cf5…`, lab `9a0230af…`.
 
 ---

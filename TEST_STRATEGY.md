@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.21
+# CINDERDICE — Test Strategy v1.22
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -126,7 +126,7 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | DT-09 | Hervatten = onafgebroken op elk bewaarpunt, via echte SaveManager-bytes en een nieuwe ContentDatabase: identieke events na het bewaarpunt, eind-`RunState`, alle 7 RNG-streams en budgetten; aantal events per trigger gelijk |
 | DT-10 | Twee aparte processen (`cinder-tool simulate-combat --seed …`) geven byte-identieke uitvoer en eind-save |
 | DT-11 | `advance(until: .end)` = herhaald `.nextDecision` met de automatische regel (F4-33) |
-| DT-12 | Golden gevechten (normaal, schaduw, baas met fasen, verdieping 1/5/10, Stage 1–3) gelijk op Linux en macOS. Stap 9.5a: Stage 1 met vijf gevechten (besluit C); Stage 2–3, elites en het schaduwgevecht (O-15) volgen zodra ze `ready` zijn |
+| DT-12 | Golden gevechten (normaal, schaduw, baas met fasen, verdieping 1/5/10, Stage 1–3) gelijk op Linux en macOS. Stap 9.5a: Stage 1 met vijf gevechten (besluit C); Stage 2–3, elites en het schaduwgevecht volgen zodra ze `ready` zijn (O-15 besloten met (a): het schaduwgevecht komt erbij zodra `enemy.shadow_warden` ready is, Fase 5). macOS-run stap 9.5b: DT-12, DT-13 en INT-05 gelijk aan de committed golden bestanden |
 | DT-13 | Golden save-bytes van een vast gevecht, byte-identiek op Linux en macOS (stap 9.5a: `run_v2.json` laden → opslaan geeft dezelfde bytes, het recept schrijft dezelfde bytes, en het golden vervolg met SHA-256 per bewaarpunt) |
 
 ### 5.3 Save en migratie (SV)
@@ -310,6 +310,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
+| v1.22 | 2026-12-03 | DT-12: O-15 besloten met (a); macOS-run stap 9.5b vastgelegd (346/346, golden gelijk) |
 | v1.21 | 2026-12-03 | Fase 4 stap 9.5b: SV-25 (schemavingerafdruk), SV-06 bevroren fixtures (F4-80) |
 | v1.20 | 2026-12-03 | SIM-04 uitgebreid volgens het voorlopige O-3-besluit (aan/uit, frequentie per vijandsoort, geraakte builds, effect bij vijanden en bazen) |
 | v1.19 | 2026-12-03 | Fase 4 stap 9.5 (deelstap): INT-05 (420 gevechten, golden zonder open ontwerpvragen), EX-01, 02, 05, 06, 07, 09, 10 (F4-79) |
