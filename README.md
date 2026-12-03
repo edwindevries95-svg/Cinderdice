@@ -15,7 +15,7 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 |---|---|
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency), SwiftUI voor de app (vanaf Fase 5) |
-| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); stap 10 (simulator) afgerond: nulmeting `reports/sim-2026-12-03-5a587fb/` goedgekeurd; open: O-3, O-16 (G4), O-17 (G3); volgende: DECISION_LOG-audit en voorbereiding Fase 5** |
+| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); stap 10 (simulator) afgerond: nulmeting `reports/sim-2026-12-03-5a587fb/` goedgekeurd; open: O-3, O-16 (G4), O-17 (G3); DECISION_LOG-audit voorgelegd ([rapport](docs/DECISION_LOG_AUDIT.md)), daarna voorbereiding Fase 5** |
 | **Tests** | `Tools/ci.sh`: **360/360 groen** op Linux (Swift 6.0.3), inclusief de simulatortests van stap 10; macOS (arm64) **360/360 groen** bij `46b2dce`: identieke contenthashes, golden bestanden (DT-12, DT-13, INT-05) gelijk |
 | **Content** | 387 content-ID's in packs; 100 `ready` in `expanded` (62 in `core`), de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
@@ -557,6 +557,7 @@ Bij een conflict geldt: **DECISION_LOG > GAME_DESIGN > CONTENT_CATALOG/BALANCING
 | [docs/PHASE3_PLAN](docs/PHASE3_PLAN.md) | plan, besluiten F3-1..17 en resultaat Fase 3 |
 | [docs/PHASE4_PLAN](docs/PHASE4_PLAN.md) | plan Fase 4 (stap 0–10) en de stand |
 | [docs/PHASE4_AUDIT](docs/PHASE4_AUDIT.md) | architectuur- en risicoaudit van het Fase 4-plan |
+| [docs/DECISION_LOG_AUDIT](docs/DECISION_LOG_AUDIT.md) | volledige audit van DECISION_LOG (na stap 10): bevindingen DL-01..DL-13, wacht op akkoord |
 | [CONTENT_AUDIT](CONTENT_AUDIT.md) | contentaudit 1.0 (historisch) |
 | `docs/history/` | eerdere versies van documenten |
 
