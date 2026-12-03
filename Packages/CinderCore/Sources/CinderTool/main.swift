@@ -8,7 +8,7 @@ import Foundation
 //   cinder-tool daily YYYY-MM-DD     show the daily seed for a date
 //   cinder-tool make-fixtures DIR [--force NAME …]   write missing save fixtures of the current schema versions (SV-06);
 //                                    an existing fixture is only replaced when named after --force, and reported
-//   cinder-tool make-golden DIR [--fixtures DIR] [--force]   write the golden records (DT-12, DT-13); an existing one
+//   cinder-tool make-golden DIR [--fixtures DIR] [--force]   write the golden records (DT-12, DT-13, INT-05); an existing one
 //                                    that differs is reported and only replaced with --force
 //   cinder-tool simulate-combat --seed CODE [--enemy ID] [--hp N] [--save FILE]
 //                                    play a scenario fight (CombatEngine) to the end and print every event and save point (DT-10)
@@ -98,19 +98,25 @@ case "make-golden":
         let fixture = try manager.decode(RunState.self, data: fixtureData, database: database, balance: balance).0
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var failed = false
-        for (name, file) in [(GoldenRecords.fileNames.continuation,
-                              try GoldenRecords.continuation(of: fixture, fixtureData: fixtureData, database: database, balance: balance)),
-                             (GoldenRecords.fileNames.fights, try GoldenRecords.fights(database: database, balance: balance))] {
+        // Each record with its own comparison (the matrix has its own format, INT-05).
+        let records: [(String, Data, (Data) throws -> [String])] = try [
+            (GoldenRecords.fileNames.continuation,
+             try GoldenRecords.continuation(of: fixture, fixtureData: fixtureData, database: database, balance: balance)),
+            (GoldenRecords.fileNames.fights, try GoldenRecords.fights(database: database, balance: balance)),
+        ].map { (name, file) in (name, try GoldenRecords.data(file), { GoldenRecords.compare(committed: try GoldenRecords.parse($0), fresh: file) }) }
+            + [try { () throws -> (String, Data, (Data) throws -> [String]) in
+                let matrix = try GoldenMatrix.make()
+                return (GoldenMatrix.fileName, try GoldenMatrix.data(matrix), { GoldenMatrix.compare(committed: try GoldenMatrix.parse($0), fresh: matrix) })
+            }()]
+        for (name, data, compare) in records {
             let target = folder.appendingPathComponent(name)
-            let data = try GoldenRecords.data(file)
             guard let old = FileManager.default.contents(atPath: target.path) else {
                 try data.write(to: target)
                 print("wrote \(name) (sha256 \(SHA256.hex(data)))")
                 continue
             }
             if old == data { print("unchanged \(name)"); continue }
-            let differences = GoldenRecords.compare(committed: try GoldenRecords.parse(old), fresh: file)
-            for d in differences { print("  \(d)") }
+            for d in try compare(old) { print("  \(d)") }
             if args.contains("--force") {
                 try data.write(to: target)
                 print("OVERWROTE \(name): sha256 \(SHA256.hex(old)) → \(SHA256.hex(data)); register the reason in DECISION_LOG")

@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.18
+# CINDERDICE — Technische Architectuur v1.19
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -57,7 +57,7 @@ Cinderdice/
 │  │  ├─ Rewards/       RewardGenerator
 │  │  ├─ Run/           RunManager, RunPhase, GameAction, GameEvent, RunScore, RunStatistics
 │  │  ├─ Progression/   ProfileState, Training, Forge (Erfstenen), Appraiser, Pets, Unlocks, Settlement
-│  │  ├─ Persistence/   SaveManager, SaveEnvelope, SaveDocument, MigrationRegistry, IDRemapper, SaveFixtures, GoldenRecords
+│  │  ├─ Persistence/   SaveManager, SaveEnvelope, SaveDocument, MigrationRegistry, IDRemapper, SaveFixtures, GoldenRecords, GoldenMatrix
 │  │  ├─ Model/         RunState, HeroState, DieInstance, CombatState (schema), ProfileState, Settings, RunFactory
 │  │  ├─ Foundation/    JSONValue (canonieke JSON), SHA256
 │  │  └─ Extension/     RunExtension-protocol, ExtensionRegistry, ExtensionStateBlob
@@ -653,6 +653,10 @@ ander pad muteert `ProfileState` tijdens een run.
   met "skip") en `dt12_fights.json` (DT-12), gemaakt met `cinder-tool make-golden`. Per bewaarpunt de SHA-256 van de
   opgeslagen bytes en van de events; ze gelden bij de content- en balanshash waarmee ze gemaakt zijn (R-6). Een andere
   hash wordt expliciet gemeld; opnieuw maken kan alleen bewust met `--force` en een registratie in DECISION_LOG.
+- **Combinatiematrix (`golden/int05_matrix.json`, INT-05, F4-79):** `GoldenMatrix` bouwt 420 gevechten (5 Slagrijen ×
+  6 buildlagen × 7 tegenstanders × `core`/`expanded`) en speelt ze in auditmodus. Het bestand bevat per profiel de
+  content- en balanshash, de uitkomst van elke cel zonder open ontwerpvraag (SHA-256 van de events en de eindtoestand)
+  en de uitgesloten cellen met reden (O-6(e), O-6(g)). Zelfde bescherming als de andere golden bestanden (`make-golden`).
 
 **Fase 4-besluiten** (F4-36, F4-37, R-6; gebouwd in Fase 4 stap 2):
 - **P-1 Foutklassen:** een integriteitsfout (geen JSON, formaat, checksum) → quarantaine zoals nu. Een
@@ -780,6 +784,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.19 | Fase 4 stap 9.5 (deelstap): §9 combinatiematrix `int05_matrix.json` en `GoldenMatrix` (F4-79) |
 | v1.18 | Fase 4 stap 9.5a: §9 referentiefixture v2, golden bestanden, `make-fixtures --force NAAM`, `make-golden` (F4-78) |
 | v1.17 | F4-76 bevestigd; F4-77 (een baas vlucht nooit: CV-17, laadcontrole); §6 gevechtsschema |
 | v1.16 | Fase 4 stap 9.4: §5.2 statistieken en `finishCombat` (F4-76); §9 meerprocesrisico |

@@ -239,7 +239,8 @@ final class SaveV2FreezeTests: XCTestCase {
         XCTAssertEqual(try snapshot(), before, "a fixture or golden file changed")
         XCTAssertEqual(goldenTemporaries(), temporaries, "temporary golden directories are removed")
         XCTAssertEqual(Set(before.keys), ["saves/run_v1.json", "saves/run_v1_migrated_v2.json", "saves/run_v2.json", "saves/profile_v1.json",
-                                          "saves/settings_v1.json", "golden/run_v2_continuation.json", "golden/dt12_fights.json"])
+                                          "saves/settings_v1.json", "golden/run_v2_continuation.json", "golden/dt12_fights.json",
+                                          "golden/int05_matrix.json"])
     }
 
     // MARK: PT-09
