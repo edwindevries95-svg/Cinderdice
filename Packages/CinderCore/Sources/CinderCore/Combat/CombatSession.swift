@@ -1,0 +1,182 @@
+import Foundation
+
+// CombatSession (Fase 4 step 2a, F4-34, TECH §5.2): plays a fight from save point to save point and guards the
+// resume contract. The rules of a round sit behind `CombatRules`; until the CombatEngine exists (step 7) the
+// trivial `ProbeCombatRules` is used to test the framework.
+//
+// Contract (F4-34): at a save point every effect before the cursor is fully applied (state, budgets, RNG) and none
+// after it. A rule step works on a copy of the run and is committed only when it ends on a valid save point, so a
+// half-played round can never be observed or saved. Resuming loads the run and executes and draws nothing.
+
+/// How far `advance` plays (TECH §5.1 `GameAction.advanceCombat`).
+public enum CombatAdvance: String, Codable, Sendable { case nextDecision, end }
+
+/// What happened in a fight, in order. Events are not saved; they can change freely between versions.
+public enum CombatEvent: Codable, Equatable, Sendable {
+    case roundStarted(round: Int)
+    case diceRolled(side: RollSide, values: [Int], rite: ContentID?)
+    case damage(target: RollSide, amount: Int, hpLeft: Int)
+    case decision(point: DecisionPoint)
+    case decided(kind: DecisionKind, option: String)
+    case potion(healed: Int, chargesLeft: Int)
+    case roundEnded(round: Int)
+    case combatEnded(outcome: CombatOutcome)
+}
+
+/// Everything a rule step may read besides the run: content, balance and the dice machinery (R-1).
+public struct CombatContext: Sendable {
+    public let database: ContentDatabase
+    public let balance: BalanceConfig
+    public let pipeline: RollPipeline
+    public let detector: ComboDetector
+
+    public init(database: ContentDatabase, balance: BalanceConfig, ruleset: Ruleset) {
+        self.database = database; self.balance = balance
+        pipeline = RollPipeline(database: database, balance: balance)
+        detector = ComboDetector(database: database, ruleset: ruleset, balance: balance)
+    }
+}
+
+/// The rules of a fight between two save points. Both functions start on a save point and must end on the next one.
+public protocol CombatRules: Sendable {
+    /// From `roundStart(n)`: plays round n up to the next save point (`roundStart(n+1)`, a decision or the end).
+    func playRound(_ run: inout RunState, _ context: CombatContext) throws -> [CombatEvent]
+    /// From a decision point: applies the chosen option and plays on to the next save point.
+    func resolve(_ decision: DecisionPoint, option: String, _ run: inout RunState, _ context: CombatContext) throws -> [CombatEvent]
+}
+
+public struct CombatSession: Sendable {
+    public enum Error: Swift.Error, Equatable, CustomStringConvertible {
+        case noCombat
+        case invalidState([String])
+        case notAtDecision(CombatCursor)
+        case atDecision(DecisionKind)
+        case illegalOption(String, options: [String])
+        case ended(CombatOutcome)
+        /// A rule step did not end on a legal next save point (a bug in the rules, never a player error).
+        case contractViolated(from: CombatCursor, to: CombatCursor, reason: String)
+
+        public var description: String {
+            switch self {
+            case .noCombat: return "the run has no fight in progress"
+            case .invalidState(let v): return "invalid fight state: \(v.joined(separator: "; "))"
+            case .notAtDecision(let c): return "no decision pending (at \(c))"
+            case .atDecision(let k): return "a \(k.rawValue) decision is pending"
+            case .illegalOption(let o, let options): return "'\(o)' is not one of \(options)"
+            case .ended(let o): return "the fight has ended (\(o.rawValue))"
+            case .contractViolated(let a, let b, let r): return "rule step \(a) → \(b) breaks the resume contract: \(r)"
+            }
+        }
+    }
+
+    public private(set) var run: RunState
+    public let rules: CombatRules
+    public let context: CombatContext
+
+    /// Starts or resumes at the run's cursor. Executes and draws nothing.
+    public init(run: RunState, rules: CombatRules, context: CombatContext) throws {
+        guard run.combat != nil else { throw Error.noCombat }
+        let violations = run.invariantViolations()
+        guard violations.isEmpty else { throw Error.invalidState(violations) }
+        self.run = run; self.rules = rules; self.context = context
+    }
+
+    public var cursor: CombatCursor { run.combat!.cursor }
+    public var pendingDecision: DecisionPoint? { run.combat!.pendingDecision }
+    public var isEnded: Bool { if case .ended = cursor { return true }; return false }
+
+    // MARK: Stepping
+
+    /// Plays from a `roundStart` to the next save point. Throws at a decision (use `decide`) or at the end.
+    public mutating func step() throws -> [CombatEvent] {
+        switch cursor {
+        case .roundStart:
+            let (rules, context) = (self.rules, self.context)
+            return try commit { try rules.playRound(&$0, context) }
+        case .decision(let k): throw Error.atDecision(k)
+        case .ended(let o): throw Error.ended(o)
+        }
+    }
+
+    /// Answers the pending decision and plays to the next save point.
+    public mutating func decide(_ option: String) throws -> [CombatEvent] {
+        guard let decision = pendingDecision else { throw Error.notAtDecision(cursor) }
+        guard decision.options.contains(option) else { throw Error.illegalOption(option, options: decision.options) }
+        let (rules, context) = (self.rules, self.context)
+        return try commit { try rules.resolve(decision, option: option, &$0, context) }
+    }
+
+    /// The automatic choice (F4-33): drink when HP is below the threshold and a charge is left; otherwise skip.
+    /// `threshold` is `Settings.decisionHPThreshold` (default `combat.decisionHPThreshold`).
+    public func automaticChoice(threshold: Double) -> String? {
+        guard let decision = pendingDecision, let combat = run.combat else { return nil }
+        switch decision.kind {
+        case .potion:
+            let below = run.hero.hp * Milli.scale < Milli.from(threshold) * combat.hero.stats.maxHP
+            let drink = below && run.hero.potionCharges > 0 && decision.options.contains("drink")
+            return drink ? "drink" : (decision.options.contains("skip") ? "skip" : decision.options.first)
+        case .afterRoll:
+            return decision.options.contains("skip") ? "skip" : decision.options.first
+        }
+    }
+
+    /// `.nextDecision`: plays until a decision is pending or the fight has ended (stops at once if already there).
+    /// `.end`: plays to the end and answers every decision with `automaticChoice` (F4-33, DT-11).
+    public mutating func advance(until target: CombatAdvance, threshold: Double) throws -> [CombatEvent] {
+        var events: [CombatEvent] = []
+        while true {
+            switch cursor {
+            case .ended: return events
+            case .decision:
+                if target == .nextDecision { return events }
+                events += try decide(automaticChoice(threshold: threshold) ?? "")
+            case .roundStart:
+                events += try step()
+                if target == .nextDecision, pendingDecision != nil { return events }
+            }
+        }
+    }
+
+    // MARK: Contract
+
+    /// Runs a rule step on a copy and commits it only when it ends on a legal next save point.
+    private mutating func commit(_ body: (inout RunState) throws -> [CombatEvent]) throws -> [CombatEvent] {
+        let from = cursor
+        let fromRound = run.combat!.round
+        var next = run
+        let events = try body(&next)
+        guard let combat = next.combat else { throw Error.contractViolated(from: from, to: from, reason: "combat removed") }
+        let to = combat.cursor
+        let roundNow: Int
+        if case .roundStart(let n) = from { roundNow = n } else { roundNow = fromRound }
+        var problems = next.invariantViolations()
+        switch to {
+        case .roundStart(let n) where n != roundNow + 1:
+            problems.append("next round must be \(roundNow + 1)")
+        case .decision, .ended:
+            if combat.round != roundNow { problems.append("round \(combat.round) ≠ \(roundNow)") }
+        default: break
+        }
+        if case .decision = from, case .decision = to { problems.append("a decision must lead on") }
+        guard problems.isEmpty else {
+            throw Error.contractViolated(from: from, to: to, reason: problems.joined(separator: "; "))
+        }
+        run = next
+        return events
+    }
+
+    // MARK: Save and resume
+
+    /// Saves the run at its save point (the session is never anywhere else).
+    public func save(to manager: SaveManager, as name: String = "active_run.json") throws {
+        try manager.save(run, as: name)
+    }
+
+    /// Loads the run and resumes at its cursor; executes and draws nothing (F4-34).
+    public static func resume(from manager: SaveManager, name: String = "active_run.json", database: ContentDatabase,
+                              balance: BalanceConfig, rules: CombatRules) throws -> (CombatSession, [SaveManager.Note])? {
+        guard let loaded = try manager.load(RunState.self, from: name, database: database, balance: balance) else { return nil }
+        let context = CombatContext(database: database, balance: balance, ruleset: loaded.document.ruleset)
+        return (try CombatSession(run: loaded.document, rules: rules, context: context), loaded.notes)
+    }
+}

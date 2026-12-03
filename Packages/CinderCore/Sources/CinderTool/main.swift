@@ -7,6 +7,8 @@ import Foundation
 //   cinder-tool seed [CODE]          show a seed code, or a fresh one
 //   cinder-tool daily YYYY-MM-DD     show the daily seed for a date
 //   cinder-tool make-fixtures DIR [--force]   write the save fixtures of the current schema versions (SV-06)
+//   cinder-tool simulate-combat --seed CODE [--enemy ID] [--hp N] [--save FILE]
+//                                    play a probe fight to the end and print every event and save point (DT-10)
 
 func argument(_ name: String, in args: [String]) -> String? {
     guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
@@ -72,7 +74,29 @@ case "make-fixtures":
     } catch {
         print("error: \(error)"); exit(2)
     }
+case "simulate-combat":
+    guard let code = argument("--seed", in: args), let seed = RunSeed(code: code) else {
+        print("usage: cinder-tool simulate-combat --seed CODE [--enemy ID] [--hp N] [--save FILE]"); exit(1)
+    }
+    do {
+        let database = try PackLoader.load(profile: .expanded).database
+        let balance = try BalanceConfig.load(profile: .expanded)
+        let run = try CombatScenario.probe(seed: seed, enemy: ContentID(argument("--enemy", in: args) ?? "enemy.chain_knight"),
+                                           hp: argument("--hp", in: args).flatMap(Int.init) ?? 60,
+                                           database: database, balance: balance)
+        let (lines, final) = try CombatScenario.simulate(run, database: database, balance: balance)
+        for line in lines { print(line) }
+        if let path = argument("--save", in: args) {
+            let file = URL(fileURLWithPath: path)
+            // Fixed app version and clock: the save bytes depend only on the fight (DT-10).
+            let manager = SaveManager(directory: file.deletingLastPathComponent(), appVersion: "simulate-combat",
+                                      clock: { Date(timeIntervalSince1970: 0) })
+            try manager.save(final, as: file.lastPathComponent)
+        }
+    } catch {
+        print("error: \(error)"); exit(2)
+    }
 default:
-    print("usage: cinder-tool validate|seed|daily|make-fixtures …  (CinderExpansion \(CinderExpansion.version))")
+    print("usage: cinder-tool validate|seed|daily|make-fixtures|simulate-combat …  (CinderExpansion \(CinderExpansion.version))")
     exit(args.isEmpty ? 0 : 1)
 }

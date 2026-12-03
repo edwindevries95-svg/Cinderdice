@@ -1,6 +1,6 @@
-# CINDERDICE — Technische Architectuur v1.5
+# CINDERDICE — Technische Architectuur v1.6
 
-Versie **1.5** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
+Versie **1.6** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
 Vervangt v0.3 (D35). Doel: de **volledige Expanded-visie** (GAME_DESIGN §12) moet passen zonder dat
 de fundamenten veranderen. Content toevoegen = **data** toevoegen, geen code (behalve nieuwe
@@ -242,6 +242,22 @@ rondeeinde; `afterRoll` voor X2 in Fase 8) of `ended(outcome)` (afsluiting F4-32
 effect vóór de cursor volledig toegepast (state, budgetten, RNG) en geen enkel effect erna; `advance` gaat verder vanaf
 de cursor; laden voert niets uit en trekt niets. Opslaan midden in een slag kan niet. De RNG staat in `RunState.rng`
 (stream `combat`, F4-2). Toets: DT-09 (hervatten = onafgebroken), DT-10 (twee processen), DT-11 (`.end` = stapsgewijs).
+
+**Implementatie (Fase 4 stap 2a, `Combat/`).**
+- `CombatSession` speelt van bewaarpunt naar bewaarpunt: `step()` (vanaf `roundStart`), `decide(option)` (vanaf een
+  beslispunt), `advance(until: .nextDecision | .end, threshold:)`, `automaticChoice(threshold:)` (F4-33),
+  `save(to:)` en `resume(from:…)` (laden voert niets uit en trekt niets).
+- De regels van een ronde zitten achter het protocol `CombatRules` (`playRound`, `resolve`). Een regelstap werkt op
+  een kopie van de run en wordt alleen vastgelegd als hij eindigt op een geldig volgend bewaarpunt
+  (`roundStart(n+1)`, beslispunt of einde in dezelfde ronde, invarianten in orde); anders `contractViolated` en blijft
+  de sessie ongewijzigd. Een half gespeelde ronde is dus nooit zichtbaar of op te slaan.
+- `ProbeCombatRules`: een bewust triviaal proefgevecht (echte worpen en rites op stream `combat`, schade = som van
+  de waarden, beslispunt drankje, afsluiting) om het raamwerk te toetsen. **Geen spelregel**; de CombatEngine
+  (stap 7) vervangt het.
+- `CombatScenario`: held + vijand zonder volledige run (vijandwaarden ongeschaald uit content, heldstats expliciet
+  tot stap 3); `simulate` geeft elke gebeurtenis en elk bewaarpunt als canonieke JSON-regel.
+- `cinder-tool simulate-combat --seed CODE [--enemy ID] [--hp N] [--save FILE]` voor DT-10.
+- `CombatEvent` wordt niet opgeslagen en mag per versie veranderen.
 
 **Determinismeregels (F4-35).**
 | # | Regel |
@@ -651,6 +667,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v0.2 | Eerste architectuur (tijd-auto-gevecht) |
 | v0.3 | Audit TC-01..11: Dobbelslag, RollPipeline, ComboDetector-contexten, TriggerBudget, CapPolicy, DieInstance (toen §6.1) |
 | v1.0 | Profielen (§3), packs als eigen hoofdstuk (§4), gesloten effectvocabulaire (§6), DieInstance nu §7.2 met `origin`, HeroState met Graveertekens, ProfileState met prestaties/codex/daily, BalanceConfig-keys (§8), replay en contentHash (§9), simulator (§12), risico's (§14) |
+| v1.6 | Fase 4 stap 2a: §5.2 implementatie hervattingsframework (CombatSession, CombatRules, ProbeCombatRules, CombatScenario, `simulate-combat`) |
 | v1.5 | Fase 4 stap 2: §7.3 CombatState v2 gebouwd (Milli, CombatStats, invarianten); §9 implementatie P-1..P-3, R-6, migratie v1 → v2, fixtures `run_v2.json` en golden migratie |
 | v1.4 | Fase 4 stap 1: §6.2 `strikeEvery`; §6.3 `dealDamage`, `surviveLethal`, `custom {id, rule}`, gevechtsschema (argumenten, baas-, gear- en gezelschema; CV-17/18) |
 | v1.3 | Fase 4 stap 0: §5.2 schildtiming, bewaarpunten en hervattingscontract, regels R-1..R-6; §6.2 `roundEvery`; §6.3 `subject`, baasfasen, `custom`-ID's; §7.3 CombatState v2; §9 P-1..P-3, R-6, schemabeleid; §14 TR-8..10 |
