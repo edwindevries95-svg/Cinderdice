@@ -3,7 +3,7 @@
 Status: **plan v2 (na de architectuur- en risicoaudit, [PHASE4_AUDIT.md](PHASE4_AUDIT.md)), goedgekeurd** · 2026-12-03.
 Alle aanbevelingen zijn goedgekeurd en vastgelegd als **F4-1..F4-37** in DECISION_LOG §3.2. **Stap 0 gereed**.
 **Voortgang:** stap 1 (schema en content-basis, F4-38..46) gereed, Linux + macOS 157/157 · stap 2 (savegame v2 en
-persistence, F4-47..48) gereed, Linux 168/168 · volgende: stap 2a (hervattingsframework).
+persistence, F4-47..48) gereed, Linux + macOS 168/168 · volgende: stap 2a (hervattingsframework).
 Basis: GAME_DESIGN §5–§7, BALANCING §2–§4, §7, §11–§13, TECHNICAL_ARCHITECTURE §3, §5.2–§5.5, §6–§9,
 CONTENT_CATALOG §3–§4, §7–§10, CONTENT_AUDIT (OP-01..10), DEVELOPMENT_ROADMAP Fase 4, TEST_STRATEGY §4–§7,
 de code van Fase 2–3 (`Packages/CinderCore`).

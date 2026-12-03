@@ -274,7 +274,7 @@ document zijn nog **ontwerp**.
 | UT-PIPE-05, UT-BUD-01..02 | ✅ geslaagd | `DiceModifierTests` |
 | PT-01..03 | ✅ geslaagd | `DicePropertyTests` |
 | SV-17, DT-08, INT-04 | ✅ geslaagd (Linux en macOS; golden worpen gelijk; SV-17 aangepast aan v2 in Fase 4 stap 2) | `DiceIntegrationTests` |
-| SV-18..24, PT-10, UT-JSON-05, P-2-stapvolgorde | ✅ geslaagd (Fase 4 stap 2, Linux; SV-22 zonder "budget boven max") | `SaveV2Tests` |
+| SV-18..24, PT-10, UT-JSON-05, P-2-stapvolgorde | ✅ geslaagd (Fase 4 stap 2, Linux en macOS; SV-22 zonder "budget boven max") | `SaveV2Tests` |
 | UT-BUD-03..06 | ⬜ Fase 4 (stat-winst, goud, Asgloed, Laatste Wake) | — |
 | UT-STAT-01..06, UT-STR-01..12, UT-CMB-01..10, UT-ENM-01..06, UT-BOSS-01..06, UT-EFF-xx, UT-LINT-01..02, UT-CFG-04 | ⬜ Fase 4 (ontwerp; plan: docs/PHASE4_PLAN.md) | — |
 | PT-06..09, DT-02, DT-09..13, INT-05..06, EX-01..02, EX-05..07, EX-09..10 | ⬜ Fase 4 (ontwerp) | — |
