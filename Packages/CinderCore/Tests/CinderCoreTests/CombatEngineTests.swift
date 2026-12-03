@@ -909,6 +909,39 @@ final class CombatEngineTests: XCTestCase {
         for (a, b) in zip(fired, fired.dropFirst()) { XCTAssertEqual(b - a, n, "fired in round \(a + 1), again in \(b + 1)") }
     }
 
+    /// F4-66 (confirmed): at the round start `onCombatStart` (round 1) and scheduled effects come before the Regen,
+    /// and the companion cooldown goes down only after the status ticks (a status death ends the fight before it).
+    func test_F4_66_roundStartOrder() throws {
+        func index(_ round: [CombatEvent], _ match: (CombatEvent) -> Bool) throws -> Int { try XCTUnwrap(round.firstIndex(where: match)) }
+        func isRegen(_ e: CombatEvent) -> Bool { if case .heal(.hero, "regen", _, _, _) = e { return true }; return false }
+        // onCombatStart before the Regen of round 1.
+        database = patched("relic.last_stand", effects: [spec("onCombatStart", .object(["addShield": .object(["amount": .int(1)])]))])
+        let started = try fight(hp: 100, relics: [RelicLoadoutEntry(defID: "relic.last_stand", stars: 1)],
+                                pet: "pet.grave_hound", hero: { $0.regenMilli = 5000; $0.maxHP = 400; $0.atkMilli = 300 })
+        let all = rounds(try play(started).events)
+        let combatStart = try index(all[0]) { if case .effect(let l) = $0 { return l.trigger == "onCombatStart" }; return false }
+        XCTAssertLessThan(combatStart, try index(all[0], isRegen))
+        // Scheduled effects (the Grafhond fired at the end of round 1) before the Regen of round 2.
+        let scheduled = try index(all[1]) { if case .effect(let l) = $0 { return l.trigger == "scheduled" }; return false }
+        XCTAssertLessThan(scheduled, try index(all[1], isRegen))
+        // The cooldown goes down after the status ticks: a status death in round 2 leaves it untouched.
+        let dying = try fight(pet: "pet.grave_hound", prepare: {
+            $0.combat!.pet?.cooldownLeft = 2
+            $0.combat!.enemy.hp = 1
+            $0.combat!.enemySide.statuses = [StatusInstance(status: "scorch", stacks: 3, roundsLeft: 2)]
+        })
+        let (events, final) = try play(dying)
+        XCTAssertEqual(outcome(final), .victory)
+        XCTAssertTrue(events.contains { if case .statusTick(let t) = $0 { return t.side == .enemy && t.hpLeft == 0 }; return false })
+        XCTAssertEqual(final.combat?.pet?.cooldownLeft, 2, "no cooldown step after a status death")
+        // Without the status death the same start lowers it by one before the rolls.
+        let living = try fight(pet: "pet.grave_hound", hero: { $0.maxHP = 400 }, prepare: { $0.combat!.pet?.cooldownLeft = 2 })
+        var session = try CombatSession(run: living, rules: CombatEngine(),
+                                        context: CombatContext(database: database, balance: balance, ruleset: living.ruleset))
+        _ = try session.step()
+        XCTAssertEqual(session.run.combat?.pet?.cooldownLeft ?? -1, 1)
+    }
+
     // MARK: Check 4: potions (BALANCING §3.5, F4-33)
 
     func test_potionOutsideTheCapUpToMaxHPAndOnce() throws {

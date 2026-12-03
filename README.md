@@ -16,7 +16,7 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency), SwiftUI voor de app (vanaf Fase 5) |
 | **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); volgende: stap 10 (simulator)** |
-| **Tests** | `Tools/ci.sh`: **355/355 groen** op Linux (Swift 6.0.3), inclusief UT-CMB-11 (`onLowHP`, F4-81) en UT-CMB-12 (O-6-bevestigingen, F4-82..86); macOS (arm64) **346/346 groen** bij 9.5b (`0424a85`), de latere commits nog niet op macOS gecontroleerd: identieke contenthashes, golden bestanden (DT-12, DT-13, INT-05) gelijk |
+| **Tests** | `Tools/ci.sh`: **356/356 groen** op Linux (Swift 6.0.3), inclusief UT-CMB-11 (`onLowHP`, F4-81) en UT-CMB-12 (O-6-bevestigingen F4-82..86 en de volgorde van de rondestart F4-66); macOS (arm64) **346/346 groen** bij 9.5b (`0424a85`), de latere commits nog niet op macOS gecontroleerd: identieke contenthashes, golden bestanden (DT-12, DT-13, INT-05) gelijk |
 | **Content** | 387 content-ID's in packs; 100 `ready` in `expanded` (62 in `core`), de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
 
@@ -246,7 +246,7 @@ ontgrendelingen, startopties, prestaties, codex/lore, en dagelijkse seed met Asn
 | — | INT-05 combinatiematrix (420 gevechten, golden zonder open ontwerpvragen) en exploittests EX-01/02/05/06/07/09/10 (F4-79); geen problemen gevonden | 340 ✅ (macOS 340) |
 | 9.5b | Savegame v2 bevroren: vastgepinde fixtures, generator weigert ze ook met `--force`, schemavingerafdruk (F4-80) | **346 ✅** (macOS 346) |
 | O-7 | `onLowHP(p)` definitief (F4-81): elke schadebron controleert haar eigen daling, geneste schade vuurt nooit twee keer; UT-CMB-11 | **350 ✅** |
-| O-6 | O-6(a)–(d), (f) bevestigd (F4-82..F4-86): Echo-keuze, `addEcho`, worp-slagmodifiers, statusdood, gezel-cooldown; code ongewijzigd, UT-CMB-12 | **355 ✅** |
+| O-6 | O-6(a)–(d), (f) bevestigd (F4-82..F4-86): Echo-keuze, `addEcho`, worp-slagmodifiers, statusdood, gezel-cooldown; daarna F4-84-reikwijdte en F4-66-volgorde van de rondestart bevestigd; code ongewijzigd, UT-CMB-12 | **356 ✅** |
 | 10 | Simulator-basis en rapport (SIM-02), BALANCING §3/§13 meten | — |
 
 Openstaande ontwerpvragen staan in [DECISION_LOG §4](DECISION_LOG.md) (O-3 sudden-death-waarden, O-6(e)
@@ -420,7 +420,7 @@ Dit draait, vanuit de root van de repository:
 5. `swift test`, met een telling per testtarget;
 6. contentvalidatie per profiel (`core`, `expanded`, `lab`), met de contenthash.
 
-Bij succes eindigt het met `tests: 355 geslaagd, 0 gefaald` en `CI groen.`.
+Bij succes eindigt het met `tests: 356 geslaagd, 0 gefaald` en `CI groen.`.
 
 ### Los bouwen en testen
 ```bash
@@ -490,7 +490,7 @@ ernaar, en `check_doc_refs.py` controleert dat er geen ongedefinieerde ID's zijn
 | **SV** savegame | schema v1/v2, migraties, corrupte bestanden, inhoudelijke laadcontrole, crashes bij elke schrijfstap, afsluiting, referentiefixture met velddekking, bevroren fixtures (SV-06) en schemavingerafdruk (SV-25) | oude saves blijven laden, niets gaat stil verloren of dubbel |
 | **SIM / PLAY / UX / PF** | simulator, speeltests, UI, performance | volgen in latere fasen |
 
-Huidige stand: **355 tests groen** (354 CinderCore + 1 CinderExpansion) op Linux; macOS 346/346 bij stap 9.5b (`0424a85`). De contenthashes
+Huidige stand: **356 tests groen** (355 CinderCore + 1 CinderExpansion) op Linux; macOS 346/346 bij stap 9.5b (`0424a85`). De contenthashes
 zijn op beide platforms identiek: core `f125cb6c…`, expanded `b4865cf5…`, lab `9a0230af…`.
 
 ---

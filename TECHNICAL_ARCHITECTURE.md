@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.22
+# CINDERDICE — Technische Architectuur v1.23
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -221,8 +221,12 @@ hetzelfde opnieuw. Property-test: elke actie uit `legalActions()` slaagt; elke a
 
 ### 5.2 Gevecht in rondes (Dobbelslag)
 `CombatEngine.advance(_:until:)` speelt hele rondes af volgens GAME_DESIGN §6.1:
-1. **Rondestart:** regen (heal-plafond), statussen tikken,
-   cooldowns −1, Echo-accumulator, sudden-death-factor.
+1. **Rondestart**, in deze volgorde (F4-66): sudden-death-factor van de ronde en wachtende baasfasen (F4-22) →
+   `onCombatStart` (alleen ronde 1) → dood-check → `onBossStart` (ronde 1, alleen tegen een baas, F4-73) →
+   dood-check → geplande effecten (`when: nextRound`) → dood-check → Regen (held, dan vijand; heal-plafond) → statusticks → dood-check → `onLowHP`
+   (F4-81) → gezel-cooldown −1 → Echo-accumulator → `onRoundStart` → dood-check. `onCombatStart` en geplande
+   effecten komen dus vóór de Regen; de cooldown daalt pas na de statusticks, zodat een statusdood het gevecht
+   beëindigt zonder cooldownstap (F4-66, bevestigd).
 2. **Worpen:** held (RollPipeline `combat`) en vijand (`die.enemy.*`, zelfde pipeline, stap 4 = vijand-
    wijzigers op zichzelf).
 3. **Rite:** ComboDetector → beste rite (held, bazen).
@@ -303,12 +307,12 @@ de cursor; laden voert niets uit en trekt niets. Opslaan midden in een slag kan 
   eerste in de worp; slaat geen steen, dan geen Echo; een Slagrij zonder stenen: de Vuist), riteMult 1, geen natuurlijke crit. `onStrike` van de Echo vuurt
   op het oorspronkelijke slot van die steen; `onEcho` vuurt zonder slot. Bron: de accumulator (−1) of een `addEcho`;
   een `addEcho` gaat vóór en laat de accumulator staan. Hoogstens `caps.echoPerRound` Echo's per kant per ronde.
-- **Slagmodifiers uit worp-events** (F4-84) gelden voor alle eigen slagen van die ronde: gewone slagen (Tweeling twee
-  keer, Vuist) en de Echo; `comboMultAdd` alleen voor scorende stenen (dus niet de Echo). Niet voor counters en niet
-  voor schade buiten een slag. Ze vervallen aan het einde van de ronde (regelstap-boekhouding, R-1).
+- **Slagmodifiers uit worp-events** (F4-84, bevestigd) gelden voor alle eigen slagen van die ronde: gewone slagen
+  (Tweeling twee keer, Vuist) en de Echo; `comboMultAdd` alleen voor scorende stenen (dus niet de Echo, F4-10). Niet
+  voor counters, niet voor `dealDamage` en niet voor gezelschade. Ze vervallen aan het einde van de ronde (regelstap-boekhouding, R-1).
 - **Statusdood** (F4-85): een dood door een statustick heeft geen doder: de dood-check zonder doder, geen `onKill`.
 - **Gezel-cooldown** (F4-86): klaar bij de start van elk gevecht; gevuurd in ronde r → weer klaar in ronde r + N
-  (−1 bij elke rondestart, na de statusticks).
+  (−1 bij elke rondestart, na de statusticks en hun dood-check, F4-66).
 - De boekhouding van één ronde (worpen, slageffecten uit de worp, Echo's) leeft alleen binnen één regelstap; alles wat
   een bewaarpunt overleeft staat in `RunState` (R-1). `CombatEngine.advance(_:until:threshold:context:)` loopt via
   `CombatSession`, dus via het hervattingscontract.
@@ -803,6 +807,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.23 | §5.2 stap 1: de volledige volgorde van de rondestart (F4-66 bevestigd); F4-84 exacte reikwijdte bevestigd |
 | v1.22 | O-6(a)–(d), (f) bevestigd (F4-82..F4-86): §5.2 Echo, `addEcho`, slagmodifiers uit worp-events, statusdood, gezel-cooldown |
 | v1.21 | O-7 besloten (F4-81): §5.2 en §6.1 `onLowHP(p)` definitief, elke schadebron controleert haar eigen daling |
 | v1.20 | Fase 4 stap 9.5b: §9 savegame v2 bevroren, `SaveFixtures.frozen`, schemavingerafdruk (F4-80) |
