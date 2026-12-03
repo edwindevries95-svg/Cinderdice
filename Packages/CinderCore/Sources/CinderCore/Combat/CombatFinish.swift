@@ -15,14 +15,15 @@ public enum CombatFinishError: Swift.Error, Equatable, CustomStringConvertible {
     case notEnded(CombatCursor)
     /// The run phase and the fight state do not belong together (never written by the rules).
     case inconsistent(String)
-    /// A boss that fled: no content does this, and what it means for the run is open (O-14).
+    /// A boss that fled. Never happens: a boss cannot flee (O-14, enforced by CV-17 and the load check); refused as
+    /// a safety net, without a run phase for it.
     case bossFled
 
     public var description: String {
         switch self {
         case .notEnded(let c): return "the fight has not ended (at \(c))"
         case .inconsistent(let s): return "cannot finish: \(s)"
-        case .bossFled: return "a boss fled; the run phase for that is not decided (O-14)"
+        case .bossFled: return "a boss cannot flee (O-14)"
         }
     }
 }

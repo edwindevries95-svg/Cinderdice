@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.16
+# CINDERDICE — Technische Architectuur v1.17
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -268,6 +268,8 @@ de cursor; laden voert niets uit en trekt niets. Opslaan midden in een slag kan 
   het bewaarpunt. `RunState.finishCombat()` vanaf `ended`: verlies → `.defeat`, baas verslagen → `.victory`, andere
   overwinning of gevluchte vijand → `.awaitingRoll`; `combat = nil` en de fase samen, idempotent.
   `CombatSession.finish(savingTo:)` slaat dat atomisch op; de sessie zelf blijft ongewijzigd (herhaalbaar).
+  `highestStrike` = hoogste daadwerkelijke schade van één slag van de held (schild + HP, zonder overkill en
+  gezelschade). Een baas vlucht nooit (F4-77): CV-17 en de laadcontrole verbieden het; `finishCombat` weigert het.
 
 **Implementatie (Fase 4 stap 7, `Combat/CombatEngine.swift`, `Combat/CombatEvent.swift`; F4-64..68).**
 - `CombatEngine` is de `CombatRules` van het spel en alleen coördinator: worpen, waardewijzigers, ★ en rite komen uit
@@ -466,6 +468,7 @@ Condities: `roundEvery {n ≥ 2, offset < n}`, `strikeEvery {n ≥ 2}`, `hpBelow
 `subject: "opponent"` alleen bij triggers met één handelende kant (`CombatSchema.actorTriggers`).
 Recordschema's: `boss {stats, dice, phases}` (F4-44), `gearBase {slot, primary?, archetype?}` en `gear {base}` (F4-45),
 `pet {role, ability}` + `balance.cooldown` (F4-43). Wat de getallen in een gevecht doen, volgt in stap 3–8.
+Een baas vlucht nooit (F4-77): een `custom`-regel op een baas moet in `BossRules.rules` staan (CV-17) en een baas heeft geen `traits`.
 
 ### 6.4 Budget en stapelen
 - `budget`: `perStrike | perRound | perCombat | perFloor | perRun` + max (standaard: BALANCING §12).
@@ -770,6 +773,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.17 | F4-76 bevestigd; F4-77 (een baas vlucht nooit: CV-17, laadcontrole); §6 gevechtsschema |
 | v1.16 | Fase 4 stap 9.4: §5.2 statistieken en `finishCombat` (F4-76); §9 meerprocesrisico |
 | v1.15 | Fase 4 stap 9.3: §5.2 opslaan na elke stap, `SaveFailed`; §9 seriële schrijver (F4-75) |
 | v1.14 | Fase 4 stap 9.2: §9 inhoudelijke laadcontrole, strikte RNG-streams; A9 uitgebreid (F4-74) |

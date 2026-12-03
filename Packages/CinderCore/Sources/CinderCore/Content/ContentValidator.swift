@@ -513,6 +513,13 @@ extension ContentValidator {
             defence(def: b.stats.def, evasion: b.stats.evasion, speed: b.stats.speed)
             if b.dice.count < minDice { err("a boss needs at least \(minDice) dice") }
             enemyDice(b.dice, "boss.dice")
+            // O-14: a boss never flees. Bosses have no traits (CV-03), and a boss `custom` rule must be a known boss rule.
+            for e in def.allEffects {
+                guard let rule = e.spec.effect["custom"]?["rule"]?.stringValue else { continue }
+                if !BossRules.rules.contains(rule) {
+                    err("\(e.path): unknown boss rule '\(rule)' (\(BossRules.rules.sorted().joined(separator: ", ")); a boss cannot flee, O-14)")
+                }
+            }
             guard let first = b.phases.first else { err("boss.phases needs at least phase 1"); break }
             if first.atHPPct != nil { err("boss.phases[0] is phase 1 and has no atHPPct") }
             if !first.addDice.isEmpty || !first.addStats.isEmpty { err("boss.phases[0] cannot add dice or stats (use boss.dice and boss.stats)") }

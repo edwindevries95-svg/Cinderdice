@@ -108,6 +108,18 @@ final class CombatSchemaTests: XCTestCase {
         XCTAssertEqual(ids(d, "CV-17"), ["boss.a", "boss.b", "boss.c", "boss.d", "boss.e", "boss.f"], dump(d))
     }
 
+    /// O-14: a boss cannot flee. A `custom` boss rule must be a known boss rule (a flee rule is not one), and a boss
+    /// has no traits (so no `trait.flee`): CV-03.
+    func test_CV_17_aBossCannotFlee() throws {
+        let fleeRule = ready("boss.a", #","boss":{"stats":{"def":3,"evasion":0.0,"speed":1.0},"dice":["die.enemy.d6"],"phases":[{"effects":[{"trigger":"onRoundEnd","effect":{"custom":{"id":"boss.a","rule":"flee","round":4}}}]}]}"#)
+        let withTraits = ready("boss.b", #","boss":{"stats":{"def":3,"evasion":0.0,"speed":1.0},"dice":["die.enemy.d6"],"traits":["trait.flee"],"phases":[{}]}"#)
+        let d = try run(["core/boss.json": "[\(fleeRule),\(withTraits)]"])
+        XCTAssertEqual(ids(d, "CV-17"), ["boss.a"], dump(d))
+        XCTAssertTrue(errors(d, "CV-17").contains { $0.message.contains("a boss cannot flee") }, dump(d))
+        XCTAssertTrue(d.errors.contains { $0.rule == "CV-03" && $0.id == "boss.b" && $0.message.contains("boss.traits") }, dump(d))
+        XCTAssertEqual(BossRules.rules, ["potionHeal", "rerollCost"])
+    }
+
     func test_CV_17_brokenGearAndPets() throws {
         let badBase = ready("gearBase.a", #","gearBase":{"slot":"weapon","primary":"luck","archetype":{"strong":"atk","weak":"atk"}}"#)
         let noPrimaryNoEffect = ready("gearBase.b", #","gearBase":{"slot":"boots"}"#)

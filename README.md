@@ -15,8 +15,8 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 |---|---|
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency), SwiftUI voor de app (vanaf Fase 5) |
-| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, volgende is stap 9 (integratie)** |
-| **Tests** | `Tools/ci.sh`: **277/277 groen** op Linux (Swift 6.0.3) én macOS (arm64), identieke contenthashes |
+| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) deelstap 9.1–9.4 gereed, volgende is 9.5 (`run_v2.json` bevriezen)** |
+| **Tests** | `Tools/ci.sh`: **316/316 groen** op Linux (Swift 6.0.3); macOS (arm64) laatst 314/314 bij stap 9.4, identieke contenthashes |
 | **Content** | 387 content-ID's in packs; 100 `ready` in `expanded` (62 in `core`), de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
 
@@ -238,7 +238,11 @@ ontgrendelingen, startopties, prestaties, codex/lore, en dagelijkse seed met Asn
 | 6 | `EnemyFactory` (schaaltabel zonder libm) + `StatusSystem` | 231 ✅ |
 | 7 | `CombatEngine` + `CombatEvent`, inclusief een aanvullende controle (één dood-afhandeling, audit A1–A8, ketenhervatting) | 259 ✅ |
 | 8 | **`BossRules`**: baasfasen (overgang bij de volgende rondestart, in volgorde), CORE-baasregels, immuniteit, `onBossStart`, audit A9 | **277 ✅** |
-| 9 | Integratie in de run, opslaan op elk bewaarpunt, exploittests, `run_v2.json` bevriezen | volgende |
+| 9.1 | Hervattingsharnas: vergelijking op elk bewaarpunt, veldgewijze diff, byte-identiek heropslaan, dekkingsscenario's | 286 ✅ |
+| 9.2 | Inhoudelijke laadcontrole (alle RNG-streams, baasfasen, budgetten, content-ID's, profiel) → `.bak` (F4-74) | 295 ✅ |
+| 9.3 | Opslaan na elke vastgelegde stap, `SaveFailed`, één seriële schrijver per bestand, crash- en corruptietests (F4-75) | 303 ✅ |
+| 9.4 | Statistieken binnen de regelstappen, idempotente `finishCombat` (F4-76); een baas vlucht nooit (F4-77) | **316 ✅** |
+| 9.5 | `run_v2.json` bevriezen met een lopend gevecht + golden vervolg; daarna INT-05 en exploittests (EX-*) | volgende |
 | 10 | Simulator-basis en rapport (SIM-02), BALANCING §3/§13 meten | — |
 
 Openstaande ontwerpvragen staan in [DECISION_LOG §4](DECISION_LOG.md) (O-3 sudden-death-waarden, O-6
@@ -268,7 +272,7 @@ Alles hieronder zit in het Swift-package `Packages/CinderCore`. Er is nog geen a
 - **RollPipeline** (7 stappen) met `RollTrace`, **ComboDetector** (Slagrites, Wegrites, ★-wildcards) en
   waardewijzigers met **TriggerBudget** (per slag, ronde, gevecht, verdieping of run).
 
-**Gevechten (Fase 4, tot en met stap 8)**
+**Gevechten (Fase 4, tot en met stap 9.4)**
 - **StatModifierStack** (basis → archetype → meta → relics → gear → zegeningen → Tekens → gezel) met een
   `StatBreakdown` per stat. **CapPolicy** dwingt alle plafonds af.
 - **EffectResolver**: een gesloten effectvocabulaire, triggers, condities, budgetten, toestandseffecten en
@@ -286,7 +290,17 @@ Alles hieronder zit in het Swift-package `Packages/CinderCore`. Er is nog geen a
   (je hoogste steen telt als 1) en de Gedoofde Ster (Regen, extra steen en een schild elke derde ronde).
   Bazen verliezen geen stenen: in plaats daarvan −1 op elke baassteen in die ronde.
 - **CombatSession**: het gevecht is te onderbreken en te hervatten op bewaarpunten (`roundStart(n)`,
-  `decision(potion)`, `ended`). Hervatten geeft exact hetzelfde vervolg.
+  `decision(potion)`, `ended`). Hervatten geeft exact hetzelfde vervolg, ook na een herstart met opnieuw
+  geladen content en balans.
+- **Opslaan na elke stap**: regelstap op een kopie → vastleggen → atomisch opslaan → pas dan de events.
+  Een mislukte opslag wordt altijd gemeld (`SaveFailed`); de sessie blijft geldig en de volgende opslag schrijft
+  alles. Na een crash staat het vorige of het nieuwe bewaarpunt op schijf (primair, `.tmp` of `.bak`) en gaat het
+  gevecht exact verder; niets wordt dubbel toegepast. Eén schrijver per savebestand (binnen één proces).
+- **Laadcontrole**: een save die niet bij de content of de balans past (RNG-streams, baasfasen, budgetten,
+  onbekende ID's, ander profiel) wordt niet gespeeld; de back-up wordt geladen.
+- **Statistieken en afsluiting**: gewonnen gevechten, verdiend goud en de hoogste slag worden in de regelstappen
+  bijgehouden. `finishCombat` brengt de run in één stap verder: verlies → nederlaag, baas verslagen →
+  overwinning, anders terug naar het bord; vluchten telt nooit als winst. Een baas vlucht nooit.
 - **CombatEvent**: elke gebeurtenis (worp, initiatief, slag met trace, effect, onderdrukte trigger, heal,
   statustick, beslissing) is beschikbaar voor log, uitleg en tests.
 
@@ -383,7 +397,7 @@ Dit draait, vanuit de root van de repository:
 5. `swift test`, met een telling per testtarget;
 6. contentvalidatie per profiel (`core`, `expanded`, `lab`), met de contenthash.
 
-Bij succes eindigt het met `tests: 277 geslaagd, 0 gefaald` en `CI groen.`.
+Bij succes eindigt het met `tests: 316 geslaagd, 0 gefaald` en `CI groen.`.
 
 ### Los bouwen en testen
 ```bash
@@ -440,10 +454,10 @@ ernaar, en `check_doc_refs.py` controleert dat er geen ongedefinieerde ID's zijn
 | **UT** unit/golden | UT-RNG, UT-DIE, UT-STR-01..14, UT-CMB-01..10, UT-LINT-01..02 | elke formule en regel exact, golden worpen en slagen |
 | **PT** property | PT-07 (80 willekeurige gevechten eindigen), PT-08 (invarianten na elk event) | geen illegale toestand, ook niet in vreemde combinaties |
 | **DT** determinisme | DT-09 (onafgebroken = opslaan/laden op elk bewaarpunt), DT-10, DT-11 | identiek vervolg op Linux én macOS |
-| **SV** savegame | schema v1/v2, migraties, corrupte bestanden | oude saves blijven laden, niets gaat stil verloren |
+| **SV** savegame | schema v1/v2, migraties, corrupte bestanden, inhoudelijke laadcontrole, crashes bij elke schrijfstap, afsluiting | oude saves blijven laden, niets gaat stil verloren of dubbel |
 | **SIM / PLAY / UX / PF** | simulator, speeltests, UI, performance | volgen in latere fasen |
 
-Huidige stand: **277 tests groen** (276 CinderCore + 1 CinderExpansion) op Linux en macOS. De contenthashes
+Huidige stand: **316 tests groen** (315 CinderCore + 1 CinderExpansion) op Linux; macOS laatst 314/314 (stap 9.4). De contenthashes
 zijn op beide platforms identiek: core `f125cb6c…`, expanded `b4865cf5…`, lab `9a0230af…`.
 
 ---

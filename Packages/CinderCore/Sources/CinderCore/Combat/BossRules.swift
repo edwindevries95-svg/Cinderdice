@@ -189,6 +189,9 @@ public struct BossRules: Sendable {
     /// here); `rerollCost` (Tollenaar, EXP): the hero loses `pctMaxHP` of max HP per Asgloed reroll — boss damage, which
     /// can kill (F4-12); it only fires with `onReroll`, which comes with the Asgloed rerolls of Fase 8 (F4-73).
     /// Returns a line for the log when the rule changed something.
+    /// Every `custom` rule a boss may use (checked by CV-17). There is no flee rule: a boss never flees (O-14).
+    public static let rules: Set<String> = ["potionHeal", "rerollCost"]
+
     public func custom(_ id: ContentID, _ args: JSONValue, _ run: inout RunState) throws -> String? {
         guard let def = database[id] else { throw Error.unknownRule(boss: id, rule: "?") }
         let rule = args["rule"]?.stringValue ?? ""
