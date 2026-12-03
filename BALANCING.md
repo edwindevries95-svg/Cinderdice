@@ -130,7 +130,8 @@ max 20% max HP). Schildvlak: definitieve waarde × 2 (× 1,5 met Torenschild), i
 ### 3.8 Sudden death (O-3, V-04)
 Vanaf gevechtsronde 12 (baas: 20): beide kanten +15% schade per ronde (lineair cumulatief: factor
 1 + 0,15 × (ronde − startronde + 1), F4-11; multiplicatief na
-multCap). **A — open balansvraag, wordt beslist met SIM-04.** Tot die beslissing zijn alle drie de
+multCap). **A — open balansvraag, wordt beslist met SIM-04.** Voorlopig gebruikersbesluit (O-3, issue 7): de
+huidige waarden blijven (aan, 12/20, +15 %); dat is geen bevestiging dat ze optimaal zijn. Tot de definitieve beslissing zijn alle drie de
 waarden (`suddenDeath.enabled`, `.startRound`/`.bossStartRound`, `.stepPct`) instelbaar in BalanceConfig;
 `suddenDeath.mode` is `linear` (F4-11, enige modus).
 
@@ -421,4 +422,5 @@ reroll. **A**, validatie V-07.
 | 2026-12-03 | Fase 4 stap 6: `scaling.shadow` en `scaling.champion` in `balance.json` (waarden uit CATALOG §3.1); §7.1 en de bazenformule van §7.4 A → U; `stageFactor^0,8` als tabel 1,000/1,671/2,662/3,390 (R-3) | EnemyFactory | `EnemyFactoryTests` (UT-ENM-01..07, UT-CFG-04) |
 | 2026-12-03 | Fase 4 stap 7: de regels van §3.4 (initiatief, Echo-accumulator), §3.5 (drankje, heal-plafond, Kill Recovery) en §3.8 (sudden-death-factor) worden in de CombatEngine gespeeld en door tests vastgelegd; geen waarde gewijzigd, O-3 blijft open (SIM-04) | CombatEngine | `CombatEngineTests` (UT-CMB-01..10, PT-07, PT-08) |
 | 2026-12-03 | Fase 4 stap 8: §7.4 baasfasen (`phase2AtHPPct`, `phase3AtHPPct`, `phase3ATKBonus`, `phase3FromAscension`, `critRate`) en de Tollenaar-drankjesregel van §3.5 (×0,5, vóór de heal) worden gespeeld; drempel inclusief (F4-71); geen waarde gewijzigd | Fase 4 stap 8 | `BossRulesTests` (UT-BOSS-01..06) |
+| 2026-12-03 | §3.8: voorlopig besluit O-3 vastgelegd (huidige sudden-death-waarden behouden tot SIM-04); geen waarde gewijzigd | — | SIM-04 |
 | 2026-12-03 | §5 rite-verdeling B → U (geen waarde gewijzigd); `combo_odds.py` kiest bij gelijke schade de hoogste rang (F3-7) | Fase 3 | `ComboDetectorTests` (exact + Monte Carlo) |

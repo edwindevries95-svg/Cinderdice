@@ -248,7 +248,9 @@ ontgrendelingen, startopties, prestaties, codex/lore, en dagelijkse seed met Asn
 | 10 | Simulator-basis en rapport (SIM-02), BALANCING §3/§13 meten | — |
 
 Openstaande ontwerpvragen staan in [DECISION_LOG §4](DECISION_LOG.md) (O-3 sudden-death-waarden, O-6
-interpretaties van de CombatEngine, O-7 `onLowHP`).
+interpretaties van de CombatEngine, O-7 `onLowHP`). Ze staan ook als open issues op GitHub. Voor O-3 geldt een
+**voorlopig besluit**: de huidige instellingen blijven (aan, ronde 12, baas ronde 20, +15 %) tot de simulator
+(SIM-04, stap 10) aan en uit vergelijkt; het issue blijft open.
 
 ---
 

@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.19
+# CINDERDICE — Test Strategy v1.20
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -165,7 +165,7 @@ intervallen worden gerapporteerd.
 | SIM-01 | Winstkans Stage 1 voor een nieuw profiel | G6: 20–35% | — |
 | SIM-02 | Rondes per gevecht en HP-verlies; baasduur | G3–G5: 2–4 / 7–12 rondes; 10–20% | V-03, V-05 |
 | SIM-03 | Winstkans per archetype (13) | G8: 35–60%; geen > 1,3× gemiddelde | V-02 |
-| SIM-04 | Sudden death: hoe vaak, en het effect op de winst; vergelijk aan/uit en startronde 10/12/14 | gevechten > 12 rondes < 5%; **uitkomst beslist O-3** | V-04 (O-3) |
+| SIM-04 | Sudden death (O-3, voorlopig besluit: aan, ronde 12 / baas 20, +15 %): (1) vergelijk **aan en uit** (en startronde 10/12/14) met dezelfde seeds; (2) hoe vaak sudden death bereikt wordt, **apart voor gewone vijanden en bazen**; (3) **welke builds** erdoor geraakt worden (per Slagrij en buildlaag, zoals de INT-05-matrix: defensief/sustain, counter, crit, Vuist); (4) het effect op winstkans, gevechtsduur en HP-verlies bij gewone vijanden en bij bazen; rapport met aanbevelingen | gevechten > 12 rondes < 5%; **uitkomst beslist O-3** | V-04 (O-3) |
 | SIM-05 | Variantiedecompositie van de schade: dobbelstenen/rites/vlakken vs stats | G9: ≥ 50% | V-01 |
 | SIM-06 | Economie: restgoud, Asgloed-gebruik, budget-hits | restgoud 10–20% | V-07 |
 | SIM-07 | Winst-delta per item (met/zonder) en per resonantie | G10: ≤ +15 pp | V-08, V-10 |
@@ -308,6 +308,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
+| v1.20 | 2026-12-03 | SIM-04 uitgebreid volgens het voorlopige O-3-besluit (aan/uit, frequentie per vijandsoort, geraakte builds, effect bij vijanden en bazen) |
 | v1.19 | 2026-12-03 | Fase 4 stap 9.5 (deelstap): INT-05 (420 gevechten, golden zonder open ontwerpvragen), EX-01, 02, 05, 06, 07, 09, 10 (F4-79) |
 | v1.18 | 2026-12-03 | Fase 4 stap 9.5a: PT-09, DT-12 (vijf gevechten), DT-13, velddekking van de referentiefixture, SV-06 uitgebreid |
 | v1.17 | 2026-12-03 | F4-77: CV-17 en laadcontrole tegen een vluchtende baas |
