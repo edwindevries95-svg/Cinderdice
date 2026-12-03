@@ -230,7 +230,10 @@ final class SaveSchemaTests: XCTestCase {
             missing[stream.rawValue] = nil
             var bad = json
             bad["rng"]?["streams"] = .object(missing)
-            XCTAssertThrowsError(try bad.decode(RunState.self), stream.rawValue) { XCTAssertTrue("\($0)".contains("\(stream.rawValue)\\' is missing"), "\($0)") }
+            XCTAssertThrowsError(try bad.decode(RunState.self), stream.rawValue) { e in
+                // Match the parts the code writes; the text around a DecodingError differs between Linux and macOS.
+                XCTAssertTrue(["RNG stream", stream.rawValue, "is missing"].allSatisfy("\(e)".contains), "\(e)")
+            }
         }
         var extra = streams
         extra["lottery"] = streams["combat"]

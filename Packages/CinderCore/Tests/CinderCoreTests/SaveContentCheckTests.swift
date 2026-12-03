@@ -58,7 +58,9 @@ final class SaveContentCheckTests: XCTestCase {
 
     /// The bad primary is incompatible; the backup loads exactly as saved; the primary is kept and a copy with the
     /// reason is in `corrupt/`; no `.tmp` is left behind.
-    func assertFallsBack(_ bad: JSONValue, over good: RunState, reason: String, _ label: String,
+    /// `reason` and every string of `also` must occur in the reason of the incompatible primary. Match on the parts
+    /// the code writes itself: the text around a `DecodingError` differs between Linux and macOS.
+    func assertFallsBack(_ bad: JSONValue, over good: RunState, reason: String, also: [String] = [], _ label: String,
                          database db: ContentDatabase? = nil, file: StaticString = #filePath, line: UInt = #line) throws {
         let m = try primary(bad, over: good, in: label.replacingOccurrences(of: " ", with: "-"))
         let before = FileManager.default.contents(atPath: m.url(saveName).path)
@@ -66,7 +68,7 @@ final class SaveContentCheckTests: XCTestCase {
         XCTAssertEqual(loaded.source, .backup, label, file: file, line: line)
         XCTAssertEqual(ResumeHarness.diff(loaded.document, good), [], "\(label): the backup is loaded unchanged", file: file, line: line)
         let incompatible = loaded.notes.compactMap { n -> String? in if case .incompatible(_, let r, _) = n { return r }; return nil }
-        XCTAssertTrue(incompatible.contains { $0.contains(reason) }, "\(label): \(incompatible)", file: file, line: line)
+        XCTAssertTrue(incompatible.contains { r in ([reason] + also).allSatisfy(r.contains) }, "\(label): \(incompatible)", file: file, line: line)
         XCTAssertTrue(loaded.notes.contains { if case .loadedFromBackup = $0 { return true }; return false }, label, file: file, line: line)
         XCTAssertEqual(FileManager.default.contents(atPath: m.url(saveName).path), before, "\(label): the primary is kept as it was", file: file, line: line)
         let copies = try FileManager.default.contentsOfDirectory(atPath: m.quarantineDirectory.path)
@@ -91,7 +93,7 @@ final class SaveContentCheckTests: XCTestCase {
             missing[stream.rawValue] = nil
             var bad = payload
             bad["rng"]?["streams"] = .object(missing)
-            try assertFallsBack(bad, over: good, reason: "\(stream.rawValue)\\' is missing", "rng \(stream.rawValue)")
+            try assertFallsBack(bad, over: good, reason: "RNG stream", also: [stream.rawValue, "is missing"], "rng \(stream.rawValue)")
         }
         var extra = streams
         extra["lottery"] = streams["combat"]
@@ -206,6 +208,33 @@ final class SaveContentCheckTests: XCTestCase {
             guard case CombatSession.Error.invalidState(let v) = $0 else { return XCTFail("\($0)") }
             XCTAssertTrue(v.contains { $0.hasPrefix("A9 boss dice") }, "\(v)")
         }
+    }
+
+    /// P-3 with a newer `.tmp` that does not fit the content (crash between the renames): it is never promoted; it is
+    /// kept and copied with the reason, and the backup loads unchanged.
+    func test_anIncompatibleTemporaryIsNotPromoted() throws {
+        let good = try bossRun()
+        let m = manager("tmp")
+        try m.save(good, as: saveName)
+        try m.save(good, as: saveName)
+        try FileManager.default.removeItem(at: m.url(saveName))   // the crash: primary moved away, .tmp not yet in place
+        let bad = try json(good) { $0.combat!.enemy.dice.removeLast() }
+        let envelope = SaveEnvelope(kind: .run, schemaVersion: RunState.currentSchemaVersion, appVersion: "test", contentHash: good.contentHash,
+                                    savedAt: SaveManager.timestamp(Date(timeIntervalSince1970: 1)), payload: bad)
+        try envelope.data.write(to: m.url(saveName + ".tmp"))
+        let loaded = try XCTUnwrap(try m.load(RunState.self, from: saveName, database: database, balance: balance))
+        XCTAssertEqual(loaded.source, .backup)
+        XCTAssertEqual(loaded.document, good)
+        XCTAssertFalse(loaded.notes.contains(.recoveredTemporary))
+        XCTAssertTrue(loaded.notes.contains { if case .incompatible(let f, let r, _) = $0 { return f.hasSuffix(".tmp") && r.contains("A9 boss dice") }; return false },
+                      "\(loaded.notes)")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: m.url(saveName).path), "nothing was promoted")
+        XCTAssertEqual(FileManager.default.contents(atPath: m.url(saveName + ".tmp").path), envelope.data, "the .tmp is kept as it was")
+        XCTAssertEqual(try m.load(RunState.self, from: saveName + ".bak", database: database, balance: balance)?.document, good,
+                       "the backup itself is untouched")
+        // The next save of the playing session replaces the unusable .tmp and leaves a valid primary.
+        try m.save(good, as: saveName)
+        XCTAssertEqual(try m.load(RunState.self, from: saveName, database: database, balance: balance)?.source, .primary)
     }
 
     func test_resumeFromTheBackupContinuesExactly() throws {
