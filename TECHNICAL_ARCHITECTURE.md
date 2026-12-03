@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.11
+# CINDERDICE — Technische Architectuur v1.12
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -268,12 +268,38 @@ de cursor; laden voert niets uit en trekt niets. Opslaan midden in een slag kan 
 - Ronde n: rondestart (F4-66) → worpen held, vijand → worp-events (F4-65) → initiatief → slagen om en om per
   combinatiewaarde met Echo na de eigen laatste slag (F4-64); per slag `onStrike` → StrikeResolver → trace-events →
   dood-check doel (Laatste Wake) → `onKill` of counter → dood-check aanvaller (F4-13) → rondeeinde of afsluiting (F4-68).
-  Sudden death via `StrikeInput.damageFactor` (`CombatEngine.suddenDeathFactor`).
+  Sudden death via `StrikeInput.damageFactor` (`CombatEngine.suddenDeathFactor`) op gewone slagen, Echo, counter en
+  gezel-/effectschade; niet op status- en zelfschade (F4-11).
+- Worp-triggers in twee fasen (F4-65): de waardewijzigers van `onCombatRoll`/`onEnemyRoll` in pipeline-stap 4–5
+  (`DiceModifier`), de overige effecten bij de worp-events van stap 7; de EffectResolver slaat steen-effecten in de
+  eventfase over, dus geen regel draait twee keer. `lastRolls` wordt bij de worp gewist: de vlakken van de vorige
+  ronde tellen niet mee.
+- **Eén dood-afhandeling** (`deathCheck`, F4-66) voor elke schadebron: slag, Echo, counter en effectschade lopen via
+  `afterStrike` (trace-events met `onDamageTaken`/Laatste Wake → dood-check doel eerst → `onKill` van de doder →
+  `onLowHP` → counter); statusticks, geplande effecten, zelfschade en `onRoundEnd`/`onPotionUsed` via dezelfde
+  `deathCheck` zonder doder (held eerst, geen `onKill`). Geplande effecten worden bij de rondestart verwerkt als
+  effecten van de trigger die ze plande.
+- `onLowHP(p)` (voorlopig, O-7): bij het zakken van ≥ p naar < p max HP (strikt, duizendsten), na de dood-check, voor
+  elke drempel van een luisteraar; bij slagschade op het niveau van `onDamageTaken`, bij statusticks op niveau 0, bij
+  HP-verlies binnen een effect één niveau dieper (dus door de recursiegrens onderdrukt en gelogd).
 - De boekhouding van één ronde (worpen, slageffecten uit de worp, Echo's) leeft alleen binnen één regelstap; alles wat
   een bewaarpunt overleeft staat in `RunState` (R-1). `CombatEngine.advance(_:until:threshold:context:)` loopt via
   `CombatSession`, dus via het hervattingscontract.
-- `CombatEngine(audit: true)` controleert na elk event de PT-08-invarianten (RunState-invarianten, heal-plafond,
-  multCap, crit-plafond, geen counter op counter, budgetten) en gooit bij een schending; het DT-09-harnas speelt zo.
+- `CombatEngine(audit: true)` controleert na **elk** event de PT-08-invarianten en gooit
+  `auditFailed(event:round:cursor:last:problems:)`: de index van het event in de regelstap, de ronde, de cursor, het
+  event zelf en per schending een regel die met de code begint en de waarden noemt. Het DT-09-harnas en alle
+  engine-tests spelen zo.
+
+  | Code | Invariant (na elk event) |
+  |---|---|
+  | A1 | RunState-invarianten (`invariantViolations`): 0 ≤ HP ≤ max, schilden ≥ 0, statussen en cursor geldig |
+  | A2 | passieve heal deze ronde ≤ heal-plafond, per kant (D28, F4-4) |
+  | A3 | per slag: mult ≤ `multCap`, crit-kans ≤ plafond, trefkans binnen [min, max] (niet bij `direct`/niet-slaand), geen negatieve schade |
+  | A4 | een counter volgt direct op een gewone slag of Echo van de tegenstander die een counter gooide, en wordt zelf nooit gecounterd (F4-9) |
+  | A5 | elke slag, Echo, counter en gezel-/effectschade draagt de sudden-death-factor van de ronde (F4-11) |
+  | A6 | Echo's per kant per ronde ≤ `caps.echoPerRound` (BAL §3.4) |
+  | A7 | drankjes ≤ 1 per ronde; ladingen binnen [0, capaciteit] (BAL §3.5) |
+  | A8 | geen budget boven zijn maximum; Laatste Wake ≤ `budgets.lastWakePerRun` (BAL §12) |
 - `CombatEvent`: `roundStarted`, `heal`, `statusTick`, `diceRolled`, `initiative`, `strike(StrikeTrace)` (gewoon,
   Echo, Counter, gezelschade), `effect(EffectLog)`, `suppressed`, `shieldExpired`, `roundEnded`, `decision`,
   `decided`, `potion`, `combatEnded`.
@@ -729,6 +755,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.0 | Profielen (§3), packs als eigen hoofdstuk (§4), gesloten effectvocabulaire (§6), DieInstance nu §7.2 met `origin`, HeroState met Graveertekens, ProfileState met prestaties/codex/daily, BalanceConfig-keys (§8), replay en contentHash (§9), simulator (§12), risico's (§14) |
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
+| v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
 | v1.9 | Fase 4 stap 5: §5.5 implementatie StrikeResolver, StrikeTrace, StrikeEvaluator (F4-58..60) |
 | v1.8 | Fase 4 stap 4: §6.4 implementatie EffectResolver, EffectContext, ResourceBudget (F4-53..57) |
 | v1.7 | Fase 4 stap 3: §5.3 implementatie StatModifierStack, StatBreakdown, CapPolicy-grenzen, lint |

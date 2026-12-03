@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.11
+# CINDERDICE — Test Strategy v1.12
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -108,7 +108,7 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | PT-05 | Invarianten na elke actie: HP ≤ max HP, goud ≥ 0, slots ≤ max, Graveertekens ≤ 3, bakens ≤ 10 |
 | PT-06 | Geen enkele stat overschrijdt zijn plafond na een willekeurige combinatie van content |
 | PT-07 | Elk willekeurig gevecht (rij, build, vijand) eindigt binnen een begrensd aantal rondes |
-| PT-08 | Na elk gevechtsevent: 0 ≤ HP ≤ max HP, schild ≥ 0, mult ≤ multCap, crit ≤ 75%, passieve heal ≤ 15% per ronde, geen counter op counter, geen budget overschreden |
+| PT-08 | Na elk gevechtsevent de invarianten A1–A8 van TECH §5.2: RunState-invarianten (0 ≤ HP ≤ max HP, schild ≥ 0 …), passieve heal ≤ 15% per ronde, mult ≤ multCap, crit ≤ 75%, trefkans binnen [min, max], geen negatieve schade, counter alleen direct na een counterbare slag van de tegenstander en nooit op een counter, sudden-death-factor op elke slag en gezelschade, Echo ≤ 1 per ronde, drankje ≤ 1 per ronde en ladingen binnen [0, capaciteit], geen budget overschreden, Laatste Wake ≤ 1 per run. Een schending noemt eventindex, ronde, cursor, het event en de code met waarden |
 | PT-09 | Opslaan en laden op een willekeurig bewaarpunt (ronde, beslispunt, einde) geeft een identiek vervolg |
 | PT-10 | Willekeurig gegenereerde geldige v1-RunStates migreren naar v2, decoderen en voldoen aan de v2-invarianten |
 
@@ -282,6 +282,7 @@ document zijn nog **ontwerp**.
 | UT-ENM-01..07 (01 schaal, 02 encounterkinds, 03 traits, 04 vijand-crit, 05 ≥ 1 steen, 06 vastgelegd bij de start, 07 statussen), UT-CFG-04 | ✅ geslaagd (Fase 4 stap 6, Linux en macOS) | `EnemyFactoryTests` |
 | UT-BUD-05 | ⬜ Fase 4 stap 9 (Asgloed: alleen flag uit) | — |
 | UT-CMB-01..10 (01 rondevolgorde en trekvolgorde, 02 initiatief + Ketenvloek, 03 Echo-accumulator, 04 Tweeling/Doorn/Vuist, 05 counters, 06 drankje-beslispunt, 07 Schroei/Kilte, 08 sudden death, 09 kill stopt de rest, 10 Laatste Wake en gelijktijdige dood), PT-07 (80 willekeurige gevechten eindigen; langste 34 rondes), PT-08 (audit na elk event), DT-09/DT-11 op gevarieerde echte gevechten, extra: determinisme, triggers (Asraaf, Grafhond, Gouden Steen), slagvolgorde en vijand zonder slag, heal-plafond | ✅ geslaagd (Fase 4 stap 7, Linux) | `CombatEngineTests` |
+| Aanvullende controle stap 7: worp-triggers in één fase per regel (Aambeeld, Doornsteen); Echo bij gelijke waarden (eerste hoogste slaande steen), zonder slaande stenen (geen Echo, Vuist-counter), een counter die doodt (`onKill`), een Echo die doodt, volgorde Echo/counter/slagen; `onLowHP` (slag, statustick strikt, zelfschade onderdrukt); drankje buiten het plafond, tot max HP, Drankzuiger onder het plafond, opslaan/laden op en na het beslispunt zonder dubbel drinken; één gevecht achter elkaar onderbroken op elk bewaarpunt = onafgebroken (events, RunState, RNG, budgetten); sudden death op gewoon/Echo/counter/gezel, niet op zelfschade; een audit-schending lokaliseert de fout | ✅ geslaagd (Fase 4 stap 7, Linux) | `CombatEngineTests`, `ResumeHarness.chained` |
 | UT-BOSS-01..06, UT-EFF-xx (`custom(id)` van bazen, stap 8) | ⬜ Fase 4 stap 8 | — |
 | PT-06, PT-09, DT-02, DT-12..13, INT-05..06, EX-01..02, EX-05..07, EX-09..10 | ⬜ Fase 4 (ontwerp) | — |
 | CV-13 | ⬜ Fase 4 (heeft de slagformule nodig) | — |
@@ -298,6 +299,7 @@ document zijn nog **ontwerp**.
 | v1.9 | 2026-12-03 | Fase 4 stap 5: UT-STR-01..14 geslaagd |
 | v1.10 | 2026-12-03 | Fase 4 stap 6: UT-ENM-01..07, UT-CFG-04 geslaagd |
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
+| v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.6 | 2026-12-03 | Fase 4 stap 2a: DT-09..11 geslaagd met het proefgevecht |
 | v1.5 | 2026-12-03 | Fase 4 stap 2: SV-18..24, PT-10, UT-JSON-05 geslaagd; SV-17 aangepast aan v2; SV-22 "budget boven max" naar de effectmotor |
 | v1.4 | 2026-12-03 | Fase 4 stap 1: CV-17, CV-18 (+ status) |

@@ -81,4 +81,36 @@ struct ResumeHarness {
         }
         return problems
     }
+
+    /// Point 6 of the step 7 check: one fight that is broken off at every save point in a row — save with the real
+    /// SaveManager, load with a fresh ContentDatabase, play one step, save again … — against the uninterrupted
+    /// fight. Returns the differences in events, final RunState, RNG streams and budgets (empty = identical).
+    func chained(_ run: RunState, directory: URL, profile: RulesetProfile = .expanded) throws -> (problems: [String], saves: Int) {
+        let reference = try uninterrupted(run)
+        let manager = SaveManager(directory: directory, appVersion: "harness", clock: { Date(timeIntervalSince1970: 0) })
+        var s = try session(run)
+        var events: [CombatEvent] = []
+        var saves = 0
+        while !s.isEnded {
+            try s.save(to: manager)
+            saves += 1
+            let freshDatabase = try PackLoader.load(profile: profile).database
+            guard let (resumed, _) = try CombatSession.resume(from: manager, database: freshDatabase, balance: balance, rules: rules) else {
+                return (["save \(saves): nothing loaded"], saves)
+            }
+            s = resumed
+            events += try step(&s)
+        }
+        var problems: [String] = []
+        if events != reference.events {
+            let i = Array(zip(events, reference.events)).firstIndex { $0.0 != $0.1 } ?? min(events.count, reference.events.count)
+            problems.append("events differ from #\(i) (\(events.count) vs \(reference.events.count))")
+        }
+        if s.run != reference.final { problems.append("final RunState differs") }
+        for stream in RNGStream.allCases where s.run.rng.state(of: stream) != reference.final.rng.state(of: stream) {
+            problems.append("final RNG stream \(stream) differs")
+        }
+        if s.run.budget != reference.final.budget { problems.append("budgets differ") }
+        return (problems, saves)
+    }
 }

@@ -74,6 +74,12 @@ public struct TriggerEvent: Equatable, Sendable, CustomStringConvertible {
         self.trigger = trigger; self.param = param; self.slot = slot; self.depth = depth
     }
 
+    /// The event parameter a `triggerParam` stands for: a string as is, a whole number without decimals, any other
+    /// number as Swift prints it (`onLowHP(0.3)` → "0.3"). Listener and engine both use this spelling.
+    public static func param(_ value: JSONValue) -> String? {
+        value.stringValue ?? value.intValue.map(String.init) ?? value.doubleValue.map { "\($0)" }
+    }
+
     /// Whether listeners may react (recursion limit `budgets.recursionDepth`).
     public func mayFire(recursionDepth: Int) -> Bool { depth < recursionDepth }
 

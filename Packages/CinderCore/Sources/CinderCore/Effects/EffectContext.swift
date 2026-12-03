@@ -100,8 +100,7 @@ extension EffectResolver {
     func hears(_ l: EffectListener, _ ctx: EffectContext) -> Bool {
         guard l.spec.trigger == ctx.event.trigger else { return false }
         if let param = l.spec.triggerParam {
-            let wanted = param.stringValue ?? param.intValue.map(String.init)
-            if wanted != ctx.event.param { return false }
+            if TriggerEvent.param(param) != ctx.event.param { return false }
         }
         if let actor = ctx.actor {
             let listensTo = l.spec.subject == .opponent ? l.owner.opponent : l.owner

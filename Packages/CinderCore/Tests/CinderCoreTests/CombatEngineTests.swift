@@ -452,6 +452,338 @@ final class CombatEngineTests: XCTestCase {
         XCTAssertTrue(krEvents.contains { if case .heal(.hero, "killRecovery", let a, 30, _) = $0 { return a > 0 }; return false })
     }
 
+    // MARK: Check 1: the roll triggers run in one phase each (F4-65)
+
+    func effects(_ events: [CombatEvent], source: String, trigger: String? = nil) -> [EffectLog] {
+        events.compactMap { e -> EffectLog? in
+            guard case .effect(let l) = e, l.source.hasPrefix(source), trigger == nil || l.trigger == trigger,
+                  !l.detail.contains("budget") else { return nil }
+            return l
+        }
+    }
+
+    func test_rollTriggersRunInOnePhaseEach() throws {
+        // bless.anvil is a value modifier of onCombatRoll: it changes the roll (a 1 becomes 2) and is never executed
+        // again as an effect of the roll event.
+        var ones = 0
+        for code in CombatResumeTests.seeds {
+            let plain = try fight(seed: code, dice: ["die.bone", "die.bone", "die.bone"], hero: { $0.maxHP = 400 })
+            var blessed = plain
+            blessed.hero.blessings = ["bless.anvil"]
+            let without = rounds(try play(plain).events)[0], with = try play(blessed).events
+            for (w, a) in zip(diceValues(without, .hero), diceValues(rounds(with)[0], .hero)) {
+                if w == 1 { ones += 1 }
+                XCTAssertEqual(a, w == 1 ? 2 : w, code)
+            }
+            for round in rounds(with) { XCTAssertFalse(diceValues(round, .hero).contains(1), code) }
+            XCTAssertEqual(effects(with, source: "bless.anvil"), [], "no second phase")
+        }
+        XCTAssertGreaterThan(ones, 0)
+        // die.thorn is an event effect of onCombatRoll (budget perRound 1): exactly once per round, from the event.
+        let thorn = try fight(dice: ["die.thorn", "die.bone", "die.bone"], hero: { $0.maxHP = 400 })
+        for round in rounds(try play(thorn).events) where round.contains(where: { if case .diceRolled = $0 { return true }; return false }) {
+            XCTAssertEqual(effects(round, source: "die.thorn", trigger: "onCombatRoll").count, 1)
+        }
+    }
+
+    // MARK: Check 2: Echo and counters (F4-9, F4-27, F4-64)
+
+    func test_echoTakesTheFirstOfTheHighestStrikingDice() throws {
+        // Gouden Steen (onStrike: mult × 0.75) answers the Echo only when its slot is the first highest striking die.
+        var equal = 0, echoes = 0
+        for (row, goldFirst) in [(["die.gold", "die.bone"] as [ContentID], true), (["die.bone", "die.gold"], false)] {
+            for code in CombatResumeTests.seeds {
+                let run = try fight(seed: code, dice: row, hero: { $0.speedMilli = 2000; $0.maxHP = 400; $0.atkMilli = 1500 })
+                for round in rounds(try play(run).events) {
+                    guard let echo = traces(round).first(where: { $0.kind == .echo && $0.attacker == .hero }), echo.hit else { continue }
+                    echoes += 1
+                    let v = diceValues(round, .hero)
+                    let top = try XCTUnwrap(v.max())
+                    XCTAssertEqual(echo.value, top)
+                    if v[0] == v[1] { equal += 1 }
+                    let goldSlot = goldFirst ? 0 : 1
+                    XCTAssertEqual(echo.multRaw, v.firstIndex(of: top) == goldSlot ? 0.75 : 1, accuracy: 1e-12, "\(row) \(v)")
+                }
+            }
+        }
+        XCTAssertGreaterThan(echoes, 10)
+        XCTAssertGreaterThan(equal, 0, "equal values were tested")
+    }
+
+    func test_noStrikingDiceMeansNoEchoAndTheVuistCounters() throws {
+        let run = try fight(dice: ["die.thorn", "die.thorn", "die.thorn"], hero: { $0.speedMilli = 2000; $0.maxHP = 400; $0.counterMilli = 300 })
+        let (events, final) = try play(run)
+        let t = traces(events)
+        XCTAssertFalse(t.contains { $0.attacker == .hero && $0.kind == .echo })
+        XCTAssertFalse(t.contains { $0.attacker == .hero && $0.kind == .normal && $0.hitReason != .noStrike }, "no hero strike at all")
+        let counters = t.filter { $0.attacker == .hero && $0.kind == .counter }
+        XCTAssertFalse(counters.isEmpty)
+        for c in counters { XCTAssertEqual(c.value, balance.combat.fistValue) }
+        // The accumulator is not spent: +1.0 per round started.
+        XCTAssertEqual(final.combat!.hero.echoAccMilli, Milli.scale * rounds(events).count)
+    }
+
+    func test_aCounterThatKillsTheAttackerFiresOnKill() throws {
+        var found = 0
+        for code in CombatResumeTests.seeds + ["0000-0000-0000-2", "0000-0000-0000-3", "0000-0000-0000-4"] {
+            let r = try fight(seed: code, dice: ["die.gold"], hero: { $0.counterMilli = 400; $0.speedMilli = 500 }, prepare: {
+                $0.combat!.enemy.hp = 1
+            })
+            let (events, final) = try play(r)
+            guard let last = traces(events).last, last.kind == .counter else { continue }
+            found += 1
+            XCTAssertEqual(last.attacker, .hero)
+            XCTAssertTrue(last.killed)
+            XCTAssertEqual(outcome(final), .victory)
+            // onKill (Gouden Steen) after the counter, then the end; nothing strikes after it.
+            let i = try XCTUnwrap(events.lastIndex(of: .strike(trace: last)))
+            XCTAssertEqual(effects(Array(events[i...]), source: "die.gold", trigger: "onKill").count, 1)
+            XCTAssertEqual(events.last, .combatEnded(outcome: .victory))
+        }
+        XCTAssertGreaterThan(found, 0)
+    }
+
+    func test_anEchoThatKillsEndsTheFight() throws {
+        var found = 0, paid = 0
+        for code in CombatResumeTests.seeds + ["0000-0000-0000-2", "0000-0000-0000-3", "0000-0000-0000-4"] {
+            for enemyHP in [4, 8, 12, 16, 20] {
+                let run = try fight(seed: code, dice: ["die.gold", "die.bone"], hero: { $0.speedMilli = 2000; $0.atkMilli = 1000 }, prepare: {
+                    $0.combat!.enemy.hp = enemyHP
+                })
+                let (events, final) = try play(run)
+                guard let last = traces(events).last, last.kind == .echo else { continue }
+                found += 1
+                XCTAssertEqual(last.attacker, .hero)
+                XCTAssertTrue(last.killed)
+                XCTAssertFalse(last.counter, "no counter from a dead target")
+                XCTAssertEqual(outcome(final), .victory)
+                // onKill answers on the slot of the die whose value the Echo took: the Gouden Steen pays only for its own.
+                let v = diceValues(try XCTUnwrap(rounds(events).last), .hero)
+                let goldsEcho = v.firstIndex(of: last.value) == 0
+                let i = try XCTUnwrap(events.lastIndex(of: .strike(trace: last)))
+                XCTAssertEqual(effects(Array(events[i...]), source: "die.gold", trigger: "onKill").count, goldsEcho ? 1 : 0, "\(v)")
+                if goldsEcho { paid += 1 }
+            }
+        }
+        XCTAssertGreaterThan(found, 0)
+        XCTAssertGreaterThan(paid, 0)
+    }
+
+    func test_orderOfStrikesCountersAndEchoes() throws {
+        var echoes = 0, counters = 0
+        for code in CombatResumeTests.seeds {
+            let run = try fight(seed: code, enemy: "enemy.mourning_wolf", dice: ["die.bone", "die.bone"],
+                                hero: { $0.speedMilli = 2000; $0.counterMilli = 400; $0.maxHP = 400 })
+            for round in rounds(try play(run).events) {
+                let t = traces(round).filter { $0.kind != .direct }
+                for (i, x) in t.enumerated() {
+                    switch x.kind {
+                    case .counter:
+                        // Right after the strike or Echo of the opponent that rolled it.
+                        counters += 1
+                        let source = t[i - 1]
+                        XCTAssertTrue(source.kind == .normal || source.kind == .echo)
+                        XCTAssertEqual(source.attacker, x.attacker.opponent)
+                        XCTAssertTrue(source.counter)
+                    case .echo:
+                        // After the side's own last strike (and the counter on it, if any); none of its strikes follow.
+                        echoes += 1
+                        let own = t[..<i].filter { $0.attacker == x.attacker && $0.kind == .normal }
+                        let before = t[i - 1].kind == .counter ? t[i - 2] : t[i - 1]
+                        XCTAssertEqual(before, own.last)
+                        XCTAssertFalse(t[(i + 1)...].contains { $0.attacker == x.attacker && $0.kind == .normal })
+                    default: break
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(echoes, 5)
+        XCTAssertGreaterThan(counters, 5)
+    }
+
+    // MARK: Check 3 and 8: onLowHP (TECH §6.1, O-7)
+
+    /// The database with the effects of one record replaced (a test listener for a trigger without ready content).
+    func patched(_ id: ContentID, effects: [EffectSpec]) -> ContentDatabase {
+        var defs = database.definitions
+        defs[id]!.effects = effects
+        return ContentDatabase(profile: database.profile, packs: database.packs, definitions: defs, localization: database.localization,
+                               locOrigin: database.locOrigin, tags: database.tags, deprecated: database.deprecated,
+                               contentHash: database.contentHash)
+    }
+
+    func test_onLowHPFiresOnceWhenHPFallsBelowItsThreshold() throws {
+        let shield = JSONValue.object(["addShield": .object(["amount": .int(1)])])
+        database = patched("relic.last_stand", effects: [EffectSpec(trigger: "onLowHP", triggerParam: .double(0.5), condition: nil,
+                                                                    effect: shield, budget: nil, stacking: nil, fallback: nil, requires: [])])
+        let relic = [RelicLoadoutEntry(defID: "relic.last_stand", stars: 1)]
+        func lowHP(_ events: [CombatEvent]) -> [Int] {
+            events.indices.filter { if case .effect(let l) = events[$0] { return l.trigger == "onLowHP" }; return false }
+        }
+        func isStrike(_ e: CombatEvent) -> Bool { if case .strike = e { return true }; return false }
+        // Strikes: without regen, lifesteal or potions the hero's HP only falls, so it crosses 50 % at most once.
+        var crossed = 0
+        for code in CombatResumeTests.seeds {
+            let run = try fight(seed: code, relics: relic, hero: { $0.regenMilli = 0; $0.lifestealMilli = 0; $0.atkMilli = 300 },
+                                prepare: { $0.hero.potionCharges = 0 })
+            let maxHP = run.combat!.hero.stats.maxHP
+            let events = try play(run).events
+            let crossing = events.firstIndex {
+                if case .strike(let t) = $0 { return t.attacker == .enemy && t.defenderHPLeft > 0 && t.defenderHPLeft * 2 < maxHP }
+                return false
+            }
+            let fired = lowHP(events)
+            guard let crossing else { XCTAssertEqual(fired, [], code); continue }
+            crossed += 1
+            XCTAssertEqual(fired.count, 1, code)
+            XCTAssertGreaterThan(fired[0], crossing)
+            XCTAssertFalse(events[(crossing + 1)..<fired[0]].contains(where: isStrike), "right after the strike")
+        }
+        XCTAssertGreaterThan(crossed, 0)
+        // A status tick: 61 → 57 of 120 fires in round 1 before the rolls; 64 → 60 is not below 50 % (strict).
+        for (hp, fires) in [(61, true), (64, false)] {
+            let run = try fight(hp: hp, relics: relic, hero: { $0.regenMilli = 0 }, prepare: {
+                $0.combat!.hero.statuses = [StatusInstance(status: "scorch", stacks: 2, roundsLeft: 1)]
+            })
+            let first = rounds(try play(run).events)[0]
+            let rolled = try XCTUnwrap(first.firstIndex { if case .diceRolled = $0 { return true }; return false })
+            XCTAssertEqual(lowHP(Array(first[..<rolled])).count, fires ? 1 : 0, "hp \(hp)")
+        }
+        // Self-damage inside an effect (Bloedsteen at the roll) is one level deeper: logged as suppressed (BALANCING §12).
+        let blood = try fight(hp: 61, dice: ["die.blood", "die.bone", "die.bone"], relics: relic, hero: { $0.regenMilli = 0 })
+        let first = rounds(try play(blood).events)[0]
+        XCTAssertTrue(first.contains(.suppressed(trigger: "onLowHP")))
+        let initiative = try XCTUnwrap(first.firstIndex { if case .initiative = $0 { return true }; return false })
+        XCTAssertEqual(lowHP(Array(first[..<initiative])), [])
+    }
+
+    // MARK: Check 4: potions (BALANCING §3.5, F4-33)
+
+    func test_potionOutsideTheCapUpToMaxHPAndOnce() throws {
+        let threshold = balance.combat.decisionHPThreshold
+        // 1. Drinking with the round's heal cap used up: the full potion, and the cap bookkeeping does not change.
+        let capped = try fight(hp: 5, hero: { $0.regenMilli = 100_000 })
+        var s = try harness.session(capped)
+        _ = try s.advance(until: .nextDecision, threshold: threshold)
+        XCTAssertNotNil(s.pendingDecision)
+        let healed = s.run.combat!.hero.healedThisRound
+        XCTAssertEqual(healed, 18, "cap 15 % of 120 used by Regen")
+        let hp = s.run.hero.hp
+        _ = try s.decide("drink")
+        XCTAssertEqual(s.run.hero.hp, hp + 36)
+        XCTAssertEqual(s.run.combat!.hero.healedThisRound, healed)
+
+        // 2. Never above max HP (a potion of 90 %).
+        var big = balance!
+        big.combat.potionHealPct = 0.9
+        var b = try ResumeHarness(database: database, balance: big).session(try fight(hp: 50))
+        _ = try b.advance(until: .nextDecision, threshold: threshold)
+        let before = b.run.hero.hp, maxHP = b.run.combat!.hero.stats.maxHP, left = b.run.hero.potionCharges - 1
+        XCTAssertTrue(try b.decide("drink").contains(.potion(healed: maxHP - before, chargesLeft: left)))
+        XCTAssertEqual(b.run.hero.hp, maxHP)
+
+        // 3. Drankzuiger: the enemy heals 10 % of its max HP on the potion, under its own heal cap.
+        let leech = try fight(hp: 50, prepare: {
+            $0.combat!.enemy.traits = ["trait.potion_leech"]
+            $0.combat!.enemy.hp = $0.combat!.enemySide.stats.maxHP / 2
+        })
+        var l = try harness.session(leech)
+        _ = try l.advance(until: .nextDecision, threshold: threshold)
+        let enemyHP = l.run.combat!.enemy.hp, enemyHealed = l.run.combat!.enemySide.healedThisRound
+        let enemyMax = l.run.combat!.enemySide.stats.maxHP
+        let events = try l.decide("drink")
+        let gain = l.run.combat!.enemy.hp - enemyHP
+        XCTAssertGreaterThan(gain, 0)
+        XCTAssertLessThanOrEqual(gain, Int((Double(enemyMax) * 0.1).rounded()))
+        XCTAssertEqual(l.run.combat!.enemySide.healedThisRound, enemyHealed + gain, "under the cap")
+        XCTAssertEqual(effects(events, source: "trait.potion_leech", trigger: "onPotionUsed").count, 1)
+
+        // 4. Save and load at the decision and after it: one charge, one potion, no second drink.
+        let manager = SaveManager(directory: dir.appendingPathComponent("potion"), appVersion: "test", clock: { Date(timeIntervalSince1970: 0) })
+        var d = try harness.session(try fight(hp: 50))
+        _ = try d.advance(until: .nextDecision, threshold: threshold)
+        let charges = d.run.hero.potionCharges, round = d.run.combat!.round
+        try d.save(to: manager)
+        var atDecision = try XCTUnwrap(try CombatSession.resume(from: manager, database: database, balance: balance,
+                                                                rules: CombatEngine(audit: true))).0
+        XCTAssertEqual(atDecision.run, d.run)
+        let drunk = try atDecision.decide("drink")
+        XCTAssertEqual(drunk.filter { if case .potion = $0 { return true }; return false }.count, 1)
+        XCTAssertEqual(atDecision.run.hero.potionCharges, charges - 1)
+        try atDecision.save(to: manager)
+        var after = try XCTUnwrap(try CombatSession.resume(from: manager, database: database, balance: balance,
+                                                           rules: CombatEngine(audit: true))).0
+        XCTAssertEqual(after.run, atDecision.run)
+        XCTAssertNil(after.pendingDecision)
+        XCTAssertEqual(after.cursor, .roundStart(round + 1))
+        XCTAssertThrowsError(try after.decide("drink"))
+        let next = try after.step()
+        XCTAssertFalse(next.contains { if case .potion = $0 { return true }; return false })
+        XCTAssertEqual(after.run.hero.potionCharges, charges - 1)
+    }
+
+    // MARK: Check 6: one fight broken off at every save point in a row
+
+    func test_chainedSaveAndLoadGivesTheSameFight() throws {
+        var fights = try randomFights(6)
+        fights.append(try fight(hp: 50, dice: ["die.twin", "die.gold", "die.blood"], pet: "pet.grave_hound",
+                                hero: { $0.speedMilli = 1500; $0.counterMilli = 200 }))
+        var decisions = 0, total = 0
+        for (i, run) in fights.enumerated() {
+            let (problems, saves) = try harness.chained(run, directory: dir.appendingPathComponent("chain\(i)"))
+            XCTAssertEqual(problems, [], "fight \(i)")
+            XCTAssertGreaterThan(saves, 0, "fight \(i)")
+            total += saves
+            decisions += try play(run).events.filter { if case .decision = $0 { return true }; return false }.count
+        }
+        XCTAssertGreaterThan(decisions, 0, "decision save points were part of it")
+        XCTAssertGreaterThan(total, fights.count * 2, "several save points per fight")
+    }
+
+    // MARK: Check 7: sudden death on every damage source (F4-11)
+
+    func test_suddenDeathOnEverySource() throws {
+        let run = try fight(dice: ["die.blood", "die.bone", "die.bone"], pet: "pet.ash_raven",
+                            hero: { $0.atkMilli = 1000; $0.maxHP = 2000; $0.counterMilli = 400; $0.speedMilli = 1500; $0.regenMilli = 0 })
+        let all = rounds(try play(run).events)
+        XCTAssertGreaterThan(all.count, 13)
+        var late = Set<String>()
+        var selfDamage = Set<String>()
+        for (n, round) in all.enumerated() {
+            let factor = CombatEngine.suddenDeathFactor(round: n + 1, boss: false, balance)
+            for t in traces(round) where t.hitReason != .noStrike {
+                XCTAssertEqual(t.damageFactor, factor, "round \(n + 1) \(t.kind)")
+                if factor > 1 { late.insert(t.kind.rawValue) }
+            }
+            for l in effects(round, source: "die.blood", trigger: "onCombatRoll") { selfDamage.insert(l.detail) }
+        }
+        XCTAssertEqual(late, ["normal", "echo", "counter", "direct"], "every source seen under sudden death")
+        // Self-damage is not scaled: 2 % of 2000 in every round.
+        XCTAssertEqual(selfDamage, ["−40 HP"])
+    }
+
+    // MARK: Check 5: an audit violation says where it happened
+
+    func test_auditViolationLocatesTheFault() throws {
+        let run = try fight(prepare: { $0.counters.resources.lastWakeUsed = 2 })
+        var copy = run
+        let ctx = CombatContext(database: database, balance: balance, ruleset: run.ruleset)
+        XCTAssertThrowsError(try CombatEngine(audit: true).playRound(&copy, ctx)) { error in
+            guard case CombatEngine.Error.auditFailed(let event, let round, let cursor, let last, let problems)? = error as? CombatEngine.Error else {
+                return XCTFail("\(error)")
+            }
+            XCTAssertEqual(event, 0)
+            XCTAssertEqual(round, 1)
+            XCTAssertTrue(cursor.contains("roundStart"), cursor)
+            XCTAssertTrue(last.contains("roundStarted"), last)
+            XCTAssertTrue(problems.contains("A8 Laatste Wake 2 > 1"), "\(problems)")
+            XCTAssertTrue("\(error)".hasPrefix("round 1 ("), "\(error)")
+        }
+        // Without audit the same step plays on (the check is a test and simulator aid, not a game rule).
+        var plain = run
+        XCTAssertNoThrow(try CombatEngine().playRound(&plain, ctx))
+    }
+
     // MARK: PT-07 / PT-08: random fights end, invariants after every event
 
     func randomFights(_ count: Int) throws -> [RunState] {
