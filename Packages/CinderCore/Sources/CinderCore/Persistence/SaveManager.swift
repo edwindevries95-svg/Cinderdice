@@ -110,6 +110,12 @@ public struct SaveManager: Sendable {
     /// Atomic save (SV-04): write `.tmp`, move the previous valid file to `.bak`, move `.tmp` into place.
     /// After a crash at any step either the primary or the backup holds a complete, valid save.
     public func save<D: SaveDocument>(_ document: D, as name: String) throws {
+        // Step 9.3: one serial writer per save file. Saves of the same file in this process run one after the other,
+        // never interleaved (they share `.tmp` and `.bak`); different files do not wait for each other.
+        try SaveWriterLocks.shared.withLock(for: url(name).standardizedFileURL.path) { try write(document, as: name) }
+    }
+
+    private func write<D: SaveDocument>(_ document: D, as name: String) throws {
         let fm = FileManager.default
         try fm.createDirectory(at: directory, withIntermediateDirectories: true)
         let primary = url(name), backup = backupURL(name), tmp = temporaryURL(name)
@@ -383,5 +389,23 @@ public struct IDRemapper: Sendable {
             }
         }
         return (walk(payload), notes)
+    }
+}
+
+/// Step 9.3: a lock per save file path, so that every save of one file is a single serial writer within the process
+/// (TECH §9). Only persistence uses it; no game rule reads it.
+final class SaveWriterLocks: @unchecked Sendable {
+    static let shared = SaveWriterLocks()
+    private let guardLock = NSLock()
+    private var locks: [String: NSLock] = [:]
+
+    func withLock<T>(for path: String, _ body: () throws -> T) rethrows -> T {
+        guardLock.lock()
+        let lock: NSLock
+        if let existing = locks[path] { lock = existing } else { lock = NSLock(); locks[path] = lock }
+        guardLock.unlock()
+        lock.lock()
+        defer { lock.unlock() }
+        return try body()
     }
 }

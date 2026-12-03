@@ -71,6 +71,20 @@ public struct CombatSession: Sendable {
     public private(set) var run: RunState
     public let rules: CombatRules
     public let context: CombatContext
+    /// Step 9.3: true when the committed state is not on disk because the last save failed (`SaveFailed`). The next
+    /// save (`persist`, or the next saving step) writes the whole current state again.
+    public private(set) var hasUnsavedState = false
+
+    /// A step was committed but saving it failed (step 9.3, O-10). The session holds the committed state and stays
+    /// valid; the events of the step are here, never returned as a success. Saving again writes the whole state.
+    public struct SaveFailed: Swift.Error, CustomStringConvertible {
+        /// Everything the committed steps emitted since the last successful save of this call.
+        public let events: [CombatEvent]
+        /// The save point the session is at (committed, not on disk).
+        public let cursor: CombatCursor
+        public let reason: String
+        public var description: String { "the fight is at \(cursor) but could not be saved: \(reason)" }
+    }
 
     /// Starts or resumes at the run's cursor. Executes and draws nothing.
     public init(run: RunState, rules: CombatRules, context: CombatContext) throws {
@@ -134,6 +148,59 @@ public struct CombatSession: Sendable {
                 events += try step()
                 if target == .nextDecision, pendingDecision != nil { return events }
             }
+        }
+    }
+
+    // MARK: Saving steps (step 9.3)
+    //
+    // Order (F4-75): the rule step runs on a copy → the result is committed to the session → the session's whole state
+    // is saved atomically → only then are the events returned. A crash before the save completes leaves the previous
+    // save point on disk; playing on from it repeats the same step with the same draws, so nothing is applied twice.
+    // A save that fails throws `SaveFailed` (with the events); the committed state stays and the next save retries it.
+
+    /// `step()` and then save the new save point.
+    public mutating func step(savingTo manager: SaveManager, as name: String = "active_run.json") throws -> [CombatEvent] {
+        let events = try step()
+        try persist(to: manager, as: name, events: events)
+        return events
+    }
+
+    /// `decide(option)` and then save the new save point.
+    public mutating func decide(_ option: String, savingTo manager: SaveManager, as name: String = "active_run.json") throws -> [CombatEvent] {
+        let events = try decide(option)
+        try persist(to: manager, as: name, events: events)
+        return events
+    }
+
+    /// `advance(until:threshold:)` with a save after every step. Stops at the first failed save (`SaveFailed` carries
+    /// every event up to there); nothing is played past a save point that is not on disk.
+    public mutating func advance(until target: CombatAdvance, threshold: Double, savingTo manager: SaveManager,
+                                 as name: String = "active_run.json") throws -> [CombatEvent] {
+        var events: [CombatEvent] = []
+        while true {
+            switch cursor {
+            case .ended: return events
+            case .decision:
+                if target == .nextDecision { return events }
+                let step = try decide(automaticChoice(threshold: threshold) ?? "")
+                events += step
+                try persist(to: manager, as: name, events: events)
+            case .roundStart:
+                events += try step()
+                try persist(to: manager, as: name, events: events)
+                if target == .nextDecision, pendingDecision != nil { return events }
+            }
+        }
+    }
+
+    /// Saves the whole current state (also to retry after `SaveFailed`). Throws `SaveFailed` with `events`.
+    public mutating func persist(to manager: SaveManager, as name: String = "active_run.json", events: [CombatEvent] = []) throws {
+        do {
+            try manager.save(run, as: name)
+            hasUnsavedState = false
+        } catch {
+            hasUnsavedState = true
+            throw SaveFailed(events: events, cursor: cursor, reason: "\(error)")
         }
     }
 

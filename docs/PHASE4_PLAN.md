@@ -11,7 +11,8 @@ macOS 223/223 · stap 6 (EnemyFactory + statussen, F4-61..63) gereed, Linux +
 macOS 231/231 · stap 7 (CombatEngine + CombatEvent, F4-64..68; proefgevecht verwijderd) gereed, Linux 248/248; aanvullende controle (twee worpfasen, één dood-afhandeling, geplande effecten, `onLowHP` voorlopig, audit A1–A8, elf extra tests, ketenhervatting; O-6/O-7) gereed, Linux +
 macOS 259/259 · stap 8 (BossRules en baasfasen, F4-69..73, audit A9) gereed, Linux +
 macOS 277/277 · stap 9 in uitvoering: 9.1 (harnas: vergelijking op elk bewaarpunt, veldgewijze diff, byte-identiek heropslaan, verse BalanceConfig, dekkingsscenario's) gereed, Linux +
-macOS 286/286 · 9.2 (inhoudelijke laadcontrole, strikte RNG-streams, F4-74) gereed.
+macOS 286/286 · 9.2 (inhoudelijke laadcontrole, strikte RNG-streams, F4-74) gereed, Linux +
+macOS 295/295 · 9.3 (opslaan na elke stap, `SaveFailed`, seriële schrijver, crash- en corruptietests, F4-75) gereed.
 Basis: GAME_DESIGN §5–§7, BALANCING §2–§4, §7, §11–§13, TECHNICAL_ARCHITECTURE §3, §5.2–§5.5, §6–§9,
 CONTENT_CATALOG §3–§4, §7–§10, CONTENT_AUDIT (OP-01..10), DEVELOPMENT_ROADMAP Fase 4, TEST_STRATEGY §4–§7,
 de code van Fase 2–3 (`Packages/CinderCore`).
