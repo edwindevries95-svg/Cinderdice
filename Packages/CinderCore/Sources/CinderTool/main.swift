@@ -6,7 +6,10 @@ import Foundation
 //   cinder-tool validate [--profile core|expanded|lab] [--packs DIR] [--catalog FILE] [--warnings]
 //   cinder-tool seed [CODE]          show a seed code, or a fresh one
 //   cinder-tool daily YYYY-MM-DD     show the daily seed for a date
-//   cinder-tool make-fixtures DIR [--force]   write the save fixtures of the current schema versions (SV-06)
+//   cinder-tool make-fixtures DIR [--force NAME …]   write missing save fixtures of the current schema versions (SV-06);
+//                                    an existing fixture is only replaced when named after --force, and reported
+//   cinder-tool make-golden DIR [--fixtures DIR] [--force]   write the golden records (DT-12, DT-13); an existing one
+//                                    that differs is reported and only replaced with --force
 //   cinder-tool simulate-combat --seed CODE [--enemy ID] [--hp N] [--save FILE]
 //                                    play a scenario fight (CombatEngine) to the end and print every event and save point (DT-10)
 
@@ -58,19 +61,65 @@ case "daily":
     let seed = RunSeed.daily(year: parts[0], month: parts[1], day: parts[2])
     print("\(seed.code) (day index \(RunSeed.dayIndex(year: parts[0], month: parts[1], day: parts[2])))")
 case "make-fixtures":
-    guard let dir = args.dropFirst().first(where: { !$0.hasPrefix("--") }) else { print("usage: cinder-tool make-fixtures DIR [--force]"); exit(1) }
+    guard let dir = args.dropFirst().first, !dir.hasPrefix("--") else { print("usage: cinder-tool make-fixtures DIR [--force NAME …]"); exit(1) }
+    let forced = Set(args.drop { $0 != "--force" }.dropFirst())
     do {
         let folder = URL(fileURLWithPath: dir)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for (name, data) in try SaveFixtures.files(appVersion: CinderExpansion.version) {
+        for (name, data) in try SaveFixtures.files() {
             let target = folder.appendingPathComponent(name)
-            if FileManager.default.fileExists(atPath: target.path) && !args.contains("--force") {
-                print("kept \(name) (exists; fixtures of released schemas must not change)")
+            guard let old = FileManager.default.contents(atPath: target.path) else {
+                try data.write(to: target)
+                print("wrote \(name) (sha256 \(SHA256.hex(data)))")
                 continue
             }
-            try data.write(to: target)
-            print("wrote \(name)")
+            if old == data { print("unchanged \(name)"); continue }
+            let change = "sha256 \(SHA256.hex(old)) → \(SHA256.hex(data))"
+            if forced.contains(name) {
+                try data.write(to: target)
+                print("OVERWROTE \(name): \(change)")
+            } else {
+                print("kept \(name): differs from the generator (\(change)); fixtures are never replaced silently, name it after --force to replace it")
+            }
         }
+    } catch {
+        print("error: \(error)"); exit(2)
+    }
+case "make-golden":
+    guard let dir = args.dropFirst().first, !dir.hasPrefix("--") else { print("usage: cinder-tool make-golden DIR [--fixtures DIR] [--force]"); exit(1) }
+    do {
+        let folder = URL(fileURLWithPath: dir)
+        let fixtures = URL(fileURLWithPath: argument("--fixtures", in: args) ?? folder.deletingLastPathComponent().appendingPathComponent("saves").path)
+        let database = try PackLoader.load(profile: .expanded).database
+        let balance = try BalanceConfig.load(profile: .expanded)
+        let fixtureData = try Data(contentsOf: fixtures.appendingPathComponent("run_v2.json"))
+        // Decoding only: nothing is ever written next to the fixture.
+        let manager = SaveManager(directory: FileManager.default.temporaryDirectory, appVersion: "make-golden")
+        let fixture = try manager.decode(RunState.self, data: fixtureData, database: database, balance: balance).0
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var failed = false
+        for (name, file) in [(GoldenRecords.fileNames.continuation,
+                              try GoldenRecords.continuation(of: fixture, fixtureData: fixtureData, database: database, balance: balance)),
+                             (GoldenRecords.fileNames.fights, try GoldenRecords.fights(database: database, balance: balance))] {
+            let target = folder.appendingPathComponent(name)
+            let data = try GoldenRecords.data(file)
+            guard let old = FileManager.default.contents(atPath: target.path) else {
+                try data.write(to: target)
+                print("wrote \(name) (sha256 \(SHA256.hex(data)))")
+                continue
+            }
+            if old == data { print("unchanged \(name)"); continue }
+            let differences = GoldenRecords.compare(committed: try GoldenRecords.parse(old), fresh: file)
+            for d in differences { print("  \(d)") }
+            if args.contains("--force") {
+                try data.write(to: target)
+                print("OVERWROTE \(name): sha256 \(SHA256.hex(old)) → \(SHA256.hex(data)); register the reason in DECISION_LOG")
+            } else {
+                print("kept \(name): differs (see above); golden files are only replaced with --force")
+                failed = true
+            }
+        }
+        if failed { exit(1) }
     } catch {
         print("error: \(error)"); exit(2)
     }
@@ -97,6 +146,6 @@ case "simulate-combat":
         print("error: \(error)"); exit(2)
     }
 default:
-    print("usage: cinder-tool validate|seed|daily|make-fixtures|simulate-combat …  (CinderExpansion \(CinderExpansion.version))")
+    print("usage: cinder-tool validate|seed|daily|make-fixtures|make-golden|simulate-combat …  (CinderExpansion \(CinderExpansion.version))")
     exit(args.isEmpty ? 0 : 1)
 }

@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.17
+# CINDERDICE — Technische Architectuur v1.18
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -57,7 +57,7 @@ Cinderdice/
 │  │  ├─ Rewards/       RewardGenerator
 │  │  ├─ Run/           RunManager, RunPhase, GameAction, GameEvent, RunScore, RunStatistics
 │  │  ├─ Progression/   ProfileState, Training, Forge (Erfstenen), Appraiser, Pets, Unlocks, Settlement
-│  │  ├─ Persistence/   SaveManager, SaveEnvelope, SaveDocument, MigrationRegistry, IDRemapper, SaveFixtures
+│  │  ├─ Persistence/   SaveManager, SaveEnvelope, SaveDocument, MigrationRegistry, IDRemapper, SaveFixtures, GoldenRecords
 │  │  ├─ Model/         RunState, HeroState, DieInstance, CombatState (schema), ProfileState, Settings, RunFactory
 │  │  ├─ Foundation/    JSONValue (canonieke JSON), SHA256
 │  │  └─ Extension/     RunExtension-protocol, ExtensionRegistry, ExtensionStateBlob
@@ -72,7 +72,7 @@ Cinderdice/
 │  ├─ ci.sh                                # CI: doc-referenties, ID-check, build, tests, contentvalidatie
 │  ├─ catalog_to_packs.py · check_doc_refs.py   # catalogus → packs (stubs) en controles
 │  ├─ check_catalog_ids.py · combo_odds.py · round_ev.py   # analytische hulpmiddelen
-│  (cinder-tool: Swift-CLI in Packages/CinderCore: validate, seed, daily, make-fixtures)
+│  (cinder-tool: Swift-CLI in Packages/CinderCore: validate, seed, daily, make-fixtures, make-golden, simulate-combat)
 └─ *.md (documentenset) · docs/history/
 ```
 **Afhankelijkheidsregel:** `App → CinderExpansion → CinderCore`. CinderCore importeert nooit
@@ -644,8 +644,15 @@ ander pad muteert `ProfileState` tijdens een run.
 - **Replay:** `seed + ruleset + [GameAction]` reproduceert een run (debug, bugrapporten, determinisme-tests).
 - Fixtures: elke schemaversie krijgt een opgeslagen voorbeeld in `Tests/CinderCoreTests/Fixtures/saves/`
   (`run_v1.json`, `profile_v1.json`, `settings_v1.json`, `run_v2.json`), gemaakt met `cinder-tool make-fixtures`; een
-  bestaande fixture wordt nooit overschreven (SV-06). `run_v2.json` is in ontwikkeling tot stap 9 (F4-37) en wordt
-  dan met `--force` opnieuw geschreven; `run_v1_migrated_v2.json` is de golden uitvoer van de migratie (SV-19).
+  bestaande fixture wordt alleen vervangen als hij na `--force` bij naam genoemd wordt, en dat wordt met de oude en nieuwe
+  hash gemeld (SV-06). `run_v1_migrated_v2.json` is de golden uitvoer van de migratie (SV-19).
+- **Referentiefixture v2 (stap 9.5a, F4-78):** `run_v2.json` is een lopende baasrun op een drankje-beslispunt (fase 2,
+  fase 3 wachtend), gemaakt door `SaveFixtures.bossRunV2` met de echte regels; elk opgeslagen veld is gevuld of staat met
+  reden op de uitzonderingslijst van `SaveV2FreezeTests`. Nog niet bevroren: dat is stap 9.5b, na INT-05 en de EX-tests.
+- **Golden bestanden (`Fixtures/golden/`, F4-78):** `run_v2_continuation.json` (de fixture uitgespeeld met "drink" en
+  met "skip") en `dt12_fights.json` (DT-12), gemaakt met `cinder-tool make-golden`. Per bewaarpunt de SHA-256 van de
+  opgeslagen bytes en van de events; ze gelden bij de content- en balanshash waarmee ze gemaakt zijn (R-6). Een andere
+  hash wordt expliciet gemeld; opnieuw maken kan alleen bewust met `--force` en een registratie in DECISION_LOG.
 
 **Fase 4-besluiten** (F4-36, F4-37, R-6; gebouwd in Fase 4 stap 2):
 - **P-1 Foutklassen:** een integriteitsfout (geen JSON, formaat, checksum) → quarantaine zoals nu. Een
@@ -773,6 +780,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.18 | Fase 4 stap 9.5a: §9 referentiefixture v2, golden bestanden, `make-fixtures --force NAAM`, `make-golden` (F4-78) |
 | v1.17 | F4-76 bevestigd; F4-77 (een baas vlucht nooit: CV-17, laadcontrole); §6 gevechtsschema |
 | v1.16 | Fase 4 stap 9.4: §5.2 statistieken en `finishCombat` (F4-76); §9 meerprocesrisico |
 | v1.15 | Fase 4 stap 9.3: §5.2 opslaan na elke stap, `SaveFailed`; §9 seriële schrijver (F4-75) |

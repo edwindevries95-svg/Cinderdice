@@ -1,0 +1,312 @@
+import Foundation
+import XCTest
+@testable import CinderCore
+
+/// Fase 4 step 9.5a: the v2 reference fixture (a boss run in progress), its golden continuation (both answers to its
+/// potion decision), the DT-12 golden fights, DT-13 (byte-identical saves), PT-09 and the migration of old saves.
+/// Not frozen yet (9.5b follows after INT-05 and the EX tests).
+///
+/// Isolation: fixtures and golden files are read from the test bundle (a copy) and every save goes to a fresh
+/// temporary directory; `test_nothingIsWrittenNextToTheFixtures` checks that the committed files never change.
+final class SaveV2FreezeTests: XCTestCase {
+    var dir: URL!
+    var database: ContentDatabase!
+    var balance: BalanceConfig!
+
+    override func setUpWithError() throws {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("cinder-freeze-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        database = try PackLoader.load(profile: .expanded).database
+        balance = try BalanceConfig.load(profile: .expanded)
+    }
+
+    override func tearDownWithError() throws { try? FileManager.default.removeItem(at: dir) }
+
+    var harness: ResumeHarness { ResumeHarness(database: database, balance: balance) }
+
+    func bundled(_ path: String) throws -> Data {
+        try Data(contentsOf: try XCTUnwrap(Bundle.module.url(forResource: "Fixtures/\(path)", withExtension: nil), path))
+    }
+
+    /// The fixture, loaded as after a restart: a copy in a fresh directory, a new SaveManager, a freshly loaded
+    /// ContentDatabase and BalanceConfig.
+    func loadFixture(_ name: String = "run_v2.json") throws -> SaveManager.Loaded<RunState> {
+        let sub = dir.appendingPathComponent("load-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
+        try bundled("saves/\(name)").write(to: sub.appendingPathComponent("active_run.json"))
+        let manager = SaveManager(directory: sub, appVersion: "test")
+        return try XCTUnwrap(try manager.load(RunState.self, from: "active_run.json", database: try PackLoader.load(profile: .expanded).database,
+                                               balance: try BalanceConfig.load(profile: .expanded)))
+    }
+
+    // MARK: The fixture
+
+    func test_theFixtureIsABossRunInProgressAndLoadsCleanly() throws {
+        let loaded = try loadFixture()
+        let run = loaded.document
+        XCTAssertEqual(loaded.notes, [])
+        XCTAssertEqual(loaded.source, .primary)
+        XCTAssertEqual(loaded.envelope.schemaVersion, 2)
+        XCTAssertEqual(run.schemaVersion, RunState.currentSchemaVersion)
+        XCTAssertTrue(SaveFixtures.isReferencePoint(run), "potion decision, boss phase ≥ 2 with a pending phase, scheduled effects, budgets, rites")
+        let c = try XCTUnwrap(run.combat)
+        XCTAssertEqual(c.encounter, .boss)
+        XCTAssertEqual(c.enemy.id, "boss.pale_toll")
+        XCTAssertEqual(run.ruleset.ascension, balance.scaling.boss.phase3FromAscension)
+        XCTAssertEqual(run.floor, 10)
+        XCTAssertEqual(c.pendingDecision?.options, ["drink", "skip"])
+        XCTAssertEqual(run.invariantViolations() + run.contentViolations(database: database, balance: balance), [])
+        // Every RNG stream has moved (nine floors of board play, then the fight).
+        let fresh = RNGStreams(seed: run.seed.value)
+        for stream in RNGStream.allCases {
+            var a = run.rng, b = fresh
+            XCTAssertNotEqual(a.with(stream) { $0.next() }, b.with(stream) { $0.next() }, "\(stream)")
+        }
+        // A fight session accepts it as it is.
+        XCTAssertNoThrow(try harness.session(run))
+    }
+
+    /// Fields the fixture leaves empty, each with the reason. Every other saved field is filled by the fixture; the
+    /// format of these is checked by `test_theExceptionsRoundTripWithValues`.
+    static let exceptions: [String: String] = [
+        "combat.enemy.traits": "bosses have no traits (F4-77, CV-03); [ContentID] as in hero.blessings",
+        "combat.enemySide.modifiers[].roundsLeft": "a boss only has permanent phase modifiers; the same TimedModifier is timed in combat.hero.modifiers[]",
+        "combat.enemySide.modifiers[].source.iid": "the source of a phase modifier is the boss record, not a die; iid is filled in combat.hero.modifiers[]",
+        "combat.enemySide.statuses": "no ready content applies a status in a boss fight (bosses have no traits, element faces are Fase 8); StatusInstance is filled in hero.statuses",
+        "combat.hero.statuses": "no ready content applies a status in a boss fight (bosses have no traits, element faces are Fase 8); StatusInstance is filled in hero.statuses",
+        "combat.lastRolls.enemy.rite.filledGap": "only a ★ wildcard that fills a gap in a straight sets it",
+        "combat.lastRolls.hero.rite.filledGap": "only a ★ wildcard that fills a gap in a straight sets it",
+        "combat.lastRolls.enemy.roll.dice[].iid": "enemy dice are no hero die instances (always nil for the enemy)",
+        "combat.lastRolls.enemy.roll.dice[].rule": "no ready enemy die has a die rule; filled for the hero",
+        "combat.lastRolls.enemy.roll.dice[].special": "no ready enemy die has a special face; filled for the hero",
+        "combat.lastRolls.enemy.roll.fist": "the Vuist is only rolled by a side without dice",
+        "combat.lastRolls.hero.roll.fist": "the Vuist is only rolled by a side without dice",
+        "combat.pet.flags": "no pet rule sets a flag yet",
+        "combat.scheduled[].source.iid": "the scheduled effect comes from the pet, not a die; iid is filled in combat.hero.modifiers[]",
+        "extensions": "no EXPANSION module writes run state before Fase 8 (SV-12 covers blobs)",
+        "hero.archetype": "no ready archetype yet",
+        "hero.gear{}.affixes": "there is no affix content yet (gear loot, Fase 7); nothing reads affixes",
+        "hero.upgrades": "no ready Teken (upgrade) yet",
+        "metaSnapshot.startOption": "no ready start option yet",
+        "ruleset.lab": "lab features exist only in the lab profile, never in expanded",
+    ]
+
+    func test_everySavedFieldIsUsedOrAnExceptionWithAReason() throws {
+        let report = try FieldCoverage.report(try loadFixture().document)
+        XCTAssertGreaterThan(report.used.count, 250)
+        let unexplained = Set(report.unused.keys).subtracting(Self.exceptions.keys).sorted()
+        XCTAssertEqual(unexplained, [], "fields the fixture leaves empty without a documented reason: \(unexplained.map { "\($0) (\(report.unused[$0]!))" })")
+        let stale = Set(Self.exceptions.keys).subtracting(report.unused.keys).sorted()
+        XCTAssertEqual(stale, [], "exceptions for fields the fixture does fill: remove them")
+        for (path, reason) in Self.exceptions { XCTAssertGreaterThan(reason.count, 20, path) }
+    }
+
+    /// The exceptions given a value in a copy: then every field is used, and the state survives encoding, the save
+    /// envelope and decoding byte for byte. So the v2 format of every field is checked, filled by the fixture or here.
+    func test_theExceptionsRoundTripWithValues() throws {
+        var run = try loadFixture().document
+        let crown = run.hero.dice.first { $0.defID == "die.crown" }!.iid
+        run.hero.archetype = "archetype.any"
+        run.hero.upgrades = ["upgrade.any"]
+        run.hero.gear["weapon"]!.affixes = ["affix.any"]
+        run.metaSnapshot.startOption = "start.any"
+        run.ruleset.lab = [LabFeature.allCases[0]]
+        run.extensions["ext.omen"] = ["charge": 2, "faces": [1, 6]]
+        run.combat!.enemy.traits = ["trait.savage"]
+        run.combat!.enemySide.modifiers.append(TimedModifier(source: EffectSource("die.crown", iid: crown), stat: "def", mode: .flat, amountMilli: -500, roundsLeft: 1))
+        run.combat!.hero.statuses = [StatusInstance(status: "scorch", stacks: 1, roundsLeft: 2)]
+        run.combat!.enemySide.statuses = [StatusInstance(status: "curse_slow", stacks: 1, roundsLeft: 1)]
+        run.combat!.scheduled[0].source.iid = crown
+        run.combat!.pet!.flags = ["roared"]
+        run.combat!.lastRolls.hero!.rite!.filledGap = 3
+        run.combat!.lastRolls.enemy!.rite!.filledGap = 2
+        run.combat!.lastRolls.hero!.roll.fist = 1
+        run.combat!.lastRolls.enemy!.roll.fist = 1
+        run.combat!.lastRolls.enemy!.roll.dice[0].iid = DieIID(1)
+        run.combat!.lastRolls.enemy!.roll.dice[0].rule = .twin
+        run.combat!.lastRolls.enemy!.roll.dice[0].special = "face.crown"
+        XCTAssertEqual(try FieldCoverage.report(run).unused, [:])
+        let json = try JSONValue.encode(run)
+        let decoded = try json.decode(RunState.self)
+        XCTAssertEqual(decoded, run)
+        XCTAssertEqual(try JSONValue.encode(decoded).canonicalString(), json.canonicalString())
+        let envelope = SaveEnvelope(kind: .run, schemaVersion: 2, appVersion: "test", contentHash: nil, savedAt: "2026-12-01T12:00:00Z", payload: json)
+        let parsed = try SaveEnvelope.parse(envelope.data)
+        XCTAssertEqual(parsed.data, envelope.data)
+        XCTAssertEqual(try parsed.payload.decode(RunState.self), run)
+    }
+
+    // MARK: DT-13
+
+    func test_DT_13_savingTheLoadedFixtureAgainGivesTheSameBytes() throws {
+        let committed = try bundled("saves/run_v2.json")
+        let loaded = try loadFixture()
+        let manager = SaveManager(directory: dir.appendingPathComponent("resave"), appVersion: loaded.envelope.appVersion,
+                                  clock: { SaveFixtures.savedAt })
+        try manager.save(loaded.document, as: "run_v2.json")
+        XCTAssertEqual(try Data(contentsOf: manager.url("run_v2.json")), committed, "load → save must give the committed bytes")
+    }
+
+    func test_DT_13_theRecipeWritesTheFixtureBytes() throws {
+        let committed = try bundled("saves/run_v2.json")
+        let fixture = try loadFixture().document
+        guard fixture.contentHash == database.contentHash, fixture.balanceHash == balance.hash else {
+            // The fixture is permanent; the recipe only reproduces it with the content and balance it was made with.
+            print("note: content or balance changed since run_v2.json was made; the recipe check does not apply (the fixture stays as it is)")
+            return
+        }
+        let generated = try XCTUnwrap(try SaveFixtures.files().first { $0.name == "run_v2.json" }).data
+        XCTAssertEqual(SHA256.hex(generated), SHA256.hex(committed), "the recipe writes other bytes than the committed fixture")
+    }
+
+    // MARK: Golden continuation (drink and skip)
+
+    func test_DT_13_theGoldenContinuationOfBothAnswers() throws {
+        let fixtureData = try bundled("saves/run_v2.json")
+        let committed = try GoldenRecords.parse(try bundled("golden/run_v2_continuation.json"))
+        XCTAssertEqual(committed.fixtureSHA256, SHA256.hex(fixtureData))
+        XCTAssertEqual(committed.lines.map(\.firstChoice), ["drink", "skip"])
+        let fresh = try GoldenRecords.continuation(of: try loadFixture().document, fixtureData: fixtureData, database: database, balance: balance)
+        XCTAssertEqual(GoldenRecords.compare(committed: committed, fresh: fresh), [])
+        // The two answers lead to different fights.
+        XCTAssertNotEqual(committed.lines[0].savePoints[1].saveSHA256, committed.lines[1].savePoints[1].saveSHA256)
+        XCTAssertEqual(committed.lines[0].savePoints[1].potionCharges + 1, committed.lines[1].savePoints[1].potionCharges, "drink uses one charge")
+    }
+
+    func test_drinkAndSkipResumeExactly() throws {
+        let run = try loadFixture().document
+        let (problems, decisions) = try harness.verifyDecisions(run, directory: dir.appendingPathComponent("decisions"))
+        XCTAssertEqual(problems, [])
+        XCTAssertGreaterThanOrEqual(decisions, 1)
+        XCTAssertEqual(try harness.verify(run, directory: dir.appendingPathComponent("verify")), [])
+        let (chain, saves) = try harness.chained(run, directory: dir.appendingPathComponent("chain"))
+        XCTAssertEqual(chain, [])
+        XCTAssertGreaterThan(saves, 0)
+    }
+
+    // MARK: DT-12
+
+    func test_DT_12_goldenFights() throws {
+        let committed = try GoldenRecords.parse(try bundled("golden/dt12_fights.json"))
+        XCTAssertEqual(committed.lines.map(\.name), ["normal floor 1", "normal floor 5", "champion floor 5",
+                                                     "boss floor 10 ascension 0", "boss floor 10 ascension 6"])
+        let fresh = try GoldenRecords.fights(database: database, balance: balance)
+        XCTAssertEqual(GoldenRecords.compare(committed: committed, fresh: fresh), [])
+        // What the fights are for: at least three rounds, the boss phases, victory and defeat, decisions.
+        for line in committed.lines { XCTAssertGreaterThanOrEqual(line.savePoints.last!.round, 3, line.name) }
+        XCTAssertTrue(committed.lines[4].savePoints.contains { $0.bossPhase == 3 }, "ascension 6 reaches phase 3")
+        XCTAssertTrue(committed.lines[3].savePoints.contains { $0.bossPhase == 2 })
+        XCTAssertEqual(Set(committed.lines.map(\.outcome)), ["victory", "defeat"])
+        XCTAssertTrue(committed.lines.contains { $0.savePoints.contains { $0.cursor.hasPrefix("decision") } })
+    }
+
+    func test_aChangedHashOrStateIsReportedExplicitly() throws {
+        let committed = try GoldenRecords.parse(try bundled("golden/dt12_fights.json"))
+        var otherBalance = committed
+        otherBalance.balanceHash = "0000"
+        let hash = GoldenRecords.compare(committed: committed, fresh: otherBalance)
+        XCTAssertEqual(hash.count, 1)
+        XCTAssertTrue(hash[0].contains("content or balance changed") && hash[0].contains("make-golden --force") && hash[0].contains("DECISION_LOG"), hash[0])
+        var otherState = committed
+        otherState.lines[1].savePoints[2].heroHP += 1
+        let state = GoldenRecords.compare(committed: committed, fresh: otherState)
+        XCTAssertEqual(state.count, 1)
+        XCTAssertTrue(state[0].hasPrefix("normal floor 5: save point 2 differs"), state[0])
+    }
+
+    // MARK: Isolation
+
+    func test_nothingIsWrittenNextToTheFixtures() throws {
+        let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures")
+        func snapshot() throws -> [String: String] {
+            var out: [String: String] = [:]
+            for sub in ["saves", "golden"] {
+                let folder = source.appendingPathComponent(sub)
+                for name in try FileManager.default.contentsOfDirectory(atPath: folder.path) {
+                    out["\(sub)/\(name)"] = SHA256.hex(try Data(contentsOf: folder.appendingPathComponent(name)))
+                }
+            }
+            return out
+        }
+        func goldenTemporaries() -> Int {
+            ((try? FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path)) ?? [])
+                .filter { $0.hasPrefix("cinder-golden-") }.count
+        }
+        let before = try snapshot()
+        let temporaries = goldenTemporaries()
+        _ = try GoldenRecords.continuation(of: try loadFixture().document, fixtureData: try bundled("saves/run_v2.json"),
+                                           database: database, balance: balance)
+        XCTAssertEqual(try snapshot(), before, "a fixture or golden file changed")
+        XCTAssertEqual(goldenTemporaries(), temporaries, "temporary golden directories are removed")
+        XCTAssertEqual(Set(before.keys), ["saves/run_v1.json", "saves/run_v1_migrated_v2.json", "saves/run_v2.json", "saves/profile_v1.json",
+                                          "saves/settings_v1.json", "golden/run_v2_continuation.json", "golden/dt12_fights.json"])
+    }
+
+    // MARK: PT-09
+
+    /// PT-09: fights drawn from a seeded generator, saved at a random save point and resumed after a restart, go on
+    /// exactly as without the interruption.
+    func test_PT_09_randomSavePointsResumeExactly() throws {
+        var g = SplitMix64(seed: 0x9709)
+        let enemies: [ContentID] = ["enemy.chain_knight", "enemy.ash_wraith", "enemy.mourning_wolf", "enemy.grave_crawler"]
+        for i in 0..<12 {
+            var run = try RunFactory.newRun(runID: CombatScenario.runID, seed: RunSeed(g.next()), ruleset: .expanded,
+                                            stage: "stage.gravefields", meta: .empty, database: database, balance: balance)
+            run.floor = 1 + Int(g.next() % 9)
+            run.hero.potionCharges = Int(g.next() % 3)
+            run.hero.potionCapacity = max(run.hero.potionCapacity, run.hero.potionCharges)
+            var stats = StatModifierStack(database: database, balance: balance).hero(run).combatStats
+            stats.atkMilli += Int(g.next() % 20) * 1000
+            stats.maxHP += Int(g.next() % 200)
+            run.hero.hp = stats.maxHP
+            try EnemyFactory(database: database, balance: balance).start(&run, enemy: enemies[Int(g.next() % 4)],
+                                                                         encounter: g.next() % 4 == 0 ? .champion : .normal, heroStats: stats)
+            let reference = try harness.uninterrupted(run)
+            let index = Int(g.next() % UInt64(reference.checkpoints.count))
+            let label = "fight \(i) at save point \(index) (\(reference.checkpoints[index].run.combat!.cursor))"
+            let (resumed, problems) = try harness.roundTrip(reference.checkpoints[index].run, directory: dir.appendingPathComponent("pt09-\(i)"),
+                                                            profile: .expanded, label: label)
+            XCTAssertEqual(problems, [], label)
+            var s = try XCTUnwrap(resumed, label)
+            let expected = (index + 1..<reference.checkpoints.count).map(reference.segment)
+            XCTAssertEqual(ResumeHarness.compare(try harness.segments(&s), expected, label: label), [])
+        }
+    }
+
+    // MARK: Migration (SV-06)
+
+    /// Every committed fixture of every version loads with a new SaveManager and freshly loaded content and balance;
+    /// run_v1 migrates to v2 (and only that), passes every check, and once saved loads as v2 without migration, equal
+    /// to the golden migration of SV-19.
+    func test_SV_06_everyFixtureLoadsAndMigratesWithFreshObjects() throws {
+        let v1 = try loadFixture("run_v1.json")
+        XCTAssertTrue(v1.notes.contains(.migrated(from: 1, to: 2)), "\(v1.notes)")
+        XCTAssertFalse(v1.notes.contains { if case .unknownID = $0 { return true }; if case .incompatible = $0 { return true }; return false }, "\(v1.notes)")
+        XCTAssertEqual(v1.envelope.schemaVersion, 1)
+        XCTAssertEqual(v1.document.invariantViolations() + v1.document.contentViolations(database: database, balance: balance), [])
+        let golden = try JSONValue.parse(try bundled("saves/run_v1_migrated_v2.json"))
+        XCTAssertEqual(try JSONValue.encode(v1.document).canonicalString(), golden.canonicalString(), "SV-19 golden through the SaveManager")
+        // Saved as v2, it loads without migration and unchanged.
+        let manager = SaveManager(directory: dir.appendingPathComponent("migrated"), appVersion: "test")
+        try manager.save(v1.document, as: "active_run.json")
+        let again = try XCTUnwrap(try SaveManager(directory: manager.directory, appVersion: "test")
+            .load(RunState.self, from: "active_run.json", database: database, balance: balance))
+        XCTAssertFalse(again.notes.contains { if case .migrated = $0 { return true }; return false })
+        XCTAssertEqual(again.document, v1.document)
+        XCTAssertEqual(again.envelope.schemaVersion, 2)
+
+        // The v2 fixture needs no migration; profile and settings (still v1) load as well.
+        XCTAssertEqual(try loadFixture().notes, [])
+        for name in ["profile_v1.json", "settings_v1.json"] {
+            let sub = dir.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
+            try bundled("saves/\(name)").write(to: sub.appendingPathComponent(name))
+            let m = SaveManager(directory: sub, appVersion: "test")
+            if name.hasPrefix("profile") {
+                XCTAssertNotNil(try m.load(ProfileState.self, from: name, database: database), name)
+            } else {
+                XCTAssertNotNil(try m.load(Settings.self, from: name), name)
+            }
+        }
+    }
+}
