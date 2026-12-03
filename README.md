@@ -250,7 +250,10 @@ ontgrendelingen, startopties, prestaties, codex/lore, en dagelijkse seed met Asn
 
 Openstaande ontwerpvragen staan in [DECISION_LOG §4](DECISION_LOG.md) (O-3 sudden-death-waarden, O-6
 interpretaties van de CombatEngine). Ze staan ook als open issues op GitHub. O-7 is besloten (F4-81): `onLowHP(p)` vuurt
-bij het zakken van ≥ p naar < p max HP, één keer per daling, na de dood-check; er is nog geen content die het gebruikt. O-15 (schaduwgevecht in DT-12) is gesloten met optie (a): het
+bij het zakken van ≥ p naar < p max HP, één keer per daling, na de dood-check; er is nog geen content die het gebruikt.
+Het GitHub-issuebord volgt dezelfde indeling met labels: `question` voor ontwerpvragen (O-n), `balance` voor
+balansvragen en -metingen, `enhancement` voor geplande uitbreidingen (DT-12 uitbreiden, EX-03/04, P1 debug-CLI,
+stap 10), `documentation` voor documentatiewerk en bevestigingen (O-6(a)–(d), (f)) en `bug` voor gevonden fouten. O-15 (schaduwgevecht in DT-12) is gesloten met optie (a): het
 schaduwgevecht komt in DT-12 zodra `enemy.shadow_warden` ready is (Fase 5). Voor O-3 geldt een
 **voorlopig besluit**: de huidige instellingen blijven (aan, ronde 12, baas ronde 20, +15 %) tot de simulator
 (SIM-04, stap 10) aan en uit vergelijkt; het issue blijft open.
