@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.7
+# CINDERDICE — Technische Architectuur v1.8
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -395,6 +395,16 @@ Recordschema's: `boss {stats, dice, phases}` (F4-44), `gearBase {slot, primary?,
   **Recursiediepte 1:** een effect dat door een trigger is ontstaan, vuurt zelf geen triggers
   (het event wordt wel gelogd).
 
+**Implementatie (Fase 4 stap 4).** `Effects/EffectResolver.swift`, `EffectContext.swift`, `ResourceBudget.swift`:
+- `EffectResolver.handling` geeft elk vocabulaire-effect één afhandeling (`state`, `strike`, `engine`, `dice`,
+  `later(fase)`; F4-56). `fire(ctx, &run)` loopt de luisteraars af (F4-53), `fireAll` ook de gevolg-events
+  (breedte eerst, tot de recursiegrens), `fireAbility` de gezelvaardigheid, `runScheduled(round:)` geplande effecten,
+  `activePassives(of:)` de voorwaardelijke stat-regels als `TimedModifier`s voor `StatModifierStack.effective`.
+- `EffectContext {event, actor, value, stream}`; `EffectResult {fired, strike, engine, followUps, suppressed}`:
+  slag-effecten (`StrikeEffect`) en `custom` worden teruggegeven, niet uitgevoerd.
+- `ResourceBudget`: goud uit triggers per verdieping, stat-stappen per bron per verdieping, Laatste Wake per run;
+  tellers in `RunState.counters.resources` (F4-48). Condities en bedragen: F4-54..F4-57.
+
 ### 6.5 Fallback
 Een effect met `requires` dat in een profiel zonder die flag draait, gebruikt zijn `fallback` (bijv.
 `gainReroll` → `gainGold(10)`), of wordt overgeslagen als het hele item die `requires` heeft (dan zit het
@@ -676,6 +686,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v0.2 | Eerste architectuur (tijd-auto-gevecht) |
 | v0.3 | Audit TC-01..11: Dobbelslag, RollPipeline, ComboDetector-contexten, TriggerBudget, CapPolicy, DieInstance (toen §6.1) |
 | v1.0 | Profielen (§3), packs als eigen hoofdstuk (§4), gesloten effectvocabulaire (§6), DieInstance nu §7.2 met `origin`, HeroState met Graveertekens, ProfileState met prestaties/codex/daily, BalanceConfig-keys (§8), replay en contentHash (§9), simulator (§12), risico's (§14) |
+| v1.8 | Fase 4 stap 4: §6.4 implementatie EffectResolver, EffectContext, ResourceBudget (F4-53..57) |
 | v1.7 | Fase 4 stap 3: §5.3 implementatie StatModifierStack, StatBreakdown, CapPolicy-grenzen, lint |
 | v1.6 | Fase 4 stap 2a: §5.2 implementatie hervattingsframework (CombatSession, CombatRules, ProbeCombatRules, CombatScenario, `simulate-combat`) |
 | v1.5 | Fase 4 stap 2: §7.3 CombatState v2 gebouwd (Milli, CombatStats, invarianten); §9 implementatie P-1..P-3, R-6, migratie v1 → v2, fixtures `run_v2.json` en golden migratie |

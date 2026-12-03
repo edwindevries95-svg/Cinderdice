@@ -1,6 +1,6 @@
 # CINDERDICE — Decision Log v1.5
 
-Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3; v1.4: F4-1..F4-37 voor Fase 4; v1.5: F4-38..F4-46, schema uit Fase 4-stap 1; v1.6: F4-47..F4-48, savegame v2 uit Fase 4-stap 2; v1.7: F4-49..F4-52, StatModifierStack uit Fase 4-stap 3). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
+Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3; v1.4: F4-1..F4-37 voor Fase 4; v1.5: F4-38..F4-46, schema uit Fase 4-stap 1; v1.6: F4-47..F4-48, savegame v2 uit Fase 4-stap 2; v1.7: F4-49..F4-52, StatModifierStack uit Fase 4-stap 3; v1.8: F4-53..F4-57, EffectResolver uit Fase 4-stap 4). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
 Andere documenten verwijzen hiernaar met het nummer (Dxx, Axx, Oxx, Txx, Vxx).
 
 Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
@@ -283,12 +283,23 @@ nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 3.
 | F4-51 | stap 3 | Eenheden, afronding en grenzen | Σplat in de eenheid van de stat (crit +3 % = +0,03, ook voor percentagestats); `statMul` = Σpct; `stacking: multiplicative` = ×(1 + bedrag). Max HP half van nul af naar een geheel getal, de rest in duizendsten (R-2). Grenzen alleen in CapPolicy: de plafonds van §2 en de bodems `caps.statFloors` (kolom Min). Crit-bereik: geheel, zonder plafond |
 | F4-52 | stap 3 | Stats tijdens het gevecht | effectief = `(vastgelegd + Σplat) × (1 + Σpct) × Πmul` van de opgeslagen `TimedModifier`s (lijstvolgorde), daarna opnieuw de grenzen; een relatieve modifier werkt dus op de vastgelegde waarde, niet op de basis |
 
+**EffectResolver in Fase 4-stap 4 (F4-53..F4-57).** Lezing van TECH §6 en BALANCING §11–§12 voor de code; geen
+nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 4.
+| # | Plan | Vraag | Besluit |
+|---|---|---|---|
+| F4-53 | stap 4 | Volgorde van de luisteraars | held: relics (loadout-volgorde) → gear (slotvolgorde; eerst de basis, dan het benoemde stuk) → zegeningen → Tekens → gezel-passives → stenen van de Slagrij (slotvolgorde; na elke steen zijn gerolde speciale vlak) → vijand: traits → baasrecord → effecten van de huidige baasfase. Alleen `ready` records luisteren. `pet.ability` luistert niet mee: de engine vuurt die via `fireAbility` als de vaardigheid klaar is en houdt de cooldown bij (F4-43) |
+| F4-54 | stap 4 | Sterren bij getriggerde effecten | een relic-effect wordt geschaald met `rarity.relicStarMult[★−1]` (zoals de passieven, F4-50): bedragen × schaal; `modifyStrike.mult` als `1 + (mult − 1) × schaal`. Al het andere heeft schaal 1 |
+| F4-55 | stap 4 | Betekenis van de condities | `valueIs`/`faceIs`/`dieIs`/`dieTag`: de waarde van het event, anders de steen van het slot van het event, anders de eigen steen van de luisteraar; `rollIs` en `comboAtLeast` (rang): de laatste worp van de eigen kant; `hpBelowPct`/`hpAbovePct` strikt, in duizendsten; `roundEvery {n, offset}`: ronde ≥ offset en (ronde − offset) deelbaar door n; `strikeEvery {n}`: slagen van de eigen kant > 0 en deelbaar door n; `tagCount`: relics, gear, zegeningen, Tekens en stenen; `chance`, `statUp` en een willekeurig vlak trekken uit de stream van de context (in een gevecht `combat`). `riteIs` volgt in Fase 5 en `elementOn`/`emberGte` in Fase 8; die gooien `notYet` |
+| F4-56 | stap 4 | Afhandeling en vuren | elk vocabulaire-effect heeft precies één afhandeling: **toestand** (direct op de run), **slag** (getallen voor de StrikeResolver, stap 5), **engine** (`custom`, stap 7–8), **steen** (RollPipeline, Fase 3) of **later** (gooit `notYet` met de fase). Volgorde per luisteraar: hoort het event (trigger, param, kant, slot) → flags/`fallback` → afhandeling → conditie → kan het effect nu iets doen (Laatste Wake alleen op 0 HP) → budget → handler. Wat niets kan doen, gebruikt geen budget. Een getriggerde `statAdd`/`statMul` wordt een `TimedModifier` voor `rounds` (standaard de huidige ronde); buiten een gevecht doet die niets. Voorwaardelijke passieven (F4-49) worden telkens opnieuw bepaald (`activePassives`), niet vastgelegd. Gevolg-events krijgen diepte + 1; op de grens worden ze gelogd en niet gevuurd |
+| F4-57 | stap 4 | Bedragen en grenzen | afronding naar gehele getallen half van nul af; `perPip` (statAdd): × de waarde van de eigen steen; `gainGold.perLastValue`: × de laatste waarde van de eigen steen, `perPip`: idem (buiten een steen: de som van de worp); goud via het plafond van 60/verdieping. `heal`/`healPct` onder het passieve heal-plafond van de ronde (D28, F4-4) en nooit boven max HP. `selfDamage` nooit onder 1 HP (`minHP`, F4-12). `applyStatus` op de tegenstander, stapels tot `maxStacks`, rondes vernieuwd naar het maximum; alleen CORE-statussen (de rest Fase 8). `statUp`: één stat uit `statStep.amounts` in `StatKey`-volgorde die niet aan zijn plafond zit, getrokken uit de stream, max `budgets.statGainPerFloor` per bron per verdieping. `surviveLethal`: naast het effectbudget ook `budgets.lastWakePerRun`. `removeEnemyDie`: bazen immuun, nooit onder `caps.enemyDiceMin`, `when: nextRound` als `ScheduledEffect` |
+
 ## 7. Wijzigingshistorie
 | Versie | Datum | Wijziging |
 |---|---|---|
 | v0.2 | 2026-12-02 | D1–D9 |
 | v0.3 | 2026-12-02 | D10–D15 (audit 1.0) |
 | v1.7 | 2026-12-03 | Fase 4 stap 3: F4-49..F4-52 (StatModifierStack) |
+| v1.8 | 2026-12-03 | Fase 4 stap 4: F4-53..F4-57 (EffectResolver) |
 | v1.6 | 2026-12-03 | Fase 4 stap 2: F4-47..F4-48 (migratie v1 → v2); F4-38..46 aanvaard |
 | v1.5 | 2026-12-03 | Fase 4 stap 1: F4-38..F4-46 (schema voor gevechtseffecten, bazen, gear, gezellen) |
 | v1.4 | 2026-12-03 | Fase 4 stap 0: §3.2 F4-1..F4-37 (ontwerpvragen, determinisme, bewaarpunten, persistence) |
