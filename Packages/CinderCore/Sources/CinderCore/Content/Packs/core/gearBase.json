@@ -2,17 +2,44 @@
   {
     "id": "gearBase.axe",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gearBase.axe.name",
     "description": "loc:gearBase.axe.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.1",
-      "Slot": "Wapen",
-      "Naam": "Bijl",
-      "Primair": "ATK ×1,2",
-      "Afweging": "Speed ×0,8",
-      "Dobbelsteenkoppeling": "slagen met waarde ≥ 5: +2 schade"
+    "flavor": "loc:gearBase.axe.flavor",
+    "origin": "X",
+    "tags": [
+      "atk",
+      "high"
+    ],
+    "balance": {
+      "highBonus": 2
+    },
+    "effects": [
+      {
+        "trigger": "onStrike",
+        "condition": {
+          "valueIs": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        "effect": {
+          "bonusDamage": {
+            "amount": "{highBonus}"
+          }
+        }
+      }
+    ],
+    "gearBase": {
+      "slot": "weapon",
+      "primary": "atk",
+      "archetype": {
+        "strong": "atk",
+        "weak": "speed"
+      }
     }
   },
   {
@@ -66,33 +93,82 @@
   {
     "id": "gearBase.dagger",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gearBase.dagger.name",
     "description": "loc:gearBase.dagger.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.1",
-      "Slot": "Wapen",
-      "Naam": "Dolk",
-      "Primair": "crit-bereik +1",
-      "Afweging": "ATK ×0,8",
-      "Dobbelsteenkoppeling": "natuurlijke crit op max en max−1"
+    "flavor": "loc:gearBase.dagger.flavor",
+    "origin": "X",
+    "tags": [
+      "crit"
+    ],
+    "balance": {
+      "critRange": 1
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "critRangeAdd": {
+            "amount": "{critRange}"
+          }
+        }
+      }
+    ],
+    "gearBase": {
+      "slot": "weapon",
+      "archetype": {
+        "weak": "atk"
+      }
     }
   },
   {
     "id": "gearBase.hammer",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gearBase.hammer.name",
     "description": "loc:gearBase.hammer.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.1",
-      "Slot": "Wapen",
-      "Naam": "Hamer",
-      "Primair": "ATK ×1,2",
-      "Afweging": "Accuracy −10",
-      "Dobbelsteenkoppeling": "waarden ≤ 2 +1 (stap 4)"
+    "flavor": "loc:gearBase.hammer.flavor",
+    "origin": "X",
+    "tags": [
+      "atk",
+      "low"
+    ],
+    "balance": {
+      "accuracy": -10,
+      "lowBonus": 1
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "accuracy",
+            "amount": "{accuracy}"
+          }
+        }
+      },
+      {
+        "trigger": "onCombatRoll",
+        "condition": {
+          "valueIs": [
+            0,
+            1,
+            2
+          ]
+        },
+        "effect": {
+          "dieValueAdd": {
+            "amount": "{lowBonus}"
+          }
+        }
+      }
+    ],
+    "gearBase": {
+      "slot": "weapon",
+      "primary": "atk",
+      "archetype": {
+        "strong": "atk"
+      }
     }
   },
   {
@@ -194,17 +270,32 @@
   {
     "id": "gearBase.sword",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gearBase.sword.name",
     "description": "loc:gearBase.sword.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.1",
-      "Slot": "Wapen",
-      "Naam": "Zwaard",
-      "Primair": "ATK",
-      "Afweging": "—",
-      "Dobbelsteenkoppeling": "Paar +0,1 mult"
+    "flavor": "loc:gearBase.sword.flavor",
+    "origin": "X",
+    "tags": [
+      "atk",
+      "combo"
+    ],
+    "balance": {
+      "pairMult": 0.1
+    },
+    "effects": [
+      {
+        "trigger": "onCombo",
+        "triggerParam": "combo.pair",
+        "effect": {
+          "comboMultAdd": {
+            "amount": "{pairMult}"
+          }
+        }
+      }
+    ],
+    "gearBase": {
+      "slot": "weapon",
+      "primary": "atk"
     }
   },
   {

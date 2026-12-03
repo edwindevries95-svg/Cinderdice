@@ -131,7 +131,8 @@ max 20% max HP). Schildvlak: definitieve waarde × 2 (× 1,5 met Torenschild), i
 Vanaf gevechtsronde 12 (baas: 20): beide kanten +15% schade per ronde (lineair cumulatief: factor
 1 + 0,15 × (ronde − startronde + 1), F4-11; multiplicatief na
 multCap). **A — open balansvraag, wordt beslist met SIM-04.** Tot die beslissing zijn alle drie de
-waarden (`suddenDeath.enabled`, `.startRound`/`.bossStartRound`, `.stepPct`) instelbaar in BalanceConfig.
+waarden (`suddenDeath.enabled`, `.startRound`/`.bossStartRound`, `.stepPct`) instelbaar in BalanceConfig;
+`suddenDeath.mode` is `linear` (F4-11, enige modus).
 
 ---
 

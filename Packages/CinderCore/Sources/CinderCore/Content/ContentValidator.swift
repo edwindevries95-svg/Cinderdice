@@ -2,8 +2,9 @@ import Foundation
 
 /// Validates a loaded content database (CONTENT_CATALOG §0.4, TEST_STRATEGY §3).
 ///
-/// Implemented in Fase 2: CV-01..CV-12 and CV-14; Fase 3: CV-15 (die mechanics) and CV-16 (combinations). CV-13 (defence warning) needs the strike formula and follows in
-/// Fase 4. `ready` records are checked strictly; `stub` records only for identity, pack, tags and a Dutch name.
+/// Implemented in Fase 2: CV-01..CV-12 and CV-14; Fase 3: CV-15 (die mechanics) and CV-16 (combinations); Fase 4:
+/// CV-17 (enemies, bosses, gear, pets) and CV-18 (arguments of combat effects and conditions). CV-13 (defence
+/// warning) needs the strike formula and follows in Fase 4 step 5. `ready` records are checked strictly; `stub` records only for identity, pack, tags and a Dutch name.
 public struct ContentValidator: Sendable {
     public let database: ContentDatabase
     /// Needed to check `@balance.path` references (CV-15); without it those references are not checked.
@@ -83,7 +84,10 @@ public struct ContentValidator: Sendable {
         if def.design != nil { warn("CV-03", "'design' notes should be removed once a record is ready") }
 
         // CV-04 / CV-06 / CV-10 / CV-14: effects
-        for (i, effect) in def.effects.enumerated() { out += validateEffect(effect, index: i, in: def) }
+        for (path, effect) in def.allEffects { out += validateEffect(effect, at: path, in: def) }
+
+        // CV-17: combat records
+        out += validateCombatRecord(def)
 
         // CV-05: placeholders
         out += validatePlaceholders(def)
@@ -145,20 +149,30 @@ public struct ContentValidator: Sendable {
         return keys
     }
 
-    func validateEffect(_ e: EffectSpec, index i: Int, in def: ContentDefinition) -> [ContentDiagnostic] {
+    func validateEffect(_ e: EffectSpec, at path: String, in def: ContentDefinition) -> [ContentDiagnostic] {
         var out: [ContentDiagnostic] = []
-        func err(_ rule: String, _ m: String) { out.append(ContentDiagnostic(.error, rule, id: def.id, file: def.file, "effects[\(i)]: " + m)) }
+        func err(_ rule: String, _ m: String) { out.append(ContentDiagnostic(.error, rule, id: def.id, file: def.file, "\(path): " + m)) }
         var used: [VocabularyEntry] = []
 
         if let t = Vocabulary.triggers[e.trigger] { used.append(t) } else { err("CV-04", "unknown trigger '\(e.trigger)'") }
         if let c = e.condition { used += conditionEntries(c, err: { err("CV-04", $0) }) }
         if let name = e.effectName, let entry = Vocabulary.effects[name] {
             used.append(entry)
-            out += validateEffectArguments(name, e.effect[name]!, def: def, index: i)
+            out += validateEffectArguments(name, e.effect[name]!, spec: e, def: def, path: path)
         } else {
             err("CV-04", "effect must be an object with exactly one known effect name, got \(e.effect.canonicalString())")
         }
         if let s = e.stacking, !Vocabulary.stackingModes.contains(s) { err("CV-04", "unknown stacking '\(s)'") }
+        if e.subject == .opponent && !CombatSchema.actorTriggers.contains(e.trigger) {
+            err("CV-18", "subject 'opponent' needs a trigger with one acting side, not '\(e.trigger)' (F4-21)")
+        }
+
+        // CV-18: argument values of combat effects and conditions (also in the fallback).
+        var checker = CombatArgumentChecker(def, balance: balance)
+        if let name = e.effectName { checker.effect(name, e.effect[name]!) }
+        if let c = e.condition { checker.condition(c) }
+        if let fb = e.fallback?.objectValue, fb.count == 1, let (name, args) = fb.first { checker.effect(name, args) }
+        for m in checker.problems { err("CV-18", m) }
         if e.stacking == "multiplicative" && e.condition == nil { err("CV-04", "multiplicative effects need a condition (BALANCING §11, rule 2)") }
         if let b = e.budget {
             if !Vocabulary.budgetScopes.contains(b.scope) { err("CV-04", "unknown budget scope '\(b.scope)'") }
@@ -209,9 +223,9 @@ public struct ContentValidator: Sendable {
         return out
     }
 
-    private func validateEffectArguments(_ name: String, _ args: JSONValue, def: ContentDefinition, index i: Int) -> [ContentDiagnostic] {
+    private func validateEffectArguments(_ name: String, _ args: JSONValue, spec: EffectSpec, def: ContentDefinition, path: String) -> [ContentDiagnostic] {
         var out: [ContentDiagnostic] = []
-        func err(_ m: String) { out.append(ContentDiagnostic(.error, "CV-04", id: def.id, file: def.file, "effects[\(i)].\(name): " + m)) }
+        func err(_ m: String) { out.append(ContentDiagnostic(.error, "CV-04", id: def.id, file: def.file, "\(path).\(name): " + m)) }
         switch name {
         case "statAdd", "statMul":
             guard let stat = args["stat"]?.stringValue else { err("needs a 'stat'"); break }
@@ -242,8 +256,8 @@ public struct ContentValidator: Sendable {
             let status = args.stringValue ?? args["status"]?.stringValue
             guard let status else { err("needs a status"); break }
             if Vocabulary.expansionStatuses.contains(status) {
-                if !def.requires.contains(.elements) && def.effects[i].requires.isDisjoint(with: [.elements]) {
-                    out.append(ContentDiagnostic(.error, "CV-06", id: def.id, file: def.file, "effects[\(i)]: status '\(status)' needs requires 'elements'"))
+                if !def.requires.contains(.elements) && spec.requires.isDisjoint(with: [.elements]) {
+                    out.append(ContentDiagnostic(.error, "CV-06", id: def.id, file: def.file, "\(path): status '\(status)' needs requires 'elements'"))
                 }
             } else if !Vocabulary.coreStatuses.contains(status) { err("unknown status '\(status)'") }
         default:
@@ -267,10 +281,13 @@ public struct ContentValidator: Sendable {
         for counter in def.dieData?.counters?.values ?? [:].values {
             if case .placeholder(let k) = counter.max { used.insert(k) }
         }
-        for e in def.effects {
+        for (_, e) in def.allEffects {
             for s in [e.effect, e.condition ?? .null, e.triggerParam ?? .null, e.fallback ?? .null].flatMap(\.allStrings) {
                 used.formUnion(Self.placeholders(in: s))
             }
+        }
+        for phase in def.bossData?.phases ?? [] {
+            if case .placeholder(let k) = phase.atHPPct { used.insert(k) }
         }
         var textUsed = Set<String>()
         for key in locKeys(of: def) {
@@ -331,11 +348,13 @@ public struct ContentValidator: Sendable {
         case .die(let d): ids += d.faces.compactMap(\.special)
         case .enemy(let d): ids += d.dice + d.traits + d.stages
         case .stage(let d): ids.append(d.boss)
-        case .face, .combo: break
+        case .face, .combo, .pet, .gearBase: break
+        case .boss(let d): ids += d.dice + d.phases.flatMap(\.addDice)
+        case .gear(let d): ids.append(d.base)
         case .untyped(let v): ids += (v?.allStrings ?? []).filter(ContentID.looksLikeReference).map { ContentID($0) }
         }
         if let ref = def.unlock?.ref { ids.append(ref) }
-        for e in def.effects {
+        for (_, e) in def.allEffects {
             let strings = [e.effect, e.condition ?? .null, e.triggerParam ?? .null, e.fallback ?? .null].flatMap(\.allStrings)
             ids += strings.filter(ContentID.looksLikeReference).map { ContentID($0) }
         }
@@ -449,6 +468,96 @@ extension ContentValidator {
                     out.append(ContentDiagnostic(.error, "CV-15", id: def.id, "structure.\(key): '\(id)' cannot be used as a \(combat ? "combat" : "path") die"))
                 }
             }
+        }
+        return out
+    }
+}
+
+// MARK: Fase 4: combat records (CV-17)
+
+extension ContentValidator {
+    /// CV-17: enemies, bosses, gear and pets are consistent (BALANCING §2, §4, §7; F4-43..F4-45).
+    func validateCombatRecord(_ def: ContentDefinition) -> [ContentDiagnostic] {
+        var out: [ContentDiagnostic] = []
+        func err(_ m: String) { out.append(ContentDiagnostic(.error, "CV-17", id: def.id, file: def.file, m)) }
+        let minDice = balance?.caps.enemyDiceMin ?? 1
+        let maxEvasion = balance?.caps.evasion ?? 0.5
+        let speedRange = (balance?.caps.speedMin ?? 0.5)...(balance?.caps.speedMax ?? 2.0)
+
+        func enemyDice(_ ids: [ContentID], _ field: String) {
+            for id in ids {
+                guard let d = database[id] else { continue }                       // CV-02
+                if !id.rawValue.hasPrefix("die.enemy.") || !(d.dieData?.contexts.allowsCombat ?? false) {
+                    err("\(field): '\(id)' is not an enemy combat die (die.enemy.*)")
+                }
+            }
+        }
+        func defence(def d: Int, evasion: Double, speed: Double) {
+            if d < 0 { err("stats.def must be ≥ 0") }
+            if !(0...maxEvasion).contains(evasion) { err("stats.evasion \(evasion) outside 0…\(maxEvasion) (caps.evasion)") }
+            if !speedRange.contains(speed) { err("stats.speed \(speed) outside \(speedRange.lowerBound)…\(speedRange.upperBound)") }
+        }
+
+        switch def.data {
+        case .enemy(let e):
+            if e.stats.hp < 1 { err("stats.hp must be ≥ 1") }
+            if e.stats.atk < 0 { err("stats.atk must be ≥ 0") }
+            defence(def: e.stats.def, evasion: e.stats.evasion, speed: e.stats.speed)
+            if e.dice.count < minDice { err("an enemy needs at least \(minDice) dice (caps.enemyDiceMin)") }
+            enemyDice(e.dice, "enemy.dice")
+            for t in e.traits where t.kind != .trait { err("enemy.traits: '\(t)' is not a trait.*") }
+            for s in e.stages where s.kind != .stage { err("enemy.stages: '\(s)' is not a stage.*") }
+            if e.stages.isEmpty { err("enemy.stages may not be empty (the enemy would join no pool)") }
+
+        case .boss(let b):
+            defence(def: b.stats.def, evasion: b.stats.evasion, speed: b.stats.speed)
+            if b.dice.count < minDice { err("a boss needs at least \(minDice) dice") }
+            enemyDice(b.dice, "boss.dice")
+            guard let first = b.phases.first else { err("boss.phases needs at least phase 1"); break }
+            if first.atHPPct != nil { err("boss.phases[0] is phase 1 and has no atHPPct") }
+            if !first.addDice.isEmpty || !first.addStats.isEmpty { err("boss.phases[0] cannot add dice or stats (use boss.dice and boss.stats)") }
+            var previous = 1.0
+            for (p, phase) in b.phases.enumerated().dropFirst() {
+                guard let ref = phase.atHPPct else { err("boss.phases[\(p)] needs atHPPct"); continue }
+                let pct: Double?
+                switch ref {
+                case .literal(let v): pct = v
+                case .placeholder(let k): pct = def.balance[k]?.doubleValue
+                case .balance(let path):
+                    pct = balance?.value(at: path)?.doubleValue
+                    if balance != nil && pct == nil { err("boss.phases[\(p)].atHPPct: BalanceConfig has no number at '\(path)'") }
+                }
+                if let pct {
+                    if !(0 < pct && pct < previous) { err("boss.phases[\(p)].atHPPct \(pct) must be below the previous threshold (\(previous)) and above 0") }
+                    previous = pct
+                }
+                enemyDice(phase.addDice, "boss.phases[\(p)].addDice")
+                for k in phase.addStats.keys.sorted() where !BossPhase.stats.contains(k) {
+                    err("boss.phases[\(p)].addStats: unknown stat '\(k)' (\(BossPhase.stats.sorted().joined(separator: ", ")))")
+                }
+            }
+
+        case .gearBase(let g):
+            if let p = g.primary, !Vocabulary.stats.contains(p) { err("gearBase.primary: unknown stat '\(p)'") }
+            if let a = g.archetype {
+                for s in [a.strong, a.weak].compactMap({ $0 }) where !Vocabulary.stats.contains(s) { err("gearBase.archetype: unknown stat '\(s)'") }
+                if a.strong == nil && a.weak == nil { err("gearBase.archetype needs 'strong' or 'weak'") }
+                if a.strong != nil && a.strong == a.weak { err("gearBase.archetype: strong and weak are the same stat") }
+            }
+            if g.primary == nil && def.effects.isEmpty { err("a gear base without a primary stat needs an effect") }
+
+        case .gear(let g):
+            if g.base.kind != .gearBase { err("gear.base: '\(g.base)' is not a gearBase.*") }
+            if let base = database[g.base], def.isReady, !base.isReady { err("gear.base '\(g.base)' must be ready") }
+            if def.effects.isEmpty { err("a named gear piece needs its unique effect") }
+
+        case .pet(let p):
+            guard let cd = def.balance["cooldown"] else { err("pets need balance.cooldown (rounds)"); break }
+            if !(cd.intValue.map { $0 >= 1 } ?? false) { err("balance.cooldown must be a whole number ≥ 1") }
+            if p.ability.budget != nil { err("pet.ability has no budget; its cooldown limits it") }
+
+        default:
+            break
         }
         return out
     }

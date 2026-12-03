@@ -84,23 +84,32 @@
   {
     "id": "relic.cup_moss",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:relic.cup_moss.name",
     "description": "loc:relic.cup_moss.desc",
+    "flavor": "loc:relic.cup_moss.flavor",
+    "origin": "X",
     "rarity": "common",
     "tags": [
       "sustain"
     ],
-    "design": {
-      "catalogSection": "9",
-      "Type": "Kelk",
-      "Naam": "Moskelk",
-      "Pack": "core",
-      "Zeld.": "common",
-      "Effect (☆1)": "+2 Regen",
-      "Resonantie": "sustain",
-      "Budget": "—"
-    }
+    "resonance": [
+      "sustain"
+    ],
+    "balance": {
+      "regen": 2
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "regen",
+            "amount": "{regen}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "relic.cup_pilgrim",
@@ -164,23 +173,35 @@
   {
     "id": "relic.last_stand",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:relic.last_stand.name",
     "description": "loc:relic.last_stand.desc",
+    "flavor": "loc:relic.last_stand.flavor",
+    "origin": "X",
     "rarity": "legendary",
     "tags": [
       "risk"
     ],
-    "design": {
-      "catalogSection": "9",
-      "Type": "Zegel",
-      "Naam": "Laatste Wake",
-      "Pack": "core",
-      "Zeld.": "legendary",
-      "Effect (☆1)": "een dodelijke klap → overleef met 1 HP",
-      "Resonantie": "risk",
-      "Budget": "1/run"
-    }
+    "resonance": [
+      "risk"
+    ],
+    "balance": {
+      "surviveHP": 1
+    },
+    "effects": [
+      {
+        "trigger": "onDamageTaken",
+        "effect": {
+          "surviveLethal": {
+            "hp": "{surviveHP}"
+          }
+        },
+        "budget": {
+          "scope": "perRun",
+          "max": 1
+        }
+      }
+    ]
   },
   {
     "id": "relic.mist_seal",
@@ -204,23 +225,48 @@
   {
     "id": "relic.mourning_crown",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:relic.mourning_crown.name",
     "description": "loc:relic.mourning_crown.desc",
+    "flavor": "loc:relic.mourning_crown.flavor",
+    "origin": "X",
     "rarity": "legendary",
     "tags": [
       "risk"
     ],
-    "design": {
-      "catalogSection": "9",
-      "Type": "Kroon",
-      "Naam": "Rouwkroon",
-      "Pack": "core",
-      "Zeld.": "legendary",
-      "Effect (☆1)": "onder 30% HP: +0,3 Speed en +20% ATK",
-      "Resonantie": "risk",
-      "Budget": "—"
-    }
+    "resonance": [
+      "risk"
+    ],
+    "balance": {
+      "speed": 0.3,
+      "atkPct": 0.2
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "condition": {
+          "hpBelowPct": 0.3
+        },
+        "effect": {
+          "statAdd": {
+            "stat": "speed",
+            "amount": "{speed}"
+          }
+        }
+      },
+      {
+        "trigger": "passive",
+        "condition": {
+          "hpBelowPct": 0.3
+        },
+        "effect": {
+          "statMul": {
+            "stat": "atk",
+            "amount": "{atkPct}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "relic.seven_star",
@@ -246,42 +292,61 @@
   {
     "id": "relic.splinter_one",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:relic.splinter_one.name",
     "description": "loc:relic.splinter_one.desc",
+    "flavor": "loc:relic.splinter_one.flavor",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "dice"
     ],
-    "design": {
-      "catalogSection": "9",
-      "Type": "Kroon",
-      "Naam": "Splinter van Eén",
-      "Pack": "core",
-      "Zeld.": "rare",
-      "Effect (☆1)": "elke gegooide 1 (Slag): die slag + ATK × 0,5",
-      "Resonantie": "dice",
-      "Budget": "—"
-    }
+    "resonance": [
+      "dice"
+    ],
+    "balance": {
+      "atkMult": 0.5
+    },
+    "effects": [
+      {
+        "trigger": "onStrike",
+        "condition": {
+          "valueIs": 1
+        },
+        "effect": {
+          "bonusDamage": {
+            "atkMult": "{atkMult}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "relic.thorn_seal",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:relic.thorn_seal.name",
     "description": "loc:relic.thorn_seal.desc",
+    "flavor": "loc:relic.thorn_seal.flavor",
+    "origin": "X",
     "rarity": "rare",
-    "tags": [],
-    "design": {
-      "catalogSection": "9",
-      "Type": "Zegel",
-      "Naam": "Doornzegel",
-      "Pack": "core",
-      "Zeld.": "rare",
-      "Effect (☆1)": "+12% Counter",
-      "Resonantie": "—",
-      "Budget": "—"
-    }
+    "tags": [
+      "counter"
+    ],
+    "balance": {
+      "counter": 0.12
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "counter",
+            "amount": "{counter}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "relic.twin_coin",

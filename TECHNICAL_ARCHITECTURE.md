@@ -1,6 +1,6 @@
-# CINDERDICE — Technische Architectuur v1.3
+# CINDERDICE — Technische Architectuur v1.4
 
-Versie **1.3** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
+Versie **1.4** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
 Vervangt v0.3 (D35). Doel: de **volledige Expanded-visie** (GAME_DESIGN §12) moet passen zonder dat
 de fundamenten veranderen. Content toevoegen = **data** toevoegen, geen code (behalve nieuwe
@@ -316,6 +316,7 @@ Een effect in content: `{ trigger, condition?, effect, budget?, stacking?, fallb
 `tagCount(t, n)`, `chance(p)`, `roundGte(n)`, `isBoss`, `goldGte(n)`, `and[…]`, `or[…]`, `not(…)`.
 EXP: `riteIs(k)`, `elementOn(e)`, `emberGte(n)`, `isElite` (flag `challenges`).
 Fase 4 (F4-21): `roundEvery {n, offset}` (CORE): waar in ronde r met (r − offset) mod n = 0.
+Fase 4 (F4-40): `strikeEvery {n}` (CORE): waar op elke n-de eigen slag in dit gevecht (Echo telt, Counter niet).
 Fase 3 evalueert per steen: `valueIs`, `faceIs`, `dieIs`, `dieTag`, `chance`, `roundGte`, `and`/`or`/`not`;
 de overige condities hebben gevechts- of runstate nodig (Fase 4) en gooien tot dan een fout in plaats van te gokken.
 `chance(p)` trekt uit de stream van de lopende context (determinisme).
@@ -330,12 +331,36 @@ de overige condities hebben gevechts- of runstate nodig (Fase 4) en gooien tot d
 | Dobbelsteen | `dieValueAdd {amount, target?}`, `setDieValue {value, target?}` (target `each`/`lowest`/`highest`), `modifyFace`, `engrave`, `dieCounterAdd {counter, amount ≥ 1, face?: 0–5 \| "random"}`, `removeEnemyDie` (min 1, bazen immuun) | `gainReroll`, `riteCharge`, `setPathValue` (diceControl) |
 | Bord | `modifyTileWeights`, `placeBeacon`, `teleport(n)` | — |
 | Status | `applyStatus(curse_slow, scorch)` | `applyStatus(burn, frozen, chain, shadow)` |
-| Overig | `custom(id)`: alleen voor bazen en events, met een golden test per id | — |
+| Overig | `custom {id, rule?}`: alleen voor bazen, events en traits; `id` = eigen record-ID; golden test per (id, rule) | — |
+| Fase 4 | `dealDamage {atkMult}` (schade buiten een slag, F4-41), `surviveLethal {hp}` (F4-42) | — |
 
 **Fase 4-uitbreidingen (F4-21).** Een effect krijgt een optioneel veld `subject`: `"self"` (standaard) of
 `"opponent"`: het effect luistert dan naar de trigger van de tegenstander (bijv. `onPotionUsed` van de held voor
-`trait.potion_leech`). Bazen krijgen een fase-schema `phases: [{atHPPct, dice, stats, effects}]` in plaats van
+`trait.potion_leech`). Bazen krijgen een fase-schema `phases: [{atHPPct, addDice, addStats, effects}]` in plaats van
 fase-effecten (overgang F4-22). `custom(id)` gebruikt de ID van het eigen record (`boss.pale_toll`, `trait.flee`).
+
+**Gevechtsschema (Fase 4-stap 1, `Content/CombatSchema.swift`, CV-17/CV-18).** Getallen zijn overal een getal,
+`{sleutel}` (uit `balance` van het record) of `@pad` (BalanceConfig).
+| Effect | Argumenten (gesloten) |
+|---|---|
+| `statAdd` | `stat`, `amount` (≠ 0), `perPip?` — plat (F4-38) |
+| `statMul` | `stat`, `amount` — Σpct; met `stacking: multiplicative` Πmul (F4-38) |
+| `heal` · `healPct` | `amount` · `pct` (0–1) |
+| `addShield` | precies één van `amount`, `pctMaxHP`, `valueMult` |
+| `selfDamage` | precies één van `amount`, `pctMaxHP`; `minHP?` ≥ 1 (nooit dodelijk, F4-12) |
+| `gainGold` | precies één van `amount`, `perLastValue`, `perPip` |
+| `bonusDamage` | precies één van `amount`, `atkMult` |
+| `modifyStrike` | ≥ 1 van `mult`, `add`, `crit` (`force`/`natural`), `noStrike`, `echoValueMult` (F4-39) |
+| `critRangeAdd` · `comboMultAdd` | `amount` (geheel 1–5) · `amount` (> 0) |
+| `removeEnemyDie` | `count?` (1–3), `when?` (`thisRound`/`nextRound`) |
+| `applyStatus` | statusnaam, of `{status, stacks?, rounds?}`; treft de tegenstander |
+| `dealDamage` · `surviveLethal` | `atkMult` · `hp` (geheel ≥ 1) |
+| `custom` | `id` (= eigen ID), `rule?`, verder alleen getallen; alleen boss/event/trait |
+Condities: `roundEvery {n ≥ 2, offset < n}`, `strikeEvery {n ≥ 2}`, `hpBelowPct`/`hpAbovePct`/`chance` (0 < p < 1),
+`comboAtLeast` (een `combo.*`), `valueIs` (0–9 of een lijst), `roundGte`/`floorGte` (≥ 1), `isBoss` (bool).
+`subject: "opponent"` alleen bij triggers met één handelende kant (`CombatSchema.actorTriggers`).
+Recordschema's: `boss {stats, dice, phases}` (F4-44), `gearBase {slot, primary?, archetype?}` en `gear {base}` (F4-45),
+`pet {role, ability}` + `balance.cooldown` (F4-43). Wat de getallen in een gevecht doen, volgt in stap 3–8.
 
 ### 6.4 Budget en stapelen
 - `budget`: `perStrike | perRound | perCombat | perFloor | perRun` + max (standaard: BALANCING §12).
@@ -606,6 +631,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v0.2 | Eerste architectuur (tijd-auto-gevecht) |
 | v0.3 | Audit TC-01..11: Dobbelslag, RollPipeline, ComboDetector-contexten, TriggerBudget, CapPolicy, DieInstance (toen §6.1) |
 | v1.0 | Profielen (§3), packs als eigen hoofdstuk (§4), gesloten effectvocabulaire (§6), DieInstance nu §7.2 met `origin`, HeroState met Graveertekens, ProfileState met prestaties/codex/daily, BalanceConfig-keys (§8), replay en contentHash (§9), simulator (§12), risico's (§14) |
+| v1.4 | Fase 4 stap 1: §6.2 `strikeEvery`; §6.3 `dealDamage`, `surviveLethal`, `custom {id, rule}`, gevechtsschema (argumenten, baas-, gear- en gezelschema; CV-17/18) |
 | v1.3 | Fase 4 stap 0: §5.2 schildtiming, bewaarpunten en hervattingscontract, regels R-1..R-6; §6.2 `roundEvery`; §6.3 `subject`, baasfasen, `custom`-ID's; §7.3 CombatState v2; §9 P-1..P-3, R-6, schemabeleid; §14 TR-8..10 |
 | v1.2 | Fase 3: §6.2 `isElite` en de condities die de RollPipeline nu evalueert; §6.3 argumentvorm van `dieValueAdd`/`setDieValue` en nieuw effect `dieCounterAdd` |
 | v1.1 | D39/D40 verwerkt; Fase 2: getallen uit de Ruleset naar BalanceConfig (§3.1), stub/ready en loc per pack (§4), strikte BalanceConfig (§8), implementatie persistence (§9), CI (§13) |

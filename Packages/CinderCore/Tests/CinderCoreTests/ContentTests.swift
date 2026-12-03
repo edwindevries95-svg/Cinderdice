@@ -54,7 +54,8 @@ final class ContentPackTests: XCTestCase {
         XCTAssertEqual(a.count, 64)
     }
 
-    /// The Fase 2 ready subset (Stage 1, Bone Die, three enemies) is fully specified.
+    /// The Fase 2 ready subset (Stage 1, Bone Die, three enemies) is fully specified; Fase 4 step 1 adds the fourth
+    /// Stage 1 enemy and the combat reference set (CombatSchemaTests).
     func test_readySubset() throws {
         let db = try PackLoader.load(profile: .core).database
         let bone = try XCTUnwrap(db["die.bone"]?.dieData)
@@ -63,11 +64,11 @@ final class ContentPackTests: XCTestCase {
         XCTAssertEqual(db.text(try XCTUnwrap(db["die.bone"]?.name), .nl), "Benen Steen")
         XCTAssertEqual(db.text(try XCTUnwrap(db["die.bone"]?.name), .en), "Bone Die")
         let pool = db.enemyPool(of: "stage.gravefields").map(\.id)
-        XCTAssertEqual(pool, ["enemy.ash_wraith", "enemy.chain_knight", "enemy.grave_crawler"])
+        XCTAssertEqual(pool, ["enemy.ash_wraith", "enemy.chain_knight", "enemy.grave_crawler", "enemy.mourning_wolf"])
         XCTAssertEqual(db["enemy.chain_knight"]?.enemyData?.stats.def, 4)
         XCTAssertEqual(db.ready(.stage).map(\.id), ["stage.gravefields"])
-        XCTAssertTrue(db.all(.relic).allSatisfy { !$0.isReady }, "relics are still stubs in Fase 2")
-        XCTAssertEqual(db.counts.ready, 33, "10 from Fase 2 + 23 core dice, faces and Slagrites (Fase 3)")
+        XCTAssertEqual(db.ready(.relic).count, 5, "the five relics of the Fase 4 reference set (F4-5)")
+        XCTAssertEqual(db.counts.ready, 62, "10 from Fase 2 + 23 core dice, faces and Slagrites (Fase 3) + 29 (Fase 4 step 1)")
     }
 
     /// Every stub has at least a Dutch name or description taken over from the catalog.

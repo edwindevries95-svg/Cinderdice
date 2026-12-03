@@ -38,7 +38,13 @@ public struct BalanceConfig: Codable, Equatable, Sendable {
     }
     /// O-3: open balance question, decided with SIM-04. Fully configurable until then.
     public struct SuddenDeath: Codable, Equatable, Sendable {
-        public var enabled: Bool, startRound: Int, bossStartRound: Int, stepPct: Double
+        /// F4-11: the factor grows linearly, 1 + stepPct × (round − startRound + 1).
+        public enum Mode: String, Codable, Sendable { case linear }
+        public var enabled: Bool, mode: Mode, startRound: Int, bossStartRound: Int, stepPct: Double
+    }
+    /// Crit of normal enemies (D20, F4-25); bosses use `scaling.boss.critRate`.
+    public struct Enemy: Codable, Equatable, Sendable {
+        public var critRate: Double, critDmg: Double
     }
     public struct Statuses: Codable, Equatable, Sendable {
         public struct Scorch: Codable, Equatable, Sendable { public var damage: Int, rounds: Int, maxStacks: Int }
@@ -114,6 +120,7 @@ public struct BalanceConfig: Codable, Equatable, Sendable {
     public var structure: Structure
     public var combat: Combat
     public var suddenDeath: SuddenDeath
+    public var enemy: Enemy
     public var statuses: Statuses
     public var statStep: StatStep
     public var gear: Gear
@@ -133,7 +140,7 @@ public struct BalanceConfig: Codable, Equatable, Sendable {
     public private(set) var source: JSONValue = .null
 
     private enum CodingKeys: String, CodingKey {
-        case hero, caps, structure, combat, suddenDeath, statuses, statStep, gear, rarity, scaling, drops, economy
+        case hero, caps, structure, combat, suddenDeath, enemy, statuses, statStep, gear, rarity, scaling, drops, economy
         case tileWeights, settlement, meta, budgets, resonance
     }
 }
@@ -230,6 +237,11 @@ extension BalanceConfig {
             try require(abs(sum - 1) < 1e-9, "drops.rarityByFloor from floor \(row.fromFloor) sums to \(sum)")
         }
         try require(caps.critDmg >= hero.critDmg && caps.critRate >= hero.critRate, "hero base above a cap")
+        try require((0...caps.critRate).contains(enemy.critRate) && (0...caps.critRate).contains(scaling.boss.critRate),
+                    "enemy crit rate outside 0…caps.critRate")
+        try require((1...caps.critDmg).contains(enemy.critDmg), "enemy.critDmg outside 1…caps.critDmg")
+        try require(suddenDeath.startRound >= 1 && suddenDeath.bossStartRound >= 1 && suddenDeath.stepPct >= 0,
+                    "suddenDeath rounds ≥ 1 and stepPct ≥ 0")
     }
 
     static func read(_ url: URL) throws -> JSONValue {

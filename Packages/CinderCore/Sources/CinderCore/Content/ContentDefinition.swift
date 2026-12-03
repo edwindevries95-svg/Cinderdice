@@ -25,6 +25,8 @@ public struct EffectSpec: Sendable, Equatable {
     public var stacking: String?
     public var fallback: JSONValue?
     public var requires: Set<RulesetFlag>
+    /// Whose trigger the line listens to (F4-21); `self` by default.
+    public var subject: EffectSubject = .owner
 
     public struct Budget: Sendable, Equatable {
         public var scope: String
@@ -147,11 +149,16 @@ public enum KindData: Sendable, Equatable {
     case face(FaceData)
     /// `combo.*` and `rite.*` share one schema (D11: one detector, two contexts).
     case combo(ComboData)
+    /// Fase 4 (F4-43..F4-45).
+    case boss(BossData)
+    case gearBase(GearBaseData)
+    case gear(GearData)
+    case pet(PetData)
     /// Kind data whose schema is defined in a later phase (or absent for stubs).
     case untyped(JSONValue?)
 
     /// Kinds with a typed schema in this version.
-    public static let typedKinds: Set<ContentKind> = [.die, .enemy, .stage, .face, .combo, .rite]
+    public static let typedKinds: Set<ContentKind> = [.die, .enemy, .stage, .face, .combo, .rite, .boss, .gearBase, .gear, .pet]
 }
 
 // MARK: Definition
@@ -187,6 +194,22 @@ public struct ContentDefinition: Sendable, Equatable {
     public var stageData: StageData? { if case .stage(let d) = data { return d }; return nil }
     public var faceData: FaceData? { if case .face(let d) = data { return d }; return nil }
     public var comboData: ComboData? { if case .combo(let d) = data { return d }; return nil }
+    public var bossData: BossData? { if case .boss(let d) = data { return d }; return nil }
+    public var gearBaseData: GearBaseData? { if case .gearBase(let d) = data { return d }; return nil }
+    public var gearData: GearData? { if case .gear(let d) = data { return d }; return nil }
+    public var petData: PetData? { if case .pet(let d) = data { return d }; return nil }
+
+    /// Every effect line of the record with its location: `effects`, boss phase effects and a pet ability.
+    public var allEffects: [(path: String, spec: EffectSpec)] {
+        var out = effects.enumerated().map { ("effects[\($0)]", $1) }
+        if let boss = bossData {
+            for (p, phase) in boss.phases.enumerated() {
+                out += phase.effects.enumerated().map { ("boss.phases[\(p)].effects[\($0)]", $1) }
+            }
+        }
+        if let pet = petData { out.append(("pet.ability", pet.ability)) }
+        return out
+    }
 
     /// Hero dice need an identity and a price; enemy and system dice do not (D25).
     public var isHeroDie: Bool {

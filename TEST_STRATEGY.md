@@ -1,6 +1,6 @@
-# CINDERDICE — Test Strategy v1.3
+# CINDERDICE — Test Strategy v1.4
 
-Versie **1.3** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
+Versie **1.4** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
 [BALANCING](BALANCING.md) §0/§16 · [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md) ·
 [DECISION_LOG](DECISION_LOG.md) §6 (V-01..V-10).
@@ -65,6 +65,8 @@ uitgevoerd".
 | CV-14 | Geen runbeloningsbron (drop- en beloningstabellen, vakjes, events, winkels, Tekens) verwijst naar een `relic.*` (D39) | 2 |
 | CV-15 | Steenregels: vlakken (6, waarden binnen de plafonds), `pathFaces`, `rule`, `counters` (scope, plafond), slotkosten; `structure.startingDice`/`defaultPathDice` zijn bestaande heldstenen met de juiste context; argumenten van `dieValueAdd`, `setDieValue`, `dieCounterAdd` | 3 |
 | CV-16 | Combinaties: context past bij de kind (`combo` = combat, `rite` = movement), geldig patroon, rang, getallen aanwezig; per profiel precies één terugval-rite en geen dubbele rangen | 3 |
+| CV-17 | Gevechtsrecords: vijand (stats binnen de plafonds, ≥ `caps.enemyDiceMin` vijandstenen, traits/stages), baas (fase 1 zonder drempel, dalende `atHPPct`, `addDice`/`addStats`), `gearBase`/`gear` (slot, stats, archetype, ready basis, uniek effect), gezel (`balance.cooldown` ≥ 1, vaardigheid zonder budget) (F4-43..45) | 4 |
+| CV-18 | Argumenten van gevechtseffecten en -condities (gesloten sleutels, bereik, `{sleutel}`/`@pad` oplosbaar, ook in `fallback`); `custom` alleen boss/event/trait met de eigen ID; `subject: "opponent"` alleen bij triggers met één handelende kant (TECH §6.3, F4-21, F4-38..46) | 4 |
 
 ---
 
@@ -260,6 +262,7 @@ document zijn nog **ontwerp**.
 | UT-JSON-01..04, UT-SHA-01..02, ContentID-formaat | ✅ geslaagd | `FoundationTests` |
 | CV-01..12, CV-14, LOAD, alle packs geldig, 387 ID's | ✅ geslaagd | `ContentTests` |
 | UT-CFG-01..03, CapPolicy, merge | ✅ geslaagd | `RulesTests` |
+| CV-17, CV-18, UT-CFG-01 (gevechtssleutels `enemy.*`, `suddenDeath.mode`), referentieset en CORE-traits/-bazen `ready` | ✅ geslaagd (Fase 4 stap 1) | `CombatSchemaTests` |
 | SV-01 (+ RunFactory, canonieke encoding) | ✅ geslaagd | `SaveSchemaTests` |
 | SV-02..08, SV-12, invariant = corrupt | ✅ geslaagd | `PersistenceTests` |
 | INT-01..03 | ✅ geslaagd | `IntegrationTests` |
@@ -283,5 +286,6 @@ document zijn nog **ontwerp**.
 | Versie | Datum | Wijziging |
 |---|---|---|
 | v1.1 | 2026-12-02 | Fase 2: §13 status, INT-01..03 |
+| v1.4 | 2026-12-03 | Fase 4 stap 1: CV-17, CV-18 (+ status) |
 | v1.3 | 2026-12-03 | Fase 4 stap 0: UT-ENM-01..06, UT-BOSS-01..06, UT-LINT-02, UT-JSON-05, UT-CFG-04, PT-07..10, DT-09..13, SV-18..24, INT-05..06 (ontwerp) |
 | v1.2 | 2026-12-03 | Fase 3 (Linux + macOS 147/147): CV-15/16, UT-DIE-11..12, UT-PIPE-10..13, UT-COMBO-09, DT-08, SV-17, INT-04; UT-BUD-01..02 naar Fase 3; §13 status |

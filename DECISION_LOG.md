@@ -1,6 +1,6 @@
-# CINDERDICE — Decision Log v1.4
+# CINDERDICE — Decision Log v1.5
 
-Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3; v1.4: F4-1..F4-37 voor Fase 4). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
+Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3; v1.4: F4-1..F4-37 voor Fase 4; v1.5: F4-38..F4-46, schema uit Fase 4-stap 1). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
 Andere documenten verwijzen hiernaar met het nummer (Dxx, Axx, Oxx, Txx, Vxx).
 
 Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
@@ -213,6 +213,20 @@ spelersmechaniek toe of wijzigt een content-ID; een wijziging is een nieuw beslu
 | F4-36 | audit | Persistence P-1..P-3 | compatibiliteitsfouten (migratie, decodering, invariant) bij een checksum-geldige save → melding `.incompatible` en kopie naar `corrupt/` i.p.v. verplaatsen; `fsync` vóór het hernoemen; een geldige, nieuwere `.tmp` wordt geladen en gepromoveerd (TECH §9) |
 | F4-37 | audit | Schemabeleid | v2 in ontwikkeling tot het einde van Fase 4-stap 9, daarna bevroren (`run_v2.json`); een nieuw veld met standaardwaarde via `normalize` = geen nieuwe versie; verwijderen, hernoemen of betekenis wijzigen = nieuwe versie + migratie |
 
+**Schema-uitwerking in Fase 4-stap 1 (F4-38..F4-46).** Vocabulaire en schema voor bestaande catalogusitems; geen
+nieuw spelersmechaniek. Getoetst aan de catalogus en F4-1..F4-37; ter bevestiging voorgelegd in het rapport van stap 1.
+| # | Plan | Vraag | Besluit |
+|---|---|---|---|
+| F4-38 | stap 1 | `statAdd` en `statMul` | `statAdd {stat, amount, perPip?}` = platte waarde (Σplat); `statMul {stat, amount}` = +amount in Σpct (`bless.sun` +8 % ATK); alleen met `stacking: "multiplicative"` (vereist een conditie, BALANCING §11 regel 2) wordt het × (1 + amount) in Πmul (TECH §5.3) |
+| F4-39 | stap 1 | `modifyStrike` | gesloten sleutels `mult`, `add`, `crit`, `noStrike`, `echoValueMult`; `crit: "force"` = gegarandeerde crit (kan missen), `crit: "natural"` = mist niet en crit zoals een natuurlijk maximum, maar vuurt geen `onNaturalMax` (`bless.ember`, F4-8) |
+| F4-40 | stap 1 | Elke n-de slag (`gear.weapon.toll_crown_sword`) | nieuwe CORE-conditie `strikeEvery {n ≥ 2}`: waar op de n-de, 2n-de … eigen slag in dit gevecht; Echo telt mee, Counter niet, een 0-slag telt (F4-18), een niet-slaande steen niet. Alleen vocabulaire voor een bestaand catalogusitem |
+| F4-41 | stap 1 | Gezelschade (`pet.ash_raven`) | nieuw CORE-effect `dealDamage {atkMult}`: schade buiten een slag, met de regels van F4-20 (geen treffen/crit, Def met bodem en schild gelden, telt voor sudden death, geen `onStrike`/counter) |
+| F4-42 | stap 1 | Laatste Wake (`relic.last_stand`) | nieuw CORE-effect `surviveLethal {hp}` op trigger `onDamageTaken`, uitgevoerd bij de dood-check van F4-13; begrensd door het eigen budget (`perRun` 1) én `budgets.lastWakePerRun` over alle bronnen |
+| F4-43 | stap 1 | Gezelschema | `pet: {role, ability}` met `role` ∈ damage/control/heal/counter/dice/element; `ability` is één effectregel die alleen vuurt als de vaardigheid klaar is en daarna `balance.cooldown` rondes wacht (geen `budget`); passieven in `effects`. Geen unlock-regel = nooit standaard ontgrendeld (`pet.grave_hound`: `reachFloor(5)` bestaat nog niet als unlock-type; Fase 7) |
+| F4-44 | stap 1 | Baasschema | `boss: {stats {def, evasion, speed}, dice, phases}`; HP/ATK komen uit D21. `phases[0]` = fase 1 (zonder drempel); latere fasen hebben `atHPPct` (dalend; standaard `@scaling.boss.phase2AtHPPct`), `addDice`, `addStats` (def/evasion/speed) en `effects`. Fase-effecten gelden **alleen in hun fase** (`effects` op het record: het hele gevecht); `addDice`/`addStats` blijven vanaf de overgang. De generieke fase 3 (Asniveau ≥ 6) houdt de effecten van de laatste contentfase |
+| F4-45 | stap 1 | Gearschema | `gearBase: {slot, primary?, archetype? {strong?, weak?}}` (slot weapon/shield/gloves/boots; archetype volgens BALANCING §4.3); een afweging die geen ×0,8 is, is een effect (Hamer: Accuracy −10). `gear: {base}` voor benoemde stukken; slot, primaire regel en archetype komen van de basis |
+| F4-46 | stap 1 | Overige argumenten en contentlezing | `removeEnemyDie {count, when: thisRound|nextRound}`; `applyStatus {status, stacks?, rounds?}` treft altijd de tegenstander; `custom {id = eigen ID, rule?, getallen}` alleen op bazen, events en traits; `subject: "opponent"` alleen bij triggers met één handelende kant (`onCombatRoll`/`onEnemyRoll` zijn al kant-absoluut: Moeder der Ketenen gebruikt `onCombatRoll`). Lezing: Kilte = `onHit` → `curse_slow` 2 rondes; Klokslag = `onStrike` + `roundEvery {3, 0}` ×2 (multiplicatief); Vluchter = `custom` aan het rondeeinde van ronde 4; Drankzuiger en de drankjesregel van de Tollenaar = `onPotionUsed` van de held; Gedoofde Ster fase 1 = `healPct` 3 % per rondestart (onder het heal-plafond, F4-4) |
+
 ## 4. Open beslissingen (O)
 | # | Vraag | Opties | Aanbeveling | Status |
 |---|---|---|---|---|
@@ -258,6 +272,7 @@ spelersmechaniek toe of wijzigt een content-ID; een wijziging is een nieuw beslu
 |---|---|---|
 | v0.2 | 2026-12-02 | D1–D9 |
 | v0.3 | 2026-12-02 | D10–D15 (audit 1.0) |
+| v1.5 | 2026-12-03 | Fase 4 stap 1: F4-38..F4-46 (schema voor gevechtseffecten, bazen, gear, gezellen) |
 | v1.4 | 2026-12-03 | Fase 4 stap 0: §3.2 F4-1..F4-37 (ontwerpvragen, determinisme, bewaarpunten, persistence) |
 | v1.3 | 2026-12-03 | Fase 3: §3.1 F3-1..F3-17; T12 (unlock `die.gold`), T13 (prijs `die.soul`) |
 | v1.2 | 2026-12-02 | Fase 2: T9–T11 (BalanceConfig als enige bron voor getallen, stub/ready, saveformaat) |

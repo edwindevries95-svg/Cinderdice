@@ -14,26 +14,52 @@
   {
     "id": "trait.chill",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:trait.chill.name",
     "description": "loc:trait.chill.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "3.2",
-      "Effect": "treffer → jouw ATK Speed −0,2 tot het einde van de volgende ronde (stapelt niet)"
-    }
+    "flavor": "loc:trait.chill.flavor",
+    "origin": "X",
+    "tags": [
+      "speed"
+    ],
+    "balance": {
+      "rounds": 2
+    },
+    "effects": [
+      {
+        "trigger": "onHit",
+        "effect": {
+          "applyStatus": {
+            "status": "curse_slow",
+            "rounds": "{rounds}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "trait.flee",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:trait.flee.name",
     "description": "loc:trait.flee.desc",
+    "flavor": "loc:trait.flee.flavor",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "3.2",
-      "Effect": "ontsnapt aan het einde van ronde 4"
-    }
+    "balance": {
+      "fleeRound": 4
+    },
+    "effects": [
+      {
+        "trigger": "onRoundEnd",
+        "effect": {
+          "custom": {
+            "id": "trait.flee",
+            "round": "{fleeRound}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "trait.leech",
@@ -63,73 +89,163 @@
   {
     "id": "trait.potion_leech",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:trait.potion_leech.name",
     "description": "loc:trait.potion_leech.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "3.2",
-      "Effect": "jouw drankje → hij heelt 10% max HP"
-    }
+    "flavor": "loc:trait.potion_leech.flavor",
+    "origin": "X",
+    "tags": [
+      "potion",
+      "sustain"
+    ],
+    "balance": {
+      "healPct": 0.1
+    },
+    "effects": [
+      {
+        "trigger": "onPotionUsed",
+        "subject": "opponent",
+        "effect": {
+          "healPct": {
+            "pct": "{healPct}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "trait.regenerate",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:trait.regenerate.name",
     "description": "loc:trait.regenerate.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "3.2",
-      "Effect": "Regen 4 per ronde (× verdiepingsschaal)"
-    }
+    "flavor": "loc:trait.regenerate.flavor",
+    "origin": "X",
+    "tags": [
+      "sustain"
+    ],
+    "balance": {
+      "regen": 4
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "regen",
+            "amount": "{regen}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "trait.riposte",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:trait.riposte.name",
     "description": "loc:trait.riposte.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "3.2",
-      "Effect": "Counter 25%"
-    }
+    "flavor": "loc:trait.riposte.flavor",
+    "origin": "X",
+    "tags": [
+      "counter"
+    ],
+    "balance": {
+      "counter": 0.25
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "counter",
+            "amount": "{counter}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "trait.savage",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:trait.savage.name",
     "description": "loc:trait.savage.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "3.2",
-      "Effect": "crit-bereik +1 (natuurlijke crit op 5 en 6)"
-    }
+    "flavor": "loc:trait.savage.flavor",
+    "origin": "X",
+    "tags": [
+      "crit"
+    ],
+    "balance": {
+      "critRange": 1
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "critRangeAdd": {
+            "amount": "{critRange}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "trait.scorch",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:trait.scorch.name",
     "description": "loc:trait.scorch.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "3.2",
-      "Effect": "elke treffer: Schroei 2 schade per ronde, 2 rondes (max 3 stapels; core-status, BALANCING §3.7)"
-    }
+    "flavor": "loc:trait.scorch.flavor",
+    "origin": "X",
+    "tags": [
+      "risk"
+    ],
+    "balance": {
+      "stacks": 1
+    },
+    "effects": [
+      {
+        "trigger": "onHit",
+        "effect": {
+          "applyStatus": {
+            "status": "scorch",
+            "stacks": "{stacks}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "trait.toll",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:trait.toll.name",
     "description": "loc:trait.toll.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "3.2",
-      "Effect": "elke 3e ronde alle slagen ×2; de ronde ervoor getelegrafeerd"
-    }
+    "flavor": "loc:trait.toll.flavor",
+    "origin": "X",
+    "tags": [
+      "mult"
+    ],
+    "balance": {
+      "tollMult": 2.0
+    },
+    "effects": [
+      {
+        "trigger": "onStrike",
+        "condition": {
+          "roundEvery": {
+            "n": 3,
+            "offset": 0
+          }
+        },
+        "effect": {
+          "modifyStrike": {
+            "mult": "{tollMult}"
+          }
+        },
+        "stacking": "multiplicative"
+      }
+    ]
   }
 ]

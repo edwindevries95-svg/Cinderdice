@@ -2,43 +2,59 @@
   {
     "id": "bless.anvil",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.anvil.name",
     "description": "loc:bless.anvil.desc",
+    "flavor": "loc:bless.anvil.flavor",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "dice",
       "low"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van het Aambeeld",
-      "Pack": "core",
-      "Zeld.": "uncommon",
-      "Effect": "Slagstenen: 1 telt als 2 (stap 4)",
-      "Tags": "dice, low",
-      "Budget": "—"
-    }
+    "balance": {
+      "asValue": 2
+    },
+    "effects": [
+      {
+        "trigger": "onCombatRoll",
+        "condition": {
+          "valueIs": 1
+        },
+        "effect": {
+          "setDieValue": {
+            "value": "{asValue}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "bless.ember",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.ember.name",
     "description": "loc:bless.ember.desc",
+    "flavor": "loc:bless.ember.flavor",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "crit"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van de Sintel",
-      "Pack": "core",
-      "Zeld.": "rare",
-      "Effect": "eerste eigen slag van elk gevecht = natuurlijke crit",
-      "Tags": "crit",
-      "Budget": "1/gevecht"
-    }
+    "effects": [
+      {
+        "trigger": "onStrike",
+        "effect": {
+          "modifyStrike": {
+            "crit": "natural"
+          }
+        },
+        "budget": {
+          "scope": "perCombat",
+          "max": 1
+        }
+      }
+    ]
   },
   {
     "id": "bless.gate",
@@ -225,22 +241,38 @@
   {
     "id": "bless.pairs",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.pairs.name",
     "description": "loc:bless.pairs.desc",
+    "flavor": "loc:bless.pairs.flavor",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "combo"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen der Paren",
-      "Pack": "core",
-      "Zeld.": "uncommon",
-      "Effect": "Paar en Twee Paar: +0,3 mult",
-      "Tags": "combo",
-      "Budget": "—"
-    }
+    "balance": {
+      "pairMult": 0.3
+    },
+    "effects": [
+      {
+        "trigger": "onCombo",
+        "triggerParam": "combo.pair",
+        "effect": {
+          "comboMultAdd": {
+            "amount": "{pairMult}"
+          }
+        }
+      },
+      {
+        "trigger": "onCombo",
+        "triggerParam": "combo.two_pair",
+        "effect": {
+          "comboMultAdd": {
+            "amount": "{pairMult}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "bless.pilgrim",
@@ -307,42 +339,56 @@
   {
     "id": "bless.stone",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.stone.name",
     "description": "loc:bless.stone.desc",
+    "flavor": "loc:bless.stone.flavor",
+    "origin": "X",
     "rarity": "common",
     "tags": [
       "def"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van de Steen",
-      "Pack": "core",
-      "Zeld.": "common",
-      "Effect": "+3 Def",
-      "Tags": "def",
-      "Budget": "—"
-    }
+    "balance": {
+      "def": 3
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "def",
+            "amount": "{def}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "bless.sun",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.sun.name",
     "description": "loc:bless.sun.desc",
+    "flavor": "loc:bless.sun.flavor",
+    "origin": "X",
     "rarity": "common",
     "tags": [
       "atk"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van de Zon",
-      "Pack": "core",
-      "Zeld.": "common",
-      "Effect": "+8% ATK",
-      "Tags": "atk",
-      "Budget": "—"
-    }
+    "balance": {
+      "atkPct": 0.08
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statMul": {
+            "stat": "atk",
+            "amount": "{atkPct}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "bless.twins",

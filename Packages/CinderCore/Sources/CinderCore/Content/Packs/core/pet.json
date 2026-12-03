@@ -2,18 +2,46 @@
   {
     "id": "pet.ash_raven",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:pet.ash_raven.name",
     "description": "loc:pet.ash_raven.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "10",
-      "Naam": "Askraai",
-      "Pack": "core",
-      "Rol": "schade",
-      "Vaardigheid (cooldown in rondes)": "bij een rite ≥ Paar en klaar: pik = 60% ATK (cd 2)",
-      "Passief": "+3% Crit Rate",
-      "Unlock": "default"
+    "flavor": "loc:pet.ash_raven.flavor",
+    "origin": "X",
+    "tags": [
+      "crit"
+    ],
+    "balance": {
+      "cooldown": 2,
+      "peckAtkMult": 0.6,
+      "critRate": 0.03
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "critRate",
+            "amount": "{critRate}"
+          }
+        }
+      }
+    ],
+    "unlock": {
+      "type": "default"
+    },
+    "pet": {
+      "role": "damage",
+      "ability": {
+        "trigger": "onCombatRoll",
+        "condition": {
+          "comboAtLeast": "combo.pair"
+        },
+        "effect": {
+          "dealDamage": {
+            "atkMult": "{peckAtkMult}"
+          }
+        }
+      }
     }
   },
   {
@@ -36,18 +64,40 @@
   {
     "id": "pet.grave_hound",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:pet.grave_hound.name",
     "description": "loc:pet.grave_hound.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "10",
-      "Naam": "Grafhond",
-      "Pack": "core",
-      "Rol": "controle",
-      "Vaardigheid (cooldown in rondes)": "brul: vijand volgende ronde −1 steen (min 1; baas: −1 waarde) (cd 3)",
-      "Passief": "+5% max HP",
-      "Unlock": "reachFloor(5)"
+    "flavor": "loc:pet.grave_hound.flavor",
+    "origin": "X",
+    "tags": [
+      "control"
+    ],
+    "balance": {
+      "cooldown": 3,
+      "maxHPPct": 0.05
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statMul": {
+            "stat": "maxHP",
+            "amount": "{maxHPPct}"
+          }
+        }
+      }
+    ],
+    "pet": {
+      "role": "control",
+      "ability": {
+        "trigger": "onRoundEnd",
+        "effect": {
+          "removeEnemyDie": {
+            "count": 1,
+            "when": "nextRound"
+          }
+        }
+      }
     }
   }
 ]

@@ -86,15 +86,37 @@
   {
     "id": "gear.weapon.toll_crown_sword",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gear.weapon.toll_crown_sword.name",
     "description": "loc:gear.weapon.toll_crown_sword.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.2",
-      "Naam": "Kroonzwaard van de Tollenaar",
-      "Basis": "sword",
-      "Uniek effect": "elke 5e eigen slag (Echo inbegrepen, Counter niet) in een gevecht ×2"
+    "flavor": "loc:gear.weapon.toll_crown_sword.flavor",
+    "origin": "X",
+    "rarity": "legendary",
+    "tags": [
+      "atk",
+      "mult"
+    ],
+    "balance": {
+      "strikeMult": 2.0
+    },
+    "effects": [
+      {
+        "trigger": "onStrike",
+        "condition": {
+          "strikeEvery": {
+            "n": 5
+          }
+        },
+        "effect": {
+          "modifyStrike": {
+            "mult": "{strikeMult}"
+          }
+        },
+        "stacking": "multiplicative"
+      }
+    ],
+    "gear": {
+      "base": "gearBase.sword"
     }
   },
   {

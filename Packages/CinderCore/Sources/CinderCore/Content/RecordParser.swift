@@ -100,9 +100,12 @@ struct RecordParser {
     }
 
     private mutating func effect(_ v: JSONValue, index: Int, _ id: ContentID) -> EffectSpec? {
-        let at = "effects[\(index)]"
+        effect(v, at: "effects[\(index)]", id)
+    }
+
+    private mutating func effect(_ v: JSONValue, at: String, _ id: ContentID) -> EffectSpec? {
         guard let o = v.objectValue else { error("CV-03", id, "\(at) must be an object"); return nil }
-        for key in o.keys.sorted() where !["trigger", "triggerParam", "condition", "effect", "budget", "stacking", "fallback", "requires"].contains(key) {
+        for key in o.keys.sorted() where !["trigger", "triggerParam", "condition", "effect", "budget", "stacking", "fallback", "requires", "subject"].contains(key) {
             error("CV-03", id, "unknown field '\(at).\(key)'")
         }
         guard let trigger = o["trigger"]?.stringValue else { error("CV-03", id, "\(at) needs a 'trigger'"); return nil }
@@ -113,9 +116,49 @@ struct RecordParser {
                 budget = .init(scope: scope, max: max)
             } else { error("CV-03", id, "\(at).budget must be {\"scope\": ..., \"max\": n}") }
         }
+        var subject = EffectSubject.owner
+        if let s = o["subject"] {
+            if let v = s.stringValue.flatMap(EffectSubject.init(rawValue:)) { subject = v } else {
+                error("CV-03", id, "\(at).subject must be \"self\" or \"opponent\"")
+            }
+        }
         return EffectSpec(trigger: trigger, triggerParam: o["triggerParam"], condition: o["condition"], effect: eff,
                           budget: budget, stacking: o["stacking"]?.stringValue, fallback: o["fallback"],
-                          requires: flags(o["requires"], id))
+                          requires: flags(o["requires"], id), subject: subject)
+    }
+
+    /// Bosses: phases hold effect lines, so they are parsed by hand (F4-44).
+    private mutating func boss(_ o: [String: JSONValue], _ id: ContentID) throws -> BossData {
+        let stats = try (o["stats"] ?? .null).decode(BossStats.self)
+        let dice = try (o["dice"] ?? .null).decode([ContentID].self)
+        guard let rawPhases = o["phases"]?.arrayValue else { throw ParseFailure("boss.phases must be an array") }
+        var phases: [BossPhase] = []
+        for (p, raw) in rawPhases.enumerated() {
+            guard let po = raw.objectValue else { throw ParseFailure("boss.phases[\(p)] must be an object") }
+            for key in po.keys.sorted() where !BossPhase.keys.contains(key) { error("CV-03", id, "unknown field 'boss.phases[\(p)].\(key)'") }
+            var phase = BossPhase(atHPPct: nil, addDice: [], addStats: [:], effects: [])
+            if let a = po["atHPPct"] { phase.atHPPct = try a.decode(NumberRef.self) }
+            if let d = po["addDice"] { phase.addDice = try d.decode([ContentID].self) }
+            if let s = po["addStats"] { phase.addStats = try s.decode([String: Double].self) }
+            if let e = po["effects"] {
+                guard let arr = e.arrayValue else { throw ParseFailure("boss.phases[\(p)].effects must be an array") }
+                phase.effects = arr.enumerated().compactMap { effect($1, at: "boss.phases[\(p)].effects[\($0)]", id) }
+            }
+            phases.append(phase)
+        }
+        return BossData(stats: stats, dice: dice, phases: phases)
+    }
+
+    private mutating func pet(_ o: [String: JSONValue], _ id: ContentID) throws -> PetData? {
+        let role = try (o["role"] ?? .null).decode(PetRole.self)
+        guard let raw = o["ability"] else { throw ParseFailure("missing 'pet.ability'") }
+        guard let ability = effect(raw, at: "pet.ability", id) else { return nil }
+        return PetData(role: role, ability: ability)
+    }
+
+    struct ParseFailure: Error, CustomStringConvertible {
+        let description: String
+        init(_ d: String) { description = d }
     }
 
     private mutating func typed(_ kind: ContentKind, _ payload: JSONValue, _ id: ContentID) -> KindData? {
@@ -126,6 +169,10 @@ struct RecordParser {
         case .stage: allowed = StageData.keys
         case .face: allowed = FaceData.keys
         case .combo, .rite: allowed = ComboData.keys
+        case .boss: allowed = BossData.keys
+        case .gearBase: allowed = GearBaseData.keys
+        case .gear: allowed = GearData.keys
+        case .pet: allowed = PetData.keys
         default: return nil
         }
         guard let o = payload.objectValue else { error("CV-03", id, "'\(kind.rawValue)' must be an object"); return nil }
@@ -137,6 +184,10 @@ struct RecordParser {
             case .stage: return .stage(try payload.decode(StageData.self))
             case .face: return .face(try payload.decode(FaceData.self))
             case .combo, .rite: return .combo(try payload.decode(ComboData.self))
+            case .boss: return .boss(try boss(o, id))
+            case .gearBase: return .gearBase(try payload.decode(GearBaseData.self))
+            case .gear: return .gear(try payload.decode(GearData.self))
+            case .pet: return try pet(o, id).map(KindData.pet)
             default: return nil
             }
         } catch {

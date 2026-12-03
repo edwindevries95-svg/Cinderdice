@@ -2,64 +2,178 @@
   {
     "id": "boss.extinguished_star",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:boss.extinguished_star.name",
     "description": "loc:boss.extinguished_star.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "4",
-      "Naam": "De Gedoofde Ster",
-      "Pack": "core",
-      "Stage": "3",
-      "Def": "4",
-      "Eva": "5%",
-      "Speed": "1,0",
-      "Stenen": "d6 ×4",
-      "Fase 1": "Regen 3% max HP per ronde",
-      "Fase 2 (≤ 50%)": "elke 3e ronde schild 10% max HP; +1 steen",
-      "Straft af / beloont": "straft crit/burst af / beloont sustained schade, rites, lifesteal"
+    "flavor": "loc:boss.extinguished_star.flavor",
+    "origin": "X",
+    "tags": [
+      "sustain",
+      "defense"
+    ],
+    "balance": {
+      "regenPct": 0.03,
+      "shieldPct": 0.1
+    },
+    "boss": {
+      "stats": {
+        "def": 4,
+        "evasion": 0.05,
+        "speed": 1.0
+      },
+      "dice": [
+        "die.enemy.d6",
+        "die.enemy.d6",
+        "die.enemy.d6",
+        "die.enemy.d6"
+      ],
+      "phases": [
+        {
+          "effects": [
+            {
+              "trigger": "onRoundStart",
+              "effect": {
+                "healPct": {
+                  "pct": "{regenPct}"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "atHPPct": "@scaling.boss.phase2AtHPPct",
+          "addDice": [
+            "die.enemy.d6"
+          ],
+          "effects": [
+            {
+              "trigger": "onRoundStart",
+              "condition": {
+                "roundEvery": {
+                  "n": 3,
+                  "offset": 0
+                }
+              },
+              "effect": {
+                "addShield": {
+                  "pctMaxHP": "{shieldPct}"
+                }
+              }
+            }
+          ]
+        }
+      ]
     }
   },
   {
     "id": "boss.mother_of_chains",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:boss.mother_of_chains.name",
     "description": "loc:boss.mother_of_chains.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "4",
-      "Naam": "Moeder der Ketenen",
-      "Pack": "core",
-      "Stage": "2",
-      "Def": "6",
-      "Eva": "0%",
-      "Speed": "0,9",
-      "Stenen": "abbey ×3",
-      "Fase 1": "—",
-      "Fase 2 (≤ 50%)": "je hoogste Slagsteen telt elke ronde als 1",
-      "Straft af / beloont": "straft hoge waarden en Echo af / beloont breedte en straten"
+    "flavor": "loc:boss.mother_of_chains.flavor",
+    "origin": "X",
+    "tags": [
+      "control",
+      "high"
+    ],
+    "balance": {
+      "chainedValue": 1
+    },
+    "boss": {
+      "stats": {
+        "def": 6,
+        "evasion": 0.0,
+        "speed": 0.9
+      },
+      "dice": [
+        "die.enemy.abbey",
+        "die.enemy.abbey",
+        "die.enemy.abbey"
+      ],
+      "phases": [
+        {},
+        {
+          "atHPPct": "@scaling.boss.phase2AtHPPct",
+          "effects": [
+            {
+              "trigger": "onCombatRoll",
+              "effect": {
+                "setDieValue": {
+                  "value": "{chainedValue}",
+                  "target": "highest"
+                }
+              }
+            }
+          ]
+        }
+      ]
     }
   },
   {
     "id": "boss.pale_toll",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:boss.pale_toll.name",
     "description": "loc:boss.pale_toll.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "4",
-      "Naam": "De Bleke Tollenaar",
-      "Pack": "core",
-      "Stage": "1",
-      "Def": "3",
-      "Eva": "0%",
-      "Speed": "1,0",
-      "Stenen": "d6 ×3",
-      "Fase 1": "drankjes helen 50% minder; elke Asgloed-reroll kost 3% HP (EXP)",
-      "Fase 2 (≤ 50%)": "Speed +0,5",
-      "Straft af / beloont": "straft drankjes en rerolls af / beloont burst, sustain"
+    "flavor": "loc:boss.pale_toll.flavor",
+    "origin": "X",
+    "tags": [
+      "potion"
+    ],
+    "balance": {
+      "potionHealMult": 0.5,
+      "rerollHPPct": 0.03
+    },
+    "boss": {
+      "stats": {
+        "def": 3,
+        "evasion": 0.0,
+        "speed": 1.0
+      },
+      "dice": [
+        "die.enemy.d6",
+        "die.enemy.d6",
+        "die.enemy.d6"
+      ],
+      "phases": [
+        {
+          "effects": [
+            {
+              "trigger": "onPotionUsed",
+              "subject": "opponent",
+              "effect": {
+                "custom": {
+                  "id": "boss.pale_toll",
+                  "rule": "potionHeal",
+                  "mult": "{potionHealMult}"
+                }
+              }
+            },
+            {
+              "trigger": "onReroll",
+              "subject": "opponent",
+              "requires": [
+                "emberRerolls"
+              ],
+              "effect": {
+                "custom": {
+                  "id": "boss.pale_toll",
+                  "rule": "rerollCost",
+                  "pctMaxHP": "{rerollHPPct}"
+                }
+              },
+              "fallback": null
+            }
+          ]
+        },
+        {
+          "atHPPct": "@scaling.boss.phase2AtHPPct",
+          "addStats": {
+            "speed": 0.5
+          }
+        }
+      ]
     }
   }
 ]

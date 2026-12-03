@@ -44,6 +44,8 @@ public enum Vocabulary {
     public static let conditions: [String: VocabularyEntry] = index(
         core(["rollIs", "comboAtLeast", "faceIs", "valueIs", "dieIs", "dieTag", "hpBelowPct", "hpAbovePct",
               "floorGte", "stageIs", "tagCount", "chance", "roundGte", "isBoss", "goldGte", "and", "or", "not"]) +
+        // Fase 4: F4-21 (roundEvery), F4-40 (strikeEvery).
+        core(["roundEvery", "strikeEvery"]) +
         exp(.wayRites, ["riteIs"]) + exp(.elements, ["elementOn"]) + exp(.emberRerolls, ["emberGte"]) +
         exp(.challenges, ["isElite"])
     )
@@ -54,6 +56,8 @@ public enum Vocabulary {
               "gainGold", "gainEngravingToken", "modifyPrice", "bonusDamage", "modifyStrike", "addEcho",
               "critRangeAdd", "comboMultAdd", "dieValueAdd", "setDieValue", "modifyFace", "engrave", "dieCounterAdd",
               "removeEnemyDie", "modifyTileWeights", "placeBeacon", "teleport", "applyStatus", "custom"]) +
+        // Fase 4: F4-41 (dealDamage: damage outside a strike), F4-42 (surviveLethal: Laatste Wake).
+        core(["dealDamage", "surviveLethal"]) +
         exp(.resonance, ["resonanceBonus"]) + exp(.emberRerolls, ["gainEmber", "gainReroll"]) +
         exp(.elements, ["applyElement"]) + exp(.wayRites, ["riteCharge"]) + exp(.diceControl, ["setPathValue"])
     )

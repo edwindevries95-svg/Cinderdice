@@ -93,10 +93,16 @@
   },
   "suddenDeath": {
     "enabled": true,
+    "mode": "linear",
     "startRound": 12,
     "bossStartRound": 20,
     "stepPct": 0.15,
-    "_note": "O-3 open; decided with SIM-04"
+    "_note": "O-3 open; decided with SIM-04. mode linear: F4-11"
+  },
+  "enemy": {
+    "_note": "D20, F4-25: normal enemies have no crit; bosses use scaling.boss.critRate",
+    "critRate": 0.0,
+    "critDmg": 1.5
   },
   "statuses": {
     "scorch": {

@@ -138,7 +138,9 @@ final class SaveSchemaTests: XCTestCase {
     func test_SV_01_profileAndSettingsRoundTrip() throws {
         let db = try PackLoader.load(profile: .expanded).database
         var profile = ProfileState.new(profileID: Self.profileID, database: db)
-        XCTAssertFalse(profile.unlocks.contains("pet.ash_raven"), "stubs are never unlocked (catalog unlock: default)")
+        XCTAssertFalse(profile.unlocks.contains("pet.candle_moth"), "stubs are never unlocked (catalog unlock: default)")
+        XCTAssertTrue(profile.unlocks.contains("pet.ash_raven"), "ready since Fase 4 step 1, unlock default")
+        XCTAssertFalse(profile.unlocks.contains("pet.grave_hound"), "ready without an unlock rule: never unlocked by default")
         XCTAssertTrue(profile.unlocks.contains("die.blessed"), "ready dice with a default unlock are")
         XCTAssertTrue(profile.unlocks.allSatisfy { db[$0]?.isReady == true })
         profile.embers = 120
