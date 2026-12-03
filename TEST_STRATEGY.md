@@ -1,15 +1,18 @@
-# CINDERDICE — Test Strategy v1.1
+# CINDERDICE — Test Strategy v1.2
 
-Versie **1.1** · 2026-12-02. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
+Versie **1.2** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
 [BALANCING](BALANCING.md) §0/§16 · [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md) ·
 [DECISION_LOG](DECISION_LOG.md) §6 (V-01..V-10).
 
-> **Huidige stand (2026-12-02, na Fase 2):** CinderCore heeft **69 geautomatiseerde tests, alle geslaagd**
-> (Swift 6.0.3 op Linux x86_64 en Swift 6.4.2 op macOS 26 arm64, `Tools/ci.sh`). Ze dekken RNG, canonieke JSON/SHA-256, contentvalidatie,
-> BalanceConfig, het savegame-schema, persistence en integratie (zie §13). Er zijn nog **geen gameplay-,
-> simulatie- of speeltestresultaten**: worpen, gevechten en het bord bestaan nog niet. Op macOS slagen de
-> RNG-goldenwaarden die op Linux zijn vastgelegd, en de contenthashes zijn gelijk (eerste bewijs voor DT-03). De analytische scripts `combo_odds.py` en `round_ev.py` blijven status **B**.
+> **Huidige stand (2026-12-03, na Fase 3):** CinderCore heeft **147 geautomatiseerde tests** (146 in
+> `CinderCoreTests`, 1 in `CinderExpansionTests`; Swift 6.0.3 op Linux x86_64, `Tools/ci.sh`). Fase 2 is
+> ook op macOS 26 arm64 (Swift 6.4.2) groen; Fase 3 tot en met stap 7 eveneens (139/139), stap 8 wacht op
+> een Mac-run. Ze dekken RNG, canonieke JSON/SHA-256, contentvalidatie, BalanceConfig, savegame,
+> persistence, integratie én nu de **dobbelsteensystemen** (steenmodel, Smeltkroes, Slagrij, RollPipeline,
+> ComboDetector, wijzigers, TriggerBudget; zie §13). Er zijn nog **geen gevechts-, bord-, simulatie- of
+> speeltestresultaten**. `combo_odds.py` is nu status **U** (de ComboDetector reproduceert de verdeling
+> exact); `round_ev.py` blijft **B**.
 
 ---
 
@@ -61,6 +64,8 @@ uitgevoerd".
 | CV-12 | `deprecated.json`: elke oude ID heeft een bestaande fallback; geen ID uit v0.3/v1.0 verdwijnt (`--compare`) | 2 |
 | CV-13 | Def-waarschuwing: vijand-Def > 60% van de gemiddelde held-slag op die verdieping (BALANCING §3.3) | 4 |
 | CV-14 | Geen runbeloningsbron (drop- en beloningstabellen, vakjes, events, winkels, Tekens) verwijst naar een `relic.*` (D39) | 2 |
+| CV-15 | Steenregels: vlakken (6, waarden binnen de plafonds), `pathFaces`, `rule`, `counters` (scope, plafond), slotkosten; `structure.startingDice`/`defaultPathDice` zijn bestaande heldstenen met de juiste context; argumenten van `dieValueAdd`, `setDieValue`, `dieCounterAdd` | 3 |
+| CV-16 | Combinaties: context past bij de kind (`combo` = combat, `rite` = movement), geldig patroon, rang, getallen aanwezig; per profiel precies één terugval-rite en geen dubbele rangen | 3 |
 
 ---
 
@@ -71,13 +76,13 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | RNG | UT-RNG-01..04 | reproduceerbaarheid per seed; onafhankelijke streams (een winkel-reroll verschuift de gevechtsworpen niet); Codable-state; uniformiteit (χ², sanity) | 2 |
 | Basis | UT-JSON-01..04, UT-SHA-01..02 | canonieke JSON (volgorde-onafhankelijk, getallen, strikte parser, Codable-brug); SHA-256 tegen NIST-vectoren en incrementeel | 2 |
 | Config | UT-CFG-01..03 | BalanceConfig laadt alle BALANCING-keys; profieloverlay; `Ruleset.validate()` | 2 |
-| Dobbelstenen | UT-DIE-01..10 | slots 3→4→5 (D19), reserve 3, Tweeling = 2 slots, gravure ≤ 3 en vlak ≤ 9, herschikken, smelten = 20 goud, Graveertekens max 3, Vuist bij 0 stenen | 3 |
-| Pipeline | UT-PIPE-01..09 | volgorde van de 7 stappen; Spiegel (ook alleen-spiegels); Tweeling; Zandloper; held- vs vijand-wijzigers; clamp 0–9; ★ kiest max schade (gelijk → laagste); natuurlijk max na gravure, vóór stap 4–5 | 3 |
-| Combo | UT-COMBO-01..08 | elke Slagrite voor 1–6 stenen (tabelgedreven); 0 telt mee; geen wrap-around; beste rite = max schade, gelijk → hoogste rang; mult alleen op scorende stenen; verdeling vs `combo_odds.py` (±0,5 pp bij 10⁶ worpen) | 3 |
+| Dobbelstenen | UT-DIE-01..12 | slots 3→4→5 (D19), reserve 3, Tweeling = 2 slots, gravure ≤ 3 en vlak ≤ 9, herschikken, smelten = 20 goud, Graveertekens max 3, Vuist bij 0 stenen; 11: vloek, tellers en hun plafond; 12: EXP-bewerkingen (beitel, inleg, snoeien) alleen met de flag | 3 |
+| Pipeline | UT-PIPE-01..13 | volgorde van de 7 stappen; Spiegel (ook alleen-spiegels); Tweeling; Zandloper; held- vs vijand-wijzigers; clamp 0–9; ★ kiest max schade (gelijk → laagste); natuurlijk max na gravure, vóór stap 4–5; 10: reroll (`rerollable`); 11: Prismasteen; 12: contextvlakken (Bloedsteen); 13: vijandstenen en Lotsteen | 3 |
+| Combo | UT-COMBO-01..09 | elke Slagrite voor 1–6 stenen (tabelgedreven); 0 telt mee; geen wrap-around; beste rite = max schade, gelijk → hoogste rang; mult alleen op scorende stenen; verdeling vs `combo_odds.py`: exact over alle 6ⁿ worpen, plus Monte Carlo via de pipeline (±0,5 pp bij 10⁵ worpen); 09: Wegrites (EXP) | 3 |
 | Stats | UT-STAT-01..06 | volgorde TECH §5.3; `(b+Σplat)×(1+Σpct)×Πmul`; plafonds; archetype ×1,2/×0,8; `StatBreakdown` | 4 |
 | Slag | UT-STR-01..12 | trefkans + clamp; natuurlijk max mist nooit en crit (D20); crit-plafond 75%, CritDMG ×3; mult-plafond ×6/×8; Def-bodem 25%; schild; afronding half-away-from-zero; min 1; lifesteal → heal-pool 15%; Echo/Counter zonder natuurlijke crit (D29); geen counter op counter | 4 |
 | Gevecht | UT-CMB-01..10 | rondevolgorde; initiatief (gelijk → held); Echo-accumulator; beslispunt drankje < 40%; drankje tussen rondes; statussen; bazen-fasen; sudden death (config); einde bij kill | 4 |
-| Budget | UT-BUD-01..06 | elke scope reset correct; recursiediepte 1; stat-winst 3/verdieping; goud 60/verdieping; Asgloed 3/verdieping; Laatste Wake 1/run | 4 |
+| Budget | UT-BUD-01..06 | elke scope reset correct (01, Fase 3); recursiediepte 1 (02, Fase 3); stat-winst 3/verdieping; goud 60/verdieping; Asgloed 3/verdieping; Laatste Wake 1/run | 3–4 |
 | Effecten | UT-EFF-xx | één golden test per effecttype en per `custom(id)` | 4–6 |
 | Bord | UT-BRD-01..08 | 2d6-verdeling; wrap-around; passeren vs landen; Poort = verdieping voltooid; verversing 50%; bakens ≤ 10, schaduwen ≤ 4/5 (D30) | 5 |
 | Encounters | UT-ENC-01..08 | Eenentwintig (bust/stand/gelijk); Bouwveld; Fortuinrad; winkelinflatie +10%; Nachtmarkt ×1,5; events (keuzegraaf, kosten) | 5 |
@@ -110,6 +115,7 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | DT-05 | Een winkel-reroll verandert de volgende gevechtsworp niet (streams) |
 | DT-06 | Replaybestanden van eerdere versies spelen af met de juiste contentHash (of geven een duidelijke fout) |
 | DT-07 | Dagelijkse seed: dezelfde datum ⇒ dezelfde Stage, modifiers en seed |
+| DT-08 | Dobbelstenen: dezelfde seed + state ⇒ dezelfde worpen; opslaan/laden ertussen verandert niets; golden worpen (Linux = macOS) |
 
 ### 5.3 Save en migratie (SV)
 | ID | Test |
@@ -127,6 +133,7 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | SV-11 | `activeRunID`: een verdwenen run telt als opgegeven, nooit dubbel |
 | SV-12 | Extensieblobs ontbreken ⇒ standaardstate |
 | SV-13..16 | Profielmigraties: training, Erfstenen, relic-sterren, prestaties/codex |
+| SV-17 | Aangepaste stenen (gravures, tellers per vlak, herschikking, beitel, inleg, vloek, Voortekenslot) overleven opslaan/laden; schema v1 ongewijzigd |
 
 ---
 
@@ -199,6 +206,7 @@ Protocol: vaste opdracht, notities per run (duur, begrip, momenten van verveling
 | INT-01 | Expanded van begin tot eind: content laden + valideren → BalanceConfig → `RunFactory` → profiel/instellingen → opslaan → laden ⇒ identiek, zonder meldingen |
 | INT-02 | Dezelfde keten voor core, expanded en lab; contenthash per profiel verschillend |
 | INT-03 | Twee onafhankelijke ketens schrijven byte-identieke bestanden; de RNG van een geladen run loopt identiek door |
+| INT-04 | Dobbelsteenketen per profiel: content → validatie → run → Smeltkroes/Slagrij → pipeline 1–7 → rite en events → opslaan → laden |
 
 ## 11. CI en definitie van groen
 - Elke build: CV + UT + PT (kort) + DT + SV + INT + EX (+ REG vanaf Fase 7) op Linux en macOS.
@@ -223,8 +231,9 @@ Protocol: vaste opdracht, notities per run (duur, begrip, momenten van verveling
 | V-09 | geen grind | SIM-08, PLAY-03 |
 | V-10 | geen item > +15 pp | SIM-07 |
 
-## 13. Status per test-ID (Fase 2)
-Alleen wat werkelijk als test bestaat en geslaagd is (69/69 op Linux x86_64 en op macOS arm64, 2026-12-02). Alle andere ID's in dit
+## 13. Status per test-ID (Fase 3)
+Alleen wat werkelijk als test bestaat en geslaagd is: Fase 2 69/69 op Linux x86_64 en macOS arm64 (2026-12-02);
+Fase 3 147/147 op Linux x86_64 (2026-12-03; t/m stap 7 ook op macOS, 139/139). Alle andere ID's in dit
 document zijn nog **ontwerp**.
 | ID's | Status | Testbestand |
 |---|---|---|
@@ -235,7 +244,22 @@ document zijn nog **ontwerp**.
 | SV-01 (+ RunFactory, canonieke encoding) | ✅ geslaagd | `SaveSchemaTests` |
 | SV-02..08, SV-12, invariant = corrupt | ✅ geslaagd | `PersistenceTests` |
 | INT-01..03 | ✅ geslaagd | `IntegrationTests` |
+| CV-15, CV-16, dobbelsteencontent `ready`, lint: geen content-ID's in `Dice/` | ✅ geslaagd | `DiceSchemaTests`, `DiceContentTests` |
+| UT-DIE-01..03, 08..10 | ✅ geslaagd | `DiceLoadoutTests` |
+| UT-DIE-04..07, 11..12 | ✅ geslaagd | `CrucibleTests` |
+| UT-PIPE-01..04, 06, 08..10, 12..13 | ✅ geslaagd | `RollPipelineTests` |
+| UT-COMBO-01..09, UT-PIPE-07, 11 | ✅ geslaagd | `ComboDetectorTests` |
+| UT-PIPE-05, UT-BUD-01..02 | ✅ geslaagd | `DiceModifierTests` |
+| PT-01..03 | ✅ geslaagd | `DicePropertyTests` |
+| SV-17, DT-08, INT-04 | ✅ geslaagd (Linux); golden worpen DT-08 nog te bevestigen op macOS | `DiceIntegrationTests` |
+| UT-BUD-03..06 | ⬜ Fase 4 (stat-winst, goud, Asgloed, Laatste Wake) | — |
 | CV-13 | ⬜ Fase 4 (heeft de slagformule nodig) | — |
 | SV-09..11, SV-13..16 | ⬜ Fase 4–5, 7 | — |
 | DT-03 (deels) | 🟨 RNG-goldenwaarden en contenthashes gelijk op Linux x86_64 en macOS arm64; volledige replay volgt in Fase 5 | `RNGTests`, `ci.sh` |
 | DT-01..02, DT-04, DT-06 | ⬜ Fase 4–5 (acties en replay) | — |
+
+## 14. Wijzigingshistorie
+| Versie | Datum | Wijziging |
+|---|---|---|
+| v1.1 | 2026-12-02 | Fase 2: §13 status, INT-01..03 |
+| v1.2 | 2026-12-03 | Fase 3: CV-15/16, UT-DIE-11..12, UT-PIPE-10..13, UT-COMBO-09, DT-08, SV-17, INT-04; UT-BUD-01..02 naar Fase 3; §13 status |

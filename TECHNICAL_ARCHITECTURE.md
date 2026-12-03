@@ -1,7 +1,7 @@
-# CINDERDICE — Technische Architectuur v1.1
+# CINDERDICE — Technische Architectuur v1.2
 
-Versie **1.1** · 2026-12-02 · Status: **definitieve architectuur; Fase 2 (fundamenten) geïmplementeerd** —
-zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) voor wat gebouwd en getest is.
+Versie **1.2** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
+zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
 Vervangt v0.3 (D35). Doel: de **volledige Expanded-visie** (GAME_DESIGN §12) moet passen zonder dat
 de fundamenten veranderen. Content toevoegen = **data** toevoegen, geen code (behalve nieuwe
 effecttypes, §6.6).
@@ -298,7 +298,9 @@ Een effect in content: `{ trigger, condition?, effect, budget?, stacking?, fallb
 `rollIs(double | sumEq(n) | sumGte(n) | sumLte(n) | contains(v))`, `comboAtLeast(k)`, `faceIs(f)`,
 `valueIs(v)`, `dieIs(id)`, `dieTag(t)`, `hpBelowPct(p)`, `hpAbovePct(p)`, `floorGte(n)`, `stageIs(id)`,
 `tagCount(t, n)`, `chance(p)`, `roundGte(n)`, `isBoss`, `goldGte(n)`, `and[…]`, `or[…]`, `not(…)`.
-EXP: `riteIs(k)`, `elementOn(e)`, `emberGte(n)`.
+EXP: `riteIs(k)`, `elementOn(e)`, `emberGte(n)`, `isElite` (flag `challenges`).
+Fase 3 evalueert per steen: `valueIs`, `faceIs`, `dieIs`, `dieTag`, `chance`, `roundGte`, `and`/`or`/`not`;
+de overige condities hebben gevechts- of runstate nodig (Fase 4) en gooien tot dan een fout in plaats van te gokken.
 `chance(p)` trekt uit de stream van de lopende context (determinisme).
 
 ### 6.3 Effecten
@@ -308,7 +310,7 @@ EXP: `riteIs(k)`, `elementOn(e)`, `emberGte(n)`.
 | Leven | `heal`, `healPct`, `addShield`, `gainPotionCharge`, `selfDamage` | — |
 | Economie | `gainGold`, `gainEngravingToken`, `modifyPrice` | `gainEmber` |
 | Slag | `bonusDamage`, `modifyStrike` (mult/add/crit), `addEcho`, `critRangeAdd`, `comboMultAdd` | `applyElement` |
-| Dobbelsteen | `dieValueAdd`, `setDieValue`, `modifyFace`, `engrave`, `removeEnemyDie` (min 1, bazen immuun) | `gainReroll`, `riteCharge`, `setPathValue` (diceControl) |
+| Dobbelsteen | `dieValueAdd {amount, target?}`, `setDieValue {value, target?}` (target `each`/`lowest`/`highest`), `modifyFace`, `engrave`, `dieCounterAdd {counter, amount ≥ 1, face?: 0–5 \| "random"}`, `removeEnemyDie` (min 1, bazen immuun) | `gainReroll`, `riteCharge`, `setPathValue` (diceControl) |
 | Bord | `modifyTileWeights`, `placeBeacon`, `teleport(n)` | — |
 | Status | `applyStatus(curse_slow, scorch)` | `applyStatus(burn, frozen, chain, shadow)` |
 | Overig | `custom(id)`: alleen voor bazen en events, met een golden test per id | — |
@@ -560,4 +562,5 @@ ander pad muteert `ProfileState` tijdens een run.
 | v0.2 | Eerste architectuur (tijd-auto-gevecht) |
 | v0.3 | Audit TC-01..11: Dobbelslag, RollPipeline, ComboDetector-contexten, TriggerBudget, CapPolicy, DieInstance (toen §6.1) |
 | v1.0 | Profielen (§3), packs als eigen hoofdstuk (§4), gesloten effectvocabulaire (§6), DieInstance nu §7.2 met `origin`, HeroState met Graveertekens, ProfileState met prestaties/codex/daily, BalanceConfig-keys (§8), replay en contentHash (§9), simulator (§12), risico's (§14) |
+| v1.2 | Fase 3: §6.2 `isElite` en de condities die de RollPipeline nu evalueert; §6.3 argumentvorm van `dieValueAdd`/`setDieValue` en nieuw effect `dieCounterAdd` |
 | v1.1 | D39/D40 verwerkt; Fase 2: getallen uit de Ruleset naar BalanceConfig (§3.1), stub/ready en loc per pack (§4), strikte BalanceConfig (§8), implementatie persistence (§9), CI (§13) |

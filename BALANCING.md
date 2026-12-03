@@ -159,12 +159,15 @@ overgeslagen. Budget: 3 per verdieping per bron. **A**
 
 ## 5. Dobbelstenen en rites (Berekend)
 Script: `Tools/combo_odds.py` (beste Slagrite volgens §3.2, standaard d6's, alle worpen opgesomd).
+**Status U (Fase 3):** de ComboDetector levert over alle 6ⁿ worpen (n = 1..5) exact dezelfde verdeling als het
+script (fixture `combo_odds.json`), en een Monte Carlo van 10⁵ worpen via de RollPipeline ligt binnen ±0,5 pp
+(`ComboDetectorTests`, UT-COMBO-05..06). De schadeformule zelf (§3) volgt in Fase 4.
 
 | Stenen | E[Σ waarde × riteMult] | Factor t.o.v. zonder rites | Rite-verdeling | Status |
 |---|---|---|---|---|
-| 3 | 12,19 | ×1,16 | geen 44% · Paar 42% · K.Straat 11% · Drieling 3% | B |
-| 4 | 18,25 | ×1,30 | Paar 44% · K.Straat 22% · geen 11% · Drieling 9% · Twee Paar 7% · G.Straat 6% · Viering 0,5% | B |
-| 5 | 25,92 | ×1,48 | Twee Paar 23% · K.Straat 21% · Paar 19% · Drieling 15% · G.Straat 12% · Vol Huis 4% · Kroonstraat 3% · Viering 2% | B |
+| 3 | 12,19 | ×1,16 | geen 44% · Paar 42% · K.Straat 11% · Drieling 3% | U |
+| 4 | 18,25 | ×1,30 | Paar 44% · K.Straat 22% · geen 11% · Drieling 9% · Twee Paar 7% · G.Straat 6% · Viering 0,5% | U |
+| 5 | 25,92 | ×1,48 | Twee Paar 23% · K.Straat 21% · Paar 19% · Drieling 15% · G.Straat 12% · Vol Huis 4% · Kroonstraat 3% · Viering 2% | U |
 
 Gevolg: een slot is +50% (3→4) en +42% (4→5) rondeschade. Daarom is slotgroei vast in de run ingebouwd
 (D19) en zijn extra slots zeldzaam. **B**
@@ -401,3 +404,4 @@ reroll. **A**, validatie V-07.
 | 2026-12-02 | v0.2 startwaarden | Fase 1 | — |
 | 2026-12-02 | v0.3 Dobbelslag-formules, platte Def, Echo, heal-plafond | audit | analytisch |
 | 2026-12-02 | v1.0: baas ×8 (D21); held HP 120; stat-stap-tabel; resonantie; Asgloed; Expanded-vakjesverdeling; vijand-crits (D20); nieuwe stenen | consolidatie | `Tools/round_ev.py`, `Tools/combo_odds.py` (B) |
+| 2026-12-03 | §5 rite-verdeling B → U (geen waarde gewijzigd); `combo_odds.py` kiest bij gelijke schade de hoogste rang (F3-7) | Fase 3 | `ComboDetectorTests` (exact + Monte Carlo) |

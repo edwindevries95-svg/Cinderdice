@@ -71,3 +71,29 @@ kill, Asgloed als resource (X2), Wegrite-ladingen uitvoeren (X3), groei-triggers
 | Rite-keuze in Fase 3 ≠ schade in Fase 4 | `RollEvaluator`-protocol; Fase 4 levert de echte evaluator |
 | Effectvorm van slag-effecten blijkt in Fase 4 anders | alleen namen zijn nu gevalideerd; vorm aanpassen is een contentwijziging |
 | 125+ nieuwe teksten | generator-script, EN + NL verplicht door CV-11 |
+
+## Resultaat (2026-12-03)
+Alle acht stappen zijn gebouwd en gecommit. `Tools/ci.sh` op Linux x86_64 (Swift 6.0.3): **147/147 tests**
+(146 CinderCore + 1 CinderExpansion), 0 validatiefouten in core/expanded/lab, 387 ID's (ready 71, stub 316).
+Op macOS arm64 groen t/m stap 7 (139/139, contenthashes gelijk); stap 8 wacht op een Mac-run.
+
+**Gebouwd en getest**
+| Onderdeel | Code | Tests |
+|---|---|---|
+| Schema + validatie | `Content/DiceSchema.swift`, `ContentValidator` (CV-15, CV-16) | `DiceSchemaTests`, `DiceContentTests` |
+| Content | 9 vlakken, 13 Slagrites, 11 Wegrites, 25 held- en 7 vijand-/systeemstenen `ready` (EN + NL) | `DiceContentTests` |
+| Steenmodel + Smeltkroes | `Dice/DieModel.swift`, `Dice/Crucible.swift` | UT-DIE-04..07, 11..12 (`CrucibleTests`), PT-03 |
+| Slagrij, reserve, Padslots, Voortekenslot | `Dice/DiceLoadout.swift` | UT-DIE-01..03, 08..10 (`DiceLoadoutTests`) |
+| RollPipeline stap 1–3, 6, 7 | `Dice/RollPipeline.swift`, `Dice/RollTypes.swift` | UT-PIPE-01..04, 06, 08..10, 12..13 |
+| ComboDetector, Slagrites, Wegrites, ★ | `Dice/ComboDetector.swift`, `Dice/RollEvaluator.swift` | UT-COMBO-01..09, UT-PIPE-07, 11, PT-02 |
+| Wijzigers stap 4–5, events stap 7, TriggerBudget | `Dice/DiceModifiers.swift`, `Effects/TriggerBudget.swift` | UT-PIPE-05, UT-BUD-01..02, PT-01 |
+| Integratie | — | SV-17, DT-08 (incl. golden worpen), INT-04 (`DiceIntegrationTests`) |
+
+**Alleen ontwerp/schema (bewust niet uitgevoerd)**
+- Slag- en gevechtseffecten (`bonusDamage`, `modifyStrike`, schild, statussen, elementen, Echo, Counter,
+  goud bij een kill): de content staat er, de uitvoering volgt in Fase 4. `SumEvaluator` is een tijdelijke
+  `RollEvaluator`; Fase 4 levert de echte schade-evaluator.
+- Runcondities (`hpBelowPct`, `floorGte`, `isBoss`, `isElite` …): gooien een fout in de pipeline tot Fase 4.
+- Trigger-events worden alleen gemeld; luisteraars uitvoeren is Fase 4.
+- Wegrite-ladingen (X3), groei-triggers van Ziel/As (de tellers en plafonds wél), Asgloed (X2),
+  de Eenentwintig-minigame, `sixth_finger`/`chain_link`, betaalde gravure, het Voortekenslot vrijspelen via meta.

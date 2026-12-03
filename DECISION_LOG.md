@@ -1,6 +1,6 @@
-# CINDERDICE — Decision Log v1.2
+# CINDERDICE — Decision Log v1.3
 
-Datum: 2026-12-02 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
+Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
 Andere documenten verwijzen hiernaar met het nummer (Dxx, Axx, Oxx, Txx, Vxx).
 
 Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
@@ -146,6 +146,29 @@ opgelost, staan in 1.5 (inconsistenties) en worden hieronder besloten.
 | A8 | Wildcard-evaluatie (≤ 6² combinaties per ronde) is snel genoeg | De engine cachet per worp |
 | A9 | De resultaten van het Heroll-onderzoek ([H]/[H?]) zijn juist | Een correctie in GAME_DESIGN §1; ontwerp alleen aanpassen bij [H] |
 
+### 3.1 Fase 3-besluiten (F3)
+Regels die het ontwerp open liet en die de dobbelsteensystemen nodig hadden. Ze gelden als aanname:
+een wijziging is een nieuw besluit plus een aangepaste test. Toelichting en tests: [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md).
+| # | Vraag | Besluit |
+|---|---|---|
+| F3-1 | Waarde van een ★-vlak dat niet geëvalueerd wordt (meer dan `caps.wildcardsEvaluatedMax`) | de `value` van het vlak in de content (Sterrensteen: 1) |
+| F3-2 | Herschikken en gravures | een gravure hoort bij het vlak en verhuist mee |
+| F3-3 | Waar Spiegel van kopieert | hoogste basiswaarde (stap 2) van de andere Slagstenen, behalve Spiegels, Tweelingen en stenen die ★ gooiden |
+| F3-4 | Padstenen in `core` (geen X1) | twee virtuele stenen uit `structure.defaultPathDice` (BalanceConfig) |
+| F3-5 | Beste rite bij gelijke schade én gelijke rang | de rite met het laagste ID (alleen voor determinisme) |
+| F3-6 | Rondeschade voor de rite- en ★-keuze vóór Fase 4 | Σ waarde × rite-mult op scorende stenen + Σ waarde van de rest (= `combo_odds.py`). Fase 4 vervangt dit door de StrikeResolver via een protocol (`RollEvaluator`) |
+| F3-7 | `combo_odds.py` breekt gelijke schade af op de naam van de rite | gerepareerd: op rang (GAME_DESIGN §5.5); de oude en nieuwe verdeling worden gerapporteerd |
+| F3-8 | Wijzigingen op een steen met eigen Padvlakken (Bloedsteen) | `faceOverrides` (herschikken, vloek, vlakbeitel) vervangen alleen `die.faces`; gravures en tellers gelden per vlakindex in elke context |
+| F3-9 | Wat een Smeltkroes-actie doet als hij niet kan | altijd `throws` zonder wijziging; een vloek op een vlak van 0 doet niets (`false`), Graveertekens of tellers boven het plafond gaan verloren en dat wordt teruggegeven |
+| F3-10 | Lege Padslot met X1 | de bewegingsworp gebruikt voor die slot de standaardsteen uit `structure.defaultPathDice`; het Voortekenslot telt nooit voor de beweging |
+| F3-11 | Waar een nieuwe steen landt | eerste vrije plek in volgorde Slagrij (als de slotkosten passen) → Padslot → reserve; geen plek = fout (de keuze smelten/weigeren is Fase 5) |
+| F3-12 | Reroll en afgeleide waarden | een reroll trekt één nieuw getal voor die ene steen en rekent stap 2+ opnieuw uit voor de hele worp (een Spiegel volgt de nieuwe waarde); elke steen trekt in stap 1 ook als zijn waarde later vervangen wordt (Spiegel), zodat de RNG-volgorde niet van de inhoud van de rij afhangt |
+| F3-13 | Hoe de Prismasteen een straat vult | met een Prismasteen in de worp mag een straat één waarde missen (ook aan de rand, één gat per straat, ook met meerdere prisma's; zoals `relic.prism_shard`); de aanwezige stenen scoren, de prisma houdt zijn eigen waarde |
+| F3-14 | Wegrite bij gelijke rang | de rite met het laagste ID (gelijke rang komt in de huidige tabel alleen voor bij patronen die elkaar uitsluiten) |
+| F3-15 | Wijzigers op een ★ | een ★ heeft vóór stap 6 geen waarde en wordt in stap 4–5 overgeslagen |
+| F3-16 | Budget van een wijziger die meerdere stenen raakt | elke gewijzigde steen telt als één keer vuren (per broninstantie, effect-index en scope) |
+| F3-17 | Welke wijziger in stap 4 en welke in stap 5 | een worp van kant X luistert naar zijn eigen worptrigger (`onCombatRoll` held, `onEnemyRoll` vijand); wijzigers van X zelf = stap 4, van de tegenstander = stap 5; de aanroeper levert ze in TECH §5.3-volgorde |
+
 ## 4. Open beslissingen (O)
 | # | Vraag | Opties | Aanbeveling | Status |
 |---|---|---|---|---|
@@ -169,6 +192,8 @@ opgelost, staan in 1.5 (inconsistenties) en worden hieronder besloten.
 | T9 | Alle getallen in BalanceConfig, niet in de Ruleset; de Ruleset bevat alleen profiel, flags, lab-features, Asniveau, Zuivere Run en dagelijkse run (Fase 2, TECH §3.1) |
 | T10 | Content-records hebben `status` `stub`/`ready`; alleen `ready` komt in gameplaypools. Alle 387 ID's bestaan als record vanaf Fase 2 (D36) |
 | T11 | Saves: canonieke JSON, checksum over de payload, 64-bitwaarden als hex-strings, seed als seedcode; schema's beginnen op v1 met een lege productie-migratieketen |
+| T12 | `die.gold` (core) krijgt unlock `default`: de catalogus noemt `ach.gold_hoard`, maar dat is EXP-content en een core-record mag er niet naar verwijzen (CV-07). Herzien zodra er een core-prestatie bestaat |
+| T13 | `die.soul` heeft prijs 0 (`balance.price`): hij is alleen een drop (CONTENT_CATALOG §5) en komt nooit in een winkel |
 
 ## 6. Pas door testen vast te stellen (V)
 | # | Vraag | Test (TEST_STRATEGY) |
@@ -189,6 +214,7 @@ opgelost, staan in 1.5 (inconsistenties) en worden hieronder besloten.
 |---|---|---|
 | v0.2 | 2026-12-02 | D1–D9 |
 | v0.3 | 2026-12-02 | D10–D15 (audit 1.0) |
+| v1.3 | 2026-12-03 | Fase 3: §3.1 F3-1..F3-17; T12 (unlock `die.gold`), T13 (prijs `die.soul`) |
 | v1.2 | 2026-12-02 | Fase 2: T9–T11 (BalanceConfig als enige bron voor getallen, stub/ready, saveformaat) |
 | v1.1 | 2026-12-02 | O-4 → D39 (relics alleen meta) · O-5 → D40 (klassieke modus buiten de eerste release) · O-3 blijft open, beslissing via SIM-04 |
 | v1.0 | 2026-12-02 | Analyse §1; D16–D38; A, O, T, V; D15 vervangen door D21. Controle: `check_catalog_ids.py --compare docs/history/CONTENT_CATALOG_v0.3.md` → 387 concrete ID's, 0 duplicaten, 0 ongedefinieerde verwijzingen, 0 ontbrekende v0.3-ID's (208). `ROADMAP.md` → `docs/history/ROADMAP_v0.3.md` (D35) |

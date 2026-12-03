@@ -153,4 +153,20 @@ final class DiceContentTests: XCTestCase {
             }
         }
     }
+
+    /// Special die behaviour lives in content (`die.rule`, `counters`, faces), never as `if id == …` in the dice
+    /// code (PHASE3_PLAN, risks). The only allowed ID is `face.plain`, the explicit "no special face" marker.
+    func test_diceCodeContainsNoContentIDs() throws {
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../Sources/CinderCore/Dice").standardized
+        let files = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil).filter { $0.pathExtension == "swift" }
+        XCTAssertGreaterThanOrEqual(files.count, 7, "found the dice sources")
+        let kinds = ContentKind.allCases.map(\.rawValue).joined(separator: "|")
+        let pattern = try NSRegularExpression(pattern: "\"(\(kinds))\\.[a-z0-9_.]+\"")
+        for file in files {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            let ids = pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)).map { (text as NSString).substring(with: $0.range) }
+            XCTAssertEqual(ids.filter { $0 != "\"face.plain\"" }, [], file.lastPathComponent)
+        }
+    }
 }
