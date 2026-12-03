@@ -39,6 +39,9 @@ TEST_STRATEGY v1.1. Toolchain: Swift 6.0.3 (Linux) + Mac-run aan het einde.
 | F3-12 | Reroll en afgeleide waarden | een reroll trekt één nieuw getal voor die ene steen en rekent stap 2+ opnieuw uit voor de hele worp (een Spiegel volgt de nieuwe waarde); elke steen trekt in stap 1 ook als zijn waarde later vervangen wordt (Spiegel), zodat de RNG-volgorde niet van de inhoud van de rij afhangt |
 | F3-13 | Hoe de Prismasteen een straat vult | met een Prismasteen in de worp mag een straat één waarde missen (ook aan de rand, één gat per straat, ook met meerdere prisma's; zoals `relic.prism_shard`); de aanwezige stenen scoren, de prisma houdt zijn eigen waarde |
 | F3-14 | Wegrite bij gelijke rang | de rite met het laagste ID (gelijke rang komt in de huidige tabel alleen voor bij patronen die elkaar uitsluiten) |
+| F3-15 | Wijzigers op een ★ | een ★ heeft vóór stap 6 geen waarde en wordt in stap 4–5 overgeslagen |
+| F3-16 | Budget van een wijziger die meerdere stenen raakt | elke gewijzigde steen telt als één keer vuren (per broninstantie, effect-index en scope) |
+| F3-17 | Welke wijziger in stap 4 en welke in stap 5 | een worp van kant X luistert naar zijn eigen worptrigger (`onCombatRoll` held, `onEnemyRoll` vijand); wijzigers van X zelf = stap 4, van de tegenstander = stap 5; de aanroeper levert ze in TECH §5.3-volgorde |
 
 ## Stappen
 | Stap | Inhoud | Bestanden (nieuw/gewijzigd) | Tests | Acceptatie |

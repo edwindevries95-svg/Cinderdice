@@ -217,6 +217,17 @@ public struct ContentValidator: Sendable {
             guard let stat = args["stat"]?.stringValue else { err("needs a 'stat'"); break }
             if !Vocabulary.stats.contains(stat) { err("unknown stat '\(stat)'") }
             if args["amount"] == nil { err("needs an 'amount'") }
+        case "dieValueAdd", "setDieValue":
+            // Fase 3 (pipeline steps 4–5): {amount|value, target?}; a number, '{key}' or '@balance.path'.
+            let key = name == "dieValueAdd" ? "amount" : "value"
+            if let raw = args[key] {
+                if let ref = try? raw.decode(NumberRef.self) {
+                    if name == "setDieValue", case .literal(let v) = ref, !(0...9).contains(Int(v)) { err("value must be 0–9") }
+                } else { err("'\(key)' must be a number, '{key}' or '@balance.path'") }
+            } else { err("needs '\(key)'") }
+            if let t = args["target"], t.stringValue.flatMap(DiceModifier.Target.init(rawValue:)) == nil {
+                err("target must be each, lowest or highest")
+            }
         case "dieCounterAdd":
             // Fase 3 (TECH §6.6): raises a counter declared in the die's own `counters`.
             guard let counter = args["counter"]?.stringValue else { err("needs a 'counter'"); break }

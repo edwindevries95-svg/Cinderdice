@@ -104,6 +104,9 @@ public enum RollError: Error, Equatable, CustomStringConvertible {
     case notRerollable(ContentID)
     case invalidSlot(Int)
     case malformedDie(String)
+    /// A condition that needs state the pipeline does not have (HP, floor, boss …): evaluated in Fase 4.
+    case unsupportedCondition(String)
+    case badModifier(String)
 
     public var description: String {
         switch self {
@@ -112,6 +115,8 @@ public enum RollError: Error, Equatable, CustomStringConvertible {
         case .notRerollable(let id): return "\(id) cannot be rerolled"
         case .invalidSlot(let s): return "no die in slot \(s)"
         case .malformedDie(let why): return why
+        case .unsupportedCondition(let c): return "condition '\(c)' cannot be evaluated on a single die"
+        case .badModifier(let why): return why
         }
     }
 }
