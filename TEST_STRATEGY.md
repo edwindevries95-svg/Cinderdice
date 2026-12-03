@@ -6,8 +6,9 @@ balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHN
 [DECISION_LOG](DECISION_LOG.md) §6 (V-01..V-10).
 
 > **Huidige stand (2026-12-03, na Fase 3):** CinderCore heeft **147 geautomatiseerde tests** (146 in
-> `CinderCoreTests`, 1 in `CinderExpansionTests`; Swift 6.0.3 op Linux x86_64 en Swift 6.4.2 op macOS 26 arm64,
-> `Tools/ci.sh`), alle geslaagd op beide platforms, met identieke contenthashes en golden worpen. Ze dekken RNG, canonieke JSON/SHA-256, contentvalidatie, BalanceConfig, savegame,
+> `CinderCoreTests`, 1 in `CinderExpansionTests`; Swift 6.0.3 op Linux x86_64, `Tools/ci.sh`), alle geslaagd. Fase 2 is ook op
+> macOS 26 arm64 (Swift 6.4.2) bevestigd; de macOS-run van Fase 3 (147 tests, contenthashes, golden worpen DT-08)
+> staat nog open. Ze dekken RNG, canonieke JSON/SHA-256, contentvalidatie, BalanceConfig, savegame,
 > persistence, integratie én nu de **dobbelsteensystemen** (steenmodel, Smeltkroes, Slagrij, RollPipeline,
 > ComboDetector, wijzigers, TriggerBudget; zie §13). Er zijn nog **geen gevechts-, bord-, simulatie- of
 > speeltestresultaten**. `combo_odds.py` is nu status **U** (de ComboDetector reproduceert de verdeling
@@ -232,7 +233,7 @@ Protocol: vaste opdracht, notities per run (duur, begrip, momenten van verveling
 
 ## 13. Status per test-ID (Fase 3)
 Alleen wat werkelijk als test bestaat en geslaagd is: Fase 2 69/69 op Linux x86_64 en macOS arm64 (2026-12-02);
-Fase 3 147/147 op Linux x86_64 en macOS arm64 (2026-12-03). Alle andere ID's in dit
+Fase 3 147/147 op Linux x86_64 (2026-12-03); macOS-bevestiging van Fase 3 open. Alle andere ID's in dit
 document zijn nog **ontwerp**.
 | ID's | Status | Testbestand |
 |---|---|---|
@@ -250,15 +251,15 @@ document zijn nog **ontwerp**.
 | UT-COMBO-01..09, UT-PIPE-07, 11 | ✅ geslaagd | `ComboDetectorTests` |
 | UT-PIPE-05, UT-BUD-01..02 | ✅ geslaagd | `DiceModifierTests` |
 | PT-01..03 | ✅ geslaagd | `DicePropertyTests` |
-| SV-17, DT-08, INT-04 | ✅ geslaagd (Linux en macOS; golden worpen gelijk) | `DiceIntegrationTests` |
+| SV-17, DT-08, INT-04 | ✅ geslaagd op Linux; macOS (golden worpen DT-08) open | `DiceIntegrationTests` |
 | UT-BUD-03..06 | ⬜ Fase 4 (stat-winst, goud, Asgloed, Laatste Wake) | — |
 | CV-13 | ⬜ Fase 4 (heeft de slagformule nodig) | — |
 | SV-09..11, SV-13..16 | ⬜ Fase 4–5, 7 | — |
-| DT-03 (deels) | 🟨 RNG-goldenwaarden, contenthashes en golden dobbelsteenworpen (DT-08) gelijk op Linux x86_64 en macOS arm64; volledige replay volgt in Fase 5 | `RNGTests`, `ci.sh` |
+| DT-03 (deels) | 🟨 RNG-goldenwaarden en contenthashes gelijk op Linux x86_64 en macOS arm64 (Fase 2); golden dobbelsteenworpen (DT-08) nog op macOS te bevestigen; volledige replay volgt in Fase 5 | `RNGTests`, `ci.sh` |
 | DT-01..02, DT-04, DT-06 | ⬜ Fase 4–5 (acties en replay) | — |
 
 ## 14. Wijzigingshistorie
 | Versie | Datum | Wijziging |
 |---|---|---|
 | v1.1 | 2026-12-02 | Fase 2: §13 status, INT-01..03 |
-| v1.2 | 2026-12-03 | Fase 3 (Linux + macOS 147/147): CV-15/16, UT-DIE-11..12, UT-PIPE-10..13, UT-COMBO-09, DT-08, SV-17, INT-04; UT-BUD-01..02 naar Fase 3; §13 status |
+| v1.2 | 2026-12-03 | Fase 3 (Linux 147/147): CV-15/16, UT-DIE-11..12, UT-PIPE-10..13, UT-COMBO-09, DT-08, SV-17, INT-04; UT-BUD-01..02 naar Fase 3; §13 status |

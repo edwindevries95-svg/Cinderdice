@@ -14,8 +14,8 @@ De centrale bron voor **alle formules, plafonds en startwaarden**. In code staan
 | **S** | Simulatie | het effect op runs is gemeten met de simulator (rapport + commit-hash) | Fase 10 |
 | **P** | Speeltest | bevestigd in echte speelsessies (logboek) | Fase 5+ |
 
-**Huidige stand: alle waarden zijn A of B. Er zijn nog geen U-, S- of P-resultaten** (er bestaat nog
-geen code). Een waarde gaat alleen omhoog in status met een verwijzing naar het testrapport (§16).
+**Huidige stand (Fase 3): de rite-verdeling van §5 is U; alle andere waarden zijn A of B.** Er zijn nog geen
+S- of P-resultaten; de gevechtsformules van §3 worden in Fase 4 U. Een waarde gaat alleen omhoog in status met een verwijzing naar het testrapport (§16).
 
 ---
 

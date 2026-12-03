@@ -1,6 +1,6 @@
 # Fase 3 — Dobbelsteensystemen: implementatieplan
 
-Status: **afgerond (2026-12-03)** · basis: DEVELOPMENT_ROADMAP v1.1 Fase 3, GAME_DESIGN §4.2–§4.4 en §5,
+Status: **gebouwd; Linux groen (2026-12-03), macOS-bevestiging open** · basis: DEVELOPMENT_ROADMAP v1.1 Fase 3, GAME_DESIGN §4.2–§4.4 en §5,
 TECHNICAL_ARCHITECTURE v1.1 §5.3, §5.4, §6, §7.2, CONTENT_CATALOG §5–§6, BALANCING §5 en §12,
 TEST_STRATEGY v1.1. Toolchain: Swift 6.0.3 (Linux) + Mac-run aan het einde.
 
@@ -75,8 +75,8 @@ kill, Asgloed als resource (X2), Wegrite-ladingen uitvoeren (X3), groei-triggers
 ## Resultaat (2026-12-03)
 Alle acht stappen zijn gebouwd en gecommit. `Tools/ci.sh` op Linux x86_64 (Swift 6.0.3): **147/147 tests**
 (146 CinderCore + 1 CinderExpansion), 0 validatiefouten in core/expanded/lab, 387 ID's (ready 71, stub 316).
-**macOS-run (2026-12-03):** macOS 26 (arm64), Swift 6.4.2 → `Tools/ci.sh` groen, 147/147 tests, 0 validatiefouten,
-contenthashes identiek aan Linux (core `9c4b952a…`, expanded `068680ea…`, lab `66163ea4…`), golden worpen DT-08 gelijk.
+**macOS:** t/m stap 7 groen (139/139). De macOS-run van de eindstand staat open; verwacht: 147/147, contenthashes core
+`9c4b952a…`, expanded `068680ea…`, lab `66163ea4…`, en de golden worpen van DT-08 slagen. Pas daarna is Fase 3 definitief afgerond.
 
 **Gebouwd en getest**
 | Onderdeel | Code | Tests |

@@ -2,7 +2,7 @@
 
 Dark-fantasy dice roguelite voor macOS (Swift, SwiftUI, Apple Silicon, offline). Persoonlijk project.
 
-**Status:** Fase 1 (ontwerp) gereed · Fase 2 (technische fundamenten) gereed · **Fase 3 (dobbelsteensystemen) gereed**.
+**Status:** Fase 1 (ontwerp) gereed · Fase 2 (technische fundamenten) gereed · **Fase 3 (dobbelsteensystemen) gebouwd** (Linux groen, macOS-bevestiging open).
 `Packages/CinderCore` bevat:
 - deterministische RNG (xoshiro256**, aparte streams), 387 content-ID's als packs (71 `ready`, 316 `stub`),
   ContentValidator (CV-01..12, 14..16), Ruleset + BalanceConfig, savegame-schema v1 en SaveManager;
@@ -10,8 +10,8 @@ Dark-fantasy dice roguelite voor macOS (Swift, SwiftUI, Apple Silicon, offline).
   Slagrij/reserve/Padslots/Voortekenslot, RollPipeline (7 stappen), ComboDetector met Slagrites, Wegrites
   en ★, waardewijzigers met TriggerBudget.
 
-`Tools/ci.sh`: 147/147 tests groen op Linux (Swift 6.0.3) en macOS 26 arm64 (Swift 6.4.2), identieke
-contenthashes en golden worpen (Xcode vereist voor `swift test` op de Mac).
+`Tools/ci.sh`: 147/147 tests groen op Linux (Swift 6.0.3). Fase 2 is ook op macOS 26 arm64 (Swift 6.4.2)
+bevestigd; de macOS-run van de Fase 3-eindstand staat open (Xcode vereist voor `swift test` op de Mac).
 Nog niet gebouwd: gevechten en schade (Fase 4, CombatEngine), bord, run, meta en de app.
 
 ## Bouwen en testen
@@ -31,6 +31,7 @@ Of los, in `Packages/CinderCore`: `swift build`, `swift test`, `swift run cinder
 | [TEST_STRATEGY](TEST_STRATEGY.md) | testsoorten, test-ID's en status (§13) |
 | [docs/PHASE2_PLAN](docs/PHASE2_PLAN.md) | plan en resultaat Fase 2 |
 | [docs/PHASE3_PLAN](docs/PHASE3_PLAN.md) | plan, besluiten F3-1..17 en resultaat Fase 3 |
+| [docs/PHASE4_PLAN](docs/PHASE4_PLAN.md) | analyse en plan Fase 4 (Dobbelslag en CombatEngine), wacht op goedkeuring |
 | [DECISION_LOG](DECISION_LOG.md) | besluiten, aannames, open vragen |
 | [CONTENT_AUDIT](CONTENT_AUDIT.md) | audit 1.0 (historisch) |
 
