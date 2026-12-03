@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.25
+# CINDERDICE — Test Strategy v1.26
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -164,9 +164,9 @@ intervallen worden gerapporteerd.
 | ID | Vraag | Doel (BALANCING §1) | V |
 |---|---|---|---|
 | SIM-01 | Winstkans Stage 1 voor een nieuw profiel | G6: 20–35% | — |
-| SIM-02 | Rondes per gevecht en HP-verlies; baasduur | G3–G5: 2–4 / 7–12 rondes; 10–20% | V-03, V-05 |
+| SIM-02 | Rondes per gevecht en HP-verlies; baasduur. **Gemeten** (stap 10, `reports/sim-2026-12-03-5a587fb/`, n = 10.000): rondeschade 7/7 binnen ±2 % van `round_ev.py`; G5 gehaald; G3 deels (Asgeest 1,74 rondes); G4 niet gehaald (baas 5,71 rondes, winst 14,5 %); BALANCING §13.1 | G3–G5: 2–4 / 7–12 rondes; 10–20% | V-03, V-05 |
 | SIM-03 | Winstkans per archetype (13) | G8: 35–60%; geen > 1,3× gemiddelde | V-02 |
-| SIM-04 | Sudden death (O-3, voorlopig besluit: aan, ronde 12 / baas 20, +15 %): (1) vergelijk **aan en uit** (en startronde 10/12/14) met dezelfde seeds; (2) hoe vaak sudden death bereikt wordt, **apart voor gewone vijanden en bazen**; (3) **welke builds** erdoor geraakt worden (per Slagrij en buildlaag, zoals de INT-05-matrix: defensief/sustain, counter, crit, Vuist); (4) het effect op winstkans, gevechtsduur en HP-verlies bij gewone vijanden en bij bazen; rapport met aanbevelingen | gevechten > 12 rondes < 5%; **uitkomst beslist O-3** | V-04 (O-3) |
+| SIM-04 | Sudden death (O-3, voorlopig besluit: aan, ronde 12 / baas 20, +15 %): (1) vergelijk **aan en uit** (en startronde 10/12/14) met dezelfde seeds; (2) hoe vaak sudden death bereikt wordt, **apart voor gewone vijanden en bazen**; (3) **welke builds** erdoor geraakt worden (per Slagrij en buildlaag, zoals de INT-05-matrix: defensief/sustain, counter, crit, Vuist); (4) het effect op winstkans, gevechtsduur en HP-verlies bij gewone vijanden en bij bazen; rapport met aanbevelingen. **Voorlopig gemeten** op gevechtsniveau (stap 10, F4-87 c, 20 herhalingen per INT-05-cel per profiel): gewone vijanden 12/20 tegenover uit 0,4 % (core) / 0,1 % (expanded) andere uitkomst, > 12 rondes 11,8 % / 8,4 % (boven het doel); bazen bereiken ronde 20 nooit. Definitief na Fase 5 | gevechten > 12 rondes < 5%; **uitkomst beslist O-3** | V-04 (O-3) |
 | SIM-05 | Variantiedecompositie van de schade: dobbelstenen/rites/vlakken vs stats | G9: ≥ 50% | V-01 |
 | SIM-06 | Economie: restgoud, Asgloed-gebruik, budget-hits | restgoud 10–20% | V-07 |
 | SIM-07 | Winst-delta per item (met/zonder) en per resonantie | G10: ≤ +15 pp | V-08, V-10 |
@@ -313,6 +313,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
+| v1.26 | 2026-12-03 | Stap 10: resultaten SIM-02 (gemeten) en SIM-04 (voorlopig) uit `reports/sim-2026-12-03-5a587fb/` |
 | v1.25 | 2026-12-03 | Stap 10: simulator-tests (F4-87); SIM-02/SIM-04 via `simulate-batch` |
 | v1.24 | 2026-12-03 | UT-CMB-12: O-6(a)–(d), (f) bevestigd volgens F4-82..F4-86 |
 | v1.23 | 2026-12-03 | UT-CMB-11: `onLowHP(p)` definitief volgens F4-81 (O-7 gesloten) |

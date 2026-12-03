@@ -24,9 +24,9 @@ S- of P-resultaten; de gevechtsformules van §3 worden in Fase 4 U. Een waarde g
 |---|---|---|---|---|
 | G1 | Runduur (1 Stage) | 25–40 min bij 1× | A | PLAY-03 |
 | G2 | Beurten per verdieping | ≈ 3,4 (24 vakjes ÷ 7) | B | U |
-| G3 | Rondes per normaal gevecht (f1) | 2–4 | B (§13) | SIM-02 |
-| G4 | Rondes per baasgevecht | 7–12 | B (§13) | SIM-02, V-03 |
-| G5 | HP-verlies per normaal gevecht (f1, zonder build) | 10–20% | B (§13) | SIM-02, V-05 |
+| G3 | Rondes per normaal gevecht (f1) | 2–4 | B (§13); SIM-02 (§13.1): Grafkruiper 2,07 en Ketenknecht 2,94 binnen, **Asgeest 1,74 eronder** | SIM-02 |
+| G4 | Rondes per baasgevecht | 7–12 | B (§13); SIM-02 (§13.1): **niet gehaald** (5,71 rondes, winst 14,5 %) | SIM-02, V-03 |
+| G5 | HP-verlies per normaal gevecht (f1, zonder build) | 10–20% | **S** (§13.1: 11,7 / 18,0 / 12,2 %) | SIM-02, V-05 |
 | G6 | Winstkans Stage 1, nieuw profiel | 20–35% | A | SIM-01 |
 | G7 | Winstkans Stage 1 na ~10 runs | 50–65% | A | SIM-08 |
 | G8 | Winstkans per archetype | 35–60%; geen archetype > 1,3× het gemiddelde | A | SIM-03, V-02 |
@@ -134,6 +134,12 @@ multCap). **A — open balansvraag, wordt beslist met SIM-04.** Voorlopig gebrui
 huidige waarden blijven (aan, 12/20, +15 %); dat is geen bevestiging dat ze optimaal zijn. Tot de definitieve beslissing zijn alle drie de
 waarden (`suddenDeath.enabled`, `.startRound`/`.bossStartRound`, `.stepPct`) instelbaar in BalanceConfig;
 `suddenDeath.mode` is `linear` (F4-11, enige modus).
+Voorlopige SIM-04-meting (stap 10, `reports/sim-2026-12-03-5a587fb/`, INT-05-matrix, 20 herhalingen per cel, dezelfde seeds per
+variant): bij gewone vijanden (verdieping 5) verandert de huidige variant 12/20 de uitkomst in 0,4 % (core) en 0,1 % (expanded) van de
+gevechten tegenover *uit*; gevechten langer dan 12 rondes: 11,8 % (core) en 8,4 % (expanded), boven het SIM-04-doel van < 5 %, vooral
+door de Vuist-rij (58 % bereikt sudden death, winst ±19 %) en in core de Tweeling-rij (24 %). Bij bazen (verdieping 10) bereikt geen enkel
+gevecht ronde 20: de held verliest eerder (winst 4,8 % core, 5,6 % expanded), dus geen enkele variant verandert daar iets. Geen besluit:
+O-3 wordt definitief beslist na de runs van Fase 5 (F4-87 c).
 
 ---
 
@@ -381,6 +387,30 @@ crit-kans, trefkans, Def met bodem, Echo; zonder schilden, sustain, statussen of
 Conclusie: de doelen G3–G5 liggen binnen of op de rand van het bereik. De baas is "krap winbaar" met een
 gemiddelde build. Dat is bedoeld, maar dit is een **berekening, geen meting**; de simulator beslist (V-03).
 
+### 13.1 Meting SIM-02 (Fase 4 stap 10, F4-87)
+Rapport: `reports/sim-2026-12-03-5a587fb/` (`report.md` en CSV's), `cinder-tool simulate-batch --n 10000 --sim04-reps 20`,
+profiel `expanded`, commit `5a587fb`. Intervallen: 95 %, gemiddelden met de normale benadering, percentages met Wilson.
+Rondeschade gemeten in 20 volledige rondes per gevecht (beide kanten ×1000 max HP, sudden death uit), 200.000 rondes per scenario.
+
+| Scenario | E[rondeschade] (round_ev, met rite-tabel uit de content) | gemeten | afwijking | gevecht: rondes (alle / gewonnen) | winst | HP-verlies |
+|---|---|---|---|---|---|---|
+| S1 Held f1 vs Grafkruiper | 36,26 | 36,30 ± 0,08 | +0,11 % | 2,07 ± 0,01 | 100 % | 11,7 % |
+| S2 Held f1 vs Ketenknecht | 28,38 | 28,32 ± 0,08 | −0,21 % | 2,94 ± 0,02 | 100 % | 18,0 % |
+| S3 Held f1 vs Asgeest | 33,97 | 33,93 ± 0,08 | −0,14 % | **1,74 ± 0,01** | 100 % | 12,2 % |
+| S5 Vijand f1 vs held | 9,21 | 9,20 ± 0,02 | −0,18 % | — | — | — |
+| S6 Held f10 vs baas 1, 5 stenen | 141,07 | 140,82 ± 0,29 | −0,18 % | **5,71 ± 0,03 / 6,80 ± 0,05** | **14,5 % [13,8; 15,2]** | 96,7 % (gewonnen: 77,3 %) |
+| S7 Held f10, 4 stenen | 100,90 | 100,94 ± 0,21 | +0,04 % | 5,87 ± 0,03 / 8,23 ± 0,21 | **1,1 % [0,9; 1,3]** | 99,8 % |
+| S8 Baas 1 vs held f10 | 40,59 | 40,57 ± 0,11 | −0,05 % | — | — | — |
+
+- De engine volgt de rekenregels: alle 7 scenario's binnen ±2 % (grootste afwijking −0,21 %). De verwachting valt bij elk scenario
+  binnen het 95 %-interval van de meting. De E-waarden wijken licht af van de tabel hierboven (36,2 → 36,26; 140,6 → 141,07),
+  omdat de engine de Echo-frequentie van het meetvenster gebruikt en het profiel `expanded` de rites `combo.even_row` en `combo.odd_row` heeft.
+  Die kent `round_ev.py` niet; `Tools/sim_compare.py` leest ze uit de content.
+- **G3**: Asgeest valt eronder (1,74 rondes; 37 % van de gevechten duurt 1 ronde). **G5** gehaald. **G4 niet gehaald**: de held
+  verliest het baasgevecht meestal na ±5,7 rondes; "krap winbaar" uit §13 blijkt in de meting 14,5 % winst (5 stenen) en 1,1 % (4 stenen).
+  Geen waarde gewijzigd; dit is invoer voor V-03 en de balansbeslissingen (O-3 en volgende stappen), niet zelf een besluit.
+- §13 rij 4 (rites aan/uit) is niet gemeten: de engine heeft daar geen schakelaar voor (F4-87).
+
 ---
 
 ## 14. Asniveaus (exp), cumulatief, per Stage
@@ -423,4 +453,5 @@ reroll. **A**, validatie V-07.
 | 2026-12-03 | Fase 4 stap 7: de regels van §3.4 (initiatief, Echo-accumulator), §3.5 (drankje, heal-plafond, Kill Recovery) en §3.8 (sudden-death-factor) worden in de CombatEngine gespeeld en door tests vastgelegd; geen waarde gewijzigd, O-3 blijft open (SIM-04) | CombatEngine | `CombatEngineTests` (UT-CMB-01..10, PT-07, PT-08) |
 | 2026-12-03 | Fase 4 stap 8: §7.4 baasfasen (`phase2AtHPPct`, `phase3AtHPPct`, `phase3ATKBonus`, `phase3FromAscension`, `critRate`) en de Tollenaar-drankjesregel van §3.5 (×0,5, vóór de heal) worden gespeeld; drempel inclusief (F4-71); geen waarde gewijzigd | Fase 4 stap 8 | `BossRulesTests` (UT-BOSS-01..06) |
 | 2026-12-03 | §3.8: voorlopig besluit O-3 vastgelegd (huidige sudden-death-waarden behouden tot SIM-04); geen waarde gewijzigd | — | SIM-04 |
+| 2026-12-03 | Fase 4 stap 10: §13.1 meting SIM-02 (rondeschade 7/7 binnen ±2 % van `round_ev.py`); G5 → S; G3 deels (Asgeest 1,74 rondes), G4 niet gehaald (baas 5,71 rondes, 14,5 % winst); SIM-04 voorlopig zonder uitkomstverschil bij bazen; geen waarde gewijzigd | simulator (F4-87) | `reports/sim-2026-12-03-5a587fb/` |
 | 2026-12-03 | §5 rite-verdeling B → U (geen waarde gewijzigd); `combo_odds.py` kiest bij gelijke schade de hoogste rang (F3-7) | Fase 3 | `ComboDetectorTests` (exact + Monte Carlo) |

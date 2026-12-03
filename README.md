@@ -15,8 +15,8 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 |---|---|
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency), SwiftUI voor de app (vanaf Fase 5) |
-| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); volgende: stap 10 (simulator)** |
-| **Tests** | `Tools/ci.sh`: **360/360 groen** op Linux (Swift 6.0.3), inclusief de simulatortests van stap 10; macOS (arm64) **356/356 groen** bij `cff40cc`, identieke contenthashes: identieke contenthashes, golden bestanden (DT-12, DT-13, INT-05) gelijk |
+| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); stap 10 (simulator): eerste meetrapport `reports/sim-2026-12-03-5a587fb/`, O-3 nog open** |
+| **Tests** | `Tools/ci.sh`: **360/360 groen** op Linux (Swift 6.0.3), inclusief de simulatortests van stap 10; macOS (arm64) **356/356 groen** bij `cff40cc`: identieke contenthashes, golden bestanden (DT-12, DT-13, INT-05) gelijk |
 | **Content** | 387 content-ID's in packs; 100 `ready` in `expanded` (62 in `core`), de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
 
@@ -247,7 +247,7 @@ ontgrendelingen, startopties, prestaties, codex/lore, en dagelijkse seed met Asn
 | 9.5b | Savegame v2 bevroren: vastgepinde fixtures, generator weigert ze ook met `--force`, schemavingerafdruk (F4-80) | **346 ✅** (macOS 346) |
 | O-7 | `onLowHP(p)` definitief (F4-81): elke schadebron controleert haar eigen daling, geneste schade vuurt nooit twee keer; UT-CMB-11 | **350 ✅** |
 | O-6 | O-6(a)–(d), (f) bevestigd (F4-82..F4-86): Echo-keuze, `addEcho`, worp-slagmodifiers, statusdood, gezel-cooldown; daarna F4-84-reikwijdte en F4-66-volgorde van de rondestart bevestigd; code ongewijzigd, UT-CMB-12 | **356 ✅** (macOS 356) |
-| 10 | Simulator-basis (F4-87): `simulate-batch`, SIM-02 (BALANCING §13) en SIM-04 (O-3, voorlopig), `sim_compare.py`; meetrapport volgt | **360 ✅** |
+| 10 | Simulator-basis (F4-87): `simulate-batch`, SIM-02 (BALANCING §13) en SIM-04 (O-3, voorlopig), `sim_compare.py`; meetrapport `reports/sim-2026-12-03-5a587fb/` (n = 10.000, byte-identiek herhaald): rondeschade 7/7 binnen ±2 %, G5 gehaald, G3 deels, G4 niet gehaald (BALANCING §13.1), SIM-04 voorlopig (§3.8) | **360 ✅** |
 
 Openstaande ontwerpvragen staan in [DECISION_LOG §4](DECISION_LOG.md) (O-3 sudden-death-waarden, O-6(e)
 Laatste Wake bij effectschade, O-6(g) `onKill` bij een kill zonder slot). De andere O-6-punten zijn bevestigd (F4-82..F4-86). Ze staan ook als open issues op GitHub. O-7 is besloten (F4-81): `onLowHP(p)` vuurt
@@ -257,7 +257,8 @@ balansvragen en -metingen, `enhancement` voor geplande uitbreidingen (DT-12 uitb
 stap 10), `documentation` voor documentatiewerk en bevestigingen (zoals O-6(a)–(d), (f), inmiddels besloten) en `bug` voor gevonden fouten. O-15 (schaduwgevecht in DT-12) is gesloten met optie (a): het
 schaduwgevecht komt in DT-12 zodra `enemy.shadow_warden` ready is (Fase 5). Voor O-3 geldt een
 **voorlopig besluit**: de huidige instellingen blijven (aan, ronde 12, baas ronde 20, +15 %) tot de simulator
-(SIM-04, stap 10) aan en uit vergelijkt; het issue blijft open.
+(SIM-04, stap 10) aan en uit vergelijkt; het issue blijft open. De voorlopige SIM-04-meting staat in BALANCING §3.8; de definitieve
+beslissing volgt na de runs van Fase 5 (F4-87).
 
 ---
 
@@ -465,7 +466,7 @@ swift run -c release cinder-tool simulate-batch --n 10000 --sim04-reps 20 --out 
 De simulator van stap 10 (F4-87): SIM-02 (de scenario's van BALANCING §13: rondeschade, rondes, winst, HP-verlies) en
 SIM-04 (sudden death uit en met start 10/18, 12/20, 14/22 over de INT-05-builds). Schrijft `report.md` en CSV-bestanden;
 dezelfde commit, configuratie en seeds geven dezelfde uitkomst. `balance.json` wordt niet gewijzigd: varianten bestaan
-alleen in het geheugen. Duurt met de standaardaantallen ongeveer 25 minuten.
+alleen in het geheugen. Duurt met de standaardaantallen ongeveer 21 minuten; vergelijk daarna met `Tools/sim_compare.py` (hieronder).
 
 ```bash
 swift run cinder-tool make-fixtures DIR
