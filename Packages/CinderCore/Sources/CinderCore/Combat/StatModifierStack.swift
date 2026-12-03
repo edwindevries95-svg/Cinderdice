@@ -108,9 +108,15 @@ public struct StatModifierStack: Sendable {
     /// An enemy's stats at combat start: its (already scaled) base values, enemy crit from BalanceConfig, then the
     /// passive stat effects of its traits.
     public func enemy(base stats: EnemyStats, traits: [ContentID], ruleset: Ruleset) -> StatBreakdown {
+        enemy(scaled: ScaledEnemyStats(stats, balance: balance), traits: traits, ruleset: ruleset)
+    }
+
+    /// An enemy with scaled base values (EnemyFactory, step 6). Regen from traits grows with the floor:
+    /// × `traitFactor` (BALANCING §7.1).
+    public func enemy(scaled stats: ScaledEnemyStats, traits: [ContentID], ruleset: Ruleset, traitFactor: Double = 1) -> StatBreakdown {
         let base: [StatKey: Double] = [
-            .maxHP: Double(stats.hp), .atk: Double(stats.atk), .def: Double(stats.def), .accuracy: 0,
-            .speed: stats.speed, .critRate: balance.enemy.critRate, .critDmg: balance.enemy.critDmg,
+            .maxHP: Double(stats.hp), .atk: stats.atk, .def: Double(stats.def), .accuracy: 0,
+            .speed: stats.speed, .critRate: stats.critRate, .critDmg: stats.critDmg,
             .evasion: stats.evasion, .lifesteal: 0, .regen: 0, .counter: 0, .killRecovery: 0,
         ]
         var parts: [(StatKey, StatContribution)] = []
@@ -118,6 +124,9 @@ public struct StatModifierStack: Sendable {
         var skipped: [String] = []
         for id in traits {
             collect(id, layer: .enemyTraits, scale: 1, ruleset: ruleset, into: &parts, &critRange, &skipped)
+        }
+        for i in parts.indices where parts[i].0 == .regen && parts[i].1.kind == .flat {
+            parts[i].1.amount *= traitFactor
         }
         return finish(base: base, parts: parts, critRange: critRange, skipped: skipped)
     }
@@ -211,5 +220,27 @@ public struct StatModifierStack: Sendable {
             return line
         }
         return StatBreakdown(lines: lines, critRange: critRange, skipped: skipped)
+    }
+}
+
+/// Base values of an enemy after scaling (EnemyFactory): ATK may be fractional; crit from BalanceConfig.
+public struct ScaledEnemyStats: Equatable, Sendable {
+    public var hp: Int
+    public var atk: Double
+    public var def: Int
+    public var evasion: Double
+    public var speed: Double
+    public var critRate: Double
+    public var critDmg: Double
+
+    public init(hp: Int, atk: Double, def: Int, evasion: Double, speed: Double, critRate: Double, critDmg: Double) {
+        self.hp = hp; self.atk = atk; self.def = def; self.evasion = evasion; self.speed = speed
+        self.critRate = critRate; self.critDmg = critDmg
+    }
+
+    /// Unscaled content values with the crit of a normal enemy (F4-25).
+    public init(_ s: EnemyStats, balance: BalanceConfig) {
+        self.init(hp: s.hp, atk: Double(s.atk), def: s.def, evasion: s.evasion, speed: s.speed,
+                  critRate: balance.enemy.critRate, critDmg: balance.enemy.critDmg)
     }
 }

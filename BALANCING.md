@@ -212,6 +212,10 @@ vijandDef(f,s)  = basisDef + ⌊(f − 1)/3⌋ + (s − 1) × 2                 
 Regen/schroei-traits × (1 + 0,15 × (f − 1))                                                                   A
 ```
 ### 7.2 Stenen
+Schaduwwacht (`scaling.shadow`): gemiddelde van de Stage-pool × 1,5 HP/ATK, Def gem. (afgerond) + 1, Eva 0, Speed 1,0,
+3 × `die.enemy.d6`, geen traits; Kampioen (`scaling.champion`): een Stage-vijand × 1,25 HP/ATK, + 1 steen (zijn laatste)
+(CATALOG §3.1, F4-61). **A**
+
 Normaal 2 · Schaduwwacht/Elite/Kampioen 3 (Kampioen: basis + 1) · Baas 3–4 (CATALOG §4). Normale
 vijanden: geen rites. Bazen: Slagrites, Crit 5%. Vijanden: `enemy.critRate` 0, `enemy.critDmg` ×1,5 (D20, F4-25). **A**
 
@@ -414,4 +418,5 @@ reroll. **A**, validatie V-07.
 | 2026-12-02 | v1.0: baas ×8 (D21); held HP 120; stat-stap-tabel; resonantie; Asgloed; Expanded-vakjesverdeling; vijand-crits (D20); nieuwe stenen | consolidatie | `Tools/round_ev.py`, `Tools/combo_odds.py` (B) |
 | 2026-12-03 | Fase 4 stap 0: verduidelijkingen in §3.2, §3.5–§3.8, §7.2 volgens F4-4, 8–11, 14, 15, 17, 18, 23, 25 (geen waarde gewijzigd) | ontwerpbesluiten | DECISION_LOG §3.2 |
 | 2026-12-03 | Fase 4 stap 3: `caps.statFloors` (kolom Min van §2: max HP 1, ATK 1, Def/Accuracy/Regen 0) en `meta.trainingRelative` (ATK en max HP relatief, §9.3) in `balance.json`; §2-formule en plafonds A → U (geen waarde gewijzigd) | StatModifierStack | `StatStackTests` (UT-STAT-01..06) |
+| 2026-12-03 | Fase 4 stap 6: `scaling.shadow` en `scaling.champion` in `balance.json` (waarden uit CATALOG §3.1); §7.1 en de bazenformule van §7.4 A → U; `stageFactor^0,8` als tabel 1,000/1,671/2,662/3,390 (R-3) | EnemyFactory | `EnemyFactoryTests` (UT-ENM-01..07, UT-CFG-04) |
 | 2026-12-03 | §5 rite-verdeling B → U (geen waarde gewijzigd); `combo_odds.py` kiest bij gelijke schade de hoogste rang (F3-7) | Fase 3 | `ComboDetectorTests` (exact + Monte Carlo) |

@@ -7,7 +7,8 @@ persistence, F4-47..48) gereed, Linux + macOS 168/168 · stap 2a (hervattingsfra
 proefgevecht) gereed, Linux + macOS 178/178 · stap 3 (StatModifierStack + CapPolicy, F4-49..52) gereed, Linux +
 macOS 189/189 · stap 4 (EffectResolver + condities + budgetten, F4-53..57) gereed, Linux +
 macOS 209/209 · stap 5 (StrikeResolver + StrikeEvaluator, F4-58..60) gereed, Linux +
-macOS 223/223 · volgende: stap 6 (EnemyFactory + statussen).
+macOS 223/223 · stap 6 (EnemyFactory + statussen, F4-61..63) gereed, Linux 231/231 · volgende:
+macOS-run stap 6, daarna stap 7 (CombatEngine).
 Basis: GAME_DESIGN §5–§7, BALANCING §2–§4, §7, §11–§13, TECHNICAL_ARCHITECTURE §3, §5.2–§5.5, §6–§9,
 CONTENT_CATALOG §3–§4, §7–§10, CONTENT_AUDIT (OP-01..10), DEVELOPMENT_ROADMAP Fase 4, TEST_STRATEGY §4–§7,
 de code van Fase 2–3 (`Packages/CinderCore`).
@@ -173,7 +174,7 @@ testuitvoer, afwijkingen en risico's.
 | **3** | **StatModifierStack + CapPolicy**: basis → archetype → meta → relics (★) → gear → zegeningen → Tekens → gezel → extensies → baas/vloek → plafonds; `StatBreakdown`; vaste volgorde zonder dictionary-iteratie (R-5) | stap 2a | `Combat/StatModifierStack.swift`, `Combat/StatBreakdown.swift` | UT-STAT-01..06, UT-LINT-01, UT-LINT-02 (lopen vanaf hier) | elke stat = formule TECH §5.3; plafonds alleen via CapPolicy |
 | **4** | **EffectResolver + condities + budgetten**: handlers per CORE-gevechtseffect; run-condities (`hpBelowPct`, `isBoss`, `floorGte`, `comboAtLeast`, `roundEvery` …) in een `EffectContext`; `subject`; recursiediepte; resourceplafonds (goud 60/verdieping, stat-stap 3/verdieping/bron, Laatste Wake 1/run) | stap 3 | `Effects/EffectResolver.swift`, `Effects/EffectContext.swift`, `Effects/ResourceBudget.swift` | UT-EFF-xx (één per effect), UT-BUD-03, 04, 06 | elk effect uit de vocabulaire heeft een handler of gooit expliciet "Fase 8" |
 | **5** | **StrikeResolver + StrikeEvaluator**: 11 stappen van TECH §5.5, `StrikeTrace`; evaluator voor rite en ★ (B-11) via het uitgebreide `RollEvaluator`-protocol; `round_ev.py --rounding` (C-4) voor de golden waarden | stap 4 | `Combat/StrikeResolver.swift`, `Combat/StrikeTrace.swift`, `Combat/StrikeEvaluator.swift`, `Tools/round_ev.py` | UT-STR-01..14 (golden, met de hand uit BALANCING §3.2–3.4) | elke formule exact; afronding één keer per slag |
-| **6** | **EnemyFactory + statussen**: schaal per verdieping/Stage zonder libm (R-3), stats vastgelegd bij de start (R-4), encounterkinds (normaal, schaduw, kampioen, baas; elite = Fase 8), vijandstenen, traits als effecten; Schroei, Ketenvloek | stap 5 | `Combat/EnemyFactory.swift`, `Combat/ScalingTable.swift`, `Combat/StatusSystem.swift` | UT-ENM-01..06, UT-CFG-04 | vijandstats = BALANCING §7.1/§7.4 exact; vijand ≥ 1 steen |
+| **6** | **EnemyFactory + statussen**: schaal per verdieping/Stage zonder libm (R-3), stats vastgelegd bij de start (R-4), encounterkinds (normaal, schaduw, kampioen, baas; elite = Fase 8), vijandstenen, traits als effecten; Schroei, Ketenvloek | stap 5 | `Combat/EnemyFactory.swift`, `Combat/ScalingTable.swift`, `Combat/StatusSystem.swift` | UT-ENM-01..07, UT-CFG-04 | vijandstats = BALANCING §7.1/§7.4 exact; vijand ≥ 1 steen |
 | **7** | **CombatEngine**: rondes volgens GAME_DESIGN §6.1, initiatief, slagen om en om (Tweeling = 2 slagen, Doorn slaat niet), Echo, counters, schilden, heal-plafond, beslispunt drankje, sudden death, `[CombatEvent]`, `advance(until:)`, bewaarpunten (§4a) | stap 6 | `Combat/CombatEngine.swift`, `Combat/CombatEvent.swift` | UT-CMB-01..10, PT-07, PT-08, DT-09, DT-11 | elk gevecht eindigt; invarianten na elk event; hervatten = onafgebroken |
 | **8** | **BossRules**: fasen met opgeslagen `pendingPhase` (B-18), CORE-baasregels (Tollenaar, Moeder der Ketenen, Gedoofde Ster; B-2), baas-rites en crit 5 %, immuniteit (B-15) | stap 7 | `Combat/BossRules.swift`, baascontent | UT-BOSS-01..06, DT-09 met baasgevechten | fase-overgangen deterministisch en zichtbaar in de trace |
 | **9** | **Integratie**: gevecht starten/afsluiten vanuit RunState (B-28), opslaan op elk bewaarpunt, combinatiematrix, exploittests; `run_v2.json` bevriezen | stap 8 | `Combat/CombatSession.swift`, fixture `run_v2.json`, tests | SV-09, SV-10, DT-02, DT-03, DT-12, DT-13, EX-01, 02, 05, 06, 07, 09, 10, UT-BUD-05 (alleen flag uit), INT-05, INT-06, PT-09 | opslaan → laden → doorgaan = identiek; elk OP-scenario begrensd; v2 bevroren |
@@ -193,7 +194,7 @@ Volgorde: strikt 0 → 2 → 2a → 3 → … → 10; stap 3 en 6 kunnen deels p
 | Gevecht | UT-CMB-01..10 | rondevolgorde; initiatief; Echo-accumulator; Tweeling/Doorn/Vuist; counters (B-5); drankje-beslispunt; Schroei/Ketenvloek; sudden death (B-7); kill stopt de rest; gelijktijdige dood (B-9) |
 | Budget | UT-BUD-03..06 | stat-stap 3/verdieping/bron; goud 60/verdieping; Asgloed (alleen: flag uit = niets); Laatste Wake 1/run |
 | Effecten | UT-EFF-xx | één golden test per effecttype en per `custom(id)` |
-| Vijanden (nieuw) | UT-ENM-01..06 | schaalformules; encounterkinds; traits (Bloedzuiger, Woest, Gepantserd); vijand-crit (D20); vijand ≥ 1 steen |
+| Vijanden (nieuw) | UT-ENM-01..07 | schaalformules; encounterkinds; traits (Bloedzuiger, Woest, Gepantserd); vijand-crit (D20); vijand ≥ 1 steen |
 | Bazen (nieuw) | UT-BOSS-01..06 | HP/ATK (D21, schaduwen); fase 2/3; elke CORE-baasregel; immuniteit; baas-rites |
 | Lint | UT-LINT-01 | geen numerieke literals in `Combat/` en `Effects/` |
 

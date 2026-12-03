@@ -1,28 +1,19 @@
 import Foundation
 
 /// Builds a fight without a full run (Fase 4 step 2a): a fresh run from `RunFactory` with a `CombatState` at
-/// `roundStart(1)`. Both sides' stats come from the StatModifierStack (step 3); the enemy's base values come unscaled
-/// from its content record (scaling is EnemyFactory, step 6). `heroStats` overrides the hero's derived stats for tests.
+/// `roundStart(1)`. Since step 6 the enemy comes from the EnemyFactory as a normal enemy on the run's floor and Stage;
+/// `encounter` only labels the fight (for tests of encounter-dependent effects). `heroStats` overrides the hero's
+/// derived stats for tests.
 public enum CombatScenario {
     public static let runID = UUID(uuidString: "00000000-0000-4000-8000-00000000c0b7")!
-
-    public enum Error: Swift.Error, Equatable { case notAnEnemy(ContentID), unknownDie(ContentID) }
 
     /// Starts a fight in `run` (which must have none) against `enemy`.
     public static func start(_ run: inout RunState, enemy enemyID: ContentID, encounter: CombatState.Encounter = .normal,
                              heroStats: CombatStats? = nil, database: ContentDatabase, balance: BalanceConfig) throws {
-        guard let def = database[enemyID], let data = def.enemyData else { throw Error.notAnEnemy(enemyID) }
-        for die in data.dice where database[die] == nil { throw Error.unknownDie(die) }
-        let s = data.stats
-        let stack = StatModifierStack(database: database, balance: balance)
-        let enemyStats = stack.enemy(base: s, traits: data.traits, ruleset: run.ruleset).combatStats
-        let heroStats = heroStats ?? stack.hero(run).combatStats
-        let dice = data.dice.enumerated().map { EnemyDie(iid: $0.offset + 1, defID: $0.element) }
-        run.hero.hp = min(run.hero.hp, heroStats.maxHP)
-        run.combat = CombatState(encounter: encounter, cursor: .roundStart(1), round: 0,
-                                 enemy: EnemyCombatant(id: def.id, hp: enemyStats.maxHP, dice: dice, traits: data.traits),
-                                 hero: CombatSide(stats: heroStats), enemySide: CombatSide(stats: enemyStats))
-        run.phase = .combat
+        let factory = EnemyFactory(database: database, balance: balance)
+        var blueprint = try factory.make(enemyID, encounter: .normal, floor: run.floor, stage: run.stageID, ruleset: run.ruleset)
+        blueprint.encounter = encounter
+        factory.start(&run, blueprint, heroStats: heroStats)
     }
 
     /// The standard probe scenario of DT-09/DT-10: an expanded run with seed `seed` and hero HP `hp` (stats from the

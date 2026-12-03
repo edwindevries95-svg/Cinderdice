@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.9
+# CINDERDICE — Test Strategy v1.10
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -83,7 +83,7 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | Stats | UT-STAT-01..06 | volgorde TECH §5.3; `(b+Σplat)×(1+Σpct)×Πmul`; plafonds; archetype ×1,2/×0,8; `StatBreakdown` | 4 |
 | Slag | UT-STR-01..14 | trefkans + clamp; natuurlijk max mist nooit en crit (D20); crit-plafond 75%, CritDMG ×3; mult-plafond ×6/×8; Def-bodem 25%; schild; afronding half-away-from-zero; min 1; lifesteal → heal-pool 15%; Echo/Counter zonder natuurlijke crit (D29); geen counter op counter; slag-effecten invouwen (13); StrikeEvaluator (14) | 4 |
 | Gevecht | UT-CMB-01..10 | rondevolgorde; initiatief (gelijk → held); Echo-accumulator; beslispunt drankje < 40%; drankje tussen rondes; statussen; bazen-fasen; sudden death (config); einde bij kill | 4 |
-| Vijanden | UT-ENM-01..06 | schaalformules (BALANCING §7.1); encounterkinds; traits (Bloedzuiger, Woest, Gepantserd); vijand-crit (D20, F4-25); vijand ≥ 1 steen; stats vastgelegd bij de start (R-4) | 4 |
+| Vijanden | UT-ENM-01..07 | schaalformules (BALANCING §7.1); encounterkinds; traits (Bloedzuiger, Woest, Gepantserd); vijand-crit (D20, F4-25); vijand ≥ 1 steen; stats vastgelegd bij de start (R-4); statussen Schroei/Ketenvloek en aftellen (07) | 4 |
 | Bazen | UT-BOSS-01..06 | HP/ATK (D21, schaduwen); fase 2/3 en overgang volgende ronde (F4-22); elke CORE-baasregel; immuniteit (F4-19); baas-rites en crit 5% | 4 |
 | Budget | UT-BUD-01..06 | elke scope reset correct (01, Fase 3); recursiediepte 1 (02, Fase 3); stat-winst 3/verdieping; goud 60/verdieping; Asgloed 3/verdieping; Laatste Wake 1/run | 3–4 |
 | Effecten | UT-EFF-xx | één golden test per effecttype en per `custom(id)` | 4–6 |
@@ -279,8 +279,9 @@ document zijn nog **ontwerp**.
 | SV-18..24, PT-10, UT-JSON-05, P-2-stapvolgorde | ✅ geslaagd (Fase 4 stap 2, Linux en macOS; SV-22 zonder "budget boven max") | `SaveV2Tests` |
 | UT-EFF-01..17 (01 elke afhandeling + `notYet`, 02 luisteraarvolgorde, 03 condities, 04 statAdd getriggerd, 05 statMul voorwaardelijk passief, 06 heal, 07 addShield + recursie, 08 selfDamage, 09 gainGold, 10 dieCounterAdd, 11 applyStatus, 12 removeEnemyDie, 13 surviveLethal, 14 slag-effecten, 15 dealDamage, 16 custom, 17 run-effecten), UT-BUD-03, UT-BUD-04, UT-BUD-06 | ✅ geslaagd (Fase 4 stap 4, Linux en macOS) | `EffectResolverTests` |
 | UT-STR-01..14 (01 trefkans, 02 natuurlijk max, 03 crit-bereik, 04 crit-plafonds, 05 multCap, 06 Def-bodem, 07 schild, 08 afronding, 09 min 1 en 0-slag, 10 lifesteal, 11 Echo/Counter, 12 counter-kans, trekkingen en run, 13 slag-effecten, 14 StrikeEvaluator) | ✅ geslaagd (Fase 4 stap 5, Linux en macOS) | `StrikeResolverTests` |
+| UT-ENM-01..07 (01 schaal, 02 encounterkinds, 03 traits, 04 vijand-crit, 05 ≥ 1 steen, 06 vastgelegd bij de start, 07 statussen), UT-CFG-04 | ✅ geslaagd (Fase 4 stap 6, Linux) | `EnemyFactoryTests` |
 | UT-BUD-05 | ⬜ Fase 4 stap 9 (Asgloed: alleen flag uit) | — |
-| UT-CMB-01..10, UT-ENM-01..06, UT-BOSS-01..06, UT-EFF-xx (`custom(id)`, stap 7–8), UT-CFG-04 | ⬜ Fase 4 (ontwerp; plan: docs/PHASE4_PLAN.md) | — |
+| UT-CMB-01..10, UT-BOSS-01..06, UT-EFF-xx (`custom(id)`, stap 7–8) | ⬜ Fase 4 (ontwerp; plan: docs/PHASE4_PLAN.md) | — |
 | PT-06..09, DT-02, DT-09..11 (echte regels), DT-12..13, INT-05..06, EX-01..02, EX-05..07, EX-09..10 | ⬜ Fase 4 (ontwerp) | — |
 | CV-13 | ⬜ Fase 4 (heeft de slagformule nodig) | — |
 | SV-09..11, SV-13..16 | ⬜ Fase 4–5, 7 | — |
@@ -294,6 +295,7 @@ document zijn nog **ontwerp**.
 | v1.7 | 2026-12-03 | Fase 4 stap 3: UT-STAT-01..06, UT-LINT-01..02 geslaagd |
 | v1.8 | 2026-12-03 | Fase 4 stap 4: UT-EFF-01..17, UT-BUD-03, 04, 06 geslaagd |
 | v1.9 | 2026-12-03 | Fase 4 stap 5: UT-STR-01..14 geslaagd |
+| v1.10 | 2026-12-03 | Fase 4 stap 6: UT-ENM-01..07, UT-CFG-04 geslaagd |
 | v1.6 | 2026-12-03 | Fase 4 stap 2a: DT-09..11 geslaagd met het proefgevecht |
 | v1.5 | 2026-12-03 | Fase 4 stap 2: SV-18..24, PT-10, UT-JSON-05 geslaagd; SV-17 aangepast aan v2; SV-22 "budget boven max" naar de effectmotor |
 | v1.4 | 2026-12-03 | Fase 4 stap 1: CV-17, CV-18 (+ status) |

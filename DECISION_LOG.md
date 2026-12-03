@@ -1,6 +1,6 @@
 # CINDERDICE — Decision Log v1.5
 
-Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3; v1.4: F4-1..F4-37 voor Fase 4; v1.5: F4-38..F4-46, schema uit Fase 4-stap 1; v1.6: F4-47..F4-48, savegame v2 uit Fase 4-stap 2; v1.7: F4-49..F4-52, StatModifierStack uit Fase 4-stap 3; v1.8: F4-53..F4-57, EffectResolver uit Fase 4-stap 4; v1.9: F4-58..F4-60, StrikeResolver uit Fase 4-stap 5). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
+Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3; v1.4: F4-1..F4-37 voor Fase 4; v1.5: F4-38..F4-46, schema uit Fase 4-stap 1; v1.6: F4-47..F4-48, savegame v2 uit Fase 4-stap 2; v1.7: F4-49..F4-52, StatModifierStack uit Fase 4-stap 3; v1.8: F4-53..F4-57, EffectResolver uit Fase 4-stap 4; v1.9: F4-58..F4-60, StrikeResolver uit Fase 4-stap 5; v1.10: F4-61..F4-63, EnemyFactory en statussen uit Fase 4-stap 6). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
 Andere documenten verwijzen hiernaar met het nummer (Dxx, Axx, Oxx, Txx, Vxx).
 
 Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
@@ -301,6 +301,14 @@ nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 5.
 | F4-59 | stap 5 | StrikeEvaluator (F4-15) | per roll gebouwd (`forRoll`): per combinatiewaarde de eigen `modifyStrike`-regels van de steen (onvoorwaardelijk of `valueIs`; `noStrike` = 0), `comboMultAdd` op `onCombo(rite)` van de luisteraars van die kant (met sterren) en kroonvlakken met `comboAtLeast`; andere condities worden niet voorspeld. Per steen geldt multCap. Het `RollEvaluator`-protocol hoeft daarvoor niet uitgebreid te worden |
 | F4-60 | stap 5 | Trekkingen en bijhouden | elke gewone slag en Echo trekt altijd drie getallen uit `combat` (treffen, crit, counter), ook als de uitkomst al vastligt of de verdediger sterft (dan geen counter); een Counter trekt er twee; Doornsteen en `direct` geen. `counters.strikes` telt gewone slagen en Echo's (ook 0-slagen), geen Counter, `direct` of Doornsteen; `damageTakenThisRound` = HP + schild. `direct` (`dealDamage`): geen min 1 en geen lifesteal. Eventvolgorde: `onStrike`, `onNaturalMax`, `onMiss` \| `onHit`, `onCrit`, `onShieldBroken`, `onDamageTaken`, `onKill`, `onCounter`; de engine vuurt ze (stap 7) |
 
+**EnemyFactory en statussen in Fase 4-stap 6 (F4-61..F4-63).** Lezing van BALANCING §3.7, §7 en CATALOG §3.1 voor de
+code; geen nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 6.
+| # | Plan | Vraag | Besluit |
+|---|---|---|---|
+| F4-61 | stap 6 | Schaduwwacht en Kampioen | de catalogusregels als BalanceConfig (`scaling.shadow`, `scaling.champion`); de records blijven stub tot het bord ze plaatst (Fase 5). **Schaduwwacht:** gemiddelde HP/ATK/Def van de `ready` Stage-pool (vlaggen van het profiel) × `statMult`, Def = gem. half van nul af + `defAdd`, daarna gewoon geschaald per verdieping; Eva, Speed en stenen uit de sleutel; geen traits; ID `enemy.shadow_warden`. **Kampioen:** een gegeven Stage-vijand (de trekking doet het bord) × `statMult` op HP en ATK vóór de verdiepingsschaal, Def/Eva/Speed/traits gelijk, `extraDice` kopieën van zijn laatste steen; ID van de basisvijand |
+| F4-62 | stap 6 | Schaal en vastleggen | vijand-HP half van nul af naar een geheel getal, ATK in duizendsten (R-2, R-4); `stageFactor^exponent` één keer per Stage als tabel in duizendsten via een breuk p/q (0,8 = 4/5) met herhaald vermenigvuldigen en bisectie (R-3, `Numerics`). Baas (D21): pool-gemiddelde op de baasverdieping (`structure.floorsPerStage`), los van de verdieping van het gevecht; Def, Eva, Speed en stenen uit het baasrecord (niet per verdieping geschaald); crit `scaling.boss.critRate`; schaduwen begrensd op `caps.shadowsTotalMax`. Regen uit traits × `traitFactor`; andere traits niet. `CombatScenario` gebruikt de factory (verdieping 1: zelfde waarden als voorheen) |
+| F4-63 | stap 6 | Statussen | Schroei tikt aan het rondebegin, held eerst: stapels × `damage` × trait-factor van de verdieping, één keer afgerond, alleen het **vastgehouden** schild vangt op (het rondeschild niet), kan doden. Ketenvloek = een platte Speed-modifier zolang hij loopt. Aan het rondeeinde tellen statussen en `TimedModifier`s (met looptijd) af en verdwijnen op 0; zonder looptijd blijven ze het hele gevecht. Aan het einde van het gevecht vervallen Schroei en Ketenvloek |
+
 ## 7. Wijzigingshistorie
 | Versie | Datum | Wijziging |
 |---|---|---|
@@ -309,6 +317,7 @@ nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 5.
 | v1.7 | 2026-12-03 | Fase 4 stap 3: F4-49..F4-52 (StatModifierStack) |
 | v1.8 | 2026-12-03 | Fase 4 stap 4: F4-53..F4-57 (EffectResolver) |
 | v1.9 | 2026-12-03 | Fase 4 stap 5: F4-58..F4-60 (StrikeResolver) |
+| v1.10 | 2026-12-03 | Fase 4 stap 6: F4-61..F4-63 (EnemyFactory, statussen) |
 | v1.6 | 2026-12-03 | Fase 4 stap 2: F4-47..F4-48 (migratie v1 → v2); F4-38..46 aanvaard |
 | v1.5 | 2026-12-03 | Fase 4 stap 1: F4-38..F4-46 (schema voor gevechtseffecten, bazen, gear, gezellen) |
 | v1.4 | 2026-12-03 | Fase 4 stap 0: §3.2 F4-1..F4-37 (ontwerpvragen, determinisme, bewaarpunten, persistence) |

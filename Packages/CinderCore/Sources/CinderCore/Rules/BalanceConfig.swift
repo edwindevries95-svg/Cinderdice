@@ -75,9 +75,15 @@ public struct BalanceConfig: Codable, Equatable, Sendable {
             public var shadowATKBonus: Double, phase2AtHPPct: Double, phase3AtHPPct: Double, phase3ATKBonus: Double
             public var phase3FromAscension: Int
         }
+        /// Schaduwwacht (CATALOG §3.1, F4-61): built from the Stage pool average.
+        public struct Shadow: Codable, Equatable, Sendable {
+            public var statMult: Double, defAdd: Int, evasion: Double, speed: Double, die: String, dice: Int
+        }
+        /// Kampioen (CATALOG §3.1, F4-61): a Stage enemy, stronger, with one die more.
+        public struct Champion: Codable, Equatable, Sendable { public var statMult: Double, extraDice: Int }
         public var stageFactor: [Double], enemyHPPerFloor: Double, enemyATKPerFloor: Double
         public var enemyATKStageExponent: Double, enemyDefFloorStep: Int, enemyDefPerStage: Int, traitPerFloor: Double
-        public var eliteStatMult: Double, boss: Boss
+        public var eliteStatMult: Double, shadow: Shadow, champion: Champion, boss: Boss
     }
     public struct Drops: Codable, Equatable, Sendable {
         public struct RarityRow: Codable, Equatable, Sendable {

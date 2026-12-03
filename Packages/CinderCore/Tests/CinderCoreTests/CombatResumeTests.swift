@@ -44,7 +44,7 @@ final class CombatResumeTests: XCTestCase {
         var bad = run
         bad.combat = nil
         XCTAssertThrowsError(try CombatScenario.start(&bad, enemy: "die.bone", database: database, balance: balance)) {
-            XCTAssertEqual($0 as? CombatScenario.Error, .notAnEnemy("die.bone"))
+            XCTAssertEqual($0 as? EnemyFactory.Error, .notAnEnemy("die.bone"))
         }
     }
 

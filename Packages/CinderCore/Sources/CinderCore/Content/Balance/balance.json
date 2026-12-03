@@ -210,6 +210,20 @@
     "enemyDefPerStage": 2,
     "traitPerFloor": 0.15,
     "eliteStatMult": 1.4,
+    "shadow": {
+      "_note": "CATALOG enemy.shadow_warden: Stage average x1.5 HP/ATK, Def +1, Eva 0, Speed 1.0, d6 x3 (F4-61)",
+      "statMult": 1.5,
+      "defAdd": 1,
+      "evasion": 0.0,
+      "speed": 1.0,
+      "die": "die.enemy.d6",
+      "dice": 3
+    },
+    "champion": {
+      "_note": "CATALOG enemy.champion: a Stage enemy x1.25 HP/ATK, one die more (F4-61)",
+      "statMult": 1.25,
+      "extraDice": 1
+    },
     "boss": {
       "hpMultiplier": 8.0,
       "atkMultiplier": 1.2,
