@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.8
+# CINDERDICE — Technische Architectuur v1.9
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -321,6 +321,16 @@ schade per kandidaat uit (zonder RNG). Bij gelijke schade wint de hoogste rang. 
 10 triggers onHit/onCrit/onDamageTaken (TriggerBudget, recursie 1)    11 counter-check (geen counter op counter)
 ```
 Uitvoer: `StrikeTrace` met alle tussenwaarden (UT-STR-* gebruikt deze als golden).
+
+**Implementatie (Fase 4 stap 5).** `Combat/StrikeTrace.swift`, `StrikeResolver.swift`, `StrikeEvaluator.swift`:
+- `StrikeInput` (soort `normal`/`echo`/`counter`/`direct`, waarde, natuurlijk max, rite-mult, Σadd, Πmul, plat,
+  crit-override, `noStrike`, sudden-death-factor); `apply(_:atk:)` vouwt de `StrikeEffect`s van de EffectResolver in en
+  geeft `addEcho`/`dealDamage` terug aan de engine (F4-58).
+- `StrikeResolver.resolve(input, attacker:, defender:, state:, draws:)` is puur: de trekkingen komen als
+  `StrikeDraws` binnen; `strike(_:attacker:defender:&run)` trekt ze uit `combat` (F4-60) en schrijft HP, schild,
+  lifesteal en tellers. `echoValue`/`counterValue` voor Echo en Counter (F4-9).
+- `StrikeEvaluator` (F4-15, F4-59) kiest rite en ★ op ruwe schade met per-steen-factoren en rite-bonussen;
+  `Tools/round_ev.py --rounding` rondt elke slag af zoals de engine (C-4).
 
 ---
 
@@ -686,6 +696,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v0.2 | Eerste architectuur (tijd-auto-gevecht) |
 | v0.3 | Audit TC-01..11: Dobbelslag, RollPipeline, ComboDetector-contexten, TriggerBudget, CapPolicy, DieInstance (toen §6.1) |
 | v1.0 | Profielen (§3), packs als eigen hoofdstuk (§4), gesloten effectvocabulaire (§6), DieInstance nu §7.2 met `origin`, HeroState met Graveertekens, ProfileState met prestaties/codex/daily, BalanceConfig-keys (§8), replay en contentHash (§9), simulator (§12), risico's (§14) |
+| v1.9 | Fase 4 stap 5: §5.5 implementatie StrikeResolver, StrikeTrace, StrikeEvaluator (F4-58..60) |
 | v1.8 | Fase 4 stap 4: §6.4 implementatie EffectResolver, EffectContext, ResourceBudget (F4-53..57) |
 | v1.7 | Fase 4 stap 3: §5.3 implementatie StatModifierStack, StatBreakdown, CapPolicy-grenzen, lint |
 | v1.6 | Fase 4 stap 2a: §5.2 implementatie hervattingsframework (CombatSession, CombatRules, ProbeCombatRules, CombatScenario, `simulate-combat`) |

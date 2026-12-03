@@ -1,6 +1,6 @@
 # CINDERDICE — Decision Log v1.5
 
-Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3; v1.4: F4-1..F4-37 voor Fase 4; v1.5: F4-38..F4-46, schema uit Fase 4-stap 1; v1.6: F4-47..F4-48, savegame v2 uit Fase 4-stap 2; v1.7: F4-49..F4-52, StatModifierStack uit Fase 4-stap 3; v1.8: F4-53..F4-57, EffectResolver uit Fase 4-stap 4). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
+Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3; v1.4: F4-1..F4-37 voor Fase 4; v1.5: F4-38..F4-46, schema uit Fase 4-stap 1; v1.6: F4-47..F4-48, savegame v2 uit Fase 4-stap 2; v1.7: F4-49..F4-52, StatModifierStack uit Fase 4-stap 3; v1.8: F4-53..F4-57, EffectResolver uit Fase 4-stap 4; v1.9: F4-58..F4-60, StrikeResolver uit Fase 4-stap 5). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
 Andere documenten verwijzen hiernaar met het nummer (Dxx, Axx, Oxx, Txx, Vxx).
 
 Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
@@ -293,6 +293,14 @@ nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 4.
 | F4-56 | stap 4 | Afhandeling en vuren | elk vocabulaire-effect heeft precies één afhandeling: **toestand** (direct op de run), **slag** (getallen voor de StrikeResolver, stap 5), **engine** (`custom`, stap 7–8), **steen** (RollPipeline, Fase 3) of **later** (gooit `notYet` met de fase). Volgorde per luisteraar: hoort het event (trigger, param, kant, slot) → flags/`fallback` → afhandeling → conditie → kan het effect nu iets doen (Laatste Wake alleen op 0 HP) → budget → handler. Wat niets kan doen, gebruikt geen budget. Een getriggerde `statAdd`/`statMul` wordt een `TimedModifier` voor `rounds` (standaard de huidige ronde); buiten een gevecht doet die niets. Voorwaardelijke passieven (F4-49) worden telkens opnieuw bepaald (`activePassives`), niet vastgelegd. Gevolg-events krijgen diepte + 1; op de grens worden ze gelogd en niet gevuurd |
 | F4-57 | stap 4 | Bedragen en grenzen | afronding naar gehele getallen half van nul af; `perPip` (statAdd): × de waarde van de eigen steen; `gainGold.perLastValue`: × de laatste waarde van de eigen steen, `perPip`: idem (buiten een steen: de som van de worp); goud via het plafond van 60/verdieping. `heal`/`healPct` onder het passieve heal-plafond van de ronde (D28, F4-4) en nooit boven max HP. `selfDamage` nooit onder 1 HP (`minHP`, F4-12). `applyStatus` op de tegenstander, stapels tot `maxStacks`, rondes vernieuwd naar het maximum; alleen CORE-statussen (de rest Fase 8). `statUp`: één stat uit `statStep.amounts` in `StatKey`-volgorde die niet aan zijn plafond zit, getrokken uit de stream, max `budgets.statGainPerFloor` per bron per verdieping. `surviveLethal`: naast het effectbudget ook `budgets.lastWakePerRun`. `removeEnemyDie`: bazen immuun, nooit onder `caps.enemyDiceMin`, `when: nextRound` als `ScheduledEffect` |
 
+**StrikeResolver in Fase 4-stap 5 (F4-58..F4-60).** Lezing van TECH §5.5 en BALANCING §3.2–3.4 voor de code; geen
+nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 5.
+| # | Plan | Vraag | Besluit |
+|---|---|---|---|
+| F4-58 | stap 5 | Slag-effecten en afronding | `modifyStrike.mult` telt altijd in Πmul (Goud ×0,75, Prisma ×0,5, Tolkroon ×2); `modifyStrike.add` en `bonusDamage` zijn platte bonussen ná de crit-factor (niet gecrit), 0 bij een 0-slag; `comboMultAdd` en kroonvlakken tellen in Σadd en alleen voor **scorende** stenen (ze verhogen de rite-mult; F4-10); `echoValueMult` alleen op een Echo, hoogste telt (`highestOnly`); `crit: natural` wint van `force`. De sudden-death-factor vermenigvuldigt de hele schade vóór Def (incl. platte bonussen). Na Def wordt **één keer** afgerond (half van nul af), dan min 1 bij waarde ≥ 1, en daarna neemt het schild **hele punten** op (TECH §5.5 stap 7 en 8 omgedraaid; zelfde uitkomst, maar een volledig opgevangen slag doet 0 aan HP). Accuracy telt in procentpunten (`Units.percentPoints`) |
+| F4-59 | stap 5 | StrikeEvaluator (F4-15) | per roll gebouwd (`forRoll`): per combinatiewaarde de eigen `modifyStrike`-regels van de steen (onvoorwaardelijk of `valueIs`; `noStrike` = 0), `comboMultAdd` op `onCombo(rite)` van de luisteraars van die kant (met sterren) en kroonvlakken met `comboAtLeast`; andere condities worden niet voorspeld. Per steen geldt multCap. Het `RollEvaluator`-protocol hoeft daarvoor niet uitgebreid te worden |
+| F4-60 | stap 5 | Trekkingen en bijhouden | elke gewone slag en Echo trekt altijd drie getallen uit `combat` (treffen, crit, counter), ook als de uitkomst al vastligt of de verdediger sterft (dan geen counter); een Counter trekt er twee; Doornsteen en `direct` geen. `counters.strikes` telt gewone slagen en Echo's (ook 0-slagen), geen Counter, `direct` of Doornsteen; `damageTakenThisRound` = HP + schild. `direct` (`dealDamage`): geen min 1 en geen lifesteal. Eventvolgorde: `onStrike`, `onNaturalMax`, `onMiss` \| `onHit`, `onCrit`, `onShieldBroken`, `onDamageTaken`, `onKill`, `onCounter`; de engine vuurt ze (stap 7) |
+
 ## 7. Wijzigingshistorie
 | Versie | Datum | Wijziging |
 |---|---|---|
@@ -300,6 +308,7 @@ nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 4.
 | v0.3 | 2026-12-02 | D10–D15 (audit 1.0) |
 | v1.7 | 2026-12-03 | Fase 4 stap 3: F4-49..F4-52 (StatModifierStack) |
 | v1.8 | 2026-12-03 | Fase 4 stap 4: F4-53..F4-57 (EffectResolver) |
+| v1.9 | 2026-12-03 | Fase 4 stap 5: F4-58..F4-60 (StrikeResolver) |
 | v1.6 | 2026-12-03 | Fase 4 stap 2: F4-47..F4-48 (migratie v1 → v2); F4-38..46 aanvaard |
 | v1.5 | 2026-12-03 | Fase 4 stap 1: F4-38..F4-46 (schema voor gevechtseffecten, bazen, gear, gezellen) |
 | v1.4 | 2026-12-03 | Fase 4 stap 0: §3.2 F4-1..F4-37 (ontwerpvragen, determinisme, bewaarpunten, persistence) |
