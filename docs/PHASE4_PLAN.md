@@ -1,6 +1,7 @@
 # Fase 4 — Dobbelslag en CombatEngine: analyse en implementatieplan
 
-Status: **voorstel, wacht op goedkeuring** · 2026-12-03 · er is nog niets geïmplementeerd.
+Status: **plan v2 (na de architectuur- en risicoaudit, [PHASE4_AUDIT.md](PHASE4_AUDIT.md)), goedgekeurd als plan** ·
+2026-12-03 · er is nog niets geïmplementeerd. Start van stap 0 na je keuzes bij de [U]-punten (§3.2).
 Basis: GAME_DESIGN §5–§7, BALANCING §2–§4, §7, §11–§13, TECHNICAL_ARCHITECTURE §3, §5.2–§5.5, §6–§9,
 CONTENT_CATALOG §3–§4, §7–§10, CONTENT_AUDIT (OP-01..10), DEVELOPMENT_ROADMAP Fase 4, TEST_STRATEGY §4–§7,
 de code van Fase 2–3 (`Packages/CinderCore`).
@@ -15,7 +16,8 @@ Voorwaarde vervuld: Fase 3 is afgerond, `Tools/ci.sh` groen op Linux en macOS (1
 - **Heroll-basis:** automatische gevechten op statistieken [H] (R14, R15), met Dobbelslag als invulling (D10, D18).
 - **Dobbelstenen blijven het belangrijkste systeem:** elke slag is een Slagsteen; stats schalen de worp, ze vervangen hem niet (GAME_DESIGN §2.1).
 - **Declaratieve content:** gedrag zit in content-effecten en de gesloten vocabulaire (TECH §6). `custom(id)` alleen voor bazen en events, met een golden test per id.
-- **Deterministisch:** alle kansen uit `RunState.rng` (stream `combat`); vaste aantallen trekkingen per slag (zie B-12).
+- **Deterministisch:** alle kansen uit `RunState.rng` (stream `combat`); vaste aantallen trekkingen per slag (zie B-12); regels R-1..R-6 (§4a).
+- **Herstelbaar:** een gevecht wordt alleen op vaste bewaarpunten opgeslagen, met een hervattingscontract (§4a); hervatten = onafgebroken spelen (DT-09).
 - **Bestaande ID's en saves:** geen ID verdwijnt (387, D36); RunState gaat naar schema v2 met een migratie die elke v1-save laadt.
 - **Plafonds en beveiligingen uit de audit:** multCap ×6/×8, crit ≤ 75 %, CritDMG ≤ ×3, Evasion ≤ 50 %, Counter ≤ 40 % en geen counter op counter, heal-plafond 15 %, Def-bodem 25 %, recursiediepte 1, budgetten (BALANCING §12), vijand ≥ 1 steen, bazen immuun voor steenverwijdering.
 - **Geen nieuwe mechanieken** zonder toets aan het ontwerp en een DECISION_LOG-besluit (D38). Waar content een mechaniek nodig heeft die de vocabulaire niet heeft, staat dat hieronder als open beslissing.
@@ -87,6 +89,12 @@ Elk punt krijgt na je keuze een nummer **F4-n** in DECISION_LOG §3.1 (zoals F3-
 | B-21 [T] | Vijand-crit in BalanceConfig | | `enemy.critRate` 0, `enemy.critDmg` 1,5 (D20); bazen `scaling.boss.critRate` 0,05 (bestaat) |
 | B-22 [T] | `trait.chill` | | status `curse_slow` (Speed −0,2) voor 2 rondes, stapelt niet (verversen) |
 | B-23 [T] | Echo-accumulator | | start op 0 per gevecht, overschot boven 1 blijft binnen het gevecht staan, max 1 Echo per zijde per ronde |
+| B-24 [U] | Cooldowns van gezellen over gevechten heen | | elk gevecht begint met de vaardigheid klaar; de cooldown loopt alleen binnen een gevecht |
+| B-25 [U] | Statussen aan het einde van een gevecht | | Schroei en Ketenvloek vervallen; alleen statussen met een expliciete overdracht (Keten, EXP) gaan mee |
+| B-26 [T] | "Tot het einde van de volgende ronde" | | looptijd in rondes, afgeteld aan het einde van elke ronde na `onRoundEnd`; "deze ronde" = 1, "tot het einde van de volgende" = 2 |
+| B-27 [U] | Max HP verandert midden in een gevecht | | HP blijft gelijk, maar nooit boven het nieuwe maximum; een stijging geeft geen HP erbij |
+| B-28 [T] | Volgorde van de gevechtsafsluiting | | `onKill` → goud (budget) → Kill Recovery → tellers Ziel/As (`onCombatEnd`) → statussen opruimen → statistieken → cursor `ended`; één bewaarpunt |
+| B-29 [T] | Automatische beslissing bij "direct" en bots | | drankje als HP < `decisionHPThreshold` (Settings) en er een lading is; `advance(until: .end)` gebruikt precies die regel |
 
 ---
 
@@ -104,6 +112,47 @@ budget, Kill Recovery, tellers van Ziel/As) · overige zegeningen/relics/gear/ge
 
 ---
 
+## 4a. Savegame, herstel en determinisme (uit de audit)
+
+### Bewaarpunten en hervattingscontract
+- Een gevecht wordt alleen opgeslagen op een bewaarpunt (`CombatState.cursor`):
+  1. `roundStart(n)`: vóór het rondebegin van ronde n (niets van ronde n toegepast);
+  2. `decision(kind)`: een beslispunt met alles ervoor toegepast. Fase 4: `potion` aan het rondeeinde na `onRoundEnd`. `afterRoll` (EXP, Asgloed) bestaat in het schema en wordt in Fase 8 gebruikt;
+  3. `ended(outcome)`: het gevecht is beslist en afgesloten (B-28).
+- **Contract:** op een bewaarpunt is elk effect vóór de cursor volledig toegepast (state, budgetten, RNG) en geen enkel effect erna. `advance` gaat altijd verder vanaf de cursor; laden voert niets uit en trekt niets.
+- Opslaan midden in een slag of tussen worp en slagen is niet toegestaan; `CombatSession` dwingt dat af.
+
+### Determinismeregels
+| # | Regel |
+|---|---|
+| R-1 | Elke waarde die het vervolg beïnvloedt, staat in `RunState` of is een pure functie van `RunState` + content + BalanceConfig. Caches worden na het laden opnieuw opgebouwd |
+| R-2 | Opgeslagen gevechtswaarden zijn gehele getallen; percentages en Speed in duizendsten (`…Milli`). `Double` alleen binnen één berekening, met de afrondingsplekken van BALANCING (T6) |
+| R-3 | Geen libm (`pow`, `exp`, `log`) in de gameplay: gehele exponenten via herhaald vermenigvuldigen in vaste volgorde; gebroken exponenten (`stageFactor^0,8`, `^0,6`) één keer per Stage als getoetste tabel (UT-CFG-04) |
+| R-4 | Vijandstats, baasstats en held-max-HP worden bij de gevechtsstart als gehele getallen in `CombatState` vastgelegd; wijzigingen tijdens het gevecht lopen via opgeslagen `TimedModifier`s |
+| R-5 | In `Combat/` en `Effects/` geen iteratie over `Dictionary`/`Set` die trekt, optelt of uitzendt; altijd gesorteerd of als array (DT-10, UT-LINT-02) |
+| R-6 | Een identiek vervolg geldt bij gelijke content- én balanshash; een andere `balanceHash` geeft de melding `balanceHashChanged` |
+
+### Opgeslagen gevechtsstate (inventaris voor schema v2)
+RNG-streams (al in `RunState.rng`) · cursor · vijand (ID, encounterkind, vastgelegde stats, HP, stenen met tijdelijke iid's, traits) ·
+baasfase + wachtende fase-overgang · per kant: schild, vastgehouden schild, heal deze ronde, Echo-accumulator, statussen,
+`TimedModifier`s, tellers (eigen slagen, schade deze ronde, drankje deze ronde) · geplande effecten (`ScheduledEffect`) ·
+één `TriggerBudget` in `RunState` (vervangt de ongebruikte `perFloor`/`perRun`) en de resourceplafonds · gezel (cooldown, vlaggen) ·
+laatste worpen + gekozen rite (Codable worp-types) · beslispunt · held: run-blijvende stat-winst, gear-statregels als
+concrete waarden · `RunPhase` tijdens gevecht en beslispunt. Details: PHASE4_AUDIT §3.1.
+
+### Persistence (aanpassingen aan Fase 2, goedgekeurd)
+| # | Aanpassing |
+|---|---|
+| P-1 | Foutklassen bij het laden: integriteitsfout (geen JSON, formaat, checksum) → quarantaine zoals nu; compatibiliteitsfout bij een checksum-geldige save (migratie, decodering, invariant) → melding `.incompatible`, de bestanden worden **gekopieerd** naar `corrupt/` met een reden; de `.bak`-fallback blijft; een latere appversie kan zo'n save opnieuw proberen |
+| P-2 | `fsync` van `.tmp` vóór het hernoemen, daarna van de map |
+| P-3 | Een geldige `.tmp` die nieuwer is dan `.bak` wordt bij een ontbrekende of kapotte primaire save geladen en gepromoveerd; een ongeldige `.tmp` wordt verwijderd |
+
+### Schemabeleid
+- v2 blijft "in ontwikkeling" tot het einde van stap 9 (er bestaan nog geen v2-saves buiten de repository); daarna wordt `run_v2.json` bevroren (SV-06).
+- Een nieuw veld met een standaardwaarde via `normalize` vraagt geen nieuwe versie; verwijderen, hernoemen of van betekenis veranderen wel.
+
+---
+
 ## 5. Implementatiestappen
 
 Elke stap: eigen commit na groene `Tools/ci.sh`, rapport met gewijzigde bestanden, nieuwe tests, echte
@@ -111,19 +160,20 @@ testuitvoer, afwijkingen en risico's.
 
 | Stap | Inhoud | Afhankelijk van | Deliverables | Tests | Acceptatie |
 |---|---|---|---|---|---|
-| **0** | Besluiten F4-n vastleggen | jouw keuzes uit §3 | DECISION_LOG §3.1 (F4-n), TECH §6 (vocabulaire), §7.3 (CombatState v2), BALANCING (nieuwe sleutels), TEST_STRATEGY (nieuwe ID's §7) | `check_doc_refs.py` | docs consistent; 387 ID's |
+| **0** | Besluiten F4-n vastleggen; regels R-1..R-6, bewaarpunten en hervattingscontract in TECH §5.2/§9 | jouw keuzes uit §3 | DECISION_LOG §3.1 (F4-n), TECH §5.2, §6 (vocabulaire), §7.3 (CombatState v2), §9 (P-1..P-3, R-6), BALANCING (nieuwe sleutels), TEST_STRATEGY (nieuwe ID's §6) | `check_doc_refs.py` | docs consistent; 387 ID's |
 | **1** | **Schema en content-basis**: BalanceConfig-sleutels (vijand-crit, statusschaal, sudden-death-modus); vocabulaire (`roundEvery`, `subject`); baasschema met fasen; argumentvalidatie van gevechtseffecten (`modifyStrike`, `bonusDamage`, `addShield`, `selfDamage`, `applyStatus`, `statAdd`/`statMul`, `critRangeAdd`, `comboMultAdd`, `removeEnemyDie`, `heal`/`healPct`, `gainGold`); Stage 1-vijanden + traits + CORE-bazen + referentieset ready (EN + NL) | stap 0 | `Content/CombatSchema.swift`, `ContentValidator` (CV-17 baas, CV-18 gevechtseffecten), packs, loc, `balance.json` | CV-17/18 met kapotte fixtures; ready-tellingen | 0 fouten in alle profielen; 387 ID's; bestaande 147 tests groen |
-| **2** | **Savegame v2**: CombatState v2 (vijandinstantie, stenen, HP, schild, statussen, fase, accumulators, cooldowns gezel, laatste worpen, beslispunt, slagteller), Codable worp-types, `hero.runStatBonuses`, gear-statregels, TriggerBudget in RunState; migratie v1→v2 | stap 1 | `Model/RunState.swift`, `Model/CombatState.swift`, `Persistence/Migrations`, fixture `run_v2.json` | SV-06 (v1 → v2), SV-18 (CombatState round-trip), DT-08 opnieuw | elke v1-save laadt zonder meldingen; v2 round-trip byte-identiek |
-| **3** | **StatModifierStack + CapPolicy**: basis → archetype → meta → relics (★) → gear → zegeningen → Tekens → gezel → extensies → baas/vloek → plafonds; `StatBreakdown` | stap 2 | `Combat/StatModifierStack.swift`, `Combat/StatBreakdown.swift` | UT-STAT-01..06 | elke stat = formule TECH §5.3; plafonds alleen via CapPolicy |
+| **2** | **Savegame v2 en persistence**: migratiemachinerie + eerste productiestap v1→v2; P-1..P-3; v2 met de volledige inventaris (§4a) in fixed point (R-2), Codable worp-types, `TriggerBudget` in RunState; SV-17 aanpassen aan v2; v2 **nog niet bevroren** | stap 1 | `Model/RunState.swift`, `Model/CombatState.swift`, `Persistence/SaveManager.swift`, `Persistence/Migrations` | SV-06, SV-18, SV-19, SV-20, SV-21, SV-22, SV-23, SV-24, PT-10, UT-JSON-05, DT-08 opnieuw | elke v1-save laadt zonder meldingen; v2 round-trip byte-identiek; een kapotte migratie verplaatst geen geldige save |
+| **2a** | **Hervattingsframework**: `CombatCursor`, `CombatSession.save/resume`, harnas "onafgebroken ↔ opslaan/laden op elk bewaarpunt", cross-procestest, scenariobouwer (held + vijand zonder volledige run); eerst met een triviaal gevecht | stap 2 | `Combat/CombatCursor.swift`, `Combat/CombatSession.swift`, `Tests/…/ResumeHarness.swift`, `cinder-tool` (subcommando voor DT-10) | DT-09, DT-10, DT-11 (triviaal gevecht) | harnas groen; elke volgende stap gebruikt het als acceptatie |
+| **3** | **StatModifierStack + CapPolicy**: basis → archetype → meta → relics (★) → gear → zegeningen → Tekens → gezel → extensies → baas/vloek → plafonds; `StatBreakdown`; vaste volgorde zonder dictionary-iteratie (R-5) | stap 2a | `Combat/StatModifierStack.swift`, `Combat/StatBreakdown.swift` | UT-STAT-01..06, UT-LINT-01, UT-LINT-02 (lopen vanaf hier) | elke stat = formule TECH §5.3; plafonds alleen via CapPolicy |
 | **4** | **EffectResolver + condities + budgetten**: handlers per CORE-gevechtseffect; run-condities (`hpBelowPct`, `isBoss`, `floorGte`, `comboAtLeast`, `roundEvery` …) in een `EffectContext`; `subject`; recursiediepte; resourceplafonds (goud 60/verdieping, stat-stap 3/verdieping/bron, Laatste Wake 1/run) | stap 3 | `Effects/EffectResolver.swift`, `Effects/EffectContext.swift`, `Effects/ResourceBudget.swift` | UT-EFF-xx (één per effect), UT-BUD-03, 04, 06 | elk effect uit de vocabulaire heeft een handler of gooit expliciet "Fase 8" |
-| **5** | **StrikeResolver + StrikeEvaluator**: 11 stappen van TECH §5.5, `StrikeTrace`; evaluator voor rite en ★ (B-11) via het uitgebreide `RollEvaluator`-protocol | stap 4 | `Combat/StrikeResolver.swift`, `Combat/StrikeTrace.swift`, `Combat/StrikeEvaluator.swift` | UT-STR-01..12 (golden, met de hand uit BALANCING §3.2–3.4) | elke formule exact; afronding één keer per slag |
-| **6** | **EnemyFactory + statussen**: schaal per verdieping/Stage, encounterkinds (normaal, schaduw, kampioen, baas; elite = Fase 8), vijandstenen, traits als effecten; Schroei, Ketenvloek | stap 5 | `Combat/EnemyFactory.swift`, `Combat/StatusSystem.swift` | UT-ENM-01..06 | vijandstats = BALANCING §7.1/§7.4 exact; vijand ≥ 1 steen |
-| **7** | **CombatEngine**: rondes volgens GAME_DESIGN §6.1, initiatief, slagen om en om (Tweeling = 2 slagen, Doorn slaat niet), Echo, counters, schilden, heal-plafond, beslispunt drankje, sudden death, `[CombatEvent]`, `advance(until:)` | stap 6 | `Combat/CombatEngine.swift`, `Combat/CombatEvent.swift` | UT-CMB-01..10, PT-07, PT-08 | elk gevecht eindigt; invarianten na elk event |
-| **8** | **BossRules**: fasen (B-18), CORE-baasregels (Tollenaar, Moeder der Ketenen, Gedoofde Ster; B-2), baas-rites en crit 5 %, immuniteit (B-15) | stap 7 | `Combat/BossRules.swift`, baascontent | UT-BOSS-01..06 | fase-overgangen deterministisch en zichtbaar in de trace |
-| **9** | **Integratie**: gevecht starten/afsluiten vanuit RunState (Kill Recovery, `onKill`-goud, tellers Ziel/As, statistieken), opslaan na elke ronde en op een beslispunt, combinatiematrix, exploittests | stap 8 | `Combat/CombatSession.swift`, tests | SV-09, SV-10, DT-02, DT-03 (golden gevecht), EX-01, 02, 05, 06, 07, 09, 10, UT-BUD-05 (alleen flag uit), INT-05, PT-09 | opslaan → laden → doorgaan = identiek; elk OP-scenario begrensd |
-| **10** | **Simulator-basis en rapport**: `cinder-tool simulate-combat` (batch, seeds, CSV/markdown), `round_ev.py --rounding`, SIM-02 (alleen gevechten), BALANCING §3/§13 B → U/S; P1 debug-CLI als de tijd het toelaat (anders begin Fase 5) | stap 9 | `CinderTool`, `Tools/round_ev.py`, `reports/sim-…md`, docs | SIM-02 (gevechten), vergelijking §13 | gemeten rondeschade ≤ 2 % van `round_ev.py --rounding` per scenario; `ci.sh` groen op Linux + Mac |
+| **5** | **StrikeResolver + StrikeEvaluator**: 11 stappen van TECH §5.5, `StrikeTrace`; evaluator voor rite en ★ (B-11) via het uitgebreide `RollEvaluator`-protocol; `round_ev.py --rounding` (C-4) voor de golden waarden | stap 4 | `Combat/StrikeResolver.swift`, `Combat/StrikeTrace.swift`, `Combat/StrikeEvaluator.swift`, `Tools/round_ev.py` | UT-STR-01..12 (golden, met de hand uit BALANCING §3.2–3.4) | elke formule exact; afronding één keer per slag |
+| **6** | **EnemyFactory + statussen**: schaal per verdieping/Stage zonder libm (R-3), stats vastgelegd bij de start (R-4), encounterkinds (normaal, schaduw, kampioen, baas; elite = Fase 8), vijandstenen, traits als effecten; Schroei, Ketenvloek | stap 5 | `Combat/EnemyFactory.swift`, `Combat/ScalingTable.swift`, `Combat/StatusSystem.swift` | UT-ENM-01..06, UT-CFG-04 | vijandstats = BALANCING §7.1/§7.4 exact; vijand ≥ 1 steen |
+| **7** | **CombatEngine**: rondes volgens GAME_DESIGN §6.1, initiatief, slagen om en om (Tweeling = 2 slagen, Doorn slaat niet), Echo, counters, schilden, heal-plafond, beslispunt drankje, sudden death, `[CombatEvent]`, `advance(until:)`, bewaarpunten (§4a) | stap 6 | `Combat/CombatEngine.swift`, `Combat/CombatEvent.swift` | UT-CMB-01..10, PT-07, PT-08, DT-09, DT-11 | elk gevecht eindigt; invarianten na elk event; hervatten = onafgebroken |
+| **8** | **BossRules**: fasen met opgeslagen `pendingPhase` (B-18), CORE-baasregels (Tollenaar, Moeder der Ketenen, Gedoofde Ster; B-2), baas-rites en crit 5 %, immuniteit (B-15) | stap 7 | `Combat/BossRules.swift`, baascontent | UT-BOSS-01..06, DT-09 met baasgevechten | fase-overgangen deterministisch en zichtbaar in de trace |
+| **9** | **Integratie**: gevecht starten/afsluiten vanuit RunState (B-28), opslaan op elk bewaarpunt, combinatiematrix, exploittests; `run_v2.json` bevriezen | stap 8 | `Combat/CombatSession.swift`, fixture `run_v2.json`, tests | SV-09, SV-10, DT-02, DT-03, DT-12, DT-13, EX-01, 02, 05, 06, 07, 09, 10, UT-BUD-05 (alleen flag uit), INT-05, INT-06, PT-09 | opslaan → laden → doorgaan = identiek; elk OP-scenario begrensd; v2 bevroren |
+| **10** | **Simulator-basis en rapport**: `cinder-tool simulate-combat` (batch, seeds, CSV/markdown), SIM-02 (alleen gevechten), BALANCING §3/§13 B → U/S; P1 debug-CLI als de tijd het toelaat (anders begin Fase 5) | stap 9 | `CinderTool`, `reports/sim-…md`, docs | SIM-02 (gevechten), vergelijking §13 | gemeten rondeschade ≤ 2 % van `round_ev.py --rounding` per scenario; `ci.sh` groen op Linux + Mac |
 
-Volgorde: strikt 0 → 10; stap 3 en 6 kunnen deels parallel, maar worden apart gecommit.
+Volgorde: strikt 0 → 2 → 2a → 3 → … → 10; stap 3 en 6 kunnen deels parallel, maar worden apart gecommit.
 
 ---
 
@@ -154,15 +204,36 @@ Volgorde: strikt 0 → 10; stap 3 en 6 kunnen deels parallel, maar worden apart 
 | PT-06 | geen stat boven zijn plafond na een willekeurige combinatie van content (bestaat in TEST_STRATEGY) |
 | PT-07 | elk willekeurig gevecht (willekeurige rij, build en vijand) eindigt binnen een begrensd aantal rondes |
 | PT-08 | na elk event: 0 ≤ HP ≤ max HP, schild ≥ 0, mult ≤ multCap, crit ≤ 75 %, passieve heal ≤ 15 % per ronde, geen counter op counter, budgetten niet overschreden |
-| PT-09 | opslaan en laden op een willekeurige rondegrens geeft een identiek vervolg |
+| PT-09 | opslaan en laden op een willekeurig bewaarpunt (ook beslispunten) geeft een identiek vervolg (zie §6.5) |
 
 ### 6.4 Determinisme, saves, exploits, simulatie
 - **DT-02** zelfde seed ⇒ identieke `[CombatEvent]`; **DT-03** golden gevecht, Linux = macOS.
 - **SV-06** migratie v1 → v2; **SV-09/10** opslaan na elke ronde en laden ⇒ identiek vervolg; **SV-18** (nieuw) CombatState v2 round-trip met elk veld gevuld.
+
+### 6.5 Save, herstel en hervatten (nieuw, uit de audit)
+| ID | Test | Acceptatie |
+|---|---|---|
+| SV-19 | migratie v1 → v2 golden: `run_v1.json` → verwachte v2-JSON | byte-identiek met een vaste fixture; puur (twee keer = zelfde uitvoer); geen v1-veld verdwijnt zonder vermelding |
+| SV-20 | crash bij elke `WriteStep` met een v1-primaire en een v2-save | daarna laadt óf de oude (gemigreerde) óf de nieuwe state, nooit niets of een mengvorm |
+| SV-21 | kapotte migratiestap (testregistry die gooit) | checksum-geldige bestanden worden gekopieerd, niet verplaatst; melding `.incompatible`; na herstel van de migratie laadt dezelfde save (P-1) |
+| SV-22 | invariantschending in CombatState (HP > max, onbekende cursor, schild < 0, budget boven max) | corrupt → `.bak`; reden in de melding |
+| SV-23 | andere `balanceHash` bij het laden | melding `balanceHashChanged`; laden toegestaan |
+| SV-24 | lege of afgekapte primaire save + geldige `.tmp` nieuwer dan `.bak` | laadt `.tmp` en promoveert hem (P-3); ongeldige `.tmp` → `.bak`, `.tmp` verwijderd |
+| DT-09 | hervatten = onafgebroken op elk bewaarpunt (`roundStart`, `decision`, `ended`), via echte SaveManager-bytes en een nieuwe ContentDatabase | identieke events na het bewaarpunt, eind-`RunState`, state van alle 7 RNG-streams en budgetten; aantal events per trigger gelijk |
+| DT-10 | twee aparte processen (`cinder-tool simulate-combat --seed …`) | byte-identieke uitvoer en eind-save |
+| DT-11 | `advance(until: .end)` = herhaald `.nextDecision` met de automatische regel (B-29) | identieke events en eindstate |
+| DT-12 | golden gevechten: normaal, schaduw, baas met fasen, verdieping 1/5/10, Stage 1–3 | gelijk op Linux en macOS (deel van DT-03) |
+| DT-13 | golden save-bytes van een vast gevecht | byte-identiek op Linux en macOS |
+| PT-09 | opslaan/laden op een willekeurig bewaarpunt, inclusief beslispunten | identiek vervolg |
+| PT-10 | willekeurig gegenereerde geldige v1-RunStates migreren | elke uitkomst decodeert en voldoet aan de v2-invarianten |
+| UT-JSON-05 | `Double` en fixed point door de save-route, willekeurige waarden + vaste golden set | waarde binair gelijk; canonieke tekst vast, ook op macOS |
+| UT-CFG-04 | schaaltabel per Stage/verdieping (R-3) | golden gehele getallen, gelijk op beide platforms |
+| UT-LINT-02 | geen `for … in` over `Dictionary`/`Set` in `Combat/`, `Effects/` zonder `sorted` (heuristisch) | 0 treffers; uitzonderingen alleen met een commentaarmarkering |
+| INT-06 | run → gevecht → opslaan op een bewaarpunt → "herstart" (nieuwe SaveManager, ContentDatabase, BalanceConfig) → afmaken | identiek aan onafgebroken |
 - **EX-01, 02, 05, 06, 07, 09, 10** in Fase 4; EX-03 (bewegingsdubbel) en EX-04 (volledige goudketen) in Fase 5; EX-08 is in Fase 3 al gedekt.
 - **SIM-02 (gevechten)**: per scenario van BALANCING §13 ≥ 10.000 gevechten; rondeschade, rondes, HP-verlies met 95 %-interval; vergelijking met `round_ev.py --rounding`.
 
-Nieuwe ID's (UT-ENM, UT-BOSS, PT-07..09, SV-18, INT-05) komen pas na je akkoord in TEST_STRATEGY (stap 0).
+Nieuwe ID's (UT-ENM, UT-BOSS, PT-07..10, SV-18..24, DT-09..13, UT-JSON-05, UT-CFG-04, UT-LINT-02, INT-05..06) komen in stap 0 in TEST_STRATEGY.
 
 ---
 
@@ -170,7 +241,12 @@ Nieuwe ID's (UT-ENM, UT-BOSS, PT-07..09, SV-18, INT-05) komen pas na je akkoord 
 | Risico | Kans | Gevolg | Maatregel |
 |---|---|---|---|
 | Ontwerpvragen (§3) worden tijdens de bouw "even" ingevuld | hoog | verborgen ontwerpwijzigingen | alles vooraf als F4-n vastleggen; nieuwe vragen → stoppen en melden |
-| Schemamigratie v1 → v2 breekt saves | middel | verlies van runs | fixture-tests, migratie als pure functie op JSON, v1-fixture blijft in de suite |
+| Schemamigratie v1 → v2 breekt saves | middel | verlies van runs | fixture-tests, migratie als pure functie op JSON, v1-fixture blijft in de suite; P-1 (geen quarantaine van geldige saves bij een migratiefout) |
+| Dubbele effecten of extra trekkingen bij hervatten | middel | ander vervolg na laden | bewaarpunten + contract (§4a); DT-09 vanaf stap 2a als acceptatie van elke stap |
+| Schema v2 blijkt onvolledig | middel | v3-migratie | inventaris vooraf (§4a); v2 pas aan het einde van stap 9 bevriezen |
+| Platformverschil door `Double`-tekst of libm | middel | golden tests en save-bytes wijken af | R-2, R-3; DT-12, DT-13, UT-JSON-05, UT-CFG-04 op beide platforms |
+| Procesafhankelijke volgorde (`Hasher`-seed) | middel | niet-reproduceerbare gevechten | R-5; DT-10, UT-LINT-02 |
+| Stroomuitval tijdens opslaan | laag | lege save | P-2 (`fsync`), `.bak`, P-3 |
 | RNG-volgorde verandert door een kleine codewijziging | middel | golden tests en replays breken | vaste trekkingen per slag (B-12); golden gevecht als vroege waarschuwing |
 | Afwijking van `round_ev.py` door afronding | hoog (vijandslagen) | acceptatie faalt zonder echte fout | `--rounding` (C-4); afwijkingen rapporteren, niet wegtunen |
 | Effectvocabulaire groeit | middel | `custom` wordt een achterdeur | `custom` alleen voor bazen/events met golden test; vocabulaire alleen via TECH §6.6 |
@@ -186,6 +262,6 @@ Nieuwe ID's (UT-ENM, UT-BOSS, PT-07..09, SV-18, INT-05) komen pas na je akkoord 
 2. Alle tests uit §6 bestaan en slagen; geen test is overgeslagen zonder vermelding.
 3. Elke formule van BALANCING §3 heeft een golden test (status A/B → **U**); de §13-scenario's zijn gemeten (→ U/S) met een rapport in `reports/`.
 4. Alle plafonds en budgetten uit BALANCING §12 worden afgedwongen (EX-tests voor Fase 4 groen).
-5. Opslaan en laden na elke ronde geeft een identiek vervolg; elke v1-save laadt.
-6. 387 ID's; 0 validatiefouten in `core`, `expanded`, `lab`; geen content-ID's of numerieke literals in de gevechtscode.
+5. Opslaan en laden op elk bewaarpunt (ronde, beslispunt, einde) geeft een identiek vervolg, ook in een nieuw proces en op het andere platform (DT-09..13); elke v1-save laadt; een kapotte migratie verplaatst geen geldige save; `run_v2.json` is bevroren.
+6. Regels R-1..R-6 aantoonbaar nageleefd (lint- en determinismetests groen). 387 ID's; 0 validatiefouten in `core`, `expanded`, `lab`; geen content-ID's of numerieke literals in de gevechtscode.
 7. Documentatie bijgewerkt (TECH, BALANCING, DECISION_LOG, TEST_STRATEGY §13, ROADMAP, dit plan met een resultaatsectie), met een duidelijke scheiding tussen gebouwd/getest en alleen ontwerp.

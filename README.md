@@ -31,7 +31,8 @@ Of los, in `Packages/CinderCore`: `swift build`, `swift test`, `swift run cinder
 | [TEST_STRATEGY](TEST_STRATEGY.md) | testsoorten, test-ID's en status (§13) |
 | [docs/PHASE2_PLAN](docs/PHASE2_PLAN.md) | plan en resultaat Fase 2 |
 | [docs/PHASE3_PLAN](docs/PHASE3_PLAN.md) | plan, besluiten F3-1..17 en resultaat Fase 3 |
-| [docs/PHASE4_PLAN](docs/PHASE4_PLAN.md) | analyse en plan Fase 4 (Dobbelslag en CombatEngine), wacht op goedkeuring |
+| [docs/PHASE4_PLAN](docs/PHASE4_PLAN.md) | analyse en plan Fase 4 (Dobbelslag en CombatEngine), na de audit; wacht op de [U]-keuzes |
+| [docs/PHASE4_AUDIT](docs/PHASE4_AUDIT.md) | architectuur- en risicoaudit van het Fase 4-plan (savegame, herstel, determinisme) |
 | [DECISION_LOG](DECISION_LOG.md) | besluiten, aannames, open vragen |
 | [CONTENT_AUDIT](CONTENT_AUDIT.md) | audit 1.0 (historisch) |
 
