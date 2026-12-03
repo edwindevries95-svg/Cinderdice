@@ -1,6 +1,6 @@
 # CINDERDICE — Decision Log v1.5
 
-Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3; v1.4: F4-1..F4-37 voor Fase 4; v1.5: F4-38..F4-46, schema uit Fase 4-stap 1). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
+Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3; v1.4: F4-1..F4-37 voor Fase 4; v1.5: F4-38..F4-46, schema uit Fase 4-stap 1; v1.6: F4-47..F4-48, savegame v2 uit Fase 4-stap 2). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
 Andere documenten verwijzen hiernaar met het nummer (Dxx, Axx, Oxx, Txx, Vxx).
 
 Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
@@ -214,7 +214,8 @@ spelersmechaniek toe of wijzigt een content-ID; een wijziging is een nieuw beslu
 | F4-37 | audit | Schemabeleid | v2 in ontwikkeling tot het einde van Fase 4-stap 9, daarna bevroren (`run_v2.json`); een nieuw veld met standaardwaarde via `normalize` = geen nieuwe versie; verwijderen, hernoemen of betekenis wijzigen = nieuwe versie + migratie |
 
 **Schema-uitwerking in Fase 4-stap 1 (F4-38..F4-46).** Vocabulaire en schema voor bestaande catalogusitems; geen
-nieuw spelersmechaniek. Getoetst aan de catalogus en F4-1..F4-37; ter bevestiging voorgelegd in het rapport van stap 1.
+nieuw spelersmechaniek. Getoetst aan de catalogus en F4-1..F4-37; ter bevestiging voorgelegd in het rapport van stap 1 en
+zonder bezwaar aanvaard (stap 2).
 | # | Plan | Vraag | Besluit |
 |---|---|---|---|
 | F4-38 | stap 1 | `statAdd` en `statMul` | `statAdd {stat, amount, perPip?}` = platte waarde (Σplat); `statMul {stat, amount}` = +amount in Σpct (`bless.sun` +8 % ATK); alleen met `stacking: "multiplicative"` (vereist een conditie, BALANCING §11 regel 2) wordt het × (1 + amount) in Πmul (TECH §5.3) |
@@ -267,11 +268,18 @@ nieuw spelersmechaniek. Getoetst aan de catalogus en F4-1..F4-37; ter bevestigin
 | V-09 | Is de meta-progressie geen grind (≈ 26 winsten voor één gemaximaliseerde stat)? | SIM-08, PLAY-03 |
 | V-10 | Geen item met winst-delta > +15 procentpunt | SIM-07 |
 
+**Savegame v2 in Fase 4-stap 2 (F4-47..F4-48).** Alleen persistence; geen spelregel.
+| # | Plan | Vraag | Besluit |
+|---|---|---|---|
+| F4-47 | stap 2 | Migratie van een v1-gevecht | Een v1-save met een lopend gevecht (`combat` ≠ null) is **niet** te migreren: v1 kende geen gevechtsmotor, dus cursor, vastgelegde stats en kanten ontbreken. De migratie faalt; volgens P-1 blijft het bestand staan (kopie in `corrupt/` met reden) en valt het laden terug op `.bak`. In de praktijk komt dit niet voor: v1 (Fase 2–3) kon geen gevecht starten |
+| F4-48 | stap 2 | Ongebruikte v1-tellers | `counters.perFloor` en `counters.perRun` (in v1 altijd leeg) gaan naar de ene `TriggerBudget` als `"perFloor|<sleutel>"` / `"perRun|<sleutel>"`; v2 heeft daarnaast `counters.resources` (goud uit triggers en stat-stappen per verdieping, Laatste Wake) en `hero.statGainsMilli`; gear krijgt concrete `lines` in duizendsten (R-2). Elke wijziging staat in `RunMigrations.v1ToV2Changes` (SV-19) |
+
 ## 7. Wijzigingshistorie
 | Versie | Datum | Wijziging |
 |---|---|---|
 | v0.2 | 2026-12-02 | D1–D9 |
 | v0.3 | 2026-12-02 | D10–D15 (audit 1.0) |
+| v1.6 | 2026-12-03 | Fase 4 stap 2: F4-47..F4-48 (migratie v1 → v2); F4-38..46 aanvaard |
 | v1.5 | 2026-12-03 | Fase 4 stap 1: F4-38..F4-46 (schema voor gevechtseffecten, bazen, gear, gezellen) |
 | v1.4 | 2026-12-03 | Fase 4 stap 0: §3.2 F4-1..F4-37 (ontwerpvragen, determinisme, bewaarpunten, persistence) |
 | v1.3 | 2026-12-03 | Fase 3: §3.1 F3-1..F3-17; T12 (unlock `die.gold`), T13 (prijs `die.soul`) |

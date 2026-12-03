@@ -82,7 +82,7 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(loaded.source, .primary)
         XCTAssertEqual(loaded.notes, [])
         XCTAssertEqual(loaded.envelope.kind, .run)
-        XCTAssertEqual(loaded.envelope.schemaVersion, 1)
+        XCTAssertEqual(loaded.envelope.schemaVersion, RunState.currentSchemaVersion)
         XCTAssertEqual(loaded.envelope.contentHash, run.contentHash)
         XCTAssertEqual(loaded.envelope.savedAt, "2026-12-01T12:00:00Z")
         XCTAssertEqual(try files(), ["active_run.json"])
@@ -156,15 +156,20 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(try manager().load(RunState.self, from: "active_run.json")?.document.hero.hp, 10)
         XCTAssertEqual(try manager().load(RunState.self, from: "active_run.json")?.source, .primary)
 
-        // Crash after moving the old file to .bak: the backup still holds a complete save.
+        // Crash after moving the old file to .bak: the new save is complete in .tmp and is recovered (P-3).
         m.faultInjection = { if $0 == .movedPreviousToBackup { throw CocoaError(.fileWriteUnknown) } }
         XCTAssertThrowsError(try m.save(new, as: "active_run.json"))
         XCTAssertFalse(FileManager.default.fileExists(atPath: m.url("active_run.json").path))
         let recovered = try XCTUnwrap(try manager().load(RunState.self, from: "active_run.json"))
-        XCTAssertEqual(recovered.source, .backup)
-        XCTAssertEqual(recovered.document.hero.hp, 10)
+        XCTAssertEqual(recovered.source, .temporary)
+        XCTAssertEqual(recovered.document.hero.hp, 20)
+        XCTAssertTrue(recovered.notes.contains(.recoveredTemporary))
+        XCTAssertEqual(try files(), ["active_run.json", "active_run.json.bak"], "promoted: .tmp is now the primary")
 
-        // The next normal save works and cleans up the leftover .tmp.
+        // A crash after writing .tmp leaves a leftover .tmp; the next normal save works and cleans it up.
+        m.faultInjection = { if $0 == .wroteTemporary { throw CocoaError(.fileWriteUnknown) } }
+        XCTAssertThrowsError(try m.save(old, as: "active_run.json"))
+        XCTAssertTrue(try files().contains("active_run.json.tmp"))
         try manager().save(new, as: "active_run.json")
         XCTAssertEqual(try manager().load(RunState.self, from: "active_run.json")?.document.hero.hp, 20)
         XCTAssertFalse(try files().contains("active_run.json.tmp"))
@@ -176,17 +181,17 @@ final class PersistenceTests: XCTestCase {
         let m = manager()
         let run = try makeRun()
         var payload = try JSONValue.encode(run)
-        payload["schemaVersion"] = 2
+        payload["schemaVersion"] = 3
         payload["futureField"] = "x"
-        let future = SaveEnvelope(kind: .run, schemaVersion: 2, appVersion: "9.0", contentHash: nil, savedAt: "2030-01-01T00:00:00Z", payload: payload)
+        let future = SaveEnvelope(kind: .run, schemaVersion: 3, appVersion: "9.0", contentHash: nil, savedAt: "2030-01-01T00:00:00Z", payload: payload)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try future.data.write(to: m.url("active_run.json"))
 
         XCTAssertThrowsError(try m.load(RunState.self, from: "active_run.json")) {
-            XCTAssertEqual($0 as? SaveManager.Error, .newerSchema(file: "active_run.json", found: 2, supported: 1))
+            XCTAssertEqual($0 as? SaveManager.Error, .newerSchema(file: "active_run.json", found: 3, supported: 2))
         }
         XCTAssertThrowsError(try m.save(run, as: "active_run.json")) {
-            XCTAssertEqual($0 as? SaveManager.Error, .newerSchema(file: "active_run.json", found: 2, supported: 1))
+            XCTAssertEqual($0 as? SaveManager.Error, .newerSchema(file: "active_run.json", found: 3, supported: 2))
         }
         XCTAssertEqual(try Data(contentsOf: m.url("active_run.json")), future.data, "file untouched")
         XCTAssertEqual(try quarantined(), [], "a newer save is never quarantined")
@@ -239,7 +244,17 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(run.seed, SaveFixtures.seed)
         XCTAssertEqual(run.hero.dice.first?.origin, .heirloom)
         XCTAssertEqual(run.turn, 3)
+        XCTAssertTrue(runNotes.contains(.migrated(from: 1, to: 2)), "\(runNotes)")
         XCTAssertFalse(runNotes.contains { if case .unknownID = $0 { return true }; return false }, "\(runNotes)")
+        // v1 → v2 adds empty v2 fields and keeps everything else.
+        XCTAssertEqual(run.counters.resources, .zero)
+        XCTAssertEqual(run.hero.statGainsMilli, [:])
+
+        // The v2 fixture (in development until Fase 4 step 9) loads without migration.
+        let (run2, run2Envelope, run2Notes) = try m.decode(RunState.self, data: try fixture("run_v2"), database: db)
+        XCTAssertEqual(run2Envelope.schemaVersion, 2)
+        XCTAssertFalse(run2Notes.contains { if case .migrated = $0 { return true }; return false })
+        XCTAssertEqual(run2.runID, SaveFixtures.runID)
 
         let (profile, _, _) = try m.decode(ProfileState.self, data: try fixture("profile_v1"), database: db)
         XCTAssertEqual(profile.profileID, SaveFixtures.profileID)
@@ -278,13 +293,13 @@ final class PersistenceTests: XCTestCase {
         dice[0]["defID"] = "die.old_bone"
         dice[1]["defID"] = "die.vanished"
         payload["hero"]?["dice"] = .array(dice)
-        payload["counters"]?["perRun"] = ["die.old_bone": 2]
-        let envelope = SaveEnvelope(kind: .run, schemaVersion: 1, appVersion: "0.2", contentHash: "old", savedAt: "x", payload: payload)
+        payload["counters"]?["resources"]?["statStepsThisFloor"] = ["die.old_bone": 2]
+        let envelope = SaveEnvelope(kind: .run, schemaVersion: 2, appVersion: "0.2", contentHash: "old", savedAt: "x", payload: payload)
 
         let (run, _, notes) = try manager().decode(RunState.self, data: envelope.data, database: db)
         XCTAssertEqual(run.hero.dice[0].defID, "die.bone")
         XCTAssertEqual(run.hero.dice[1].defID, "die.vanished", "unknown IDs are kept, never dropped")
-        XCTAssertEqual(run.counters.perRun, ["die.bone": 2], "object keys are mapped too")
+        XCTAssertEqual(run.counters.resources.statStepsThisFloor, ["die.bone": 2], "object keys are mapped too")
         XCTAssertTrue(notes.contains(.remappedID(old: "die.old_bone", new: "die.bone")))
         XCTAssertTrue(notes.contains(.unknownID("die.vanished")))
         XCTAssertTrue(notes.contains(.contentHashChanged(saved: "old", current: db.contentHash)))
@@ -317,12 +332,12 @@ final class PersistenceTests: XCTestCase {
     func test_SV_12_missingExtensionsLoadAsDefault() throws {
         var payload = try JSONValue.encode(try makeRun())
         payload["extensions"] = nil
-        let envelope = SaveEnvelope(kind: .run, schemaVersion: 1, appVersion: "0.2", contentHash: nil, savedAt: "x", payload: payload)
+        let envelope = SaveEnvelope(kind: .run, schemaVersion: 2, appVersion: "0.2", contentHash: nil, savedAt: "x", payload: payload)
         XCTAssertEqual(try manager().decode(RunState.self, data: envelope.data).0.extensions, [:])
 
         // Unknown blobs from a module this build does not know are kept as they are.
         payload["extensions"] = ["ext.future": ["level": 3]]
-        let withBlob = SaveEnvelope(kind: .run, schemaVersion: 1, appVersion: "0.2", contentHash: nil, savedAt: "x", payload: payload)
+        let withBlob = SaveEnvelope(kind: .run, schemaVersion: 2, appVersion: "0.2", contentHash: nil, savedAt: "x", payload: payload)
         XCTAssertEqual(try manager().decode(RunState.self, data: withBlob.data).0.extensions, ["ext.future": ["level": 3]])
     }
 

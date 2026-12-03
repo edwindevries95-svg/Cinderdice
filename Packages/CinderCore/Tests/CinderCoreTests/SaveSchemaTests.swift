@@ -8,7 +8,7 @@ final class SaveSchemaTests: XCTestCase {
     static let profileID = UUID(uuidString: "00000000-0000-4000-8000-000000000002")!
     static let seed = RunSeed(code: "7ZK3-M9QW-1XHT-R")!
 
-    func makeRun(_ ruleset: Ruleset = .core, meta: MetaLoadout = .empty, stage: ContentID = "stage.gravefields") throws -> (RunState, BalanceConfig) {
+    static func makeRun(_ ruleset: Ruleset = .core, meta: MetaLoadout = .empty, stage: ContentID = "stage.gravefields") throws -> (RunState, BalanceConfig) {
         let db = try PackLoader.load(profile: ruleset.profile).database
         let balance = try BalanceConfig.load(profile: ruleset.profile)
         let run = try RunFactory.newRun(runID: Self.runID, seed: Self.seed, ruleset: ruleset, stage: stage, meta: meta,
@@ -19,7 +19,7 @@ final class SaveSchemaTests: XCTestCase {
     // MARK: RunFactory
 
     func test_runFactory_valuesComeFromBalanceAndContent() throws {
-        let (run, balance) = try makeRun()
+        let (run, balance) = try Self.makeRun()
         XCTAssertEqual(run.schemaVersion, RunState.currentSchemaVersion)
         XCTAssertEqual(run.hero.hp, balance.hero.maxHP)
         XCTAssertEqual(run.hero.potionCharges, balance.hero.potionCharges)
@@ -39,7 +39,7 @@ final class SaveSchemaTests: XCTestCase {
     }
 
     func test_runFactory_deterministic() throws {
-        let a = try makeRun().0, b = try makeRun().0
+        let a = try Self.makeRun().0, b = try Self.makeRun().0
         XCTAssertEqual(a, b)
         XCTAssertEqual(try JSONValue.encode(a).canonicalString(), try JSONValue.encode(b).canonicalString())
     }
@@ -49,7 +49,7 @@ final class SaveSchemaTests: XCTestCase {
                                heirlooms: [HeirloomLoadout(slot: 1, defID: "die.bone", engravings: [1, 0, 0]),
                                            HeirloomLoadout(slot: 0, defID: "die.bone", engravings: [0, 0, 0, 0, 0, 2])],
                                relics: [RelicLoadoutEntry(defID: "relic.cup_deep", stars: 1)], pet: nil, startOption: nil)
-        let (run, balance) = try makeRun(meta: meta)
+        let (run, balance) = try Self.makeRun(meta: meta)
         let slots = balance.structure.combatSlotsStart
         XCTAssertEqual(run.hero.dice.count, slots)
         XCTAssertEqual(run.hero.dice[0].origin, .heirloom)
@@ -87,22 +87,51 @@ final class SaveSchemaTests: XCTestCase {
     }
 
     func test_runFactory_expandedProfile() throws {
-        let (run, balance) = try makeRun(.expanded)
+        let (run, balance) = try Self.makeRun(.expanded)
         XCTAssertEqual(run.ruleset.profile, .expanded)
         XCTAssertEqual(run.hero.combatSlots, balance.structure.combatSlotsStart)
-        XCTAssertNotEqual(run.contentHash, try makeRun(.core).0.contentHash, "content hash differs per profile")
+        XCTAssertNotEqual(run.contentHash, try Self.makeRun(.core).0.contentHash, "content hash differs per profile")
         let pathHeirloom = MetaLoadout(training: [:], heirlooms: [HeirloomLoadout(slot: 0, defID: "die.pilgrim", engravings: [])],
                                        relics: [], pet: nil, startOption: nil)
-        XCTAssertThrowsError(try makeRun(.expanded, meta: pathHeirloom)) {
+        XCTAssertThrowsError(try Self.makeRun(.expanded, meta: pathHeirloom)) {
             XCTAssertEqual($0 as? RunFactory.Error, .dieNotPlayable("die.pilgrim"), "a path-only die is not a combat die")
         }
     }
 
     // MARK: SV-01 round-trips
 
+    /// A CombatState v2 with every field filled (SV-18), at a decision point.
+    static func fullCombat(heroHP: Int) -> CombatState {
+        let heroStats = CombatStats(maxHP: max(heroHP, 130), atkMilli: 10_800, defMilli: 1000, accuracyMilli: -10_000, speedMilli: 1300,
+                                    critRateMilli: 80, critDmgMilli: 1500, evasionMilli: 30, lifestealMilli: 20, regenMilli: 2000,
+                                    counterMilli: 120, killRecoveryMilli: 30, critRange: 1)
+        let enemyStats = CombatStats(maxHP: 65, atkMilli: 5750, defMilli: 4000, speedMilli: 800)
+        let roll = RollResult(context: .combat, side: .hero, dice: [
+            DieRoll(slot: 0, iid: DieIID(1), defID: "die.bone", rolledFace: 5, base: 6, derived: 6, final: 6, special: nil, isWild: false,
+                    naturalMax: 6, isNaturalMax: true, countsAs: 1, countsForMovement: true, rule: nil,
+                    trace: [RollTraceEntry(step: 4, source: "bless.anvil", from: 6, to: 6)]),
+            DieRoll(slot: 1, iid: nil, defID: "die.twin", rolledFace: 2, base: 3, derived: 3, final: 3, special: "face.crown", isWild: false,
+                    naturalMax: nil, isNaturalMax: false, countsAs: 2, countsForMovement: true, rule: .twin, trace: []),
+        ], fist: nil)
+        return CombatState(
+            encounter: .boss, cursor: .decision(.potion), round: 3,
+            enemy: EnemyCombatant(id: "boss.pale_toll", hp: 40, dice: [EnemyDie(iid: 1, defID: "die.enemy.d6"), EnemyDie(iid: 2, defID: "die.enemy.d6")],
+                                  traits: ["trait.savage"], phase: 1, pendingPhase: 2),
+            hero: CombatSide(stats: heroStats, shield: 4, heldShield: 2, healedThisRound: 5, echoAccMilli: 300,
+                             statuses: [StatusInstance(status: "scorch", stacks: 2, roundsLeft: 1)],
+                             modifiers: [TimedModifier(source: EffectSource("trait.chill"), stat: "speed", mode: .flat, amountMilli: -200, roundsLeft: 2)],
+                             counters: SideCounters(strikes: 7, damageTakenThisRound: 9, potionsThisRound: 0)),
+            enemySide: CombatSide(stats: enemyStats, shield: 6, modifiers: [TimedModifier(source: EffectSource("boss.pale_toll"), stat: "speed", mode: .flat, amountMilli: 500, roundsLeft: nil)]),
+            scheduled: [ScheduledEffect(source: EffectSource("pet.grave_hound"), path: "pet.ability", owner: .hero, round: 4)],
+            pet: PetCombatState(defID: "pet.grave_hound", cooldownLeft: 2, flags: ["roared"]),
+            lastRolls: CombatRolls(hero: SavedRoll(roll: roll, rite: SavedRite(id: "combo.pair", scoring: [1, 2], filledGap: nil), valueSlots: [0, 1, 1]),
+                                   enemy: nil),
+            pendingDecision: DecisionPoint(kind: .potion, options: ["drink", "skip"]))
+    }
+
     /// A run with every optional part filled, so the round-trip covers the whole schema.
-    func fullRun() throws -> RunState {
-        var run = try makeRun(.expanded).0
+    static func fullRun() throws -> RunState {
+        var run = try Self.makeRun(.expanded).0
         _ = run.rng.with(.combat) { rng in (0..<17).map { _ in rng.next() } }
         run.hero.gear["weapon"] = GearInstance(defID: "gear.rusted_blade", rarity: .rare, affixes: ["affix.keen"])
         run.hero.statuses = [StatusInstance(status: "burn", stacks: 2, roundsLeft: 3)]
@@ -112,18 +141,20 @@ final class SaveSchemaTests: XCTestCase {
         run.hero.dice.append(DieInstance(iid: DieIID(run.nextDieIID), defID: "die.bone", origin: .run, location: .reserve(0)))
         run.nextDieIID += 1
         run.board = BoardState(tiles: ["tile.empty", "tile.combat"], position: 1, beacons: [0], shadows: [1])
-        run.counters.perFloor["event.shrine"] = 1
+        run.budget.consume(EffectSource("event.shrine"), effectIndex: 0, budget: .init(scope: "perFloor", max: 2))
         run.counters.pendingShards = 3
+        run.counters.resources = ResourceCounters(goldFromTriggersThisFloor: 12, statStepsThisFloor: ["relic.twin_coin": 2], lastWakeUsed: 1)
+        run.hero.statGainsMilli = ["atk": 2000, "speed": 50]
+        run.hero.gear["weapon"]?.lines = [GearLine(stat: "atk", amountMilli: 5400), GearLine(stat: "critRate", amountMilli: 54)]
         run.stats.highestStrike = 42
-        run.combat = CombatState(encounter: .elite, enemyID: "enemy.chain_knight", enemyHP: 31, round: 2, heroShield: 4,
-                                 enemyShield: 0, heroHealedThisRound: 0, budgets: ["leech": 1])
+        run.combat = Self.fullCombat(heroHP: run.hero.hp)
         run.phase = .combat
         run.extensions["ext.omen"] = ["charge": 2, "faces": [1, 6]]
         return run
     }
 
     func test_SV_01_runStateRoundTrip() throws {
-        let run = try fullRun()
+        let run = try Self.fullRun()
         let json = try JSONValue.encode(run)
         let decoded = try json.decode(RunState.self)
         XCTAssertEqual(decoded, run)
@@ -162,7 +193,7 @@ final class SaveSchemaTests: XCTestCase {
     // MARK: Deterministic encoding
 
     func test_encodingIsCanonical() throws {
-        let run = try fullRun()
+        let run = try Self.fullRun()
         let json = try JSONValue.encode(run)
         // Sets are sorted arrays; 64-bit values are strings; the seed is its code.
         XCTAssertEqual(json["ruleset"]?["flags"]?.arrayValue?.compactMap(\.stringValue),
@@ -171,23 +202,23 @@ final class SaveSchemaTests: XCTestCase {
         XCTAssertEqual(json["rng"]?["seed"]?.stringValue?.count, 16)
         XCTAssertEqual(json["rng"]?["streams"]?["combat"]?.arrayValue?.count, 4)
         // Same state built in a different insertion order → identical bytes.
-        var other = try makeRun(Ruleset(profile: .expanded, flags: Set(RulesetProfile.expanded.defaultFlags.reversed()))).0
-        var first = try makeRun(.expanded).0
+        var other = try Self.makeRun(Ruleset(profile: .expanded, flags: Set(RulesetProfile.expanded.defaultFlags.reversed()))).0
+        var first = try Self.makeRun(.expanded).0
         other.extensions = ["b": 1, "a": 2]; first.extensions = ["a": 2, "b": 1]
         XCTAssertEqual(try JSONValue.encode(other).canonicalString(), try JSONValue.encode(first).canonicalString())
     }
 
     func test_decodingRejectsBadValues() throws {
-        var json = try JSONValue.encode(try makeRun().0)
+        var json = try JSONValue.encode(try Self.makeRun().0)
         json["seed"] = "NOT-A-SEED"
         XCTAssertThrowsError(try json.decode(RunState.self))
-        json = try JSONValue.encode(try makeRun().0)
+        json = try JSONValue.encode(try Self.makeRun().0)
         json["rng"]?["streams"]?["combat"] = ["0", "0", "0", "0"]
         XCTAssertThrowsError(try json.decode(RunState.self), "all-zero xoshiro state")
     }
 
     func test_missingRNGStreamStartsFresh() throws {
-        let run = try makeRun().0
+        let run = try Self.makeRun().0
         var json = try JSONValue.encode(run)
         guard case .object(var streams)? = json["rng"]?["streams"] else { return XCTFail() }
         streams["minigame"] = nil

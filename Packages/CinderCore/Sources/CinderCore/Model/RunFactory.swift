@@ -58,11 +58,11 @@ public enum RunFactory {
         let h = balance.hero
         let hero = HeroState(archetype: nil, hp: h.maxHP, gold: 0, potionCharges: h.potionCharges, potionCapacity: h.potionCapacity,
                              engravingTokens: h.engravingTokens, gear: [:], blessings: [], upgrades: [], dice: dice,
-                             combatSlots: slots, statuses: [])
+                             combatSlots: slots, statuses: [], statGainsMilli: [:])
         return RunState(schemaVersion: RunState.currentSchemaVersion, runID: runID, seed: seed, ruleset: ruleset,
                         contentHash: database.contentHash, balanceHash: balance.hash, rng: RNGStreams(seed: seed.value),
                         stageID: stage, floor: 1, turn: 0, phase: .awaitingRoll,
                         board: BoardState(tiles: [], position: 0, beacons: [], shadows: []), hero: hero, metaSnapshot: meta,
-                        counters: .zero, stats: .zero, combat: nil, nextDieIID: nextIID, extensions: [:])
+                        counters: .zero, budget: TriggerBudget(), stats: .zero, combat: nil, nextDieIID: nextIID, extensions: [:])
     }
 }

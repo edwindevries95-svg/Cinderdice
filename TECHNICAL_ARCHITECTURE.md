@@ -1,6 +1,6 @@
-# CINDERDICE — Technische Architectuur v1.4
+# CINDERDICE — Technische Architectuur v1.5
 
-Versie **1.4** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
+Versie **1.5** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
 Vervangt v0.3 (D35). Doel: de **volledige Expanded-visie** (GAME_DESIGN §12) moet passen zonder dat
 de fundamenten veranderen. Content toevoegen = **data** toevoegen, geen code (behalve nieuwe
@@ -437,8 +437,8 @@ vijanden krijgen tijdelijke instanties in `CombatState`. Een worp staat nooit in
 `CombatState.lastRolls`.
 
 ### 7.3 CombatState
-Schema v2 (Fase 4, F4-24, F4-34..37); de definitieve velden worden in stap 2 vastgelegd en aan het einde van
-stap 9 bevroren. Alle opgeslagen getallen zijn gehele getallen (R-2).
+Schema v2 (Fase 4, F4-24, F4-34..37); gebouwd in stap 2 (`Model/CombatState.swift`), bevroren aan het einde van
+stap 9. Alle opgeslagen breukwaarden zijn gehele duizendsten (`Milli`, half van nul af afgerond; R-2).
 ```swift
 public struct CombatState: Codable, Equatable {
     public var encounter: EncounterKind           // normal, shadow, champion, elite, boss
@@ -450,11 +450,15 @@ public struct CombatState: Codable, Equatable {
                                                   // statussen, TimedModifier's, tellers (slagen, schade, drankje)
     public var scheduled: [ScheduledEffect]       // "volgende ronde"-effecten
     public var pet: PetCombatState?               // cooldown, vlaggen (F4-28)
-    public var lastRolls: SidePair<FinalRoll?>    // Codable worp-types + gekozen rite
+    public var lastRolls: CombatRolls             // SavedRoll per kant: RollResult (Codable) + rite + waardeslots
     public var pendingDecision: DecisionPoint?
 }
 // De RNG staat in RunState.rng (stream combat); één TriggerBudget in RunState (alle scopes).
 ```
+`CombatStats` (vastgelegd bij gevechtsbegin, R-4) bevat maxHP, `critRange` en de overige stats in duizendsten.
+`CombatState.invariantViolations` controleert cursor ↔ ronde/beslissing, HP binnen 0…max, schilden en tellers ≥ 0,
+statussen, modifiers, een niet-lege set unieke vijandstenen, fase, cooldown en geen geplande effecten in het verleden;
+een schending telt als compatibiliteitsfout (P-1, SV-22).
 
 ### 7.4 ProfileState (meta)
 ```swift
@@ -520,8 +524,9 @@ ander pad muteert `ProfileState` tijdens een run.
 - **Andere contentHash:** laden is toegestaan; ontbrekende ID's → fallback; gelogd.
 - **Replay:** `seed + ruleset + [GameAction]` reproduceert een run (debug, bugrapporten, determinisme-tests).
 - Fixtures: elke schemaversie krijgt een opgeslagen voorbeeld in `Tests/CinderCoreTests/Fixtures/saves/`
-  (`run_v1.json`, `profile_v1.json`, `settings_v1.json`), gemaakt met `cinder-tool make-fixtures`; een bestaande
-  fixture wordt nooit overschreven (SV-06).
+  (`run_v1.json`, `profile_v1.json`, `settings_v1.json`, `run_v2.json`), gemaakt met `cinder-tool make-fixtures`; een
+  bestaande fixture wordt nooit overschreven (SV-06). `run_v2.json` is in ontwikkeling tot stap 9 (F4-37) en wordt
+  dan met `--force` opnieuw geschreven; `run_v1_migrated_v2.json` is de golden uitvoer van de migratie (SV-19).
 
 **Fase 4-besluiten** (F4-36, F4-37, R-6; gebouwd in Fase 4 stap 2):
 - **P-1 Foutklassen:** een integriteitsfout (geen JSON, formaat, checksum) → quarantaine zoals nu. Een
@@ -535,6 +540,21 @@ ander pad muteert `ProfileState` tijdens een run.
   gelijke hashes.
 - **Schemabeleid:** RunState v2 met migratie v1 → v2 (eerste productiestap); v2 bevroren aan het einde van Fase 4;
   een nieuw veld met standaardwaarde via `normalize` vraagt geen nieuwe versie.
+
+**Implementatie Fase 4 stap 2** (getest: SV-18..24, PT-10, UT-JSON-05; SV-04/05/06/17 aangepast aan v2):
+- `RunState.currentSchemaVersion = 2`; productieketen `RunMigrations.all = [v1ToV2]` (F4-47, F4-48). Elke afwijking
+  van "ongewijzigd overnemen" staat in `RunMigrations.v1ToV2Changes`.
+- Nieuw in v2: `budget: TriggerBudget`, `counters.resources`, `hero.statGainsMilli`, `GearInstance.lines`,
+  `CombatState` (§7.3). `RollResult`/`DieRoll`/`RollTraceEntry` zijn Codable.
+- P-2: `writeDurably` (schrijven + `synchronize`) voor `.tmp`; na de laatste hernoeming `fsync` van de map
+  (`WriteStep.syncedDirectory`, best effort).
+- P-1: `SaveEnvelope.ParseError` en `wrongKind` → quarantaine (verplaatsen); een fout bij migratie, decodering of
+  invarianten van een checksum-geldig bestand → kopie + `.reason.txt` in `corrupt/`, melding `.incompatible`,
+  daarna `.tmp`/`.bak`. Blijft niets over, dan `Error.incompatible` (bestanden blijven staan).
+- P-3: laadvolgorde primair → `.tmp` (alleen als de primaire ontbreekt of in quarantaine ging, en `.tmp.savedAt ≥
+  .bak.savedAt`) → `.bak`; een geldige `.tmp` wordt gepromoveerd (`.recoveredTemporary`), een onleesbare verwijderd
+  (`.discardedTemporary`). Een intacte maar onleesbare primaire laat `.tmp` ongemoeid.
+- R-6: `load(…, balance:)` meldt `.balanceHashChanged`; laden blijft toegestaan.
 
 **Implementatie Fase 2** (getest: SV-01..08, SV-12, INT-01..03):
 - `SaveDocument`-protocol (`saveKind`, `currentSchemaVersion`, `normalize`, `invariantViolations`); RunState,
@@ -631,6 +651,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v0.2 | Eerste architectuur (tijd-auto-gevecht) |
 | v0.3 | Audit TC-01..11: Dobbelslag, RollPipeline, ComboDetector-contexten, TriggerBudget, CapPolicy, DieInstance (toen §6.1) |
 | v1.0 | Profielen (§3), packs als eigen hoofdstuk (§4), gesloten effectvocabulaire (§6), DieInstance nu §7.2 met `origin`, HeroState met Graveertekens, ProfileState met prestaties/codex/daily, BalanceConfig-keys (§8), replay en contentHash (§9), simulator (§12), risico's (§14) |
+| v1.5 | Fase 4 stap 2: §7.3 CombatState v2 gebouwd (Milli, CombatStats, invarianten); §9 implementatie P-1..P-3, R-6, migratie v1 → v2, fixtures `run_v2.json` en golden migratie |
 | v1.4 | Fase 4 stap 1: §6.2 `strikeEvery`; §6.3 `dealDamage`, `surviveLethal`, `custom {id, rule}`, gevechtsschema (argumenten, baas-, gear- en gezelschema; CV-17/18) |
 | v1.3 | Fase 4 stap 0: §5.2 schildtiming, bewaarpunten en hervattingscontract, regels R-1..R-6; §6.2 `roundEvery`; §6.3 `subject`, baasfasen, `custom`-ID's; §7.3 CombatState v2; §9 P-1..P-3, R-6, schemabeleid; §14 TR-8..10 |
 | v1.2 | Fase 3: §6.2 `isElite` en de condities die de RollPipeline nu evalueert; §6.3 argumentvorm van `dieValueAdd`/`setDieValue` en nieuw effect `dieCounterAdd` |

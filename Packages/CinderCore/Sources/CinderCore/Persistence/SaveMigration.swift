@@ -9,9 +9,9 @@ public struct SaveMigration: Sendable {
     }
 }
 
-/// The chain of all migrations. Production has none yet: every v1 schema is current.
+/// The chain of all migrations. Production: run v1 → v2 (Fase 4 step 2); profile and settings are still v1.
 public struct MigrationRegistry: Sendable {
-    public static let production = MigrationRegistry([])
+    public static let production = MigrationRegistry(RunMigrations.all)
 
     private let steps: [SaveKind: [Int: SaveMigration]]
 

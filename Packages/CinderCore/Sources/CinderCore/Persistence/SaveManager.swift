@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 /// Reads and writes save files in one directory (TECH §9). The directory and the clock are injected, so tests run
 /// in a temporary folder with a fixed time; the app passes Application Support and the system clock.
@@ -10,7 +15,10 @@ public struct SaveManager: Sendable {
     /// Test hook for SV-04: called after each write step; throwing simulates a crash at that point.
     var faultInjection: (@Sendable (WriteStep) throws -> Void)?
 
-    public enum WriteStep: Sendable, Equatable { case wroteTemporary, movedPreviousToBackup, movedTemporaryToPrimary }
+    /// P-2: `.tmp` is flushed to disk (fsync) before `wroteTemporary`; the directory after the last rename.
+    public enum WriteStep: Sendable, Equatable, CaseIterable {
+        case wroteTemporary, movedPreviousToBackup, movedTemporaryToPrimary, syncedDirectory
+    }
 
     public init(directory: URL, appVersion: String, migrations: MigrationRegistry = .production,
                 clock: @escaping @Sendable () -> Date = { Date() }) {
@@ -25,6 +33,9 @@ public struct SaveManager: Sendable {
         /// SV-03: primary and backup are unusable; both were moved to `corrupt/`.
         case unreadable(file: String, reasons: [String], quarantined: [String])
         case wrongKind(file: String, expected: SaveKind, found: SaveKind)
+        /// P-1: primary and backup are intact but this version cannot read them (migration, decoding, invariants).
+        /// The files stay where they are; copies with the reason are in `corrupt/`.
+        case incompatible(file: String, reasons: [String], copies: [String])
 
         public var description: String {
             switch self {
@@ -33,6 +44,8 @@ public struct SaveManager: Sendable {
             case .unreadable(let f, let reasons, let q):
                 return "\(f) could not be loaded (\(reasons.joined(separator: "; "))); quarantined: \(q.joined(separator: ", "))"
             case .wrongKind(let f, let e, let found): return "\(f) holds a \(found) save, expected \(e)"
+            case .incompatible(let f, let reasons, let c):
+                return "\(f) is intact but cannot be read by this version (\(reasons.joined(separator: "; "))); copies: \(c.joined(separator: ", "))"
             }
         }
     }
@@ -41,8 +54,16 @@ public struct SaveManager: Sendable {
     public enum Note: Equatable, Sendable, CustomStringConvertible {
         case loadedFromBackup(reason: String)
         case quarantined(file: String, reason: String)
+        /// P-1: an intact file this version cannot read; it stays in place and a copy went to `corrupt/`.
+        case incompatible(file: String, reason: String, copy: String)
+        /// P-3: the newest save was still in `.tmp` (crash during saving); it was loaded and moved into place.
+        case recoveredTemporary
+        /// P-3: an unusable `.tmp` was deleted.
+        case discardedTemporary(reason: String)
         case migrated(from: Int, to: Int)
         case contentHashChanged(saved: String, current: String)
+        /// R-6: the balance changed since saving; an identical continuation is no longer guaranteed.
+        case balanceHashChanged(saved: String, current: String)
         case remappedID(old: ContentID, new: ContentID)
         case unknownID(ContentID)
 
@@ -50,8 +71,12 @@ public struct SaveManager: Sendable {
             switch self {
             case .loadedFromBackup(let r): return "loaded the backup because the primary file failed: \(r)"
             case .quarantined(let f, let r): return "moved \(f) to quarantine: \(r)"
+            case .incompatible(let f, let r, let c): return "\(f) cannot be read by this version (kept; copy \(c)): \(r)"
+            case .recoveredTemporary: return "recovered the newest save from the temporary file"
+            case .discardedTemporary(let r): return "deleted an unusable temporary file: \(r)"
             case .migrated(let a, let b): return "migrated schema v\(a) → v\(b)"
             case .contentHashChanged(let a, let b): return "content changed since saving (\(a.prefix(8)) → \(b.prefix(8)))"
+            case .balanceHashChanged(let a, let b): return "balance changed since saving (\(a.prefix(8)) → \(b.prefix(8)))"
             case .remappedID(let o, let n): return "deprecated ID \(o) → \(n)"
             case .unknownID(let id): return "unknown content ID \(id) (kept as is)"
             }
@@ -59,7 +84,7 @@ public struct SaveManager: Sendable {
     }
 
     public struct Loaded<D: SaveDocument>: Sendable where D: Sendable {
-        public enum Source: Sendable, Equatable { case primary, backup }
+        public enum Source: Sendable, Equatable { case primary, backup, temporary }
         public let document: D
         public let source: Source
         public let envelope: SaveEnvelope
@@ -109,7 +134,7 @@ public struct SaveManager: Sendable {
                                     contentHash: document.envelopeContentHash, savedAt: Self.timestamp(clock()),
                                     payload: try JSONValue.encode(document))
         try? fm.removeItem(at: tmp)
-        try envelope.data.write(to: tmp)
+        try Self.writeDurably(envelope.data, to: tmp)
         try faultInjection?(.wroteTemporary)
         if previousIsValid {
             try? fm.removeItem(at: backup)
@@ -120,45 +145,111 @@ public struct SaveManager: Sendable {
         }
         try fm.moveItem(at: tmp, to: primary)
         try faultInjection?(.movedTemporaryToPrimary)
+        Self.syncDirectory(directory)
+        try faultInjection?(.syncedDirectory)
+    }
+
+    /// P-2: writes the bytes and flushes them to disk (fsync) before returning.
+    static func writeDurably(_ data: Data, to url: URL) throws {
+        guard FileManager.default.createFile(atPath: url.path, contents: nil) else { throw CocoaError(.fileWriteUnknown) }
+        let handle = try FileHandle(forWritingTo: url)
+        defer { try? handle.close() }
+        try handle.write(contentsOf: data)
+        try handle.synchronize()
+    }
+
+    /// P-2: flushes the directory entry (the renames) to disk. Best effort: not every file system supports it.
+    static func syncDirectory(_ url: URL) {
+        let fd = open(url.path, O_RDONLY)
+        guard fd >= 0 else { return }
+        _ = fsync(fd)
+        _ = close(fd)
     }
 
     // MARK: Load
 
-    /// Loads `name`. Returns nil when neither the file nor its backup exists (SV-08: the caller starts fresh).
-    /// A broken primary falls back to `.bak` (SV-02); if both are broken, both are quarantined (SV-03).
-    public func load<D: SaveDocument>(_ type: D.Type, from name: String, database: ContentDatabase? = nil) throws -> Loaded<D>? {
+    /// Loads `name`. Returns nil when no file, backup or temporary file exists (SV-08: the caller starts fresh).
+    ///
+    /// Order: primary → `.tmp` (P-3, only when the primary is missing or broken) → `.bak`. Per file:
+    /// - integrity failure (no JSON, envelope, checksum, kind): the file is moved to `corrupt/` (SV-03);
+    /// - compatibility failure of an intact file (migration, decoding, invariants): the file stays and a copy with the
+    ///   reason goes to `corrupt/` (P-1), so a later version can still read it;
+    /// - a newer schema is never loaded, never moved and stops the search (SV-05).
+    public func load<D: SaveDocument>(_ type: D.Type, from name: String, database: ContentDatabase? = nil,
+                                      balance: BalanceConfig? = nil) throws -> Loaded<D>? {
         let fm = FileManager.default
-        let primary = url(name), backup = backupURL(name)
+        let primary = url(name), backup = backupURL(name), tmp = temporaryURL(name)
         var notes: [Note] = []
         var reasons: [String] = []
         var quarantined: [String] = []
+        var copies: [String] = []
 
-        for (fileURL, source) in [(primary, Loaded<D>.Source.primary), (backup, .backup)] {
-            guard let data = fm.contents(atPath: fileURL.path) else { continue }
+        func attempt(_ fileURL: URL, _ data: Data) throws -> (D, SaveEnvelope, [Note])? {
+            let file = fileURL.lastPathComponent
             do {
-                let (document, envelope, loadNotes) = try decode(D.self, data: data, file: fileURL.lastPathComponent, database: database)
-                if source == .backup {
-                    notes.append(.loadedFromBackup(reason: reasons.last ?? "\(name) is missing"))
-                }
-                return Loaded(document: document, source: source, envelope: envelope, notes: notes + loadNotes)
+                return try decode(D.self, data: data, file: file, database: database, balance: balance)
             } catch let error as Error {
                 if case .newerSchema = error { throw error } // never fall back past a newer save, never quarantine it
-                reasons.append("\(fileURL.lastPathComponent): \(error)")
-                let q = try quarantine(fileURL, name: fileURL.lastPathComponent)
-                quarantined.append(q); notes.append(.quarantined(file: fileURL.lastPathComponent, reason: "\(error)"))
+                reasons.append("\(file): \(error)")
+                quarantined.append(try quarantine(fileURL, name: file))
+                notes.append(.quarantined(file: file, reason: "\(error)"))
+            } catch let error as SaveEnvelope.ParseError {
+                reasons.append("\(file): \(error)")
+                quarantined.append(try quarantine(fileURL, name: file))
+                notes.append(.quarantined(file: file, reason: "\(error)"))
             } catch {
-                reasons.append("\(fileURL.lastPathComponent): \(error)")
-                let q = try quarantine(fileURL, name: fileURL.lastPathComponent)
-                quarantined.append(q); notes.append(.quarantined(file: fileURL.lastPathComponent, reason: "\(error)"))
+                // P-1: the bytes are intact (the envelope parsed), this version just cannot read them.
+                reasons.append("\(file): \(error)")
+                let copy = try copyToQuarantine(fileURL, name: file, reason: "\(error)")
+                copies.append(copy)
+                notes.append(.incompatible(file: file, reason: "\(error)", copy: copy))
+            }
+            return nil
+        }
+
+        // 1. Primary.
+        if let data = fm.contents(atPath: primary.path) {
+            if let (d, e, n) = try attempt(primary, data) {
+                return Loaded(document: d, source: .primary, envelope: e, notes: notes + n)
+            }
+        }
+        let primaryGone = !fm.fileExists(atPath: primary.path)
+
+        // 2. P-3: the newest save may still be in `.tmp` (a crash between the two renames).
+        if let tmpData = fm.contents(atPath: tmp.path) {
+            if !primaryGone {
+                // The primary is intact but unreadable by this version: leave everything as it is.
+            } else if let tmpEnvelope = try? SaveEnvelope.parse(tmpData), tmpEnvelope.kind == D.saveKind {
+                let backupEnvelope = fm.contents(atPath: backup.path).flatMap { try? SaveEnvelope.parse($0) }
+                // Ties count as newer: `.tmp` is always written after the save that is now `.bak`.
+                if backupEnvelope.map({ tmpEnvelope.savedAt >= $0.savedAt }) ?? true {
+                    if let (d, e, n) = try attempt(tmp, tmpData) {
+                        try fm.moveItem(at: tmp, to: primary)
+                        return Loaded(document: d, source: .temporary, envelope: e, notes: notes + [.recoveredTemporary] + n)
+                    }
+                }
+            } else {
+                try? fm.removeItem(at: tmp)
+                notes.append(.discardedTemporary(reason: "not a complete \(D.saveKind) save"))
+            }
+        }
+
+        // 3. Backup.
+        if let data = fm.contents(atPath: backup.path) {
+            if let (d, e, n) = try attempt(backup, data) {
+                notes.append(.loadedFromBackup(reason: reasons.last ?? "\(name) is missing"))
+                return Loaded(document: d, source: .backup, envelope: e, notes: notes + n)
             }
         }
         if reasons.isEmpty { return nil }
+        // An intact file that this version cannot read was kept: say so, a later version may load it.
+        if !copies.isEmpty { throw Error.incompatible(file: name, reasons: reasons, copies: copies) }
         throw Error.unreadable(file: name, reasons: reasons, quarantined: quarantined)
     }
 
     /// The full load pipeline on bytes (also used for fixtures).
     public func decode<D: SaveDocument>(_ type: D.Type, data: Data, file: String = "<data>",
-                                        database: ContentDatabase? = nil) throws -> (D, SaveEnvelope, [Note]) {
+                                        database: ContentDatabase? = nil, balance: BalanceConfig? = nil) throws -> (D, SaveEnvelope, [Note]) {
         let envelope = try SaveEnvelope.parse(data)
         guard envelope.kind == D.saveKind else { throw Error.wrongKind(file: file, expected: D.saveKind, found: envelope.kind) }
         if envelope.schemaVersion > D.currentSchemaVersion {
@@ -181,6 +272,9 @@ public struct SaveManager: Sendable {
         let document = try payload.decode(D.self)
         let violations = document.invariantViolations()
         guard violations.isEmpty else { throw InvariantError(violations: violations) }
+        if let balance, let saved = document.envelopeBalanceHash, saved != balance.hash {
+            notes.append(.balanceHashChanged(saved: saved, current: balance.hash))
+        }
         return (document, envelope, notes)
     }
 
@@ -191,6 +285,20 @@ public struct SaveManager: Sendable {
 
     /// Moves a file to `corrupt/<timestamp>-<name>`; never overwrites an earlier quarantined file.
     func quarantine(_ file: URL, name: String) throws -> String {
+        let target = try quarantineTarget(name)
+        try FileManager.default.moveItem(at: file, to: target)
+        return "corrupt/" + target.lastPathComponent
+    }
+
+    /// P-1: copies an intact but unreadable file to `corrupt/` and writes the reason next to it (`….reason.txt`).
+    func copyToQuarantine(_ file: URL, name: String, reason: String) throws -> String {
+        let target = try quarantineTarget(name)
+        try FileManager.default.copyItem(at: file, to: target)
+        try Data("incompatible with app \(appVersion): \(reason)\n".utf8).write(to: target.appendingPathExtension("reason.txt"))
+        return "corrupt/" + target.lastPathComponent
+    }
+
+    private func quarantineTarget(_ name: String) throws -> URL {
         let fm = FileManager.default
         try fm.createDirectory(at: quarantineDirectory, withIntermediateDirectories: true)
         let stamp = Self.timestamp(clock()).replacingOccurrences(of: ":", with: "")
@@ -200,8 +308,7 @@ public struct SaveManager: Sendable {
             n += 1
             target = quarantineDirectory.appendingPathComponent("\(stamp)-\(n)-\(name)")
         }
-        try fm.moveItem(at: file, to: target)
-        return "corrupt/" + target.lastPathComponent
+        return target
     }
 
     // MARK: Profile convenience (SV-08)
@@ -220,6 +327,9 @@ public struct SaveManager: Sendable {
             return .created(.new(profileID: profileID(), database: database), notes: [])
         } catch Error.unreadable(_, let reasons, let quarantined) {
             let notes = zip(quarantined, reasons).map { Note.quarantined(file: $0.0, reason: $0.1) }
+            return .created(.new(profileID: profileID(), database: database), notes: notes)
+        } catch Error.incompatible(_, let reasons, let copies) {
+            let notes = zip(copies, reasons).map { Note.incompatible(file: name, reason: $0.1, copy: $0.0) }
             return .created(.new(profileID: profileID(), database: database), notes: notes)
         }
     }

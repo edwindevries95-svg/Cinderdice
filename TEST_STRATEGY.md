@@ -1,6 +1,6 @@
-# CINDERDICE — Test Strategy v1.4
+# CINDERDICE — Test Strategy v1.5
 
-Versie **1.4** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
+Versie **1.5** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
 [BALANCING](BALANCING.md) §0/§16 · [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md) ·
 [DECISION_LOG](DECISION_LOG.md) §6 (V-01..V-10).
@@ -145,12 +145,12 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | SV-11 | `activeRunID`: een verdwenen run telt als opgegeven, nooit dubbel |
 | SV-12 | Extensieblobs ontbreken ⇒ standaardstate |
 | SV-13..16 | Profielmigraties: training, Erfstenen, relic-sterren, prestaties/codex |
-| SV-17 | Aangepaste stenen (gravures, tellers per vlak, herschikking, beitel, inleg, vloek, Voortekenslot) overleven opslaan/laden; schema v1 ongewijzigd |
+| SV-17 | Aangepaste stenen (gravures, tellers per vlak, herschikking, beitel, inleg, vloek, Voortekenslot) overleven opslaan/laden; de dobbelsteenvelden zijn in v2 ongewijzigd (`run_v1` laadt met alleen de melding `migrated(1→2)`) |
 | SV-18 | CombatState v2 met elk veld gevuld: opslaan → laden → opslaan geeft byte-identieke canonieke JSON |
 | SV-19 | Migratie v1 → v2 golden: `run_v1.json` → vaste verwachte v2-JSON; puur (twee keer = zelfde uitvoer); geen v1-veld verdwijnt zonder vermelding |
 | SV-20 | Crash bij elke `WriteStep` met een v1-primaire en een v2-save: daarna laadt óf de oude (gemigreerde) óf de nieuwe state |
 | SV-21 | Kapotte migratiestap: checksum-geldige bestanden worden gekopieerd, niet verplaatst; melding `.incompatible`; na herstel laadt dezelfde save (P-1) |
-| SV-22 | Invariantschending in CombatState (HP > max, onbekende cursor, schild < 0, budget boven max) ⇒ corrupt → `.bak` |
+| SV-22 | Invariantschending in CombatState (HP > max, onbekende cursor, schild < 0, budget boven max) ⇒ corrupt → `.bak` (stap 2: HP, cursor, schild, vijandstenen, negatieve budgettelling; "budget boven max" heeft de contentlimieten nodig en volgt met de effectmotor) |
 | SV-23 | Andere `balanceHash` bij het laden ⇒ melding `balanceHashChanged`; laden toegestaan |
 | SV-24 | Lege of afgekapte primaire save + geldige `.tmp` nieuwer dan `.bak` ⇒ `.tmp` geladen en gepromoveerd; ongeldige `.tmp` ⇒ `.bak`, `.tmp` verwijderd (P-3) |
 
@@ -273,10 +273,11 @@ document zijn nog **ontwerp**.
 | UT-COMBO-01..09, UT-PIPE-07, 11 | ✅ geslaagd | `ComboDetectorTests` |
 | UT-PIPE-05, UT-BUD-01..02 | ✅ geslaagd | `DiceModifierTests` |
 | PT-01..03 | ✅ geslaagd | `DicePropertyTests` |
-| SV-17, DT-08, INT-04 | ✅ geslaagd (Linux en macOS; golden worpen gelijk) | `DiceIntegrationTests` |
+| SV-17, DT-08, INT-04 | ✅ geslaagd (Linux en macOS; golden worpen gelijk; SV-17 aangepast aan v2 in Fase 4 stap 2) | `DiceIntegrationTests` |
+| SV-18..24, PT-10, UT-JSON-05, P-2-stapvolgorde | ✅ geslaagd (Fase 4 stap 2, Linux; SV-22 zonder "budget boven max") | `SaveV2Tests` |
 | UT-BUD-03..06 | ⬜ Fase 4 (stat-winst, goud, Asgloed, Laatste Wake) | — |
-| UT-STAT-01..06, UT-STR-01..12, UT-CMB-01..10, UT-ENM-01..06, UT-BOSS-01..06, UT-EFF-xx, UT-LINT-01..02, UT-JSON-05, UT-CFG-04 | ⬜ Fase 4 (ontwerp; plan: docs/PHASE4_PLAN.md) | — |
-| PT-06..10, DT-02, DT-09..13, SV-18..24, INT-05..06, EX-01..02, EX-05..07, EX-09..10 | ⬜ Fase 4 (ontwerp) | — |
+| UT-STAT-01..06, UT-STR-01..12, UT-CMB-01..10, UT-ENM-01..06, UT-BOSS-01..06, UT-EFF-xx, UT-LINT-01..02, UT-CFG-04 | ⬜ Fase 4 (ontwerp; plan: docs/PHASE4_PLAN.md) | — |
+| PT-06..09, DT-02, DT-09..13, INT-05..06, EX-01..02, EX-05..07, EX-09..10 | ⬜ Fase 4 (ontwerp) | — |
 | CV-13 | ⬜ Fase 4 (heeft de slagformule nodig) | — |
 | SV-09..11, SV-13..16 | ⬜ Fase 4–5, 7 | — |
 | DT-03 (deels) | 🟨 RNG-goldenwaarden en contenthashes gelijk op Linux x86_64 en macOS arm64 en golden dobbelsteenworpen (DT-08, Fase 3) gelijk; volledige replay volgt in Fase 5 | `RNGTests`, `ci.sh` |
@@ -286,6 +287,7 @@ document zijn nog **ontwerp**.
 | Versie | Datum | Wijziging |
 |---|---|---|
 | v1.1 | 2026-12-02 | Fase 2: §13 status, INT-01..03 |
+| v1.5 | 2026-12-03 | Fase 4 stap 2: SV-18..24, PT-10, UT-JSON-05 geslaagd; SV-17 aangepast aan v2; SV-22 "budget boven max" naar de effectmotor |
 | v1.4 | 2026-12-03 | Fase 4 stap 1: CV-17, CV-18 (+ status) |
 | v1.3 | 2026-12-03 | Fase 4 stap 0: UT-ENM-01..06, UT-BOSS-01..06, UT-LINT-02, UT-JSON-05, UT-CFG-04, PT-07..10, DT-09..13, SV-18..24, INT-05..06 (ontwerp) |
 | v1.2 | 2026-12-03 | Fase 3 (Linux + macOS 147/147): CV-15/16, UT-DIE-11..12, UT-PIPE-10..13, UT-COMBO-09, DT-08, SV-17, INT-04; UT-BUD-01..02 naar Fase 3; §13 status |

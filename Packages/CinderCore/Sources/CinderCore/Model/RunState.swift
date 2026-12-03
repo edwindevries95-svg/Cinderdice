@@ -1,7 +1,8 @@
 import Foundation
 
-// Savegame schema v1 (TECH §7). These are data definitions: Fase 2 creates, saves and loads them; the systems that
-// change them during play (board, combat, shops) are built in Fase 3–5.
+// Savegame schema v2 (TECH §7; v1 in Fase 2, v2 in Fase 4 step 2: CombatState v2, TriggerBudget, resource counters,
+// run-permanent stat gains and concrete gear lines; migration v1 → v2 in Persistence/Migrations). These are data
+// definitions: the systems that change them during play (board, combat, shops) are built in Fase 3–5.
 //
 // Determinism rule: everything here must encode to the same canonical JSON for the same state. Sets are therefore
 // encoded as sorted arrays, and dictionaries use String keys (canonical JSON sorts object keys).
@@ -88,6 +89,19 @@ public struct GearInstance: Codable, Equatable, Sendable {
     public var defID: ContentID
     public var rarity: Rarity
     public var affixes: [ContentID]
+    /// The rolled stat lines as concrete values (v2), so a drop never changes after a balance update (R-1, R-2).
+    public var lines: [GearLine]
+
+    public init(defID: ContentID, rarity: Rarity, affixes: [ContentID] = [], lines: [GearLine] = []) {
+        self.defID = defID; self.rarity = rarity; self.affixes = affixes; self.lines = lines
+    }
+}
+
+/// One stat line on a gear piece, in thousandths (R-2): ATK +3 = 3000, Crit +3 % = 30.
+public struct GearLine: Codable, Equatable, Sendable {
+    public var stat: String
+    public var amountMilli: Int
+    public init(stat: String, amountMilli: Int) { self.stat = stat; self.amountMilli = amountMilli }
 }
 
 public struct HeroState: Codable, Equatable, Sendable {
@@ -107,6 +121,8 @@ public struct HeroState: Codable, Equatable, Sendable {
     /// Active Slagrij slots (3 → 5/6, D19).
     public var combatSlots: Int
     public var statuses: [StatusInstance]
+    /// Run-permanent stat gains (statUp, Ziel/As counters on stats …) per stat, in thousandths (v2, R-2).
+    public var statGainsMilli: [String: Int]
 }
 
 public struct BoardState: Codable, Equatable, Sendable {
@@ -144,14 +160,23 @@ public struct MetaLoadout: Codable, Equatable, Sendable {
     public static let empty = MetaLoadout(training: [:], heirlooms: [], relics: [], pet: nil, startOption: nil)
 }
 
-/// Budget counters and values pending settlement.
+/// Resource caps across sources (BALANCING §12): gold from triggers per floor, stat steps per source per floor,
+/// Laatste Wake per run. Counted by the EffectResolver (Fase 4 step 4).
+public struct ResourceCounters: Codable, Equatable, Sendable {
+    public var goldFromTriggersThisFloor: Int
+    /// Stat steps this floor per source (`EffectSource` description).
+    public var statStepsThisFloor: [String: Int]
+    public var lastWakeUsed: Int
+    public static let zero = ResourceCounters(goldFromTriggersThisFloor: 0, statStepsThisFloor: [:], lastWakeUsed: 0)
+}
+
+/// Values pending settlement and resource caps. Per-effect budgets live in `RunState.budget` (v2).
 public struct RunCounters: Codable, Equatable, Sendable {
-    public var perFloor: [String: Int]
-    public var perRun: [String: Int]
     /// Sintels and scherven earned in this run; only Settlement moves them to the profile (D39, TECH §7.4).
     public var pendingEmbers: Int
     public var pendingShards: Int
-    public static let zero = RunCounters(perFloor: [:], perRun: [:], pendingEmbers: 0, pendingShards: 0)
+    public var resources: ResourceCounters
+    public static let zero = RunCounters(pendingEmbers: 0, pendingShards: 0, resources: .zero)
 }
 
 public struct RunStatistics: Codable, Equatable, Sendable {
@@ -162,26 +187,13 @@ public struct RunStatistics: Codable, Equatable, Sendable {
     public static let zero = RunStatistics(combatsWon: 0, floorsCleared: 0, goldEarned: 0, highestStrike: 0)
 }
 
-/// Combat in progress (TECH §7.3). Fase 2 defines the persisted shape; the CombatEngine (Fase 4) fills it.
-public struct CombatState: Codable, Equatable, Sendable {
-    public enum Encounter: String, Codable, Sendable { case normal, shadow, champion, elite, boss }
-    public var encounter: Encounter
-    public var enemyID: ContentID
-    public var enemyHP: Int
-    public var round: Int
-    public var heroShield: Int
-    public var enemyShield: Int
-    public var heroHealedThisRound: Int
-    public var budgets: [String: Int]
-}
-
 /// Phase of the run state machine. Fase 5 adds the phases of the board loop (a schema migration bumps the version).
 public enum RunPhase: String, Codable, Sendable { case awaitingRoll, combat, victory, defeat }
 
 // MARK: RunState
 
 public struct RunState: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 1
+    public static let currentSchemaVersion = 2
 
     public var schemaVersion: Int
     public var runID: UUID
@@ -199,6 +211,8 @@ public struct RunState: Codable, Equatable, Sendable {
     public var hero: HeroState
     public var metaSnapshot: MetaLoadout
     public var counters: RunCounters
+    /// Per-effect budgets of every scope, perStrike … perRun (TECH §6.4; v2, replaces RunCounters.perFloor/perRun).
+    public var budget: TriggerBudget
     public var stats: RunStatistics
     public var combat: CombatState?
     public var nextDieIID: Int

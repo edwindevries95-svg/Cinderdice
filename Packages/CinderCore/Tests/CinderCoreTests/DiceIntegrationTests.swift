@@ -82,11 +82,14 @@ final class DiceIntegrationTests: XCTestCase {
         XCTAssertTrue(text.contains(#""growth.5":2"#), "per-face counter moved with its face")
         XCTAssertTrue(text.contains(#""element":"face.frost""#))
 
-        // Schema v1 is unchanged: the Fase 2 fixtures still load without notes.
+        // The dice part of the schema is unchanged in v2: the Fase 2 fixture (v1) only needs the v1 → v2 migration.
         let fixture = try Data(contentsOf: try XCTUnwrap(Bundle.module.url(forResource: "Fixtures/saves/run_v1", withExtension: "json")))
         try fixture.write(to: dir.appendingPathComponent("old_run.json"))
-        XCTAssertEqual(try XCTUnwrap(try m.load(RunState.self, from: "old_run.json")).notes, [])
-        XCTAssertEqual(RunState.currentSchemaVersion, 1)
+        let old = try XCTUnwrap(try m.load(RunState.self, from: "old_run.json"))
+        XCTAssertEqual(old.notes, [.migrated(from: 1, to: 2)])
+        XCTAssertEqual(RunState.currentSchemaVersion, 2)
+        let v1Dice = try JSONValue.parse(fixture)["payload"]?["hero"]?["dice"]
+        XCTAssertEqual(try JSONValue.encode(old.document.hero.dice), v1Dice, "dice migrate byte-identically")
     }
 
     // MARK: DT-08

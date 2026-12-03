@@ -47,7 +47,7 @@ public struct RollEnvironment: Equatable, Sendable {
 }
 
 /// One change to a die's value, with its source: the explanation behind every number (TECH P9).
-public struct RollTraceEntry: Equatable, Sendable, CustomStringConvertible {
+public struct RollTraceEntry: Codable, Equatable, Sendable, CustomStringConvertible {
     public var step: Int
     public var source: String
     public var from: Int
@@ -57,7 +57,7 @@ public struct RollTraceEntry: Equatable, Sendable, CustomStringConvertible {
 }
 
 /// The result for one die (TECH §5.4: rolledFace, base, derived, final, isNaturalMax, special, trace).
-public struct DieRoll: Equatable, Sendable {
+public struct DieRoll: Codable, Equatable, Sendable {
     /// Position in the roll (row order for the Slagrij).
     public var slot: Int
     public var iid: DieIID?
@@ -84,7 +84,7 @@ public struct DieRoll: Equatable, Sendable {
     public var trace: [RollTraceEntry]
 }
 
-public struct RollResult: Equatable, Sendable {
+public struct RollResult: Codable, Equatable, Sendable {
     public var context: RollContext
     public var side: RollSide
     public var dice: [DieRoll]

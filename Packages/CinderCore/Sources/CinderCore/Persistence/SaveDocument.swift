@@ -21,6 +21,8 @@ public protocol SaveDocument: Codable, Sendable {
     static var currentSchemaVersion: Int { get }
     /// Content hash the document was made with (stored in the envelope; a difference only gives a note).
     var envelopeContentHash: String? { get }
+    /// Balance hash the document was made with (R-6: a difference only gives a note).
+    var envelopeBalanceHash: String? { get }
     /// Fills defaults for optional parts after migration and before decoding (SV-12). Pure; must not remove data.
     static func normalize(_ payload: inout JSONValue)
     /// Domain invariants after decoding. Any violation makes the file count as corrupt.
@@ -29,6 +31,7 @@ public protocol SaveDocument: Codable, Sendable {
 
 public extension SaveDocument {
     var envelopeContentHash: String? { nil }
+    var envelopeBalanceHash: String? { nil }
     static func normalize(_ payload: inout JSONValue) {}
     func invariantViolations() -> [String] { [] }
 }
@@ -36,6 +39,7 @@ public extension SaveDocument {
 extension RunState: SaveDocument {
     public static var saveKind: SaveKind { .run }
     public var envelopeContentHash: String? { contentHash }
+    public var envelopeBalanceHash: String? { balanceHash }
 
     /// SV-12: a missing or malformed `extensions` object loads as "no extension state"; unknown blobs are kept.
     public static func normalize(_ payload: inout JSONValue) {
@@ -61,6 +65,12 @@ extension RunState: SaveDocument {
         let rowCount = hero.dice.filter { $0.location.area == .row }.count
         if rowCount > hero.combatSlots { v.append("\(rowCount) dice in the row but only \(hero.combatSlots) slots") }
         if phase == .combat && combat == nil { v.append("phase combat without combat state") }
+        if let combat { v += combat.invariantViolations(heroHP: hero.hp) }
+        if budget.counts.values.contains(where: { $0 < 0 }) { v.append("negative budget count") }
+        let r = counters.resources
+        if r.goldFromTriggersThisFloor < 0 || r.lastWakeUsed < 0 || r.statStepsThisFloor.values.contains(where: { $0 < 0 }) {
+            v.append("negative resource counter")
+        }
         return v
     }
 }
