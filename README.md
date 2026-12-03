@@ -15,8 +15,8 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 |---|---|
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency), SwiftUI voor de app (vanaf Fase 5) |
-| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–7 gereed, volgende is stap 8 (bazen)** |
-| **Tests** | `Tools/ci.sh`: **259/259 groen** op Linux (Swift 6.0.3) én macOS (arm64), identieke contenthashes |
+| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, volgende is stap 9 (integratie)** |
+| **Tests** | `Tools/ci.sh`: **277/277 groen** op Linux (Swift 6.0.3); macOS (arm64) 259/259 bij stap 7, identieke contenthashes |
 | **Content** | 387 content-ID's in packs; 100 `ready` in `expanded` (62 in `core`), de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
 
@@ -217,7 +217,7 @@ ontgrendelingen, startopties, prestaties, codex/lore, en dagelijkse seed met Asn
 | 1 | Definitief ontwerp (game design, catalogus, balans, architectuur, teststrategie) | ✅ |
 | 2 | Technische fundamenten: RNG, content-packs, validatie, Ruleset/BalanceConfig, savegame v1 | ✅ |
 | 3 | Dobbelsteensystemen: steenmodel, Smeltkroes, Slagrij, RollPipeline, ComboDetector, wijzigers, TriggerBudget | ✅ |
-| **4** | **Combat: Dobbelslag volledig, reproduceerbaar en uitlegbaar** | 🟨 **stap 0–7 gereed** |
+| **4** | **Combat: Dobbelslag volledig, reproduceerbaar en uitlegbaar** | 🟨 **stap 0–8 gereed** |
 | 5 | Bord en runstructuur + app-skelet + **vertical slice** (eerste speelbare versie op de Mac) | ⬜ |
 | 6 | Content en builds (alle CORE-buildlagen, 13 archetypen speelbaar) | ⬜ |
 | 7 | Meta-progressie (afrekening, Training, Smidse/Erfstenen, Taxateur) → **CORE compleet** | ⬜ |
@@ -236,9 +236,9 @@ ontgrendelingen, startopties, prestaties, codex/lore, en dagelijkse seed met Asn
 | 4 | `EffectResolver`, condities, budgetten | 209 ✅ |
 | 5 | `StrikeResolver` + `StrikeEvaluator` (`StrikeTrace`) | 223 ✅ |
 | 6 | `EnemyFactory` (schaaltabel zonder libm) + `StatusSystem` | 231 ✅ |
-| 7 | **`CombatEngine`** + `CombatEvent`, inclusief een aanvullende controle (één dood-afhandeling, audit A1–A8, ketenhervatting) | **259 ✅** |
-| 8 | `BossRules`: fasen, CORE-baasregels | volgende |
-| 9 | Integratie in de run, opslaan op elk bewaarpunt, exploittests, `run_v2.json` bevriezen | — |
+| 7 | `CombatEngine` + `CombatEvent`, inclusief een aanvullende controle (één dood-afhandeling, audit A1–A8, ketenhervatting) | 259 ✅ |
+| 8 | **`BossRules`**: baasfasen (overgang bij de volgende rondestart, in volgorde), CORE-baasregels, immuniteit, `onBossStart`, audit A9 | **277 ✅ (Linux; macOS volgt)** |
+| 9 | Integratie in de run, opslaan op elk bewaarpunt, exploittests, `run_v2.json` bevriezen | volgende |
 | 10 | Simulator-basis en rapport (SIM-02), BALANCING §3/§13 meten | — |
 
 Openstaande ontwerpvragen staan in [DECISION_LOG §4](DECISION_LOG.md) (O-3 sudden-death-waarden, O-6
@@ -268,7 +268,7 @@ Alles hieronder zit in het Swift-package `Packages/CinderCore`. Er is nog geen a
 - **RollPipeline** (7 stappen) met `RollTrace`, **ComboDetector** (Slagrites, Wegrites, ★-wildcards) en
   waardewijzigers met **TriggerBudget** (per slag, ronde, gevecht, verdieping of run).
 
-**Gevechten (Fase 4, tot en met stap 7)**
+**Gevechten (Fase 4, tot en met stap 8)**
 - **StatModifierStack** (basis → archetype → meta → relics → gear → zegeningen → Tekens → gezel) met een
   `StatBreakdown` per stat. **CapPolicy** dwingt alle plafonds af.
 - **EffectResolver**: een gesloten effectvocabulaire, triggers, condities, budgetten, toestandseffecten en
@@ -280,6 +280,11 @@ Alles hieronder zit in het Swift-package `Packages/CinderCore`. Er is nog geen a
 - **CombatEngine**: hele rondes volgens het ontwerp. Initiatief, slagen om en om, Echo, counters, schilden,
   heal-plafond, drankje-beslispunt, sudden death, gezelvaardigheden met cooldown, Laatste Wake, vluchten
   en afsluiting met Kill Recovery.
+- **BossRules**: baasfasen. Een drempel (inclusief) wordt na elke schade gemarkeerd; de nieuwe fase gaat in
+  aan het begin van de volgende ronde, fase voor fase, zonder iets te resetten. Een baas die sterft, wisselt
+  niet meer van fase. De CORE-baasregels: de Bleke Tollenaar (drankjes helen de helft), de Moeder der Ketenen
+  (je hoogste steen telt als 1) en de Gedoofde Ster (Regen, extra steen en een schild elke derde ronde).
+  Bazen verliezen geen stenen: in plaats daarvan −1 op elke baassteen in die ronde.
 - **CombatSession**: het gevecht is te onderbreken en te hervatten op bewaarpunten (`roundStart(n)`,
   `decision(potion)`, `ended`). Hervatten geeft exact hetzelfde vervolg.
 - **CombatEvent**: elke gebeurtenis (worp, initiatief, slag met trace, effect, onderdrukte trigger, heal,
@@ -378,7 +383,7 @@ Dit draait, vanuit de root van de repository:
 5. `swift test`, met een telling per testtarget;
 6. contentvalidatie per profiel (`core`, `expanded`, `lab`), met de contenthash.
 
-Bij succes eindigt het met `tests: 259 geslaagd, 0 gefaald` en `CI groen.`.
+Bij succes eindigt het met `tests: 277 geslaagd, 0 gefaald` en `CI groen.`.
 
 ### Los bouwen en testen
 ```bash
@@ -438,7 +443,7 @@ ernaar, en `check_doc_refs.py` controleert dat er geen ongedefinieerde ID's zijn
 | **SV** savegame | schema v1/v2, migraties, corrupte bestanden | oude saves blijven laden, niets gaat stil verloren |
 | **SIM / PLAY / UX / PF** | simulator, speeltests, UI, performance | volgen in latere fasen |
 
-Huidige stand: **259 tests groen** (258 CinderCore + 1 CinderExpansion) op Linux en macOS. De contenthashes
+Huidige stand: **277 tests groen** op Linux (stap 8); de macOS-run volgt. Laatste macOS-run (stap 7): 259/259. De contenthashes
 zijn op beide platforms identiek: core `f125cb6c…`, expanded `b4865cf5…`, lab `9a0230af…`.
 
 ---

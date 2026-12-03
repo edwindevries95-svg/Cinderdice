@@ -102,12 +102,19 @@ private struct Turn {
     /// Strike effects from the roll events (crowns, `onCombo`), for the own strikes of this round (F4-65).
     var roundEffects: [[StrikeEffect]] = [[], []]
     var extraEcho = [false, false]
+    /// A die was "removed" from the boss this round: −1 on the boss dice of this round's roll (F4-19, F4-72).
+    var bossDicePenalty = false
     var echoes = [0, 0]
     var suddenDeath = 1.0
     /// The last strike, Echo or counter (A4; direct damage does not count).
     var lastStrike: StrikeTrace?
+    /// The boss phase after the round start's transitions; it may not change after that (A9, F4-22).
+    var phaseAtStart: Int
 
-    init(run: RunState, ctx: CombatContext, audit: Bool) { self.run = run; self.ctx = ctx; self.audit = audit }
+    init(run: RunState, ctx: CombatContext, audit: Bool) {
+        self.run = run; self.ctx = ctx; self.audit = audit
+        phaseAtStart = run.combat?.enemy.phase ?? 1
+    }
 
     var balance: BalanceConfig { ctx.balance }
     var c: CombatState {
@@ -191,12 +198,17 @@ private struct Turn {
             let used = run.budget.used(l.source, effectIndex: l.effectIndex, scope: scope)
             if used > b.max { p.append("A8 budget \(l.source) #\(l.effectIndex) \(scope) \(used) > \(b.max)") }
         }
+        p += ctx.bosses.invariantViolations(run)
+        if c.enemy.phase != phaseAtStart { p.append("A9 boss phase \(phaseAtStart) → \(c.enemy.phase) outside a round start") }
         let wake = run.counters.resources.lastWakeUsed
         if wake > balance.budgets.lastWakePerRun { p.append("A8 Laatste Wake \(wake) > \(balance.budgets.lastWakePerRun)") }
         return p
     }
 
+    /// Logs what a trigger did. Every resolver result passes here, so this is also where the round notes a boss
+    /// immunity penalty for its boss roll.
     mutating func log(_ result: EffectResult, trigger: String) throws {
+        if result.bossDicePenalty { bossDicePenalty = true }
         for f in result.fired { try emit(.effect(EffectLog(f, trigger: trigger))) }
         for s in result.suppressed { try emit(.suppressed(trigger: s.trigger)) }
     }
@@ -237,6 +249,13 @@ private struct Turn {
     /// `custom` effects (F4-21, F4-46). `trait.flee`: the enemy flees at the end of round `round`. The boss rules
     /// (`boss.pale_toll`) are step 8.
     mutating func custom(_ owner: RollSide, _ id: ContentID, _ args: JSONValue) throws {
+        if id.rawValue.hasPrefix("boss.") {
+            if let line = try ctx.bosses.custom(id, args, &run) {
+                let fired = FiredEffect(source: EffectSource(id), path: "custom", owner: owner, effect: "custom", detail: line)
+                try emit(.effect(EffectLog(fired, trigger: args["rule"]?.stringValue ?? "custom")))
+            }
+            return
+        }
         switch id.rawValue {
         case "trait.flee":
             guard owner == .enemy, let def = ctx.database[id], let round = try ctx.effects.number(args, "round", def) else { return }
@@ -269,6 +288,7 @@ private struct Turn {
             update(s) { $0.healedThisRound = 0; $0.counters.damageTakenThisRound = 0; $0.counters.potionsThisRound = 0 }
         }
         try emit(.roundStarted(round: n))
+        try enterBossPhases()
         try roundStart(n)
         if outcome == nil { try rollPhase(n) }
         if outcome == nil { try strikePhase() }
@@ -276,9 +296,23 @@ private struct Turn {
         if let o = outcome { try close(o) }
     }
 
+    /// The first thing of a round (F4-22, F4-69): the boss enters the phases it reached during the previous round, in
+    /// order. A transition only changes dice, stats and the active phase effects; it strikes, rolls and fires nothing.
+    mutating func enterBossPhases() throws {
+        while let change = ctx.bosses.enterNextPhase(&run) {
+            phaseAtStart = change.to
+            try emit(.bossPhase(from: change.from, to: change.to, addedDice: change.addedDice, addedModifiers: change.addedModifiers))
+        }
+    }
+
     mutating func roundStart(_ n: Int) throws {
         if n == 1 { try handle(try fire("onCombatStart"), depth: 0) }
         if try deathCheck() { return }
+        // onBossStart: once, in round 1, right after onCombatStart, only against a boss (TECH §6.1, F4-73).
+        if n == 1, c.encounter == .boss {
+            try handle(try fire("onBossStart"), depth: 0)
+            if try deathCheck() { return }
+        }
         // Scheduled effects (`when: nextRound`, the Grafhond) take effect now, like the trigger that scheduled them.
         let scheduled = try ctx.effects.runScheduled(round: n, &run)
         try log(scheduled, trigger: "scheduled")
@@ -350,6 +384,7 @@ private struct Turn {
         if r.fist == nil, let trigger = RollPipeline.rollTrigger(for: s, context: .combat) {
             r = try ctx.pipeline.applyModifiers(r, try diceModifiers(trigger), environment: env, budget: &run.budget, rng: &run.rng)
         }
+        if s == .enemy, c.encounter == .boss, bossDicePenalty { r = ctx.bosses.applyImmunity(r, boss: c.enemy.id) }
         guard s == .hero || c.encounter == .boss else {
             return FinalRoll(roll: r, rite: nil, valueSlots: r.dice.flatMap { Array(repeating: $0.slot, count: $0.countsAs) })
         }
@@ -359,13 +394,12 @@ private struct Turn {
 
     /// The value modifiers of a roll trigger from the listeners, in listener order (F4-53), one entry per source.
     func diceModifiers(_ trigger: String) throws -> [DiceModifier] {
-        var seen: [(source: EffectSource, owner: RollSide)] = []
+        // Per listener (one effect each), so a boss reads only the effects of its active phase.
         var out: [DiceModifier] = []
         for l in ctx.effects.listeners(run) where l.spec.trigger == trigger {
-            guard !seen.contains(where: { $0.source == l.source && $0.owner == l.owner }) else { continue }
-            seen.append((l.source, l.owner))
             guard let def = ctx.database[l.source.id], def.requires.isSubset(of: run.ruleset.flags) else { continue }
-            out += try DiceModifier.from(def, iid: l.source.iid, owner: l.owner, trigger: trigger, ruleset: run.ruleset, balance: balance)
+            out += try DiceModifier.from(def, effects: [(l.effectIndex, l.spec)], iid: l.source.iid, owner: l.owner,
+                                         trigger: trigger, ruleset: run.ruleset, balance: balance)
         }
         return out
     }
@@ -533,6 +567,8 @@ private struct Turn {
             }
             return true
         }
+        // A living boss that reached a later phase waits for the next round start (F4-22).
+        if let phase = try ctx.bosses.reachedPhase(run) { c.enemy.pendingPhase = phase }
         return false
     }
 
@@ -589,7 +625,9 @@ private struct Turn {
         c.cursor = .roundStart(c.round + 1)
         if decision.kind == .potion, option == "drink", run.hero.potionCharges > 0, c.hero.counters.potionsThisRound == 0 {
             let maxHP = c.hero.stats.maxHP
-            let heal = min(maxHP - run.hero.hp, Self.whole(Double(maxHP) * balance.combat.potionHealPct))
+            // The Tollenaar's rule is read before the heal, so the event shows what was really healed (F4-70).
+            let mult = try ctx.bosses.potionHealMult(run, resolver: ctx.effects)
+            let heal = min(maxHP - run.hero.hp, Self.whole(Double(maxHP) * balance.combat.potionHealPct * mult))
             run.hero.hp += heal
             run.hero.potionCharges -= 1
             c.hero.counters.potionsThisRound += 1

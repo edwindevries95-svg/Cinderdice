@@ -43,16 +43,20 @@ public struct EffectResult: Equatable, Sendable {
     public var followUps: [(event: TriggerEvent, actor: RollSide?)] = []
     /// Events that reached the recursion limit: logged, never fired.
     public var suppressed: [TriggerEvent] = []
+    /// A die was "removed" from a boss: the boss dice are −1 (min 1) in this round's boss roll (F4-19, F4-72).
+    public var bossDicePenalty = false
 
     public static func == (a: Self, b: Self) -> Bool {
         a.fired == b.fired && a.strike.map(\.owner) == b.strike.map(\.owner) && a.strike.map(\.effect) == b.strike.map(\.effect)
             && a.engine.map(\.id) == b.engine.map(\.id) && a.engine.map(\.args) == b.engine.map(\.args)
             && a.followUps.map(\.event) == b.followUps.map(\.event) && a.suppressed == b.suppressed
+            && a.bossDicePenalty == b.bossDicePenalty
     }
 
     mutating func merge(_ other: EffectResult) {
         fired += other.fired; strike += other.strike; engine += other.engine
         followUps += other.followUps; suppressed += other.suppressed
+        bossDicePenalty = bossDicePenalty || other.bossDicePenalty
     }
 }
 
@@ -305,7 +309,6 @@ public struct EffectResolver: Sendable {
             log("\(stat.rawValue) +\(milli)‰")
         case "removeEnemyDie":
             guard me == .hero, var combat = run.combat else { break }
-            if combat.encounter == .boss { log("bosses are immune"); break }
             let count = Self.whole(try number(args, "count", def) ?? 1)
             if args["when"]?.stringValue == "nextRound" {
                 combat.scheduled.append(ScheduledEffect(source: l.source, path: l.path, owner: me, round: combat.round + 1))
@@ -313,6 +316,8 @@ public struct EffectResolver: Sendable {
                 log("scheduled for round \(combat.round + 1)")
                 break
             }
+            // Bosses are immune: every boss die −1 (min 1) in this round's boss roll instead (F4-19, F4-72).
+            if combat.encounter == .boss { result.bossDicePenalty = true; log("boss immune: boss dice −1 this round"); break }
             let removable = max(0, min(count, combat.enemy.dice.count - balance.caps.enemyDiceMin))
             combat.enemy.dice.removeLast(removable)
             run.combat = combat

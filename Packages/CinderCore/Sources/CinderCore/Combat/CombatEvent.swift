@@ -33,6 +33,8 @@ public enum CombatEvent: Codable, Equatable, Sendable {
     /// A trigger that reached the recursion limit: logged, nothing fired (BALANCING §12).
     case suppressed(trigger: String)
     case shieldExpired(side: RollSide, amount: Int)
+    /// A boss phase transition at a round start (F4-22, F4-69): one event per phase, in order.
+    case bossPhase(from: Int, to: Int, addedDice: [ContentID], addedModifiers: [TimedModifier])
     case roundEnded(round: Int)
     case decision(point: DecisionPoint)
     case decided(kind: DecisionKind, option: String)

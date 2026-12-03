@@ -9,7 +9,7 @@ macOS 189/189 · stap 4 (EffectResolver + condities + budgetten, F4-53..57) gere
 macOS 209/209 · stap 5 (StrikeResolver + StrikeEvaluator, F4-58..60) gereed, Linux +
 macOS 223/223 · stap 6 (EnemyFactory + statussen, F4-61..63) gereed, Linux +
 macOS 231/231 · stap 7 (CombatEngine + CombatEvent, F4-64..68; proefgevecht verwijderd) gereed, Linux 248/248; aanvullende controle (twee worpfasen, één dood-afhandeling, geplande effecten, `onLowHP` voorlopig, audit A1–A8, elf extra tests, ketenhervatting; O-6/O-7) gereed, Linux +
-macOS 259/259 · volgende: stap 8 (BossRules).
+macOS 259/259 · stap 8 (BossRules en baasfasen, F4-69..73, audit A9) gereed, Linux 277/277 · volgende: stap 9 (integratie).
 Basis: GAME_DESIGN §5–§7, BALANCING §2–§4, §7, §11–§13, TECHNICAL_ARCHITECTURE §3, §5.2–§5.5, §6–§9,
 CONTENT_CATALOG §3–§4, §7–§10, CONTENT_AUDIT (OP-01..10), DEVELOPMENT_ROADMAP Fase 4, TEST_STRATEGY §4–§7,
 de code van Fase 2–3 (`Packages/CinderCore`).

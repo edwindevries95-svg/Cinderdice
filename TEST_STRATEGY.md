@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.12
+# CINDERDICE — Test Strategy v1.13
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -283,7 +283,7 @@ document zijn nog **ontwerp**.
 | UT-BUD-05 | ⬜ Fase 4 stap 9 (Asgloed: alleen flag uit) | — |
 | UT-CMB-01..10 (01 rondevolgorde en trekvolgorde, 02 initiatief + Ketenvloek, 03 Echo-accumulator, 04 Tweeling/Doorn/Vuist, 05 counters, 06 drankje-beslispunt, 07 Schroei/Kilte, 08 sudden death, 09 kill stopt de rest, 10 Laatste Wake en gelijktijdige dood), PT-07 (80 willekeurige gevechten eindigen; langste 34 rondes), PT-08 (audit na elk event), DT-09/DT-11 op gevarieerde echte gevechten, extra: determinisme, triggers (Asraaf, Grafhond, Gouden Steen), slagvolgorde en vijand zonder slag, heal-plafond | ✅ geslaagd (Fase 4 stap 7, Linux + macOS) | `CombatEngineTests` |
 | Aanvullende controle stap 7: worp-triggers in één fase per regel (Aambeeld, Doornsteen); Echo bij gelijke waarden (eerste hoogste slaande steen), zonder slaande stenen (geen Echo, Vuist-counter), een counter die doodt (`onKill`), een Echo die doodt, volgorde Echo/counter/slagen; `onLowHP` (slag, statustick strikt, zelfschade onderdrukt); drankje buiten het plafond, tot max HP, Drankzuiger onder het plafond, opslaan/laden op en na het beslispunt zonder dubbel drinken; één gevecht achter elkaar onderbroken op elk bewaarpunt = onafgebroken (events, RunState, RNG, budgetten); sudden death op gewoon/Echo/counter/gezel, niet op zelfschade; een audit-schending lokaliseert de fout | ✅ geslaagd (Fase 4 stap 7, Linux + macOS) | `CombatEngineTests`, `ResumeHarness.chained` |
-| UT-BOSS-01..06, UT-EFF-xx (`custom(id)` van bazen, stap 8) | ⬜ Fase 4 stap 8 | — |
+| UT-BOSS-01..06 (01 initialisatie, 02 drempel inclusief en overgang bij de volgende rondestart, 03 elke CORE-baasregel: Tollenaar-drankje en `rerollCost`, Moeder der Ketenen met Echo en counters, Gedoofde Ster, 04 generieke fase 3, 05 immuniteit met de Grafhond, 06 baas-rite en crit 5 %); extra: meerdere drempels in één ronde in volgorde, een baas die sterft wisselt niet van fase, geen reset bij een overgang, `onBossStart` één keer, sudden death vanaf ronde 20, afsluiting winst/verlies, PT-07/08 met willekeurige baasgevechten, DT-09 (hervatten en ketens) op de drie bazen; UT-EFF-12 bijgewerkt (F4-72) | ✅ geslaagd (Fase 4 stap 8, Linux) | `BossRulesTests`, `EffectResolverTests` |
 | PT-06, PT-09, DT-02, DT-12..13, INT-05..06, EX-01..02, EX-05..07, EX-09..10 | ⬜ Fase 4 (ontwerp) | — |
 | CV-13 | ⬜ Fase 4 (heeft de slagformule nodig) | — |
 | SV-09..11, SV-13..16 | ⬜ Fase 4–5, 7 | — |
@@ -300,6 +300,7 @@ document zijn nog **ontwerp**.
 | v1.10 | 2026-12-03 | Fase 4 stap 6: UT-ENM-01..07, UT-CFG-04 geslaagd |
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
+| v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
 | v1.6 | 2026-12-03 | Fase 4 stap 2a: DT-09..11 geslaagd met het proefgevecht |
 | v1.5 | 2026-12-03 | Fase 4 stap 2: SV-18..24, PT-10, UT-JSON-05 geslaagd; SV-17 aangepast aan v2; SV-22 "budget boven max" naar de effectmotor |
 | v1.4 | 2026-12-03 | Fase 4 stap 1: CV-17, CV-18 (+ status) |

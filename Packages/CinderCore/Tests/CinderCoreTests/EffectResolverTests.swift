@@ -342,9 +342,16 @@ final class EffectResolverTests: XCTestCase {
         _ = try resolver.fireAbility(EffectContext(TriggerEvent("onRoundEnd")), &run)
         _ = try resolver.runScheduled(round: 2, &run)
         XCTAssertEqual(run.combat?.enemy.dice.count, balance.caps.enemyDiceMin)
-        // Bosses are immune; the normal listeners never include the ability.
+        // Bosses are immune (F4-19, F4-72): the removal is scheduled as usual; executed, the boss keeps its dice and
+        // the boss roll of that round is −1 per die instead. The normal listeners never include the ability.
         var boss = try makeFight(pet: "pet.grave_hound", encounter: .boss)
-        XCTAssertEqual(try resolver.fireAbility(EffectContext(TriggerEvent("onRoundEnd")), &boss).fired.map(\.detail), ["bosses are immune"])
+        boss.combat?.round = 1
+        let bossDice = boss.combat?.enemy.dice
+        XCTAssertEqual(try resolver.fireAbility(EffectContext(TriggerEvent("onRoundEnd")), &boss).fired.map(\.detail), ["scheduled for round 2"])
+        let executed = try resolver.runScheduled(round: 2, &boss)
+        XCTAssertEqual(executed.fired.map(\.detail), ["boss immune: boss dice −1 this round"])
+        XCTAssertTrue(executed.bossDicePenalty)
+        XCTAssertEqual(boss.combat?.enemy.dice, bossDice)
         XCTAssertEqual(try resolver.fire(EffectContext(TriggerEvent("onRoundEnd")), &boss).fired, [])
     }
 

@@ -30,8 +30,14 @@ public struct DiceModifier: Equatable, Sendable {
     /// `fallback` (if that is a dice modifier) or are skipped.
     public static func from(_ def: ContentDefinition, iid: DieIID? = nil, owner: RollSide, trigger: String,
                             ruleset: Ruleset, balance: BalanceConfig) throws -> [DiceModifier] {
+        try from(def, effects: Array(def.effects.enumerated()), iid: iid, owner: owner, trigger: trigger, ruleset: ruleset, balance: balance)
+    }
+
+    /// The same for chosen effects of a record, with their index in `allEffects` (a boss phase's effects, F4-53).
+    public static func from(_ def: ContentDefinition, effects: [(offset: Int, element: EffectSpec)], iid: DieIID? = nil,
+                            owner: RollSide, trigger: String, ruleset: Ruleset, balance: BalanceConfig) throws -> [DiceModifier] {
         var out: [DiceModifier] = []
-        for (i, spec) in def.effects.enumerated() where spec.trigger == trigger {
+        for (i, spec) in effects where spec.trigger == trigger {
             var effect = spec.effect
             if !spec.requires.isSubset(of: ruleset.flags) {
                 guard let fb = spec.fallback, fb != .null else { continue }

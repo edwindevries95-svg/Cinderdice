@@ -21,6 +21,8 @@ public struct CombatContext: Sendable {
     public let strikes: StrikeResolver
     public let statuses: StatusSystem
     public let caps: CapPolicy
+    /// The rules only bosses have (step 8): phases, the potion rule, immunity, `custom` boss rules.
+    public let bosses: BossRules
 
     public init(database: ContentDatabase, balance: BalanceConfig, ruleset: Ruleset) {
         self.database = database; self.balance = balance
@@ -30,6 +32,7 @@ public struct CombatContext: Sendable {
         strikes = StrikeResolver(balance: balance)
         statuses = StatusSystem(balance: balance)
         caps = CapPolicy(balance)
+        bosses = BossRules(database: database, balance: balance)
     }
 }
 

@@ -86,7 +86,9 @@ extension EffectResolver {
         }
         if let combat = run.combat {
             for id in combat.enemy.traits { add(id, .trait, .enemy) }
-            let phase = combat.enemy.phase
+            // The generic phase 3 (Asniveau ≥ 6) keeps the effects of the last content phase (F4-44).
+            let phases = database[combat.enemy.id]?.bossData?.phases.count ?? 1
+            let phase = BossRules.contentPhase(combat.enemy.phase, phases: phases)
             add(combat.enemy.id, .boss, .enemy) { path in
                 path.hasPrefix("effects[") || path.hasPrefix("boss.phases[\(phase - 1)].")
             }
