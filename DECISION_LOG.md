@@ -1,6 +1,6 @@
-# CINDERDICE — Decision Log v1.3
+# CINDERDICE — Decision Log v1.4
 
-Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
+Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3; v1.4: F4-1..F4-37 voor Fase 4). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
 Andere documenten verwijzen hiernaar met het nummer (Dxx, Axx, Oxx, Txx, Vxx).
 
 Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
@@ -169,6 +169,50 @@ een wijziging is een nieuw besluit plus een aangepaste test. Toelichting en test
 | F3-16 | Budget van een wijziger die meerdere stenen raakt | elke gewijzigde steen telt als één keer vuren (per broninstantie, effect-index en scope) |
 | F3-17 | Welke wijziger in stap 4 en welke in stap 5 | een worp van kant X luistert naar zijn eigen worptrigger (`onCombatRoll` held, `onEnemyRoll` vijand); wijzigers van X zelf = stap 4, van de tegenstander = stap 5; de aanroeper levert ze in TECH §5.3-volgorde |
 
+### 3.2 Fase 4-besluiten (F4)
+Goedgekeurd op 2026-12-03 (alle aanbevelingen uit [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md) §3 en de audit
+[docs/PHASE4_AUDIT.md](docs/PHASE4_AUDIT.md)). Kolom "Plan" = het punt in het plan. Geen van deze besluiten voegt een
+spelersmechaniek toe of wijzigt een content-ID; een wijziging is een nieuw besluit plus een aangepaste test.
+| # | Plan | Vraag | Besluit |
+|---|---|---|---|
+| F4-1 | C-1 | Wanneer een schild vervalt | aan het **einde** van de ronde, na `onRoundEnd`; `relic.ward_seal` houdt max 20 % max HP vast (BALANCING §3.6) |
+| F4-2 | C-3 | Waar de gevechts-RNG staat | in `RunState.rng`, stream `combat` (niet in `CombatState`) |
+| F4-3 | C-4 | Vergelijking met `round_ev.py` | tegen een variant `--rounding` (afronden half-away-from-zero, min 1 bij waarde ≥ 1) |
+| F4-4 | C-6 | Heal-plafond per kant | het plafond van 15 % max HP per ronde (D28) geldt voor **beide** kanten, ook voor Regen en Lifesteal van vijanden en bazen |
+| F4-5 | B-1 | Content in Fase 4 | een referentieset ready: `bless.sun`, `bless.stone`, `bless.anvil`, `bless.pairs`, `bless.ember`, `relic.splinter_one`, `relic.thorn_seal`, `relic.cup_moss`, `relic.last_stand`, `relic.mourning_crown`, `gearBase.axe`, `gearBase.dagger`, `gearBase.hammer`, `gear.weapon.toll_crown_sword`, `pet.ash_raven`, `pet.grave_hound`; de rest blijft Fase 6 |
+| F4-6 | B-2 | Bazen in Fase 4 | baasframework + alle drie CORE-bazen (`boss.pale_toll`, `boss.mother_of_chains`, `boss.extinguished_star`); de vijanden van Stage 2–3 blijven Fase 5 |
+| F4-7 | B-3 | EXP-gevechtssystemen | volgens de roadmap in Fase 8; Fase 4 levert alleen schema en extension points (cursor `afterRoll`, generieke statussen); EXP-content met `requires` gebruikt zijn `fallback` |
+| F4-8 | B-4 | Crit-bereik (`critRangeAdd`) | een waarde ≥ natuurlijk max − n is een crit; "mist nooit" en `onNaturalMax` blijven alleen voor het echte natuurlijke maximum (D20) |
+| F4-9 | B-5 | Counter | kans bij **elke ontvangen slag** (raak of mis), ook op een Echo, nooit op een counter, alleen als de verdediger leeft; waarde = laagste definitieve waarde van de eigen **slaande** stenen deze ronde (Doornsteen niet, Vuist = 1); Kliefschild/Spiegelzegel: hoogste |
+| F4-10 | B-6 | Kroonvlak +0,5 | telt additief in de rite-mult van **alle scorende stenen**, onder multCap; meerdere kronen tellen op |
+| F4-11 | B-7 | Sudden death | **lineair**: factor 1 + `stepPct` × (ronde − startronde + 1), na multCap; op alle slagen (incl. Echo, Counter) en gezelschade; niet op statusschade en zelfschade. O-3 blijft open (SIM-04) |
+| F4-12 | B-8 | Zelfschade | `selfDamage` brengt nooit onder 1 HP (geldt voor elke bron); schade door een vijand- of baasregel is vijandschade en kan wel doden |
+| F4-13 | B-9 | Gelijktijdige dood | binnen een slag: schade → lifesteal (heal-plafond) → dood-check doel (Laatste Wake) → alleen als het doel leeft: reflectie/doornen → dood-check aanvaller; wie eerst op 0 staat, verliest |
+| F4-14 | B-10 | Statusschade (Schroei) | per stapel `damage` × (1 + `traitPerFloor` × (f − 1)); negeert Def; een vastgehouden schild absorbeert; telt niet voor sudden death |
+| F4-15 | B-11 | Rite- en ★-keuze in Fase 4 | verwachte **ruwe** schade vóór Def, crit en treffen, mét per-steen-mults (Goud ×0,75, Prisma ×0,5, Doorn 0) en `comboMultAdd`; deterministisch, zonder RNG (opvolger van F3-6) |
+| F4-16 | B-12 | RNG per slag | vaste trekkingen per slag in vaste volgorde: treffen, crit, daarna de counter-kans van de verdediger; ook als een natuurlijk maximum de uitkomst al vastlegt |
+| F4-17 | B-13 | Schildvlak | schild = definitieve waarde × `combat.shieldFaceMultiplier` (× 1,5 met Torenschild), in stap 7, geldig tot het rondeeinde; de steen slaat gewoon |
+| F4-18 | B-14 | 0-slagen | een 0-slag is een slag (treffen, crit, `onStrike`, counter-kans) met 0 schade (`bless.zero`, EXP: ATK × 0,5) |
+| F4-19 | B-15 | Steen verwijderen bij een baas | alle baasstenen −1 (min 1) in die ronde, gelijk aan Bevroren-op-baas |
+| F4-20 | B-16 | Gezelschade | geen slag: geen treffen/crit, Def met bodem en schild gelden, telt voor sudden death, geen `onStrike` en geen counter |
+| F4-21 | B-17 | Vocabulaire-uitbreiding (TECH §6) | conditie `roundEvery {n, offset}`; optioneel veld `subject: "opponent"` op een effect (trigger van de tegenstander); bazen krijgen een fase-schema `phases: [{atHPPct, dice, stats, effects}]`; `custom(id)` voor de drankjesregel van `boss.pale_toll` en voor `trait.flee`. Geen nieuw spelersmechaniek |
+| F4-22 | B-18 | Baasfase-overgang | HP-drempel na elke schade gecontroleerd; de nieuwe fase gaat in aan het **begin van de volgende ronde** (opgeslagen als wachtende fase); meerdere drempels in één ronde → in volgorde |
+| F4-23 | B-19 | Lifesteal-grondslag | schade aan HP ná schild, begrensd op de resterende HP van het doel |
+| F4-24 | B-20 | Opslag | RunState schema v2 met migratie v1 → v2 en de inventaris van PHASE4_PLAN §4a (zie F4-34..37) |
+| F4-25 | B-21 | Vijand-crit | BalanceConfig `enemy.critRate` 0 en `enemy.critDmg` 1,5 (D20); bazen `scaling.boss.critRate` 0,05 |
+| F4-26 | B-22 | `trait.chill` | status `curse_slow` (Speed −0,2) voor 2 rondes; stapelt niet, ververst |
+| F4-27 | B-23 | Echo-accumulator | start op 0 per gevecht; het overschot boven 1 blijft binnen het gevecht staan; max 1 Echo per kant per ronde |
+| F4-28 | B-24 | Cooldowns van gezellen | elk gevecht begint met de vaardigheid klaar; de cooldown loopt alleen binnen een gevecht |
+| F4-29 | B-25 | Statussen na een gevecht | Schroei en Ketenvloek vervallen aan het einde van het gevecht; alleen statussen met een expliciete overdracht (Keten, EXP) gaan mee |
+| F4-30 | B-26 | Looptijden | in rondes, afgeteld aan het einde van elke ronde na `onRoundEnd`; "deze ronde" = 1, "tot het einde van de volgende ronde" = 2 |
+| F4-31 | B-27 | Max HP verandert in een gevecht | HP blijft gelijk, maar nooit boven het nieuwe maximum; een stijging geeft geen HP erbij |
+| F4-32 | B-28 | Gevechtsafsluiting | `onKill` → goud (budget) → Kill Recovery → tellers Ziel/As (`onCombatEnd`) → statussen opruimen → statistieken → bewaarpunt `ended` |
+| F4-33 | B-29 | Automatische beslissing (direct, bots) | drankje als HP < `Settings.decisionHPThreshold` en er een lading is; `advance(until: .end)` gebruikt precies die regel |
+| F4-34 | audit | Bewaarpunten en hervattingscontract | opslaan alleen op `roundStart(n)`, `decision(kind)` (Fase 4: `potion`; `afterRoll` voor Fase 8) en `ended(outcome)`; alles vóór de cursor is toegepast, niets erna; laden voert niets uit en trekt niets (TECH §5.2) |
+| F4-35 | audit | Determinismeregels R-1..R-6 | alle vervolg-relevante state in `RunState`; opgeslagen gevechtswaarden als gehele getallen (duizendsten); geen libm in gameplay; afgeleide stats vastgelegd bij de gevechtsstart; geordende iteratie; identiek vervolg alleen bij gelijke content- en balanshash (TECH §5.2, §9) |
+| F4-36 | audit | Persistence P-1..P-3 | compatibiliteitsfouten (migratie, decodering, invariant) bij een checksum-geldige save → melding `.incompatible` en kopie naar `corrupt/` i.p.v. verplaatsen; `fsync` vóór het hernoemen; een geldige, nieuwere `.tmp` wordt geladen en gepromoveerd (TECH §9) |
+| F4-37 | audit | Schemabeleid | v2 in ontwikkeling tot het einde van Fase 4-stap 9, daarna bevroren (`run_v2.json`); een nieuw veld met standaardwaarde via `normalize` = geen nieuwe versie; verwijderen, hernoemen of betekenis wijzigen = nieuwe versie + migratie |
+
 ## 4. Open beslissingen (O)
 | # | Vraag | Opties | Aanbeveling | Status |
 |---|---|---|---|---|
@@ -214,6 +258,7 @@ een wijziging is een nieuw besluit plus een aangepaste test. Toelichting en test
 |---|---|---|
 | v0.2 | 2026-12-02 | D1–D9 |
 | v0.3 | 2026-12-02 | D10–D15 (audit 1.0) |
+| v1.4 | 2026-12-03 | Fase 4 stap 0: §3.2 F4-1..F4-37 (ontwerpvragen, determinisme, bewaarpunten, persistence) |
 | v1.3 | 2026-12-03 | Fase 3: §3.1 F3-1..F3-17; T12 (unlock `die.gold`), T13 (prijs `die.soul`) |
 | v1.2 | 2026-12-02 | Fase 2: T9–T11 (BalanceConfig als enige bron voor getallen, stub/ready, saveformaat) |
 | v1.1 | 2026-12-02 | O-4 → D39 (relics alleen meta) · O-5 → D40 (klassieke modus buiten de eerste release) · O-3 blijft open, beslissing via SIM-04 |

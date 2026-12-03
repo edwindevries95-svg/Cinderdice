@@ -76,7 +76,12 @@ schade       = afronden(na-schild)  [half away from zero];  min 1 als waarde ≥
 - Niet-scorende stenen: riteMult = 1,0 (wel additieve en multiplicatieve effecten).
 - Echo: basis met de waarde van de hoogste steen (of `die.echo` × 1,5), riteMult 1,0, geen natuurlijke
   crit (D29).
-- Counter: basis met de waarde van de laagste steen van deze ronde, riteMult 1,0, geen natuurlijke crit.
+- Counter: basis met de waarde van de laagste **slaande** steen van deze ronde, riteMult 1,0, geen natuurlijke crit;
+  kans bij elke ontvangen slag, raak of mis (F4-9).
+- Crit-bereik (`critRangeAdd`): waarde ≥ natuurlijk max − n is crit, maar mist wel en is geen natuurlijk maximum (F4-8).
+- Een 0-slag is een slag met 0 schade (F4-18). Lifesteal over schade aan HP na schild, zonder overkill (F4-23).
+- Kroonvlak +0,5 telt op in de rite-mult van alle scorende stenen (F4-10).
+- Keuze van de rite en de ★: verwachte ruwe schade vóór Def, crit en treffen, met per-steen-mults (F4-15).
 
 ### 3.3 Treffen en verdediging
 ```
@@ -102,19 +107,20 @@ drankje        = 30% max HP (Tollenaar fase 1: × 0,5); 1 per ronde; tussen rond
 capaciteit     = 2 (+1 `relic.cup_deep`; −1 `upgrade.barter`) · min 1, max 4; `start.potion` eenmalig erboven      A
 herstel        = +1 lading bij het passeren van de Poort (tot de capaciteit)                                    H concept / A waarde
 Poort          = heal 10% max HP bij passeren (Asniveau 9: 0)                                                   A
-passieve heal per ronde (Lifesteal + Regen + triggered heals) ≤ 15% max HP; het overschot vervalt (D28)          A
+passieve heal per ronde (Lifesteal + Regen + triggered heals) ≤ 15% max HP; het overschot vervalt (D28);
+  geldt voor beide kanten (F4-4)                                                                                 A
 Kill Recovery  = KR × max HP bij een kill (buiten het plafond, max 25%)                                         A
 overheal       = niet mogelijk; schild is de enige tijdelijke buffer                                            A
 ```
 
 ### 3.6 Schild
 `schild` absorbeert schade vóór HP; vervalt aan het einde van de ronde (tenzij `relic.ward_seal`: blijft,
-max 20% max HP). Schildvlak: waarde × 2 (× 1,5 met Torenschild). **A**
+max 20% max HP). Schildvlak: definitieve waarde × 2 (× 1,5 met Torenschild), in stap 7; de steen slaat ook (F4-17). **A**
 
 ### 3.7 Statuseffecten
 | Status | Scope | Effect | Stapels | Status |
 |---|---|---|---|---|
-| Schroei (`trait.scorch`) | core | 2 × verdiepingsschaal schade aan rondestart, 2 rondes | max 3 | A |
+| Schroei (`trait.scorch`) | core | per stapel 2 × verdiepingsschaal schade aan rondestart, 2 rondes; negeert Def, schild absorbeert (F4-14) | max 3 | A |
 | Ketenvloek (`modifier.curse_slow`) | core | Speed −0,2 | — | A |
 | Brand | exp | per stapel: 2 + 10% van de ATK van de bron per ronde, 2 rondes (verversen) | max 3 | A |
 | Bevroren | exp | het doel verliest volgende ronde zijn hoogste steen (baas: −1 waarde op alle stenen) | — | A |
@@ -122,7 +128,8 @@ max 20% max HP). Schildvlak: waarde × 2 (× 1,5 met Torenschild). **A**
 | Schaduw | exp | Def −3, 2 rondes | max 2 | A |
 
 ### 3.8 Sudden death (O-3, V-04)
-Vanaf gevechtsronde 12 (baas: 20): beide kanten +15% schade per ronde (cumulatief, multiplicatief na
+Vanaf gevechtsronde 12 (baas: 20): beide kanten +15% schade per ronde (lineair cumulatief: factor
+1 + 0,15 × (ronde − startronde + 1), F4-11; multiplicatief na
 multCap). **A — open balansvraag, wordt beslist met SIM-04.** Tot die beslissing zijn alle drie de
 waarden (`suddenDeath.enabled`, `.startRound`/`.bossStartRound`, `.stepPct`) instelbaar in BalanceConfig.
 
@@ -205,7 +212,7 @@ Regen/schroei-traits × (1 + 0,15 × (f − 1))                                 
 ```
 ### 7.2 Stenen
 Normaal 2 · Schaduwwacht/Elite/Kampioen 3 (Kampioen: basis + 1) · Baas 3–4 (CATALOG §4). Normale
-vijanden: geen rites. Bazen: Slagrites, Crit 5%. **A**
+vijanden: geen rites. Bazen: Slagrites, Crit 5%. Vijanden: `enemy.critRate` 0, `enemy.critDmg` ×1,5 (D20, F4-25). **A**
 
 ### 7.3 Elites (exp)
 Stage-vijand × 1,4 HP/ATK + 1 affix + 3 stenen. **A**
@@ -404,4 +411,5 @@ reroll. **A**, validatie V-07.
 | 2026-12-02 | v0.2 startwaarden | Fase 1 | — |
 | 2026-12-02 | v0.3 Dobbelslag-formules, platte Def, Echo, heal-plafond | audit | analytisch |
 | 2026-12-02 | v1.0: baas ×8 (D21); held HP 120; stat-stap-tabel; resonantie; Asgloed; Expanded-vakjesverdeling; vijand-crits (D20); nieuwe stenen | consolidatie | `Tools/round_ev.py`, `Tools/combo_odds.py` (B) |
+| 2026-12-03 | Fase 4 stap 0: verduidelijkingen in §3.2, §3.5–§3.8, §7.2 volgens F4-4, 8–11, 14, 15, 17, 18, 23, 25 (geen waarde gewijzigd) | ontwerpbesluiten | DECISION_LOG §3.2 |
 | 2026-12-03 | §5 rite-verdeling B → U (geen waarde gewijzigd); `combo_odds.py` kiest bij gelijke schade de hoogste rang (F3-7) | Fase 3 | `ComboDetectorTests` (exact + Monte Carlo) |

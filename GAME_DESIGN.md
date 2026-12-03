@@ -303,7 +303,7 @@ Ontwerpregels:
 daar een rol spelen, is niet geverifieerd [H?]. Dobbelslag is ons eigen ontwerp.
 
 ### 6.1 Verloop van een ronde
-1. **Rondestart:** Regen, statusticks, schilden van de vorige ronde vervallen, cooldowns −1, Wegrite-
+1. **Rondestart:** Regen, statusticks, cooldowns −1, Wegrite-
    ladingen (ronde 1) worden toegepast.
 2. **Worpen:** held en vijand gooien hun stenen (pipeline §5.3). Beide worpen zijn zichtbaar.
 3. **Rite:** de beste Slagrite van de held (en van de baas).
@@ -312,11 +312,14 @@ daar een rol spelen, is niet geverifieerd [H?]. Dobbelslag is ons eigen ontwerp.
 6. **Slagen om en om** in slotvolgorde (A1, B1, A2, B2 …); een kant met meer stenen slaat de rest achter
    elkaar.
 7. **Echo-slagen** (uit de Speed-accumulator) na de eigen laatste slag.
-8. **Rondeeinde:** dood-check, `onRoundEnd`, beslispunt "drankje" als HP < drempel (40%).
+8. **Rondeeinde:** dood-check, `onRoundEnd`, schilden vervallen, beslispunt "drankje" als HP < drempel (40%).
+
+Details die de regels hierboven precies maken (counters, gelijktijdige dood, schildvlakken, fase-overgang van
+bazen, statussen na een gevecht): DECISION_LOG §3.2 (F4-1..F4-33).
 
 Een gevecht eindigt bij 0 HP van een van beiden. Doodt een slag de vijand, dan stoppen de resterende
 slagen (overkill telt alleen voor `onKill` en EXP-bliksem). **Sudden death:** vanaf ronde 12 (baas 20)
-+15% schade per ronde voor beide kanten (O-3, V-04; open, beslist met SIM-04).
++15% schade per ronde voor beide kanten, lineair opgeteld (F4-11; O-3, V-04; open, beslist met SIM-04).
 
 ### 6.2 Slag (StrikeResolver; formules in BALANCING §3)
 `trefkans → crit (natuurlijk of kans) → ATK × waarde ÷ 3,5 × mult (plafond) × CritDMG → Defense (25%-bodem)

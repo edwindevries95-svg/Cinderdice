@@ -1,6 +1,6 @@
-# CINDERDICE — Test Strategy v1.2
+# CINDERDICE — Test Strategy v1.3
 
-Versie **1.2** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
+Versie **1.3** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
 [BALANCING](BALANCING.md) §0/§16 · [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md) ·
 [DECISION_LOG](DECISION_LOG.md) §6 (V-01..V-10).
@@ -73,14 +73,16 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | Groep | ID's | Inhoud | Fase |
 |---|---|---|---|
 | RNG | UT-RNG-01..04 | reproduceerbaarheid per seed; onafhankelijke streams (een winkel-reroll verschuift de gevechtsworpen niet); Codable-state; uniformiteit (χ², sanity) | 2 |
-| Basis | UT-JSON-01..04, UT-SHA-01..02 | canonieke JSON (volgorde-onafhankelijk, getallen, strikte parser, Codable-brug); SHA-256 tegen NIST-vectoren en incrementeel | 2 |
-| Config | UT-CFG-01..03 | BalanceConfig laadt alle BALANCING-keys; profieloverlay; `Ruleset.validate()` | 2 |
+| Basis | UT-JSON-01..05, UT-SHA-01..02 | canonieke JSON (volgorde-onafhankelijk, getallen, strikte parser, Codable-brug); SHA-256 tegen NIST-vectoren en incrementeel; 05: `Double` en fixed point door de save-route, waarde binair gelijk en canonieke tekst vast op Linux en macOS (Fase 4) | 2, 4 |
+| Config | UT-CFG-01..04 | BalanceConfig laadt alle BALANCING-keys; profieloverlay; `Ruleset.validate()`; 04: schaaltabel per Stage/verdieping zonder libm (R-3), golden gehele getallen op beide platforms (Fase 4) | 2, 4 |
 | Dobbelstenen | UT-DIE-01..12 | slots 3→4→5 (D19), reserve 3, Tweeling = 2 slots, gravure ≤ 3 en vlak ≤ 9, herschikken, smelten = 20 goud, Graveertekens max 3, Vuist bij 0 stenen; 11: vloek, tellers en hun plafond; 12: EXP-bewerkingen (beitel, inleg, snoeien) alleen met de flag | 3 |
 | Pipeline | UT-PIPE-01..13 | volgorde van de 7 stappen; Spiegel (ook alleen-spiegels); Tweeling; Zandloper; held- vs vijand-wijzigers; clamp 0–9; ★ kiest max schade (gelijk → laagste); natuurlijk max na gravure, vóór stap 4–5; 10: reroll (`rerollable`); 11: Prismasteen; 12: contextvlakken (Bloedsteen); 13: vijandstenen en Lotsteen | 3 |
 | Combo | UT-COMBO-01..09 | elke Slagrite voor 1–6 stenen (tabelgedreven); 0 telt mee; geen wrap-around; beste rite = max schade, gelijk → hoogste rang; mult alleen op scorende stenen; verdeling vs `combo_odds.py`: exact over alle 6ⁿ worpen, plus Monte Carlo via de pipeline (±0,5 pp bij 10⁵ worpen); 09: Wegrites (EXP) | 3 |
 | Stats | UT-STAT-01..06 | volgorde TECH §5.3; `(b+Σplat)×(1+Σpct)×Πmul`; plafonds; archetype ×1,2/×0,8; `StatBreakdown` | 4 |
 | Slag | UT-STR-01..12 | trefkans + clamp; natuurlijk max mist nooit en crit (D20); crit-plafond 75%, CritDMG ×3; mult-plafond ×6/×8; Def-bodem 25%; schild; afronding half-away-from-zero; min 1; lifesteal → heal-pool 15%; Echo/Counter zonder natuurlijke crit (D29); geen counter op counter | 4 |
 | Gevecht | UT-CMB-01..10 | rondevolgorde; initiatief (gelijk → held); Echo-accumulator; beslispunt drankje < 40%; drankje tussen rondes; statussen; bazen-fasen; sudden death (config); einde bij kill | 4 |
+| Vijanden | UT-ENM-01..06 | schaalformules (BALANCING §7.1); encounterkinds; traits (Bloedzuiger, Woest, Gepantserd); vijand-crit (D20, F4-25); vijand ≥ 1 steen; stats vastgelegd bij de start (R-4) | 4 |
+| Bazen | UT-BOSS-01..06 | HP/ATK (D21, schaduwen); fase 2/3 en overgang volgende ronde (F4-22); elke CORE-baasregel; immuniteit (F4-19); baas-rites en crit 5% | 4 |
 | Budget | UT-BUD-01..06 | elke scope reset correct (01, Fase 3); recursiediepte 1 (02, Fase 3); stat-winst 3/verdieping; goud 60/verdieping; Asgloed 3/verdieping; Laatste Wake 1/run | 3–4 |
 | Effecten | UT-EFF-xx | één golden test per effecttype en per `custom(id)` | 4–6 |
 | Bord | UT-BRD-01..08 | 2d6-verdeling; wrap-around; passeren vs landen; Poort = verdieping voltooid; verversing 50%; bakens ≤ 10, schaduwen ≤ 4/5 (D30) | 5 |
@@ -89,7 +91,7 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | Meta | UT-PROG-01..08 | **UT-PROG-01: alleen Settlement muteert ProfileState**; trainingskosten 20×1,22ⁿ; Erfstenen; Taxateur-duplicaten → ster; gezelniveaus; Zuivere Run | 7 |
 | Expansion | UT-EXP-xx | per module (X1–X9): flag uit = geen effect; fallback; budgetten; Wegrite-ladingen ≤ 3 | 8 |
 | Langetermijn | UT-LT-01..08 | Asniveaus cumulatief; prestatie-voorwaarden; codex; dagelijkse seed (D34) | 9 |
-| Lint | UT-LINT-01 | geen numerieke literals in `Combat/` en `Effects/` buiten BalanceConfig (TR-7) | 4 |
+| Lint | UT-LINT-01..02 | 01: geen numerieke literals in `Combat/` en `Effects/` buiten BalanceConfig (TR-7); 02: geen `for … in` over `Dictionary`/`Set` in `Combat/`, `Effects/` zonder `sorted` (heuristisch, TR-8) | 4 |
 
 ---
 
@@ -103,6 +105,10 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | PT-04 | Een run met een willekeurige legale actiereeks eindigt altijd (≤ N acties), zonder crash |
 | PT-05 | Invarianten na elke actie: HP ≤ max HP, goud ≥ 0, slots ≤ max, Graveertekens ≤ 3, bakens ≤ 10 |
 | PT-06 | Geen enkele stat overschrijdt zijn plafond na een willekeurige combinatie van content |
+| PT-07 | Elk willekeurig gevecht (rij, build, vijand) eindigt binnen een begrensd aantal rondes |
+| PT-08 | Na elk gevechtsevent: 0 ≤ HP ≤ max HP, schild ≥ 0, mult ≤ multCap, crit ≤ 75%, passieve heal ≤ 15% per ronde, geen counter op counter, geen budget overschreden |
+| PT-09 | Opslaan en laden op een willekeurig bewaarpunt (ronde, beslispunt, einde) geeft een identiek vervolg |
+| PT-10 | Willekeurig gegenereerde geldige v1-RunStates migreren naar v2, decoderen en voldoen aan de v2-invarianten |
 
 ### 5.2 Determinisme en replay (DT)
 | ID | Test |
@@ -115,6 +121,11 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | DT-06 | Replaybestanden van eerdere versies spelen af met de juiste contentHash (of geven een duidelijke fout) |
 | DT-07 | Dagelijkse seed: dezelfde datum ⇒ dezelfde Stage, modifiers en seed |
 | DT-08 | Dobbelstenen: dezelfde seed + state ⇒ dezelfde worpen; opslaan/laden ertussen verandert niets; golden worpen (Linux = macOS) |
+| DT-09 | Hervatten = onafgebroken op elk bewaarpunt, via echte SaveManager-bytes en een nieuwe ContentDatabase: identieke events na het bewaarpunt, eind-`RunState`, alle 7 RNG-streams en budgetten; aantal events per trigger gelijk |
+| DT-10 | Twee aparte processen (`cinder-tool simulate-combat --seed …`) geven byte-identieke uitvoer en eind-save |
+| DT-11 | `advance(until: .end)` = herhaald `.nextDecision` met de automatische regel (F4-33) |
+| DT-12 | Golden gevechten (normaal, schaduw, baas met fasen, verdieping 1/5/10, Stage 1–3) gelijk op Linux en macOS |
+| DT-13 | Golden save-bytes van een vast gevecht, byte-identiek op Linux en macOS |
 
 ### 5.3 Save en migratie (SV)
 | ID | Test |
@@ -133,6 +144,13 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | SV-12 | Extensieblobs ontbreken ⇒ standaardstate |
 | SV-13..16 | Profielmigraties: training, Erfstenen, relic-sterren, prestaties/codex |
 | SV-17 | Aangepaste stenen (gravures, tellers per vlak, herschikking, beitel, inleg, vloek, Voortekenslot) overleven opslaan/laden; schema v1 ongewijzigd |
+| SV-18 | CombatState v2 met elk veld gevuld: opslaan → laden → opslaan geeft byte-identieke canonieke JSON |
+| SV-19 | Migratie v1 → v2 golden: `run_v1.json` → vaste verwachte v2-JSON; puur (twee keer = zelfde uitvoer); geen v1-veld verdwijnt zonder vermelding |
+| SV-20 | Crash bij elke `WriteStep` met een v1-primaire en een v2-save: daarna laadt óf de oude (gemigreerde) óf de nieuwe state |
+| SV-21 | Kapotte migratiestap: checksum-geldige bestanden worden gekopieerd, niet verplaatst; melding `.incompatible`; na herstel laadt dezelfde save (P-1) |
+| SV-22 | Invariantschending in CombatState (HP > max, onbekende cursor, schild < 0, budget boven max) ⇒ corrupt → `.bak` |
+| SV-23 | Andere `balanceHash` bij het laden ⇒ melding `balanceHashChanged`; laden toegestaan |
+| SV-24 | Lege of afgekapte primaire save + geldige `.tmp` nieuwer dan `.bak` ⇒ `.tmp` geladen en gepromoveerd; ongeldige `.tmp` ⇒ `.bak`, `.tmp` verwijderd (P-3) |
 
 ---
 
@@ -206,6 +224,8 @@ Protocol: vaste opdracht, notities per run (duur, begrip, momenten van verveling
 | INT-02 | Dezelfde keten voor core, expanded en lab; contenthash per profiel verschillend |
 | INT-03 | Twee onafhankelijke ketens schrijven byte-identieke bestanden; de RNG van een geladen run loopt identiek door |
 | INT-04 | Dobbelsteenketen per profiel: content → validatie → run → Smeltkroes/Slagrij → pipeline 1–7 → rite en events → opslaan → laden |
+| INT-05 | Combinatiematrix: Slagrijen × buildlagen (zegeningen, relics, gear, gezel) × tegenstanders (Stage 1, CORE-bazen) × profiel `core`/`expanded`: invarianten per cel, golden uitkomst voor een deel |
+| INT-06 | Run → gevecht → opslaan op een bewaarpunt → "herstart" (nieuwe SaveManager, ContentDatabase, BalanceConfig) → afmaken ⇒ identiek aan onafgebroken |
 
 ## 11. CI en definitie van groen
 - Elke build: CV + UT + PT (kort) + DT + SV + INT + EX (+ REG vanaf Fase 7) op Linux en macOS.
@@ -252,6 +272,8 @@ document zijn nog **ontwerp**.
 | PT-01..03 | ✅ geslaagd | `DicePropertyTests` |
 | SV-17, DT-08, INT-04 | ✅ geslaagd (Linux en macOS; golden worpen gelijk) | `DiceIntegrationTests` |
 | UT-BUD-03..06 | ⬜ Fase 4 (stat-winst, goud, Asgloed, Laatste Wake) | — |
+| UT-STAT-01..06, UT-STR-01..12, UT-CMB-01..10, UT-ENM-01..06, UT-BOSS-01..06, UT-EFF-xx, UT-LINT-01..02, UT-JSON-05, UT-CFG-04 | ⬜ Fase 4 (ontwerp; plan: docs/PHASE4_PLAN.md) | — |
+| PT-06..10, DT-02, DT-09..13, SV-18..24, INT-05..06, EX-01..02, EX-05..07, EX-09..10 | ⬜ Fase 4 (ontwerp) | — |
 | CV-13 | ⬜ Fase 4 (heeft de slagformule nodig) | — |
 | SV-09..11, SV-13..16 | ⬜ Fase 4–5, 7 | — |
 | DT-03 (deels) | 🟨 RNG-goldenwaarden en contenthashes gelijk op Linux x86_64 en macOS arm64 en golden dobbelsteenworpen (DT-08, Fase 3) gelijk; volledige replay volgt in Fase 5 | `RNGTests`, `ci.sh` |
@@ -261,4 +283,5 @@ document zijn nog **ontwerp**.
 | Versie | Datum | Wijziging |
 |---|---|---|
 | v1.1 | 2026-12-02 | Fase 2: §13 status, INT-01..03 |
+| v1.3 | 2026-12-03 | Fase 4 stap 0: UT-ENM-01..06, UT-BOSS-01..06, UT-LINT-02, UT-JSON-05, UT-CFG-04, PT-07..10, DT-09..13, SV-18..24, INT-05..06 (ontwerp) |
 | v1.2 | 2026-12-03 | Fase 3 (Linux + macOS 147/147): CV-15/16, UT-DIE-11..12, UT-PIPE-10..13, UT-COMBO-09, DT-08, SV-17, INT-04; UT-BUD-01..02 naar Fase 3; §13 status |

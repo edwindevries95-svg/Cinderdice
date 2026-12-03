@@ -1,6 +1,6 @@
-# CINDERDICE — Technische Architectuur v1.2
+# CINDERDICE — Technische Architectuur v1.3
 
-Versie **1.2** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
+Versie **1.3** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
 Vervangt v0.3 (D35). Doel: de **volledige Expanded-visie** (GAME_DESIGN §12) moet passen zonder dat
 de fundamenten veranderen. Content toevoegen = **data** toevoegen, geen code (behalve nieuwe
@@ -221,7 +221,7 @@ hetzelfde opnieuw. Property-test: elke actie uit `legalActions()` slaagt; elke a
 
 ### 5.2 Gevecht in rondes (Dobbelslag)
 `CombatEngine.advance(_:until:)` speelt hele rondes af volgens GAME_DESIGN §6.1:
-1. **Rondestart:** regen (heal-plafond), statussen tikken, schilden van de vorige ronde vervallen,
+1. **Rondestart:** regen (heal-plafond), statussen tikken,
    cooldowns −1, Echo-accumulator, sudden-death-factor.
 2. **Worpen:** held (RollPipeline `combat`) en vijand (`die.enemy.*`, zelfde pipeline, stap 4 = vijand-
    wijzigers op zichzelf).
@@ -231,11 +231,27 @@ hetzelfde opnieuw. Property-test: elke actie uit `legalActions()` slaagt; elke a
 5. **Initiatief:** hoogste Speed; gelijk → held.
 6. **Slagen om en om** (StrikeResolver §5.5); een zijde zonder resterende stenen wacht. Kill → gevecht
    eindigt na afhandeling van `onKill`.
-7. **Echo** (max 1 per zijde per ronde) · **rondeeinde:** `onRoundEnd`, beslispunt drankje bij HP < 40%.
+7. **Echo** (max 1 per zijde per ronde) · **rondeeinde:** `onRoundEnd`, schilden vervallen (F4-1), looptijden −1 (F4-30), beslispunt drankje bij HP < 40%.
 
 Uitvoer: `[CombatEvent]` (`roundStarted`, `diceRolled(side, RollTrace)`, `riteFormed`, `strike(StrikeTrace)`,
-`echo`, `counter`, `statusTick`, `heal(capped:)`, `decision`, `roundEnded`, `combatEnded`). Opslaan kan
-na elke ronde; `CombatState` bevat de RNG-stream, dus herladen geeft een identiek vervolg (SV-10).
+`echo`, `counter`, `statusTick`, `heal(capped:)`, `decision`, `roundEnded`, `combatEnded`).
+
+**Bewaarpunten en hervattingscontract (F4-34).** Een gevecht wordt alleen opgeslagen op een bewaarpunt
+`CombatState.cursor`: `roundStart(n)` (niets van ronde n toegepast), `decision(kind)` (Fase 4: `potion` aan het
+rondeeinde; `afterRoll` voor X2 in Fase 8) of `ended(outcome)` (afsluiting F4-32 toegepast). Op een bewaarpunt is elk
+effect vóór de cursor volledig toegepast (state, budgetten, RNG) en geen enkel effect erna; `advance` gaat verder vanaf
+de cursor; laden voert niets uit en trekt niets. Opslaan midden in een slag kan niet. De RNG staat in `RunState.rng`
+(stream `combat`, F4-2). Toets: DT-09 (hervatten = onafgebroken), DT-10 (twee processen), DT-11 (`.end` = stapsgewijs).
+
+**Determinismeregels (F4-35).**
+| # | Regel |
+|---|---|
+| R-1 | Elke waarde die het vervolg beïnvloedt, staat in `RunState` of is een pure functie van `RunState` + content + BalanceConfig; caches worden na het laden opnieuw opgebouwd |
+| R-2 | Opgeslagen gevechtswaarden zijn gehele getallen; percentages en Speed in duizendsten (`…Milli`); `Double` alleen binnen één berekening, met de afrondingsplekken van BALANCING (T6) |
+| R-3 | Geen libm (`pow`, `exp`, `log`) in de gameplay; gehele exponenten via herhaald vermenigvuldigen; gebroken exponenten één keer per Stage als getoetste tabel (UT-CFG-04) |
+| R-4 | Vijand-, baasstats en held-max-HP worden bij de gevechtsstart als gehele getallen vastgelegd; wijzigingen lopen via opgeslagen tijdelijke modificatoren |
+| R-5 | In `Combat/` en `Effects/` geen iteratie over `Dictionary`/`Set` die trekt, optelt of uitzendt (UT-LINT-02, DT-10) |
+| R-6 | Een identiek vervolg geldt bij gelijke content- én balanshash; een andere `balanceHash` geeft een melding (§9) |
 
 ### 5.3 Volgorde van effecten (deterministisch)
 Geldt voor de StatModifierStack, stap 4 van de RollPipeline en voor triggers met dezelfde trigger:
@@ -299,6 +315,7 @@ Een effect in content: `{ trigger, condition?, effect, budget?, stacking?, fallb
 `valueIs(v)`, `dieIs(id)`, `dieTag(t)`, `hpBelowPct(p)`, `hpAbovePct(p)`, `floorGte(n)`, `stageIs(id)`,
 `tagCount(t, n)`, `chance(p)`, `roundGte(n)`, `isBoss`, `goldGte(n)`, `and[…]`, `or[…]`, `not(…)`.
 EXP: `riteIs(k)`, `elementOn(e)`, `emberGte(n)`, `isElite` (flag `challenges`).
+Fase 4 (F4-21): `roundEvery {n, offset}` (CORE): waar in ronde r met (r − offset) mod n = 0.
 Fase 3 evalueert per steen: `valueIs`, `faceIs`, `dieIs`, `dieTag`, `chance`, `roundGte`, `and`/`or`/`not`;
 de overige condities hebben gevechts- of runstate nodig (Fase 4) en gooien tot dan een fout in plaats van te gokken.
 `chance(p)` trekt uit de stream van de lopende context (determinisme).
@@ -314,6 +331,11 @@ de overige condities hebben gevechts- of runstate nodig (Fase 4) en gooien tot d
 | Bord | `modifyTileWeights`, `placeBeacon`, `teleport(n)` | — |
 | Status | `applyStatus(curse_slow, scorch)` | `applyStatus(burn, frozen, chain, shadow)` |
 | Overig | `custom(id)`: alleen voor bazen en events, met een golden test per id | — |
+
+**Fase 4-uitbreidingen (F4-21).** Een effect krijgt een optioneel veld `subject`: `"self"` (standaard) of
+`"opponent"`: het effect luistert dan naar de trigger van de tegenstander (bijv. `onPotionUsed` van de held voor
+`trait.potion_leech`). Bazen krijgen een fase-schema `phases: [{atHPPct, dice, stats, effects}]` in plaats van
+fase-effecten (overgang F4-22). `custom(id)` gebruikt de ID van het eigen record (`boss.pale_toll`, `trait.flee`).
 
 ### 6.4 Budget en stapelen
 - `budget`: `perStrike | perRound | perCombat | perFloor | perRun` + max (standaard: BALANCING §12).
@@ -390,17 +412,23 @@ vijanden krijgen tijdelijke instanties in `CombatState`. Een worp staat nooit in
 `CombatState.lastRolls`.
 
 ### 7.3 CombatState
+Schema v2 (Fase 4, F4-24, F4-34..37); de definitieve velden worden in stap 2 vastgelegd en aan het einde van
+stap 9 bevroren. Alle opgeslagen getallen zijn gehele getallen (R-2).
 ```swift
 public struct CombatState: Codable, Equatable {
     public var encounter: EncounterKind           // normal, shadow, champion, elite, boss
-    public var enemy: EnemyInstance               // stats, stenen, schild, statussen, fase, affixen
-    public var round: Int, suddenDeathFactor: Double
-    public var echoAccumulator: SidePair<Double>, shields: SidePair<Int>
-    public var healThisRound: SidePair<Int>       // heal-plafond
-    public var lastRolls: SidePair<RollResult?>
-    public var strikeCounter: Int, budgets: TriggerBudgetState
-    public var pendingDecision: DecisionPoint?, rng: SeededRNG
+    public var cursor: CombatCursor               // roundStart(n) | decision(kind) | ended(outcome)
+    public var round: Int
+    public var enemy: EnemyInstance               // ID, vastgelegde stats (R-4), HP, stenen (tijdelijke iid's), traits,
+                                                  // fase + wachtende fase (F4-22)
+    public var hero: CombatSide, enemySide: CombatSide   // schild, vastgehouden schild, heal deze ronde, echoAccMilli,
+                                                  // statussen, TimedModifier's, tellers (slagen, schade, drankje)
+    public var scheduled: [ScheduledEffect]       // "volgende ronde"-effecten
+    public var pet: PetCombatState?               // cooldown, vlaggen (F4-28)
+    public var lastRolls: SidePair<FinalRoll?>    // Codable worp-types + gekozen rite
+    public var pendingDecision: DecisionPoint?
 }
+// De RNG staat in RunState.rng (stream combat); één TriggerBudget in RunState (alle scopes).
 ```
 
 ### 7.4 ProfileState (meta)
@@ -469,6 +497,19 @@ ander pad muteert `ProfileState` tijdens een run.
 - Fixtures: elke schemaversie krijgt een opgeslagen voorbeeld in `Tests/CinderCoreTests/Fixtures/saves/`
   (`run_v1.json`, `profile_v1.json`, `settings_v1.json`), gemaakt met `cinder-tool make-fixtures`; een bestaande
   fixture wordt nooit overschreven (SV-06).
+
+**Fase 4-besluiten** (F4-36, F4-37, R-6; gebouwd in Fase 4 stap 2):
+- **P-1 Foutklassen:** een integriteitsfout (geen JSON, formaat, checksum) → quarantaine zoals nu. Een
+  compatibiliteitsfout bij een checksum-geldige save (migratie, decodering, invariant) → melding `.incompatible`; de
+  bestanden worden **gekopieerd** naar `corrupt/` met een reden, zodat een latere appversie ze opnieuw kan proberen; de
+  `.bak`-fallback blijft gelijk.
+- **P-2:** `fsync` van `.tmp` vóór het hernoemen, daarna van de map.
+- **P-3:** is de primaire save afwezig of kapot en is `.tmp` geldig en nieuwer dan `.bak`, dan wordt `.tmp` geladen en
+  gepromoveerd; een ongeldige `.tmp` wordt verwijderd.
+- **R-6:** naast `contentHashChanged` een melding `balanceHashChanged`; een identiek vervolg is alleen gegarandeerd bij
+  gelijke hashes.
+- **Schemabeleid:** RunState v2 met migratie v1 → v2 (eerste productiestap); v2 bevroren aan het einde van Fase 4;
+  een nieuw veld met standaardwaarde via `normalize` vraagt geen nieuwe versie.
 
 **Implementatie Fase 2** (getest: SV-01..08, SV-12, INT-01..03):
 - `SaveDocument`-protocol (`saveKind`, `currentSchemaVersion`, `normalize`, `invariantViolations`); RunState,
@@ -553,6 +594,9 @@ ander pad muteert `ProfileState` tijdens een run.
 | TR-5 | Lab lekt in de release | lab-pack laadt alleen in `.lab`; regressietest REG-02 |
 | TR-6 | EventPlayer en engine lopen uit sync | UI leest de state na de events; geen gameplay in animaties |
 | TR-7 | Balanswaarden verspreid in code | BalanceConfig-keys; lint-test "geen numerieke literals in Combat/Effects" (UT-LINT-01) |
+| TR-8 | Procesafhankelijke volgorde (`Hasher` wordt per proces geseed) | R-5; UT-LINT-02; DT-10 (twee processen) |
+| TR-9 | Platformverschillen door libm of `Double`-tekst in saves | R-2, R-3; DT-12, DT-13, UT-JSON-05, UT-CFG-04 op Linux en macOS |
+| TR-10 | Dubbele effecten of extra trekkingen na het laden | bewaarpunten en hervattingscontract (§5.2); DT-09, PT-09, INT-06 |
 
 ---
 
@@ -562,5 +606,6 @@ ander pad muteert `ProfileState` tijdens een run.
 | v0.2 | Eerste architectuur (tijd-auto-gevecht) |
 | v0.3 | Audit TC-01..11: Dobbelslag, RollPipeline, ComboDetector-contexten, TriggerBudget, CapPolicy, DieInstance (toen §6.1) |
 | v1.0 | Profielen (§3), packs als eigen hoofdstuk (§4), gesloten effectvocabulaire (§6), DieInstance nu §7.2 met `origin`, HeroState met Graveertekens, ProfileState met prestaties/codex/daily, BalanceConfig-keys (§8), replay en contentHash (§9), simulator (§12), risico's (§14) |
+| v1.3 | Fase 4 stap 0: §5.2 schildtiming, bewaarpunten en hervattingscontract, regels R-1..R-6; §6.2 `roundEvery`; §6.3 `subject`, baasfasen, `custom`-ID's; §7.3 CombatState v2; §9 P-1..P-3, R-6, schemabeleid; §14 TR-8..10 |
 | v1.2 | Fase 3: §6.2 `isElite` en de condities die de RollPipeline nu evalueert; §6.3 argumentvorm van `dieValueAdd`/`setDieValue` en nieuw effect `dieCounterAdd` |
 | v1.1 | D39/D40 verwerkt; Fase 2: getallen uit de Ruleset naar BalanceConfig (§3.1), stub/ready en loc per pack (§4), strikte BalanceConfig (§8), implementatie persistence (§9), CI (§13) |

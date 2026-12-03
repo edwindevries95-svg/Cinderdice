@@ -70,7 +70,7 @@ P:             P1  P2  P3 ─────────── P4
 | **Gereed** | Tests groen; de rite-kansen zijn gemeten en gerapporteerd (status B → U voor BALANCING §5). |
 | **Stand 2026-12-03** | Alle acht stappen gebouwd ([docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md), besluiten F3-1..F3-17 in DECISION_LOG §3.1). `Tools/ci.sh` groen op Linux: 147/147 tests (146 CinderCore + 1 CinderExpansion), 0 validatiefouten in core/expanded/lab, 387 ID's; ready: core 33, expanded/lab 71. De ComboDetector reproduceert `combo_odds.py` exact over alle 6ⁿ worpen (n = 1..5) → BALANCING §5 status **U**. **macOS-run (2026-12-03):** `Tools/ci.sh` groen op je Mac: 147/147 tests (146 CinderCore + 1 CinderExpansion), 0 validatiefouten, contenthashes identiek aan Linux, golden worpen DT-08 gelijk. **Fase 3 afgerond.** Bewust verschoven: alle slag- en gevechtseffecten (Fase 4), runcondities, Wegrite-ladingen, groei-triggers, Asgloed, Eenentwintig. |
 
-## Fase 4 — Combat ⬜  (+ P1)
+## Fase 4 — Combat 🟨 in uitvoering  (+ P1)
 | Onderdeel | Inhoud |
 |---|---|
 | **Doel** | Dobbelslag volledig en uitlegbaar: elke slag reproduceerbaar en terug te rekenen naar BALANCING. |
@@ -78,7 +78,9 @@ P:             P1  P2  P3 ─────────── P4
 | **Systemen** | TECH §5.2, §5.3, §5.5, §6, §7.3 |
 | **Afhankelijkheden** | Fase 3. |
 | **Acceptatiecriteria** | Golden tests reproduceren elke formule van BALANCING §3 exact · de verwachte rondeschade uit de simulator wijkt ≤ 2% af van `round_ev.py` voor de scenario's van BALANCING §13 · alle plafonds en budgetten worden afgedwongen · elk OP-scenario (OP-01..10) is begrensd. |
-| **Tests** | UT-STAT-01..06 · UT-STR-01..12 · UT-CMB-01..10 · UT-BUD-01..06 · EX-01..10 · DT-01..03 · eerste SIM-02 (alleen gevechten). |
+| **Tests** | UT-STAT-01..06 · UT-STR-01..12 · UT-CMB-01..10 · UT-ENM-01..06 · UT-BOSS-01..06 · UT-BUD-03..06 · UT-EFF-xx · UT-LINT-01..02 · PT-06..10 · DT-02..03, DT-09..13 · SV-09..10, SV-18..24 · EX-01..02, EX-05..07, EX-09..10 · INT-05..06 · eerste SIM-02 (alleen gevechten). |
+| **Plan** | [docs/PHASE4_PLAN.md](docs/PHASE4_PLAN.md) (stappen 0–10, incl. 2a) na de audit [docs/PHASE4_AUDIT.md](docs/PHASE4_AUDIT.md); besluiten F4-1..F4-37 in DECISION_LOG §3.2. |
+| **Stand 2026-12-03** | Stap 0 (besluiten en documentatie) gereed; nog geen code. |
 | **Gereed** | Tests groen; rapport met de gemeten rondeschade en het aantal rondes (BALANCING §13 van B → U/S, voor zover gemeten). |
 | **P1 — Debug-CLI** | Een tekstinterface (`swift run cinder-cli`) om gevechten en later runs te spelen; toont traces. Geen Mac nodig. |
 

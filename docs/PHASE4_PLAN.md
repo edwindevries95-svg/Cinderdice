@@ -1,7 +1,7 @@
 # Fase 4 — Dobbelslag en CombatEngine: analyse en implementatieplan
 
-Status: **plan v2 (na de architectuur- en risicoaudit, [PHASE4_AUDIT.md](PHASE4_AUDIT.md)), goedgekeurd als plan** ·
-2026-12-03 · er is nog niets geïmplementeerd. Start van stap 0 na je keuzes bij de [U]-punten (§3.2).
+Status: **plan v2 (na de architectuur- en risicoaudit, [PHASE4_AUDIT.md](PHASE4_AUDIT.md)), goedgekeurd** · 2026-12-03.
+Alle aanbevelingen zijn goedgekeurd en vastgelegd als **F4-1..F4-37** in DECISION_LOG §3.2. **Stap 0 gereed**; nog geen code.
 Basis: GAME_DESIGN §5–§7, BALANCING §2–§4, §7, §11–§13, TECHNICAL_ARCHITECTURE §3, §5.2–§5.5, §6–§9,
 CONTENT_CATALOG §3–§4, §7–§10, CONTENT_AUDIT (OP-01..10), DEVELOPMENT_ROADMAP Fase 4, TEST_STRATEGY §4–§7,
 de code van Fase 2–3 (`Packages/CinderCore`).
