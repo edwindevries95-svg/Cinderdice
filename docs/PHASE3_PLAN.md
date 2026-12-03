@@ -1,6 +1,6 @@
 # Fase 3 — Dobbelsteensystemen: implementatieplan
 
-Status: **in uitvoering** · basis: DEVELOPMENT_ROADMAP v1.1 Fase 3, GAME_DESIGN §4.2–§4.4 en §5,
+Status: **afgerond (2026-12-03)** · basis: DEVELOPMENT_ROADMAP v1.1 Fase 3, GAME_DESIGN §4.2–§4.4 en §5,
 TECHNICAL_ARCHITECTURE v1.1 §5.3, §5.4, §6, §7.2, CONTENT_CATALOG §5–§6, BALANCING §5 en §12,
 TEST_STRATEGY v1.1. Toolchain: Swift 6.0.3 (Linux) + Mac-run aan het einde.
 
