@@ -274,7 +274,7 @@ document zijn nog **ontwerp**.
 | UT-PIPE-05, UT-BUD-01..02 | ✅ geslaagd | `DiceModifierTests` |
 | PT-01..03 | ✅ geslaagd | `DicePropertyTests` |
 | SV-17, DT-08, INT-04 | ✅ geslaagd (Linux en macOS; golden worpen gelijk; SV-17 aangepast aan v2 in Fase 4 stap 2) | `DiceIntegrationTests` |
-| DT-09..11 met het proefgevecht (`ProbeCombatRules`), hervattingscontract, scenariobouwer, harnas faalt bij state buiten RunState | ✅ geslaagd (Fase 4 stap 2a, Linux); DT-09 blijft de acceptatie van elke volgende stap met de echte regels | `CombatResumeTests`, `ResumeHarness` |
+| DT-09..11 met het proefgevecht (`ProbeCombatRules`), hervattingscontract, scenariobouwer, harnas faalt bij state buiten RunState | ✅ geslaagd (Fase 4 stap 2a, Linux en macOS); DT-09 blijft de acceptatie van elke volgende stap met de echte regels | `CombatResumeTests`, `ResumeHarness` |
 | SV-18..24, PT-10, UT-JSON-05, P-2-stapvolgorde | ✅ geslaagd (Fase 4 stap 2, Linux en macOS; SV-22 zonder "budget boven max") | `SaveV2Tests` |
 | UT-BUD-03..06 | ⬜ Fase 4 (stat-winst, goud, Asgloed, Laatste Wake) | — |
 | UT-STAT-01..06, UT-STR-01..12, UT-CMB-01..10, UT-ENM-01..06, UT-BOSS-01..06, UT-EFF-xx, UT-LINT-01..02, UT-CFG-04 | ⬜ Fase 4 (ontwerp; plan: docs/PHASE4_PLAN.md) | — |
