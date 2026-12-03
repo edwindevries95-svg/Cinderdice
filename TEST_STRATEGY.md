@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.20
+# CINDERDICE — Test Strategy v1.21
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -137,7 +137,7 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | SV-03 | `.bak` ook kapot ⇒ quarantaine + melding; het profiel blijft intact |
 | SV-04 | Atomisch schrijven: onderbreking na `.tmp` laat het oude bestand intact |
 | SV-05 | Nieuwere schemaversie ⇒ niet laden, niet overschrijven |
-| SV-06 | Migratieketen v1 → huidig met fixtures van elke versie |
+| SV-06 | Migratieketen v1 → huidig met fixtures van elke versie; vanaf stap 9.5b zijn de fixtures bevroren: hun SHA-256 staat vast in `SaveFixtures.frozen` en de generator overschrijft ze nooit, ook niet met `--force` (F4-80) |
 | SV-07 | Verouderd ID ⇒ vervanger uit `deprecated.json`, gelogd; een run met een onbekend ID is incompatibel (stap 9.2) |
 | SV-08 | Lege/ontbrekende bestanden ⇒ nieuw profiel zonder crash |
 | SV-09 | Mid-combat opslaan na elke ronde |
@@ -153,6 +153,7 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | SV-22 | Invariantschending in CombatState (HP > max, onbekende cursor, schild < 0, budget boven max) ⇒ corrupt → `.bak` (stap 2: HP, cursor, schild, vijandstenen, negatieve budgettelling; "budget boven max" heeft de contentlimieten nodig en volgt met de effectmotor) |
 | SV-23 | Andere `balanceHash` bij het laden ⇒ melding `balanceHashChanged`; laden toegestaan |
 | SV-24 | Lege of afgekapte primaire save + geldige `.tmp` nieuwer dan `.bak` ⇒ `.tmp` geladen en gepromoveerd; ongeldige `.tmp` ⇒ `.bak`, `.tmp` verwijderd (P-3) |
+| SV-25 | Schemavingerafdruk van `RunState` v2: elk veldpad met zijn JSON-soort (uit `run_v2.json` met elk veld gevuld) is gelijk aan `Fixtures/schema/run_v2_fields.txt`; een hernoemd, verwijderd, van type veranderd of toegevoegd veld faalt met de paden (F4-80) |
 
 ---
 
@@ -291,6 +292,7 @@ document zijn nog **ontwerp**.
 | Stap 9.5a referentiefixture en golden bestanden (F4-78): `run_v2.json` is een lopende baasrun die met een verse SaveManager, ContentDatabase en BalanceConfig zonder meldingen laadt; elk opgeslagen veld gevuld of een uitzondering met reden (opnemende encoder), uitzonderingen in een kopie gevuld en byte-identiek heen en terug; DT-13 (laden → opslaan = dezelfde bytes; recept = dezelfde bytes); golden vervolg met "drink" en "skip"; beide keuzes exact hervat (elk bewaarpunt, elke optie, keten); DT-12 vijf gevechten; gewijzigde hash of toestand expliciet gemeld; niets naast de fixtures geschreven, tijdelijke mappen opgeruimd; PT-09 (12 gevechten uit een seed-generator, willekeurig bewaarpunt); SV-06 uitgebreid (elke fixture met verse objecten, `run_v1` → v2 = SV-19-golden via de SaveManager, daarna zonder migratie) | ✅ geslaagd (Fase 4 stap 9.5a, Linux) | `SaveV2FreezeTests` |
 | INT-05 combinatiematrix (F4-79): 5 Slagrijen × 6 buildlagen × 7 tegenstanders × `core`/`expanded` = 420 gevechten, elk twee keer gespeeld in auditmodus met gelijke eventreeksen en eindstaten; 419 cellen gelijk aan `golden/int05_matrix.json`, 1 cel uitgesloten (O-6(g)) met reden; golden en uitgesloten disjunct en samen alle cellen; steekproef van 12 cellen hervat op elk bewaarpunt (DT-09); detectie van O-6(e) en O-6(g) apart getest; een gewijzigde hash of uitkomst wordt expliciet gemeld | ✅ geslaagd (Linux) | `CombinationMatrixTests` |
 | EX-01, 02, 05, 06, 07, 09, 10 (F4-79): mult ≤ ×6/×8 (rauw tot ×11/×14), passieve heal ≤ 15 % per ronde (plafond geraakt), crit ≤ 75 % en CritDMG ≤ ×3, geen counter op counter en ≤ 40 %, Laatste Wake 1× per run over twee gevechten en een save, zelfschade nooit onder 1 HP, Zielensteen ≤ +2 over zes baaskills en een save, vijand ≥ 1 steen en bazen immuun; stubs via de stat-testhook; met de grens weggehaald faalt elke test | ✅ geslaagd (Linux) | `ExploitTests` |
+| Stap 9.5b savegame v2 bevroren (F4-80): SV-06 alle vijf fixtures byte-identiek aan hun pin (bron en bundel), geen fixture zonder pin; `make-fixtures` met `--force` op elke naam verandert geen byte en meldt de weigering; een gewijzigd of ontbrekend bevroren bestand wordt gemeld en niet geschreven; niet-bevroren bestanden houden de `--force`-regel. SV-25 vingerafdruk gelijk (291 paden); hernoemd/verwijderd/van type veranderd/toegevoegd veld gedetecteerd, ook met een echte hernoeming en weglating in `RunState` (handmatig, teruggezet) | ✅ geslaagd (Linux) | `SaveV2FrozenTests` |
 | PT-06, DT-02, INT-06 (los) | ⬜ Fase 4 (ontwerp; INT-06 is deels gedekt door DT-09 en de INT-05-steekproef) | — |
 | CV-13 | ⬜ Fase 4 (heeft de slagformule nodig) | — |
 | SV-09..11, SV-13..16 | ⬜ Fase 4–5, 7 | — |
@@ -308,6 +310,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
+| v1.21 | 2026-12-03 | Fase 4 stap 9.5b: SV-25 (schemavingerafdruk), SV-06 bevroren fixtures (F4-80) |
 | v1.20 | 2026-12-03 | SIM-04 uitgebreid volgens het voorlopige O-3-besluit (aan/uit, frequentie per vijandsoort, geraakte builds, effect bij vijanden en bazen) |
 | v1.19 | 2026-12-03 | Fase 4 stap 9.5 (deelstap): INT-05 (420 gevechten, golden zonder open ontwerpvragen), EX-01, 02, 05, 06, 07, 09, 10 (F4-79) |
 | v1.18 | 2026-12-03 | Fase 4 stap 9.5a: PT-09, DT-12 (vijf gevechten), DT-13, velddekking van de referentiefixture, SV-06 uitgebreid |

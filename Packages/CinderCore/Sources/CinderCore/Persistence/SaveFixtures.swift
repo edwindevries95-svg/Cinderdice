@@ -118,6 +118,76 @@ public enum SaveFixtures {
     /// The app version written into every fixture envelope (fixed: a later app version never changes a fixture).
     public static let appVersion = "0.2.0"
 
+    // MARK: Frozen fixtures (step 9.5b, F4-80)
+
+    /// The frozen save fixtures and the SHA-256 of their bytes. Savegame v2 is frozen with these files: the generator
+    /// never overwrites them, not even with `--force` (user decision 2, step 9.5b). Changing one is a deliberate change
+    /// of this list in the source, with a reason in DECISION_LOG and a review; a change of the format itself needs
+    /// schema v3 with a migration (an optional field with a safe default may be added within v2, user decision 1).
+    public static let frozen: [String: String] = [
+        "run_v1.json": "c92198402a996ee326340046d03949f521771326dcfcb605e70b3b229688f532",
+        "run_v1_migrated_v2.json": "4e322a5ba01294c47cfde77d76187352193976faab5bcaa9011cbe3af7f763f5",
+        "run_v2.json": "a673da2eb1a5ae16a5b7b4be1c68f0b8ed72296fa7891cc0d850bd218a680ee7",
+        "profile_v1.json": "1b03a9c07025d60b8e5137e5c5fbecf8ced336b283a68938ec68fd9b077284d6",
+        "settings_v1.json": "782ea2c97e5247cf2199ef5d3909673409fa187dd292f28a5d5ab5289ca72fc0",
+    ]
+
+    /// What `write` did with one generated file.
+    public enum WriteOutcome: Equatable, Sendable {
+        case wrote(String, sha: String)
+        case unchanged(String)
+        /// A frozen fixture with its pinned bytes, kept; `generated` is what the recipe gives now (it may differ
+        /// when content or balance changed), `forced` whether `--force` named it (refused all the same).
+        case frozen(String, generated: String, forced: Bool)
+        /// A frozen fixture whose bytes are not the pinned ones: reported, never written.
+        case frozenChanged(String, actual: String, pinned: String)
+        /// A frozen fixture that is missing and that the recipe cannot restore byte for byte: not written.
+        case frozenMissing(String, generated: String, pinned: String)
+        case kept(String, old: String, new: String)
+        case overwrote(String, old: String, new: String)
+
+        /// Whether the outcome is an error for the tool (exit code 1).
+        public var isError: Bool {
+            switch self {
+            case .frozenChanged, .frozenMissing: return true
+            default: return false
+            }
+        }
+    }
+
+    /// Writes generated fixtures into `folder`. A missing file is written; an existing one is never replaced
+    /// silently: a non-frozen file only when `force` names it, a frozen file never. A missing frozen file is only
+    /// restored when the recipe gives exactly its pinned bytes.
+    public static func write(_ files: [(name: String, data: Data)], to folder: URL, force: Set<String>) throws -> [WriteOutcome] {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var out: [WriteOutcome] = []
+        for (name, data) in files {
+            let target = folder.appendingPathComponent(name)
+            let generated = SHA256.hex(data)
+            let old = FileManager.default.contents(atPath: target.path)
+            if let pinned = frozen[name] {
+                guard let old else {
+                    if generated == pinned { try data.write(to: target); out.append(.wrote(name, sha: generated)) }
+                    else { out.append(.frozenMissing(name, generated: generated, pinned: pinned)) }
+                    continue
+                }
+                let actual = SHA256.hex(old)
+                if actual != pinned { out.append(.frozenChanged(name, actual: actual, pinned: pinned)); continue }
+                out.append(old == data ? .unchanged(name) : .frozen(name, generated: generated, forced: force.contains(name)))
+                continue
+            }
+            guard let old else { try data.write(to: target); out.append(.wrote(name, sha: generated)); continue }
+            if old == data { out.append(.unchanged(name)); continue }
+            if force.contains(name) {
+                try data.write(to: target)
+                out.append(.overwrote(name, old: SHA256.hex(old), new: generated))
+            } else {
+                out.append(.kept(name, old: SHA256.hex(old), new: generated))
+            }
+        }
+        return out
+    }
+
     public static func files(appVersion: String = appVersion) throws -> [(name: String, data: Data)] {
         let db = try PackLoader.load(profile: .expanded).database
         let balance = try BalanceConfig.load(profile: .expanded)

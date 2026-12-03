@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.19
+# CINDERDICE — Technische Architectuur v1.20
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -648,7 +648,12 @@ ander pad muteert `ProfileState` tijdens een run.
   hash gemeld (SV-06). `run_v1_migrated_v2.json` is de golden uitvoer van de migratie (SV-19).
 - **Referentiefixture v2 (stap 9.5a, F4-78):** `run_v2.json` is een lopende baasrun op een drankje-beslispunt (fase 2,
   fase 3 wachtend), gemaakt door `SaveFixtures.bossRunV2` met de echte regels; elk opgeslagen veld is gevuld of staat met
-  reden op de uitzonderingslijst van `SaveV2FreezeTests`. Nog niet bevroren: dat is stap 9.5b, na INT-05 en de EX-tests.
+  reden op de uitzonderingslijst van `SaveV2FreezeTests`.
+- **Savegame v2 bevroren (stap 9.5b, F4-80):** `SaveFixtures.frozen` pint de SHA-256 van alle vijf fixtures;
+  `SaveFixtures.write` (en `make-fixtures`) overschrijft een bevroren bestand nooit, ook niet met `--force`, en meldt
+  een gewijzigd of ontbrekend bevroren bestand als fout. `Fixtures/schema/run_v2_fields.txt` is de schemavingerafdruk
+  (SV-25): elk veldpad van `RunState` v2 met zijn JSON-soort. Een optioneel veld met een veilige standaard mag binnen
+  v2 (vingerafdruk bewust bijwerken, DECISION_LOG); verwijderen, hernoemen of van betekenis veranderen vraagt v3.
 - **Golden bestanden (`Fixtures/golden/`, F4-78):** `run_v2_continuation.json` (de fixture uitgespeeld met "drink" en
   met "skip") en `dt12_fights.json` (DT-12), gemaakt met `cinder-tool make-golden`. Per bewaarpunt de SHA-256 van de
   opgeslagen bytes en van de events; ze gelden bij de content- en balanshash waarmee ze gemaakt zijn (R-6). Een andere
@@ -784,6 +789,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.20 | Fase 4 stap 9.5b: §9 savegame v2 bevroren, `SaveFixtures.frozen`, schemavingerafdruk (F4-80) |
 | v1.19 | Fase 4 stap 9.5 (deelstap): §9 combinatiematrix `int05_matrix.json` en `GoldenMatrix` (F4-79) |
 | v1.18 | Fase 4 stap 9.5a: §9 referentiefixture v2, golden bestanden, `make-fixtures --force NAAM`, `make-golden` (F4-78) |
 | v1.17 | F4-76 bevestigd; F4-77 (een baas vlucht nooit: CV-17, laadcontrole); §6 gevechtsschema |

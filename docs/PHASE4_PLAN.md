@@ -14,7 +14,7 @@ macOS 277/277 · stap 9 in uitvoering: 9.1 (harnas: vergelijking op elk bewaarpu
 macOS 286/286 · 9.2 (inhoudelijke laadcontrole, strikte RNG-streams, F4-74) gereed, Linux +
 macOS 295/295 · 9.3 (opslaan na elke stap, `SaveFailed`, seriële schrijver, crash- en corruptietests, F4-75) gereed, Linux +
 macOS 303/303 · 9.4 (statistieken binnen de regelstappen, idempotente `finishCombat`, F4-76) gereed, Linux 314/314; F4-76 bevestigd, O-14 gesloten → F4-77 (een baas vlucht nooit: CV-17 en laadcontrole), Linux +
-macOS 316/316 · 9.5a (referentiefixture `run_v2.json` als lopende baasrun, golden vervolg drink/skip, DT-12 vijf gevechten, DT-13, PT-09, velddekking, F4-78; O-15 open) gereed, nog niet bevroren, Linux 328/328; deelstap INT-05 (420 gevechten, 419 golden, 1 uitgesloten om O-6(g)) en EX-01, 02, 05, 06, 07, 09, 10 (F4-79) gereed, Linux 340/340; volgende: macOS-controle, daarna 9.5b (bevriezen, na akkoord).
+macOS 316/316 · 9.5a (referentiefixture `run_v2.json` als lopende baasrun, golden vervolg drink/skip, DT-12 vijf gevechten, DT-13, PT-09, velddekking, F4-78; O-15 open) gereed, nog niet bevroren, Linux 328/328; deelstap INT-05 (420 gevechten, 419 golden, 1 uitgesloten om O-6(g)) en EX-01, 02, 05, 06, 07, 09, 10 (F4-79) gereed, Linux 340/340; macOS 340/340 · 9.5b (savegame v2 bevroren: vastgepinde fixtures, generator weigert ze ook met `--force`, schemavingerafdruk SV-25, F4-80) gereed, Linux 346/346; stap 9 afgerond.
 Basis: GAME_DESIGN §5–§7, BALANCING §2–§4, §7, §11–§13, TECHNICAL_ARCHITECTURE §3, §5.2–§5.5, §6–§9,
 CONTENT_CATALOG §3–§4, §7–§10, CONTENT_AUDIT (OP-01..10), DEVELOPMENT_ROADMAP Fase 4, TEST_STRATEGY §4–§7,
 de code van Fase 2–3 (`Packages/CinderCore`).
@@ -161,8 +161,8 @@ concrete waarden · `RunPhase` tijdens gevecht en beslispunt. Details: PHASE4_AU
 | P-3 | Een geldige `.tmp` die nieuwer is dan `.bak` wordt bij een ontbrekende of kapotte primaire save geladen en gepromoveerd; een ongeldige `.tmp` wordt verwijderd |
 
 ### Schemabeleid
-- v2 blijft "in ontwikkeling" tot het einde van stap 9 (er bestaan nog geen v2-saves buiten de repository); daarna wordt `run_v2.json` bevroren (SV-06). Volgorde (besluit B, stap 9.5): 9.5a referentiefixture en golden bestanden → INT-05 en EX-* → 9.5b bevriezen.
-- Een nieuw veld met een standaardwaarde via `normalize` vraagt geen nieuwe versie; verwijderen, hernoemen of van betekenis veranderen wel.
+- **v2 is bevroren (stap 9.5b, F4-80):** de fixtures zijn vastgepind (`SaveFixtures.frozen`, SV-06) en de generator overschrijft ze nooit; de schemavingerafdruk (SV-25) bewaakt elk veld. Daarvoor bleef v2 "in ontwikkeling" tot het einde van stap 9. Volgorde (besluit B, stap 9.5): 9.5a referentiefixture en golden bestanden → INT-05 en EX-* → 9.5b bevriezen.
+- Een nieuw **optioneel** veld met een veilige standaardwaarde mag binnen v2 (bestaande v2-saves blijven compatibel, vingerafdruk bewust bijgewerkt, registratie in DECISION_LOG); verwijderen, hernoemen of van betekenis veranderen vraagt v3 met een migratie (gebruikersbesluit 1, stap 9.5b).
 
 ---
 

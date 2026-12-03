@@ -15,8 +15,8 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 |---|---|
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency), SwiftUI voor de app (vanaf Fase 5) |
-| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) deelstap 9.1–9.4, 9.5a en de deelstap INT-05 + exploittests gereed; volgende: 9.5b (savegame v2 bevriezen, na akkoord)** |
-| **Tests** | `Tools/ci.sh`: **340/340 groen** op Linux (Swift 6.0.3); macOS (arm64) laatst 316/316 bij stap 9.4 + F4-77 (9.5a en de deelstap nog niet op macOS gecontroleerd), identieke contenthashes |
+| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); volgende: stap 10 (simulator), na akkoord** |
+| **Tests** | `Tools/ci.sh`: **346/346 groen** op Linux (Swift 6.0.3); macOS (arm64) laatst 340/340 bij de deelstap INT-05/EX (`8d87a94`), identieke contenthashes; 9.5b nog niet op macOS gecontroleerd, identieke contenthashes |
 | **Content** | 387 content-ID's in packs; 100 `ready` in `expanded` (62 in `core`), de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
 
@@ -243,8 +243,8 @@ ontgrendelingen, startopties, prestaties, codex/lore, en dagelijkse seed met Asn
 | 9.3 | Opslaan na elke vastgelegde stap, `SaveFailed`, één seriële schrijver per bestand, crash- en corruptietests (F4-75) | 303 ✅ |
 | 9.4 | Statistieken binnen de regelstappen, idempotente `finishCombat` (F4-76); een baas vlucht nooit (F4-77) | 316 ✅ |
 | 9.5a | Referentiefixture `run_v2.json` (lopende baasrun), golden vervolg drink/skip, DT-12, DT-13, PT-09, velddekking (F4-78) | 328 ✅ |
-| — | INT-05 combinatiematrix (420 gevechten, golden zonder open ontwerpvragen) en exploittests EX-01/02/05/06/07/09/10 (F4-79); geen problemen gevonden | **340 ✅** |
-| 9.5b | Savegame v2 definitief bevriezen | volgende (na akkoord) |
+| — | INT-05 combinatiematrix (420 gevechten, golden zonder open ontwerpvragen) en exploittests EX-01/02/05/06/07/09/10 (F4-79); geen problemen gevonden | 340 ✅ (macOS 340) |
+| 9.5b | Savegame v2 bevroren: vastgepinde fixtures, generator weigert ze ook met `--force`, schemavingerafdruk (F4-80) | **346 ✅** |
 | 10 | Simulator-basis en rapport (SIM-02), BALANCING §3/§13 meten | — |
 
 Openstaande ontwerpvragen staan in [DECISION_LOG §4](DECISION_LOG.md) (O-3 sudden-death-waarden, O-6
@@ -313,6 +313,10 @@ Alles hieronder zit in het Swift-package `Packages/CinderCore`. Er is nog geen a
   `int05_matrix.json`, behalve cellen die een open ontwerpvraag raken (O-6(e), O-6(g); issues 8 en 9). De
   exploittests bewijzen per OP-scenario dat de grens geraakt wordt en houdt (multiplier, heal, crit, counters,
   Laatste Wake, zelfschade, Zielensteen, vijandstenen).
+- **Savegame v2 bevroren** (stap 9.5b): de vijf savefixtures zijn met hun hash vastgepind en worden door de generator
+  nooit overschreven, ook niet met `--force`. Een vingerafdruk van alle velden van `RunState` v2 bewaakt het formaat:
+  een nieuw optioneel veld met een veilige standaard mag binnen v2 (bewust bijwerken en registreren), al het andere
+  vraagt v3 met een migratie.
 - **CombatEvent**: elke gebeurtenis (worp, initiatief, slag met trace, effect, onderdrukte trigger, heal,
   statustick, beslissing) is beschikbaar voor log, uitleg en tests.
 
@@ -409,7 +413,7 @@ Dit draait, vanuit de root van de repository:
 5. `swift test`, met een telling per testtarget;
 6. contentvalidatie per profiel (`core`, `expanded`, `lab`), met de contenthash.
 
-Bij succes eindigt het met `tests: 340 geslaagd, 0 gefaald` en `CI groen.`.
+Bij succes eindigt het met `tests: 346 geslaagd, 0 gefaald` en `CI groen.`.
 
 ### Los bouwen en testen
 ```bash
@@ -451,8 +455,9 @@ volledige slag-trace. Met `--save FILE` sla je het gevecht op om het later te he
 ```bash
 swift run cinder-tool make-fixtures DIR
 ```
-Schrijft ontbrekende savegame-fixtures. Een bestaande fixture wordt nooit stil vervangen: alleen met
-`--force NAAM` (bijvoorbeeld `--force run_v2.json`), en dan met de oude en nieuwe hash in de uitvoer.
+Schrijft ontbrekende savegame-fixtures. Savegame v2 is bevroren: de fixtures in `SaveFixtures.frozen` worden nooit
+overschreven, ook niet met `--force` (de weigering staat in de uitvoer); een bevroren bestand met andere bytes geeft
+een fout. Andere bestanden worden alleen met `--force NAAM` vervangen, met de oude en nieuwe hash in de uitvoer.
 
 ```bash
 swift run cinder-tool make-golden Tests/CinderCoreTests/Fixtures/golden
@@ -475,10 +480,10 @@ ernaar, en `check_doc_refs.py` controleert dat er geen ongedefinieerde ID's zijn
 | **DT** determinisme | DT-09 (onafgebroken = opslaan/laden op elk bewaarpunt), DT-10, DT-11, DT-12 (golden gevechten), DT-13 (byte-identieke saves) | identiek vervolg op Linux én macOS |
 | **INT** integratie | INT-01..04 (keten per profiel), INT-05 (combinatiematrix, 420 gevechten) | systemen werken samen, ook in combinaties |
 | **EX** exploits | EX-01, 02, 05, 06, 07, 09, 10 (één per OP-scenario) | geen build breekt een plafond of budget |
-| **SV** savegame | schema v1/v2, migraties, corrupte bestanden, inhoudelijke laadcontrole, crashes bij elke schrijfstap, afsluiting, referentiefixture met velddekking | oude saves blijven laden, niets gaat stil verloren of dubbel |
+| **SV** savegame | schema v1/v2, migraties, corrupte bestanden, inhoudelijke laadcontrole, crashes bij elke schrijfstap, afsluiting, referentiefixture met velddekking, bevroren fixtures (SV-06) en schemavingerafdruk (SV-25) | oude saves blijven laden, niets gaat stil verloren of dubbel |
 | **SIM / PLAY / UX / PF** | simulator, speeltests, UI, performance | volgen in latere fasen |
 
-Huidige stand: **340 tests groen** (339 CinderCore + 1 CinderExpansion) op Linux; macOS laatst 316/316 (stap 9.4 + F4-77). De contenthashes
+Huidige stand: **346 tests groen** (345 CinderCore + 1 CinderExpansion) op Linux; macOS laatst 340/340 (deelstap INT-05/EX). De contenthashes
 zijn op beide platforms identiek: core `f125cb6c…`, expanded `b4865cf5…`, lab `9a0230af…`.
 
 ---

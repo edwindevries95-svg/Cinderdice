@@ -7,7 +7,8 @@ import Foundation
 //   cinder-tool seed [CODE]          show a seed code, or a fresh one
 //   cinder-tool daily YYYY-MM-DD     show the daily seed for a date
 //   cinder-tool make-fixtures DIR [--force NAME …]   write missing save fixtures of the current schema versions (SV-06);
-//                                    an existing fixture is only replaced when named after --force, and reported
+//                                    an existing fixture is only replaced when named after --force, and reported;
+//                                    a frozen fixture (SaveFixtures.frozen, F4-80) never
 //   cinder-tool make-golden DIR [--fixtures DIR] [--force]   write the golden records (DT-12, DT-13, INT-05); an existing one
 //                                    that differs is reported and only replaced with --force
 //   cinder-tool simulate-combat --seed CODE [--enemy ID] [--hp N] [--save FILE]
@@ -64,24 +65,23 @@ case "make-fixtures":
     guard let dir = args.dropFirst().first, !dir.hasPrefix("--") else { print("usage: cinder-tool make-fixtures DIR [--force NAME …]"); exit(1) }
     let forced = Set(args.drop { $0 != "--force" }.dropFirst())
     do {
-        let folder = URL(fileURLWithPath: dir)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for (name, data) in try SaveFixtures.files() {
-            let target = folder.appendingPathComponent(name)
-            guard let old = FileManager.default.contents(atPath: target.path) else {
-                try data.write(to: target)
-                print("wrote \(name) (sha256 \(SHA256.hex(data)))")
-                continue
-            }
-            if old == data { print("unchanged \(name)"); continue }
-            let change = "sha256 \(SHA256.hex(old)) → \(SHA256.hex(data))"
-            if forced.contains(name) {
-                try data.write(to: target)
-                print("OVERWROTE \(name): \(change)")
-            } else {
-                print("kept \(name): differs from the generator (\(change)); fixtures are never replaced silently, name it after --force to replace it")
+        var failed = false
+        for outcome in try SaveFixtures.write(try SaveFixtures.files(), to: URL(fileURLWithPath: dir), force: forced) {
+            switch outcome {
+            case .wrote(let name, let sha): print("wrote \(name) (sha256 \(sha))")
+            case .unchanged(let name): print("unchanged \(name)")
+            case .frozen(let name, let generated, let forced):
+                print("frozen \(name): kept\(forced ? "; --force refused: savegame v2 fixtures are frozen (F4-80), a format change needs schema v3" : "") (generator now \(generated.prefix(12)))")
+            case .frozenChanged(let name, let actual, let pinned):
+                print("ERROR \(name) is frozen but its bytes changed (sha256 \(actual) ≠ pinned \(pinned)); restore it from git"); failed = true
+            case .frozenMissing(let name, let generated, let pinned):
+                print("ERROR \(name) is frozen and missing; the recipe gives \(generated) ≠ pinned \(pinned); restore it from git"); failed = true
+            case .kept(let name, let old, let new):
+                print("kept \(name): differs from the generator (sha256 \(old) → \(new)); fixtures are never replaced silently, name it after --force to replace it")
+            case .overwrote(let name, let old, let new): print("OVERWROTE \(name): sha256 \(old) → \(new)")
             }
         }
+        if failed { exit(1) }
     } catch {
         print("error: \(error)"); exit(2)
     }

@@ -104,7 +104,22 @@ final class SaveV2FreezeTests: XCTestCase {
     /// The exceptions given a value in a copy: then every field is used, and the state survives encoding, the save
     /// envelope and decoding byte for byte. So the v2 format of every field is checked, filled by the fixture or here.
     func test_theExceptionsRoundTripWithValues() throws {
-        var run = try loadFixture().document
+        let run = Self.filled(try loadFixture().document)
+        XCTAssertEqual(try FieldCoverage.report(run).unused, [:])
+        let json = try JSONValue.encode(run)
+        let decoded = try json.decode(RunState.self)
+        XCTAssertEqual(decoded, run)
+        XCTAssertEqual(try JSONValue.encode(decoded).canonicalString(), json.canonicalString())
+        let envelope = SaveEnvelope(kind: .run, schemaVersion: 2, appVersion: "test", contentHash: nil, savedAt: "2026-12-01T12:00:00Z", payload: json)
+        let parsed = try SaveEnvelope.parse(envelope.data)
+        XCTAssertEqual(parsed.data, envelope.data)
+        XCTAssertEqual(try parsed.payload.decode(RunState.self), run)
+    }
+
+    /// The fixture with every exception filled too: every field of RunState v2 holds a value (also the base of the
+    /// schema fingerprint, SV-25).
+    static func filled(_ fixture: RunState) -> RunState {
+        var run = fixture
         let crown = run.hero.dice.first { $0.defID == "die.crown" }!.iid
         run.hero.archetype = "archetype.any"
         run.hero.upgrades = ["upgrade.any"]
@@ -125,15 +140,7 @@ final class SaveV2FreezeTests: XCTestCase {
         run.combat!.lastRolls.enemy!.roll.dice[0].iid = DieIID(1)
         run.combat!.lastRolls.enemy!.roll.dice[0].rule = .twin
         run.combat!.lastRolls.enemy!.roll.dice[0].special = "face.crown"
-        XCTAssertEqual(try FieldCoverage.report(run).unused, [:])
-        let json = try JSONValue.encode(run)
-        let decoded = try json.decode(RunState.self)
-        XCTAssertEqual(decoded, run)
-        XCTAssertEqual(try JSONValue.encode(decoded).canonicalString(), json.canonicalString())
-        let envelope = SaveEnvelope(kind: .run, schemaVersion: 2, appVersion: "test", contentHash: nil, savedAt: "2026-12-01T12:00:00Z", payload: json)
-        let parsed = try SaveEnvelope.parse(envelope.data)
-        XCTAssertEqual(parsed.data, envelope.data)
-        XCTAssertEqual(try parsed.payload.decode(RunState.self), run)
+        return run
     }
 
     // MARK: DT-13
@@ -220,7 +227,7 @@ final class SaveV2FreezeTests: XCTestCase {
         let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures")
         func snapshot() throws -> [String: String] {
             var out: [String: String] = [:]
-            for sub in ["saves", "golden"] {
+            for sub in ["saves", "golden", "schema"] {
                 let folder = source.appendingPathComponent(sub)
                 for name in try FileManager.default.contentsOfDirectory(atPath: folder.path) {
                     out["\(sub)/\(name)"] = SHA256.hex(try Data(contentsOf: folder.appendingPathComponent(name)))
@@ -240,7 +247,7 @@ final class SaveV2FreezeTests: XCTestCase {
         XCTAssertEqual(goldenTemporaries(), temporaries, "temporary golden directories are removed")
         XCTAssertEqual(Set(before.keys), ["saves/run_v1.json", "saves/run_v1_migrated_v2.json", "saves/run_v2.json", "saves/profile_v1.json",
                                           "saves/settings_v1.json", "golden/run_v2_continuation.json", "golden/dt12_fights.json",
-                                          "golden/int05_matrix.json"])
+                                          "golden/int05_matrix.json", "schema/run_v2_fields.txt"])
     }
 
     // MARK: PT-09
