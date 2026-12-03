@@ -64,6 +64,7 @@ final class SaveContentCheckTests: XCTestCase {
                          database db: ContentDatabase? = nil, file: StaticString = #filePath, line: UInt = #line) throws {
         let m = try primary(bad, over: good, in: label.replacingOccurrences(of: " ", with: "-"))
         let before = FileManager.default.contents(atPath: m.url(saveName).path)
+        let backupBefore = try XCTUnwrap(FileManager.default.contents(atPath: m.url(saveName + ".bak").path), label, file: file, line: line)
         let loaded = try XCTUnwrap(try m.load(RunState.self, from: saveName, database: db ?? database, balance: balance), label, file: file, line: line)
         XCTAssertEqual(loaded.source, .backup, label, file: file, line: line)
         XCTAssertEqual(ResumeHarness.diff(loaded.document, good), [], "\(label): the backup is loaded unchanged", file: file, line: line)
@@ -71,6 +72,8 @@ final class SaveContentCheckTests: XCTestCase {
         XCTAssertTrue(incompatible.contains { r in ([reason] + also).allSatisfy(r.contains) }, "\(label): \(incompatible)", file: file, line: line)
         XCTAssertTrue(loaded.notes.contains { if case .loadedFromBackup = $0 { return true }; return false }, label, file: file, line: line)
         XCTAssertEqual(FileManager.default.contents(atPath: m.url(saveName).path), before, "\(label): the primary is kept as it was", file: file, line: line)
+        XCTAssertEqual(FileManager.default.contents(atPath: m.url(saveName + ".bak").path), backupBefore,
+                       "\(label): the backup is untouched, byte for byte", file: file, line: line)
         let copies = try FileManager.default.contentsOfDirectory(atPath: m.quarantineDirectory.path)
         XCTAssertTrue(copies.contains { $0.hasSuffix(".reason.txt") }, label, file: file, line: line)
         XCTAssertFalse(FileManager.default.fileExists(atPath: m.url(saveName + ".tmp").path), label, file: file, line: line)
@@ -193,13 +196,16 @@ final class SaveContentCheckTests: XCTestCase {
         var active = try harness.session(good)
         let m = try primary(try json(good) { $0.combat!.enemy.dice.removeLast() }, over: good, in: "active")
         try FileManager.default.removeItem(at: m.url(saveName + ".bak"))
+        let badBytes = FileManager.default.contents(atPath: m.url(saveName).path)
         XCTAssertThrowsError(try CombatSession.resume(from: m, database: database, balance: balance, rules: CombatEngine())) {
             guard case SaveManager.Error.incompatible = $0 else { return XCTFail("\($0)") }
         }
         XCTAssertEqual(active.run, good)
-        XCTAssertNoThrow(try harness.step(&active))
-        // The bad file is still there (P-1), so it is not lost either.
-        XCTAssertTrue(FileManager.default.fileExists(atPath: m.url(saveName).path))
+        // … and plays on to the end exactly as without the failed attempt.
+        var reference = try harness.session(good)
+        XCTAssertEqual(ResumeHarness.compare(try harness.segments(&active), try harness.segments(&reference), label: "active session"), [])
+        // The bad file is still there unchanged (P-1), so it is not lost either.
+        XCTAssertEqual(FileManager.default.contents(atPath: m.url(saveName).path), badBytes)
 
         // A session is never built on a run that does not fit the content, however it was obtained.
         var bad = good
