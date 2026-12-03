@@ -58,7 +58,10 @@ public enum GoldenMatrix {
     }
 
     /// The cells of one profile, in a fixed order (row, layer, opponent); numbers continue over the profiles.
-    public static func cells(profile: RulesetProfile, database db: ContentDatabase, balance: BalanceConfig) throws -> [Cell] {
+    /// `seed` replaces the seed of a cell (by cell number) for other uses of the same recipe (the simulator's SIM-04,
+    /// F4-87); the golden matrix always uses the default `seedBase + number`.
+    public static func cells(profile: RulesetProfile, database db: ContentDatabase, balance: BalanceConfig,
+                             seed: ((Int) -> UInt64)? = nil) throws -> [Cell] {
         let offset = (profiles.firstIndex(of: profile) ?? 0) * rows.count * layers.count * opponents.count
         let factory = EnemyFactory(database: db, balance: balance)
         var out: [Cell] = []
@@ -70,7 +73,7 @@ public enum GoldenMatrix {
                     var meta = MetaLoadout.empty
                     if full || layer.name == "relics" { meta.relics = relics.map { RelicLoadoutEntry(defID: $0, stars: 1) } }
                     if full || layer.name == "pet" { meta.pet = .init(defID: pets[o % pets.count], level: 1) }
-                    var run = try RunFactory.newRun(runID: SaveFixtures.runID, seed: RunSeed(seedBase &+ UInt64(number)),
+                    var run = try RunFactory.newRun(runID: SaveFixtures.runID, seed: RunSeed(seed?(number) ?? seedBase &+ UInt64(number)),
                                                     ruleset: profile == .core ? .core : .expanded, stage: "stage.gravefields",
                                                     meta: meta, database: db, balance: balance)
                     run.floor = opponent.boss ? bossFloor : normalFloor

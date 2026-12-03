@@ -16,7 +16,7 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency), SwiftUI voor de app (vanaf Fase 5) |
 | **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); volgende: stap 10 (simulator)** |
-| **Tests** | `Tools/ci.sh`: **356/356 groen** op Linux (Swift 6.0.3), inclusief UT-CMB-11 (`onLowHP`, F4-81) en UT-CMB-12 (O-6-bevestigingen F4-82..86 en de volgorde van de rondestart F4-66); macOS (arm64) **346/346 groen** bij 9.5b (`0424a85`), de latere commits nog niet op macOS gecontroleerd: identieke contenthashes, golden bestanden (DT-12, DT-13, INT-05) gelijk |
+| **Tests** | `Tools/ci.sh`: **360/360 groen** op Linux (Swift 6.0.3), inclusief de simulatortests van stap 10; macOS (arm64) **356/356 groen** bij `cff40cc`, identieke contenthashes: identieke contenthashes, golden bestanden (DT-12, DT-13, INT-05) gelijk |
 | **Content** | 387 content-ID's in packs; 100 `ready` in `expanded` (62 in `core`), de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
 
@@ -246,8 +246,8 @@ ontgrendelingen, startopties, prestaties, codex/lore, en dagelijkse seed met Asn
 | — | INT-05 combinatiematrix (420 gevechten, golden zonder open ontwerpvragen) en exploittests EX-01/02/05/06/07/09/10 (F4-79); geen problemen gevonden | 340 ✅ (macOS 340) |
 | 9.5b | Savegame v2 bevroren: vastgepinde fixtures, generator weigert ze ook met `--force`, schemavingerafdruk (F4-80) | **346 ✅** (macOS 346) |
 | O-7 | `onLowHP(p)` definitief (F4-81): elke schadebron controleert haar eigen daling, geneste schade vuurt nooit twee keer; UT-CMB-11 | **350 ✅** |
-| O-6 | O-6(a)–(d), (f) bevestigd (F4-82..F4-86): Echo-keuze, `addEcho`, worp-slagmodifiers, statusdood, gezel-cooldown; daarna F4-84-reikwijdte en F4-66-volgorde van de rondestart bevestigd; code ongewijzigd, UT-CMB-12 | **356 ✅** |
-| 10 | Simulator-basis en rapport (SIM-02), BALANCING §3/§13 meten | — |
+| O-6 | O-6(a)–(d), (f) bevestigd (F4-82..F4-86): Echo-keuze, `addEcho`, worp-slagmodifiers, statusdood, gezel-cooldown; daarna F4-84-reikwijdte en F4-66-volgorde van de rondestart bevestigd; code ongewijzigd, UT-CMB-12 | **356 ✅** (macOS 356) |
+| 10 | Simulator-basis (F4-87): `simulate-batch`, SIM-02 (BALANCING §13) en SIM-04 (O-3, voorlopig), `sim_compare.py`; meetrapport volgt | **360 ✅** |
 
 Openstaande ontwerpvragen staan in [DECISION_LOG §4](DECISION_LOG.md) (O-3 sudden-death-waarden, O-6(e)
 Laatste Wake bij effectschade, O-6(g) `onKill` bij een kill zonder slot). De andere O-6-punten zijn bevestigd (F4-82..F4-86). Ze staan ook als open issues op GitHub. O-7 is besloten (F4-81): `onLowHP(p)` vuurt
@@ -420,7 +420,7 @@ Dit draait, vanuit de root van de repository:
 5. `swift test`, met een telling per testtarget;
 6. contentvalidatie per profiel (`core`, `expanded`, `lab`), met de contenthash.
 
-Bij succes eindigt het met `tests: 356 geslaagd, 0 gefaald` en `CI groen.`.
+Bij succes eindigt het met `tests: 360 geslaagd, 0 gefaald` en `CI groen.`.
 
 ### Los bouwen en testen
 ```bash
@@ -460,6 +460,14 @@ Speelt een gevecht met de echte regels en print elk bewaarpunt en elk `CombatEve
 volledige slag-trace. Met `--save FILE` sla je het gevecht op om het later te hervatten.
 
 ```bash
+swift run -c release cinder-tool simulate-batch --n 10000 --sim04-reps 20 --out reports/sim-DATUM-COMMIT --commit COMMIT --date DATUM
+```
+De simulator van stap 10 (F4-87): SIM-02 (de scenario's van BALANCING §13: rondeschade, rondes, winst, HP-verlies) en
+SIM-04 (sudden death uit en met start 10/18, 12/20, 14/22 over de INT-05-builds). Schrijft `report.md` en CSV-bestanden;
+dezelfde commit, configuratie en seeds geven dezelfde uitkomst. `balance.json` wordt niet gewijzigd: varianten bestaan
+alleen in het geheugen. Duurt met de standaardaantallen ongeveer 25 minuten.
+
+```bash
 swift run cinder-tool make-fixtures DIR
 ```
 Schrijft ontbrekende savegame-fixtures. Savegame v2 is bevroren: de fixtures in `SaveFixtures.frozen` worden nooit
@@ -490,7 +498,7 @@ ernaar, en `check_doc_refs.py` controleert dat er geen ongedefinieerde ID's zijn
 | **SV** savegame | schema v1/v2, migraties, corrupte bestanden, inhoudelijke laadcontrole, crashes bij elke schrijfstap, afsluiting, referentiefixture met velddekking, bevroren fixtures (SV-06) en schemavingerafdruk (SV-25) | oude saves blijven laden, niets gaat stil verloren of dubbel |
 | **SIM / PLAY / UX / PF** | simulator, speeltests, UI, performance | volgen in latere fasen |
 
-Huidige stand: **356 tests groen** (355 CinderCore + 1 CinderExpansion) op Linux; macOS 346/346 bij stap 9.5b (`0424a85`). De contenthashes
+Huidige stand: **360 tests groen** (359 CinderCore + 1 CinderExpansion) op Linux; macOS 356/356 bij `cff40cc`. De contenthashes
 zijn op beide platforms identiek: core `f125cb6c…`, expanded `b4865cf5…`, lab `9a0230af…`.
 
 ---
@@ -511,6 +519,12 @@ Controleert dat de catalogus en de packs dezelfde 387 ID's hebben.
 python3 Tools/check_catalog_ids.py CONTENT_CATALOG.md --compare docs/history/CONTENT_CATALOG_v0.3.md
 ```
 Vergelijkt de catalogus-ID's met een eerdere versie.
+
+```bash
+python3 Tools/sim_compare.py reports/sim-DATUM-COMMIT
+```
+Vergelijkt de gemeten rondeschade van `simulate-batch` met de exacte verwachting van `round_ev.py --rounding` (±2 % per
+scenario) en voegt de tabel aan het rapport toe.
 
 ```bash
 python3 Tools/combo_odds.py

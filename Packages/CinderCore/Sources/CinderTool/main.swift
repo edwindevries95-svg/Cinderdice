@@ -12,6 +12,8 @@ import Foundation
 //   cinder-tool make-golden DIR [--fixtures DIR] [--force]   write the golden records (DT-12, DT-13, INT-05); an existing one
 //                                    that differs is reported and only replaced with --force
 //   cinder-tool simulate-combat --seed CODE [--enemy ID] [--hp N] [--save FILE]
+//   cinder-tool simulate-batch [--n 10000] [--sim04-reps 20] [--profiles core,expanded] [--out DIR] [--commit C] [--date D]
+//                                    SIM-02 and SIM-04 of step 10 (F4-87): report.md + CSV; compare with Tools/sim_compare.py
 //                                    play a scenario fight (CombatEngine) to the end and print every event and save point (DT-10)
 
 func argument(_ name: String, in args: [String]) -> String? {
@@ -151,7 +153,20 @@ case "simulate-combat":
     } catch {
         print("error: \(error)"); exit(2)
     }
+case "simulate-batch":
+    // Fase 4 step 10 (F4-87): SIM-02 and SIM-04 → report.md and CSV files in --out (release build recommended).
+    let n = argument("--n", in: args).flatMap(Int.init) ?? 10_000
+    let reps = argument("--sim04-reps", in: args).flatMap(Int.init) ?? 20
+    let profiles = (argument("--profiles", in: args) ?? "core,expanded").split(separator: ",").compactMap { RulesetProfile(rawValue: String($0)) }
+    let out = URL(fileURLWithPath: argument("--out", in: args) ?? "reports/sim")
+    do {
+        try SimBatch(n: n, reps: reps, commit: argument("--commit", in: args) ?? "unknown", date: argument("--date", in: args) ?? "unknown",
+                     out: out, profiles: profiles).run()
+        print("simulate-batch: written to \(out.path)")
+    } catch {
+        print("error: \(error)"); exit(2)
+    }
 default:
-    print("usage: cinder-tool validate|seed|daily|make-fixtures|make-golden|simulate-combat …  (CinderExpansion \(CinderExpansion.version))")
+    print("usage: cinder-tool validate|seed|daily|make-fixtures|make-golden|simulate-combat|simulate-batch …  (CinderExpansion \(CinderExpansion.version))")
     exit(args.isEmpty ? 0 : 1)
 }
