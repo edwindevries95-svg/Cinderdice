@@ -2,12 +2,12 @@ import Foundation
 import XCTest
 @testable import CinderCore
 
-/// DT-09 harness (Fase 4 step 2a): "uninterrupted ↔ save and load at every save point". Every later step uses it as
+/// DT-09 harness (Fase 4 step 2a; since step 7 with the CombatEngine in audit mode, so PT-08 is checked as well): "uninterrupted ↔ save and load at every save point". Every later step uses it as
 /// acceptance with the real rules (PHASE4_PLAN §5).
 struct ResumeHarness {
     let database: ContentDatabase
     let balance: BalanceConfig
-    var rules: CombatRules = ProbeCombatRules()
+    var rules: CombatRules = CombatEngine(audit: true)
 
     struct Checkpoint {
         /// Number of events before this save point.

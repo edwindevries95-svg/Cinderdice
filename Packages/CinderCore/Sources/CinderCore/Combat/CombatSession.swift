@@ -1,8 +1,7 @@
 import Foundation
 
 // CombatSession (Fase 4 step 2a, F4-34, TECH §5.2): plays a fight from save point to save point and guards the
-// resume contract. The rules of a round sit behind `CombatRules`; until the CombatEngine exists (step 7) the
-// trivial `ProbeCombatRules` is used to test the framework.
+// resume contract. The rules of a round sit behind `CombatRules`; the game's rules are the `CombatEngine` (step 7).
 //
 // Contract (F4-34): at a save point every effect before the cursor is fully applied (state, budgets, RNG) and none
 // after it. A rule step works on a copy of the run and is committed only when it ends on a valid save point, so a
@@ -11,29 +10,26 @@ import Foundation
 /// How far `advance` plays (TECH §5.1 `GameAction.advanceCombat`).
 public enum CombatAdvance: String, Codable, Sendable { case nextDecision, end }
 
-/// What happened in a fight, in order. Events are not saved; they can change freely between versions.
-public enum CombatEvent: Codable, Equatable, Sendable {
-    case roundStarted(round: Int)
-    case diceRolled(side: RollSide, values: [Int], rite: ContentID?)
-    case damage(target: RollSide, amount: Int, hpLeft: Int)
-    case decision(point: DecisionPoint)
-    case decided(kind: DecisionKind, option: String)
-    case potion(healed: Int, chargesLeft: Int)
-    case roundEnded(round: Int)
-    case combatEnded(outcome: CombatOutcome)
-}
-
 /// Everything a rule step may read besides the run: content, balance and the dice machinery (R-1).
 public struct CombatContext: Sendable {
     public let database: ContentDatabase
     public let balance: BalanceConfig
     public let pipeline: RollPipeline
     public let detector: ComboDetector
+    /// The domain services the CombatEngine coordinates (step 7); each keeps its own rules.
+    public let effects: EffectResolver
+    public let strikes: StrikeResolver
+    public let statuses: StatusSystem
+    public let caps: CapPolicy
 
     public init(database: ContentDatabase, balance: BalanceConfig, ruleset: Ruleset) {
         self.database = database; self.balance = balance
         pipeline = RollPipeline(database: database, balance: balance)
         detector = ComboDetector(database: database, ruleset: ruleset, balance: balance)
+        effects = EffectResolver(database: database, balance: balance)
+        strikes = StrikeResolver(balance: balance)
+        statuses = StatusSystem(balance: balance)
+        caps = CapPolicy(balance)
     }
 }
 

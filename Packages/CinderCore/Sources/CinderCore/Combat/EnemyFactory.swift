@@ -152,7 +152,8 @@ public struct EnemyFactory: Sendable {
     // MARK: Starting a fight
 
     /// Starts a fight in `run` (which must have none) on the run's floor and Stage: the hero's stats from the stack
-    /// (or `heroStats`), the enemy from the blueprint, both frozen (R-4), cursor `roundStart(1)`.
+    /// (or `heroStats`), the enemy from the blueprint, both frozen (R-4), the pet with its ability ready (F4-28),
+    /// cursor `roundStart(1)`.
     public func start(_ run: inout RunState, enemy: ContentID?, encounter: CombatState.Encounter = .normal, shadows: Int = 0,
                       heroStats: CombatStats? = nil) throws {
         let blueprint = try make(enemy, encounter: encounter, floor: run.floor, stage: run.stageID, shadows: shadows,
@@ -167,7 +168,8 @@ public struct EnemyFactory: Sendable {
         run.hero.hp = min(run.hero.hp, hero.maxHP)
         run.combat = CombatState(encounter: blueprint.encounter, cursor: .roundStart(1), round: 0,
                                  enemy: EnemyCombatant(id: blueprint.id, hp: enemyStats.maxHP, dice: dice, traits: blueprint.traits),
-                                 hero: CombatSide(stats: hero), enemySide: CombatSide(stats: enemyStats))
+                                 hero: CombatSide(stats: hero), enemySide: CombatSide(stats: enemyStats),
+                                 pet: run.metaSnapshot.pet.map { PetCombatState(defID: $0.defID) })   // F4-28: ability ready
         run.phase = .combat
     }
 }

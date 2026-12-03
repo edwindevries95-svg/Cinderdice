@@ -27,10 +27,10 @@ public enum CombatScenario {
         return run
     }
 
-    /// Plays a probe fight to the end, one save point at a time, and renders every event and save point as one line
+    /// Plays a scenario fight with the real rules (CombatEngine) to the end, one save point at a time, and renders every event and save point as one line
     /// of canonical JSON (DT-10). Decisions use the automatic choice (F4-33).
     public static func simulate(_ run: RunState, database: ContentDatabase, balance: BalanceConfig,
-                                rules: CombatRules = ProbeCombatRules()) throws -> (lines: [String], final: RunState) {
+                                rules: CombatRules = CombatEngine()) throws -> (lines: [String], final: RunState) {
         var session = try CombatSession(run: run, rules: rules,
                                         context: CombatContext(database: database, balance: balance, ruleset: run.ruleset))
         let threshold = balance.combat.decisionHPThreshold

@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.10
+# CINDERDICE — Technische Architectuur v1.11
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -251,13 +251,34 @@ de cursor; laden voert niets uit en trekt niets. Opslaan midden in een slag kan 
   een kopie van de run en wordt alleen vastgelegd als hij eindigt op een geldig volgend bewaarpunt
   (`roundStart(n+1)`, beslispunt of einde in dezelfde ronde, invarianten in orde); anders `contractViolated` en blijft
   de sessie ongewijzigd. Een half gespeelde ronde is dus nooit zichtbaar of op te slaan.
-- `ProbeCombatRules`: een bewust triviaal proefgevecht (echte worpen en rites op stream `combat`, schade = som van
-  de waarden, beslispunt drankje, afsluiting) om het raamwerk te toetsen. **Geen spelregel**; de CombatEngine
-  (stap 7) vervangt het.
+- ~~`ProbeCombatRules`~~ (stap 2a, triviaal proefgevecht om het raamwerk te toetsen) is in stap 7 verwijderd; alles
+  (simulatie, `cinder-tool`, harnas, DT-09..11) draait nu op de `CombatEngine`.
 - `CombatScenario`: held + vijand zonder volledige run (vijandwaarden ongeschaald uit content, heldstats expliciet
   tot stap 3); `simulate` geeft elke gebeurtenis en elk bewaarpunt als canonieke JSON-regel.
 - `cinder-tool simulate-combat --seed CODE [--enemy ID] [--hp N] [--save FILE]` voor DT-10.
 - `CombatEvent` wordt niet opgeslagen en mag per versie veranderen.
+
+**Implementatie (Fase 4 stap 7, `Combat/CombatEngine.swift`, `Combat/CombatEvent.swift`; F4-64..68).**
+- `CombatEngine` is de `CombatRules` van het spel en alleen coördinator: worpen, waardewijzigers, ★ en rite komen uit
+  RollPipeline/ComboDetector/StrikeEvaluator; triggers, condities, budgetten en toestandseffecten uit de EffectResolver
+  (die slageffecten en `custom` teruggeeft); één slag uit de StrikeResolver; statussen uit het StatusSystem; effectieve
+  stats uit de StatModifierStack (+ statusmodifiers + `activePassives`); plafonds uit CapPolicy. `CombatContext` draagt
+  die diensten. Wie slaat (Doornsteen niet) leest de engine via `StrikeEvaluator.strikes`, dezelfde lezing als de
+  rite-keuze.
+- Ronde n: rondestart (F4-66) → worpen held, vijand → worp-events (F4-65) → initiatief → slagen om en om per
+  combinatiewaarde met Echo na de eigen laatste slag (F4-64); per slag `onStrike` → StrikeResolver → trace-events →
+  dood-check doel (Laatste Wake) → `onKill` of counter → dood-check aanvaller (F4-13) → rondeeinde of afsluiting (F4-68).
+  Sudden death via `StrikeInput.damageFactor` (`CombatEngine.suddenDeathFactor`).
+- De boekhouding van één ronde (worpen, slageffecten uit de worp, Echo's) leeft alleen binnen één regelstap; alles wat
+  een bewaarpunt overleeft staat in `RunState` (R-1). `CombatEngine.advance(_:until:threshold:context:)` loopt via
+  `CombatSession`, dus via het hervattingscontract.
+- `CombatEngine(audit: true)` controleert na elk event de PT-08-invarianten (RunState-invarianten, heal-plafond,
+  multCap, crit-plafond, geen counter op counter, budgetten) en gooit bij een schending; het DT-09-harnas speelt zo.
+- `CombatEvent`: `roundStarted`, `heal`, `statusTick`, `diceRolled`, `initiative`, `strike(StrikeTrace)` (gewoon,
+  Echo, Counter, gezelschade), `effect(EffectLog)`, `suppressed`, `shieldExpired`, `roundEnded`, `decision`,
+  `decided`, `potion`, `combatEnded`.
+- `EnemyFactory.start` legt de gezel vast met zijn vaardigheid klaar (F4-28). De ID-remapper van SaveManager laat
+  `path`-waarden (`ScheduledEffect.path`, bijv. `pet.ability`) ongemoeid: dat zijn plaatsen in een record, geen ID's.
 
 **Determinismeregels (F4-35).**
 | # | Regel |
@@ -707,6 +728,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v0.3 | Audit TC-01..11: Dobbelslag, RollPipeline, ComboDetector-contexten, TriggerBudget, CapPolicy, DieInstance (toen §6.1) |
 | v1.0 | Profielen (§3), packs als eigen hoofdstuk (§4), gesloten effectvocabulaire (§6), DieInstance nu §7.2 met `origin`, HeroState met Graveertekens, ProfileState met prestaties/codex/daily, BalanceConfig-keys (§8), replay en contentHash (§9), simulator (§12), risico's (§14) |
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
+| v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.9 | Fase 4 stap 5: §5.5 implementatie StrikeResolver, StrikeTrace, StrikeEvaluator (F4-58..60) |
 | v1.8 | Fase 4 stap 4: §6.4 implementatie EffectResolver, EffectContext, ResourceBudget (F4-53..57) |
 | v1.7 | Fase 4 stap 3: §5.3 implementatie StatModifierStack, StatBreakdown, CapPolicy-grenzen, lint |

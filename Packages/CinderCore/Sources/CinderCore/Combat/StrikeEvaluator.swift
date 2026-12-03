@@ -64,19 +64,9 @@ public struct StrikeEvaluator: RollEvaluator, Equatable {
         var bonuses: [RiteBonus] = []
         for die in roll.dice {
             var factors: [DieFactor] = []
-            if let def = database[die.defID], def.isReady {
-                for entry in def.allEffects where entry.spec.trigger == "onStrike" && usable(entry.spec) {
-                    guard let args = entry.spec.effect["modifyStrike"] else { continue }
-                    let values: [Int]?
-                    switch entry.spec.condition {
-                    case nil: values = nil
-                    case let c?:
-                        guard let v = c["valueIs"] else { continue }
-                        values = v.arrayValue?.compactMap(\.intValue) ?? v.intValue.map { [$0] }
-                    }
-                    if args["noStrike"]?.boolValue == true { factors.append(DieFactor(values: values, mult: 0)) }
-                    if let m = amount(args, "mult", def) { factors.append(DieFactor(values: values, mult: m)) }
-                }
+            for line in strikeLines(of: die, run: run, resolver: resolver) {
+                if line.noStrike { factors.append(DieFactor(values: line.values, mult: 0)) }
+                if let m = line.mult { factors.append(DieFactor(values: line.values, mult: m)) }
             }
             perSlot[die.slot] = factors
             // Crown faces: a bonus to the rite of the scoring dice when the rite is high enough (F4-10).
@@ -100,5 +90,31 @@ public struct StrikeEvaluator: RollEvaluator, Equatable {
         let factors = roll.dice.flatMap { d in Array(repeating: perSlot[d.slot] ?? [], count: d.countsAs) }
         return StrikeEvaluator(atk: atk, divisor: balance.combat.strikeDivisor, multCap: balance.caps.multCap,
                                dieFactors: factors, riteBonuses: bonuses)
+    }
+
+    /// The die's own unconditional or `valueIs` `onStrike` → `modifyStrike` lines (F4-59): for which values they hold
+    /// (nil = always), whether they stop the strike (`noStrike`) and their `mult`. Shared by the evaluator and the
+    /// CombatEngine (which dice strike this round, F4-9/F4-64), so both read the content the same way.
+    static func strikeLines(of die: DieRoll, run: RunState, resolver: EffectResolver) -> [(values: [Int]?, noStrike: Bool, mult: Double?)] {
+        guard let def = resolver.database[die.defID], def.isReady else { return [] }
+        var out: [(values: [Int]?, noStrike: Bool, mult: Double?)] = []
+        for entry in def.allEffects where entry.spec.trigger == "onStrike" && entry.spec.requires.isSubset(of: run.ruleset.flags) {
+            guard let args = entry.spec.effect["modifyStrike"] else { continue }
+            let values: [Int]?
+            switch entry.spec.condition {
+            case nil: values = nil
+            case let c?:
+                guard let v = c["valueIs"] else { continue }
+                values = v.arrayValue?.compactMap(\.intValue) ?? v.intValue.map { [$0] }
+            }
+            let mult = try? resolver.number(args, "mult", def)
+            out.append((values, args["noStrike"]?.boolValue == true, mult))
+        }
+        return out
+    }
+
+    /// Whether a die of the roll strikes (Doornsteen does not; F4-40, F4-9).
+    public static func strikes(_ die: DieRoll, run: RunState, resolver: EffectResolver) -> Bool {
+        !strikeLines(of: die, run: run, resolver: resolver).contains { $0.noStrike && ($0.values?.contains(die.final) ?? true) }
     }
 }

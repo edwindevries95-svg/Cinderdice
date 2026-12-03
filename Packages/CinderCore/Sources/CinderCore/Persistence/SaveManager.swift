@@ -339,6 +339,8 @@ public struct SaveManager: Sendable {
 /// Only strings that look like content references are considered; unknown IDs are reported and kept.
 public struct IDRemapper: Sendable {
     public let database: ContentDatabase
+    /// Keys whose value is an effect path, not a content reference.
+    static let pathKey = "path"
 
     public func remap(_ payload: JSONValue) -> (JSONValue, [SaveManager.Note]) {
         var notes: [SaveManager.Note] = []
@@ -361,6 +363,8 @@ public struct IDRemapper: Sendable {
             case .object(let o):
                 var out: [String: JSONValue] = [:]
                 for key in o.keys.sorted() {
+                    // `path` (ScheduledEffect) is a location inside a record such as `pet.ability`, never an ID.
+                    if key == Self.pathKey { out[key] = o[key]; continue }
                     let k = map(key)
                     out[k] = out[k] ?? walk(o[key]!) // two keys mapping to one: the alphabetically first wins
                 }

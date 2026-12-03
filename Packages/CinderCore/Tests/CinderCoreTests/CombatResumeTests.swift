@@ -2,7 +2,7 @@ import Foundation
 import XCTest
 @testable import CinderCore
 
-/// Fase 4 step 2a: CombatSession, the resume contract (F4-34) and DT-09..11 with the probe fight.
+/// Fase 4 step 2a: CombatSession, the resume contract (F4-34) and DT-09..11, since step 7 with the real rules (CombatEngine).
 final class CombatResumeTests: XCTestCase {
     var dir: URL!
     var database: ContentDatabase!
@@ -159,7 +159,7 @@ final class CombatResumeTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(decisions, 0)
         }
         // At a decision `.nextDecision` stops at once; at the end `advance` does nothing.
-        var s = try harness.session(try probe("7ZK3-M9QW-1XHT-R"))
+        var s = try harness.session(try probe("7ZK3-M9QW-1XHT-R", hp: 50)) // reaches a potion decision after round 1
         _ = try s.advance(until: .nextDecision, threshold: threshold)
         XCTAssertNotNil(s.pendingDecision)
         XCTAssertEqual(try s.advance(until: .nextDecision, threshold: threshold), [])
@@ -197,7 +197,7 @@ final class CombatResumeTests: XCTestCase {
             guard case .invalidState? = $0 as? CombatSession.Error else { return XCTFail("\($0)") }
         }
 
-        var s = try harness.session(try probe("7ZK3-M9QW-1XHT-R"))
+        var s = try harness.session(try probe("7ZK3-M9QW-1XHT-R", hp: 50))
         XCTAssertThrowsError(try s.decide("drink")) { XCTAssertEqual($0 as? CombatSession.Error, .notAtDecision(.roundStart(1))) }
         _ = try s.advance(until: .nextDecision, threshold: 0.4)
         let before = s.run
@@ -215,7 +215,7 @@ final class CombatResumeTests: XCTestCase {
     func test_contract_ruleStepsAreAtomic() throws {
         struct FailHalfway: CombatRules {
             func playRound(_ run: inout RunState, _ ctx: CombatContext) throws -> [CombatEvent] {
-                _ = try ProbeCombatRules().playRound(&run, ctx) // state, HP and RNG already changed …
+                _ = try CombatEngine().playRound(&run, ctx) // state, HP and RNG already changed …
                 throw CocoaError(.featureUnsupported)          // … then the step fails
             }
             func resolve(_ d: DecisionPoint, option: String, _ run: inout RunState, _ ctx: CombatContext) throws -> [CombatEvent] { [] }
@@ -231,7 +231,7 @@ final class CombatResumeTests: XCTestCase {
         }
         struct Overheals: CombatRules {
             func playRound(_ run: inout RunState, _ ctx: CombatContext) throws -> [CombatEvent] {
-                _ = try ProbeCombatRules().playRound(&run, ctx)
+                _ = try CombatEngine().playRound(&run, ctx)
                 run.hero.hp = 10_000
                 return []
             }
@@ -264,12 +264,12 @@ final class CombatResumeTests: XCTestCase {
             var roundsSeen = 0 // lives in memory only: lost on resume
             func playRound(_ run: inout RunState, _ ctx: CombatContext) throws -> [CombatEvent] {
                 roundsSeen += 1
-                var events = try ProbeCombatRules().playRound(&run, ctx)
-                if roundsSeen == 3, run.combat!.enemy.hp > 1 { run.combat!.enemy.hp -= 1; events.append(.damage(target: .enemy, amount: 1, hpLeft: run.combat!.enemy.hp)) }
+                var events = try CombatEngine().playRound(&run, ctx)
+                if roundsSeen == 2, run.combat!.enemy.hp > 1 { run.combat!.enemy.hp -= 1; events.append(.suppressed(trigger: "leak")) }
                 return events
             }
             func resolve(_ d: DecisionPoint, option: String, _ run: inout RunState, _ ctx: CombatContext) throws -> [CombatEvent] {
-                try ProbeCombatRules().resolve(d, option: option, &run, ctx)
+                try CombatEngine().resolve(d, option: option, &run, ctx)
             }
         }
         var h = harness
@@ -281,12 +281,12 @@ final class CombatResumeTests: XCTestCase {
 
     /// A fight saved at a decision resumes at that decision; the choice is not replayed or drawn again.
     func test_resumeAtDecisionKeepsTheChoiceOpen() throws {
-        var s = try harness.session(try probe("7ZK3-M9QW-1XHT-R"))
+        var s = try harness.session(try probe("7ZK3-M9QW-1XHT-R", hp: 50))
         _ = try s.advance(until: .nextDecision, threshold: 0.4)
         XCTAssertEqual(s.cursor, .decision(.potion))
         let manager = SaveManager(directory: dir, appVersion: "t")
         try s.save(to: manager)
-        let (resumed, _) = try XCTUnwrap(try CombatSession.resume(from: manager, database: database, balance: balance, rules: ProbeCombatRules()))
+        let (resumed, _) = try XCTUnwrap(try CombatSession.resume(from: manager, database: database, balance: balance, rules: CombatEngine()))
         XCTAssertEqual(resumed.pendingDecision, DecisionPoint(kind: .potion, options: ["drink", "skip"]))
         XCTAssertEqual(resumed.run, s.run)
         var x = resumed, y = s

@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.10
+# CINDERDICE — Test Strategy v1.11
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -275,14 +275,15 @@ document zijn nog **ontwerp**.
 | PT-01..03 | ✅ geslaagd | `DicePropertyTests` |
 | SV-17, DT-08, INT-04 | ✅ geslaagd (Linux en macOS; golden worpen gelijk; SV-17 aangepast aan v2 in Fase 4 stap 2) | `DiceIntegrationTests` |
 | UT-STAT-01..06 (01 basis en laagvolgorde, 02 formule en afronding, 03 bodems en plafonds via CapPolicy, 04 archetype, 05 bronnen: relic-sterren, gezel, zegeningen, wat niet telt, 06 vijand en TimedModifiers), UT-LINT-01..02 | ✅ geslaagd (Fase 4 stap 3, Linux en macOS); lint loopt in elke volgende stap mee | `StatStackTests`, `LintTests` |
-| DT-09..11 met het proefgevecht (`ProbeCombatRules`), hervattingscontract, scenariobouwer, harnas faalt bij state buiten RunState | ✅ geslaagd (Fase 4 stap 2a, Linux en macOS); DT-09 blijft de acceptatie van elke volgende stap met de echte regels | `CombatResumeTests`, `ResumeHarness` |
+| DT-09..11, hervattingscontract, scenariobouwer, harnas faalt bij state buiten RunState | ✅ geslaagd (Fase 4 stap 2a met het proefgevecht; sinds stap 7 met de echte regels: `CombatEngine` in audit-modus, Linux); DT-09 blijft de acceptatie van elke volgende stap | `CombatResumeTests`, `ResumeHarness`, `CombatEngineTests` |
 | SV-18..24, PT-10, UT-JSON-05, P-2-stapvolgorde | ✅ geslaagd (Fase 4 stap 2, Linux en macOS; SV-22 zonder "budget boven max") | `SaveV2Tests` |
 | UT-EFF-01..17 (01 elke afhandeling + `notYet`, 02 luisteraarvolgorde, 03 condities, 04 statAdd getriggerd, 05 statMul voorwaardelijk passief, 06 heal, 07 addShield + recursie, 08 selfDamage, 09 gainGold, 10 dieCounterAdd, 11 applyStatus, 12 removeEnemyDie, 13 surviveLethal, 14 slag-effecten, 15 dealDamage, 16 custom, 17 run-effecten), UT-BUD-03, UT-BUD-04, UT-BUD-06 | ✅ geslaagd (Fase 4 stap 4, Linux en macOS) | `EffectResolverTests` |
 | UT-STR-01..14 (01 trefkans, 02 natuurlijk max, 03 crit-bereik, 04 crit-plafonds, 05 multCap, 06 Def-bodem, 07 schild, 08 afronding, 09 min 1 en 0-slag, 10 lifesteal, 11 Echo/Counter, 12 counter-kans, trekkingen en run, 13 slag-effecten, 14 StrikeEvaluator) | ✅ geslaagd (Fase 4 stap 5, Linux en macOS) | `StrikeResolverTests` |
 | UT-ENM-01..07 (01 schaal, 02 encounterkinds, 03 traits, 04 vijand-crit, 05 ≥ 1 steen, 06 vastgelegd bij de start, 07 statussen), UT-CFG-04 | ✅ geslaagd (Fase 4 stap 6, Linux en macOS) | `EnemyFactoryTests` |
 | UT-BUD-05 | ⬜ Fase 4 stap 9 (Asgloed: alleen flag uit) | — |
-| UT-CMB-01..10, UT-BOSS-01..06, UT-EFF-xx (`custom(id)`, stap 7–8) | ⬜ Fase 4 (ontwerp; plan: docs/PHASE4_PLAN.md) | — |
-| PT-06..09, DT-02, DT-09..11 (echte regels), DT-12..13, INT-05..06, EX-01..02, EX-05..07, EX-09..10 | ⬜ Fase 4 (ontwerp) | — |
+| UT-CMB-01..10 (01 rondevolgorde en trekvolgorde, 02 initiatief + Ketenvloek, 03 Echo-accumulator, 04 Tweeling/Doorn/Vuist, 05 counters, 06 drankje-beslispunt, 07 Schroei/Kilte, 08 sudden death, 09 kill stopt de rest, 10 Laatste Wake en gelijktijdige dood), PT-07 (80 willekeurige gevechten eindigen; langste 34 rondes), PT-08 (audit na elk event), DT-09/DT-11 op gevarieerde echte gevechten, extra: determinisme, triggers (Asraaf, Grafhond, Gouden Steen), slagvolgorde en vijand zonder slag, heal-plafond | ✅ geslaagd (Fase 4 stap 7, Linux) | `CombatEngineTests` |
+| UT-BOSS-01..06, UT-EFF-xx (`custom(id)` van bazen, stap 8) | ⬜ Fase 4 stap 8 | — |
+| PT-06, PT-09, DT-02, DT-12..13, INT-05..06, EX-01..02, EX-05..07, EX-09..10 | ⬜ Fase 4 (ontwerp) | — |
 | CV-13 | ⬜ Fase 4 (heeft de slagformule nodig) | — |
 | SV-09..11, SV-13..16 | ⬜ Fase 4–5, 7 | — |
 | DT-03 (deels) | 🟨 RNG-goldenwaarden en contenthashes gelijk op Linux x86_64 en macOS arm64 en golden dobbelsteenworpen (DT-08, Fase 3) gelijk; volledige replay volgt in Fase 5 | `RNGTests`, `ci.sh` |
@@ -296,6 +297,7 @@ document zijn nog **ontwerp**.
 | v1.8 | 2026-12-03 | Fase 4 stap 4: UT-EFF-01..17, UT-BUD-03, 04, 06 geslaagd |
 | v1.9 | 2026-12-03 | Fase 4 stap 5: UT-STR-01..14 geslaagd |
 | v1.10 | 2026-12-03 | Fase 4 stap 6: UT-ENM-01..07, UT-CFG-04 geslaagd |
+| v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.6 | 2026-12-03 | Fase 4 stap 2a: DT-09..11 geslaagd met het proefgevecht |
 | v1.5 | 2026-12-03 | Fase 4 stap 2: SV-18..24, PT-10, UT-JSON-05 geslaagd; SV-17 aangepast aan v2; SV-22 "budget boven max" naar de effectmotor |
 | v1.4 | 2026-12-03 | Fase 4 stap 1: CV-17, CV-18 (+ status) |

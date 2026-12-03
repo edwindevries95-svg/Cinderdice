@@ -304,6 +304,11 @@ final class PersistenceTests: XCTestCase {
         XCTAssertTrue(notes.contains(.unknownID("die.vanished")))
         XCTAssertTrue(notes.contains(.contentHashChanged(saved: "old", current: db.contentHash)))
         XCTAssertEqual(notes.filter { $0 == .remappedID(old: "die.old_bone", new: "die.bone") }.count, 1, "logged once")
+
+        // An effect path (`ScheduledEffect.path`, e.g. `pet.ability`) is not an ID: kept and not reported (step 7).
+        let remapped = IDRemapper(database: db).remap(["scheduled": [["path": "pet.ability", "source": ["id": "pet.grave_hound"]]]])
+        XCTAssertEqual(remapped.0["scheduled"]?.arrayValue?.first?["path"], "pet.ability")
+        XCTAssertEqual(remapped.1, [])
     }
 
     // MARK: SV-08

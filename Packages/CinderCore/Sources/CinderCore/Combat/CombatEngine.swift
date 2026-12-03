@@ -1,0 +1,541 @@
+import Foundation
+
+// CombatEngine (Fase 4 step 7, GAME_DESIGN §6.1, TECH §5.2, F4-64..F4-68). The rules of a fight between two save points.
+// The engine only coordinates; the rules themselves stay with their owners:
+// - RollPipeline + ComboDetector + StrikeEvaluator: the rolls, value modifiers, ★ and the rite;
+// - EffectResolver: who listens to a trigger, conditions, budgets and state effects; it returns strike effects and
+//   `custom` engine effects, which the engine applies here;
+// - StrikeResolver: one strike (hit, crit, damage, shield, lifesteal, counter chance) and its draws;
+// - StatusSystem: Schroei ticks, Ketenvloek, durations; StatModifierStack: effective stats; CapPolicy: the caps.
+//
+// Round n (from save point `roundStart(n)`):
+//  1 round start: onCombatStart (round 1) → scheduled effects → Regen (hero, enemy; heal cap) → status ticks (death
+//    check) → pet cooldown −1 → Echo accumulator → onRoundStart
+//  2 rolls: hero, then enemy (stream `combat`); value modifiers of the roll trigger; ★ and rite (hero, boss)
+//  3 roll events (pipeline step 7): onCombatRoll/onEnemyRoll, onFaceRolled(v), onNaturalMax, onCombo(k)
+//  4 initiative: highest effective Speed, equal → hero
+//  5 strikes alternately in value order (A1, B1, A2 …; a Tweeling twice, the Vuist once); a side's Echo follows its own
+//    last strike; per strike: onStrike → StrikeResolver → trace events → death check of the target (Laatste Wake at
+//    onDamageTaken) → onKill | counter → death check of the attacker (F4-13)
+//  6 round end: onRoundEnd → round shields expire → durations −1 → potion decision or `roundStart(n+1)`
+// A death ends the fight at once (F4-32): onKill → Kill Recovery → onCombatEnd → statuses expire → `ended`.
+// Everything that outlives a save point is in RunState (R-1); the per-round bookkeeping below lives only inside one
+// rule step, which CombatSession commits atomically.
+
+public struct CombatEngine: CombatRules {
+    /// Safety net against a rule bug (sudden death ends every fight long before it); not a game rule.
+    public static let roundLimit = 200 // lint: allow safety net, not a game rule
+
+    public enum Error: Swift.Error, Equatable, CustomStringConvertible {
+        case noFight
+        case roundLimit(Int)
+        /// PT-08: an invariant broke after an event (only with `audit`).
+        case auditFailed(event: Int, problems: [String])
+
+        public var description: String {
+            switch self {
+            case .noFight: return "no fight at a round start"
+            case .roundLimit(let n): return "round \(n) exceeds the safety limit"
+            case .auditFailed(let i, let p): return "after event \(i): \(p.joined(separator: "; "))"
+            }
+        }
+    }
+
+    /// Checks the PT-08 invariants after every event and throws on the first violation (tests, simulator).
+    public var audit: Bool
+
+    public init(audit: Bool = false) { self.audit = audit }
+
+    /// Sudden death (F4-11): 1 + stepPct × (round − start + 1) from the start round (bosses later), else 1.
+    public static func suddenDeathFactor(round: Int, boss: Bool, _ balance: BalanceConfig) -> Double {
+        let s = balance.suddenDeath
+        let start = boss ? s.bossStartRound : s.startRound
+        guard s.enabled, round >= start else { return 1 }
+        return 1 + s.stepPct * Double(round - start + 1)
+    }
+
+    // MARK: CombatRules
+
+    public func playRound(_ run: inout RunState, _ ctx: CombatContext) throws -> [CombatEvent] {
+        guard let combat = run.combat, case .roundStart(let n) = combat.cursor else { throw Error.noFight }
+        guard n <= Self.roundLimit else { throw Error.roundLimit(n) }
+        var turn = Turn(run: run, ctx: ctx, audit: audit)
+        try turn.playRound(n)
+        run = turn.run
+        return turn.events
+    }
+
+    public func resolve(_ decision: DecisionPoint, option: String, _ run: inout RunState, _ ctx: CombatContext) throws -> [CombatEvent] {
+        guard run.combat != nil else { throw Error.noFight }
+        var turn = Turn(run: run, ctx: ctx, audit: audit)
+        try turn.resolve(decision, option: option)
+        run = turn.run
+        return turn.events
+    }
+
+    /// Plays from the run's save point (TECH §5.2 `advance(_:until:)`), through the resume contract of CombatSession.
+    public func advance(_ run: inout RunState, until target: CombatAdvance, threshold: Double,
+                        context: CombatContext) throws -> [CombatEvent] {
+        var session = try CombatSession(run: run, rules: self, context: context)
+        let events = try session.advance(until: target, threshold: threshold)
+        run = session.run
+        return events
+    }
+}
+
+// MARK: - One rule step
+
+/// The state of one rule step: the run (the only thing that survives it) and the bookkeeping of the round being
+/// played, which never crosses a save point.
+private struct Turn {
+    var run: RunState
+    let ctx: CombatContext
+    let audit: Bool
+    var events: [CombatEvent] = []
+    var outcome: CombatOutcome?
+
+    // Round bookkeeping, index 0 = hero, 1 = enemy.
+    var rolls: [FinalRoll?] = [nil, nil]
+    /// Strike effects from the roll events (crowns, `onCombo`), for the own strikes of this round (F4-65).
+    var roundEffects: [[StrikeEffect]] = [[], []]
+    var extraEcho = [false, false]
+    var echoes = [0, 0]
+    var suddenDeath = 1.0
+
+    init(run: RunState, ctx: CombatContext, audit: Bool) { self.run = run; self.ctx = ctx; self.audit = audit }
+
+    var balance: BalanceConfig { ctx.balance }
+    var c: CombatState {
+        get { run.combat! }
+        set { run.combat = newValue }
+    }
+
+    static func index(_ side: RollSide) -> Int { side == .hero ? 0 : 1 }
+    static func whole(_ v: Double) -> Int { Int(v.rounded(.toNearestOrAwayFromZero)) }
+
+    func side(_ s: RollSide) -> CombatSide { s == .hero ? c.hero : c.enemySide }
+    mutating func update(_ s: RollSide, _ body: (inout CombatSide) -> Void) {
+        if s == .hero { body(&c.hero) } else { body(&c.enemySide) }
+    }
+    func hp(_ s: RollSide) -> Int { s == .hero ? run.hero.hp : c.enemy.hp }
+    mutating func setHP(_ s: RollSide, _ v: Int) { if s == .hero { run.hero.hp = v } else { c.enemy.hp = v } }
+
+    /// The stats in effect now: frozen stats + timed modifiers + status modifiers + conditional passives (F4-49, F4-52).
+    mutating func effective(_ s: RollSide) throws -> CombatStats {
+        let passives = try ctx.effects.activePassives(of: s, &run)
+        let mods = side(s).modifiers + ctx.statuses.modifiers(of: s, run) + passives
+        return ctx.effects.stack.effective(side(s).stats, modifiers: mods)
+    }
+
+    // MARK: Events
+
+    mutating func emit(_ event: CombatEvent) throws {
+        events.append(event)
+        guard audit else { return }
+        let problems = auditProblems(event)
+        if !problems.isEmpty { throw CombatEngine.Error.auditFailed(event: events.count - 1, problems: problems) }
+    }
+
+    /// PT-08: 0 ≤ HP ≤ max HP, shield ≥ 0 (run invariants), mult ≤ multCap, crit chance ≤ cap, passive heal ≤ cap,
+    /// no counter on a counter, no budget above its maximum.
+    mutating func auditProblems(_ event: CombatEvent) -> [String] {
+        // Mid-round the cursor still names the round being played; normalise it so the save-point invariants apply.
+        var snapshot = run
+        if case .roundStart = c.cursor { snapshot.combat?.cursor = .roundStart(c.round + 1) }
+        var p = snapshot.invariantViolations()
+        let caps = balance.caps
+        for s in [RollSide.hero, .enemy] {
+            let limit = ctx.caps.allowedPassiveHeal(Int.max, alreadyHealed: 0, maxHP: side(s).stats.maxHP)
+            if side(s).healedThisRound > limit { p.append("\(s) passive heal \(side(s).healedThisRound) > \(limit)") }
+        }
+        if case .strike(let t) = event {
+            if t.mult > caps.multCap { p.append("mult \(t.mult) > multCap") }
+            if t.critChance > caps.critRate { p.append("crit chance \(t.critChance) > cap") }
+            if t.kind == .counter && t.counter { p.append("counter on a counter") }
+        }
+        for l in ctx.effects.listeners(run) {
+            guard let b = l.spec.budget, let scope = BudgetScope(rawValue: b.scope) else { continue }
+            let used = run.budget.used(l.source, effectIndex: l.effectIndex, scope: scope)
+            if used > b.max { p.append("budget \(l.source) #\(l.effectIndex) \(used) > \(b.max)") }
+        }
+        return p
+    }
+
+    mutating func log(_ result: EffectResult, trigger: String) throws {
+        for f in result.fired { try emit(.effect(EffectLog(f, trigger: trigger))) }
+        for s in result.suppressed { try emit(.suppressed(trigger: s.trigger)) }
+    }
+
+    // MARK: Triggers
+
+    /// Fires a trigger for every listener (and its follow-ups), then the pet's ability if it answers this trigger and
+    /// is ready (F4-43, F4-67). Applies `custom` engine effects; strike effects go back to the caller.
+    mutating func fire(_ trigger: String, param: String? = nil, slot: Int? = nil, actor: RollSide? = nil, value: Int? = nil,
+                       depth: Int = 0) throws -> EffectResult {
+        let ectx = EffectContext(TriggerEvent(trigger, param: param, slot: slot, depth: depth), actor: actor, value: value)
+        var result = try ctx.effects.fireAll(ectx, &run)
+        try log(result, trigger: trigger)
+        if depth < balance.budgets.recursionDepth, let pet = c.pet, pet.cooldownLeft == 0, let ability = ctx.effects.abilityListener(run), ability.spec.trigger == trigger {
+            var a = try ctx.effects.fireAbility(ectx, &run)
+            if !a.fired.isEmpty {
+                let def = ctx.database[pet.defID]
+                c.pet?.cooldownLeft = def?.balance["cooldown"]?.intValue ?? 0
+                try log(a, trigger: "pet.ability")
+                for f in a.followUps {
+                    var fctx = ectx
+                    fctx.event = f.event; fctx.actor = f.actor
+                    let r = try ctx.effects.fireAll(fctx, &run)
+                    try log(r, trigger: f.event.trigger)
+                    a.merge(r)
+                }
+            }
+            a.followUps = []
+            result.merge(a)
+        }
+        for e in result.engine { try custom(e.owner, e.id, e.args) }
+        return result
+    }
+
+    /// `custom` effects (F4-21, F4-46). `trait.flee`: the enemy flees at the end of round `round`. The boss rules
+    /// (`boss.pale_toll`) are step 8.
+    mutating func custom(_ owner: RollSide, _ id: ContentID, _ args: JSONValue) throws {
+        switch id.rawValue {
+        case "trait.flee":
+            guard owner == .enemy, let def = ctx.database[id], let round = try ctx.effects.number(args, "round", def) else { return }
+            if c.round >= Self.whole(round), outcome == nil { outcome = .fled }
+        default:
+            throw EffectError.notYet("custom \(id)", phase: "Fase 4 stap 8 (BossRules)")
+        }
+    }
+
+    /// Strike effects outside a strike: damage outside a strike runs now (F4-20/F4-41), `addEcho` grants an Echo this
+    /// round; at roll time the rest is kept for the own strikes of the round (F4-65), otherwise it has no strike to act on.
+    mutating func handle(_ result: EffectResult, depth: Int, rollTime: Bool = false) throws {
+        for (owner, effect) in result.strike {
+            guard owner == .hero || owner == .enemy else { continue }
+            switch effect {
+            case .dealDamage(let atkMult): try direct(owner, atkMult: atkMult, depth: depth)
+            case .addEcho: extraEcho[Self.index(owner)] = true
+            default: if rollTime { roundEffects[Self.index(owner)].append(effect) }
+            }
+        }
+    }
+
+    // MARK: Round
+
+    mutating func playRound(_ n: Int) throws {
+        c.round = n
+        run.budget.end(.perRound)
+        suddenDeath = CombatEngine.suddenDeathFactor(round: n, boss: c.encounter == .boss, balance)
+        for s in [RollSide.hero, .enemy] {
+            update(s) { $0.healedThisRound = 0; $0.counters.damageTakenThisRound = 0; $0.counters.potionsThisRound = 0 }
+        }
+        try emit(.roundStarted(round: n))
+        try roundStart(n)
+        if outcome == nil { try rollPhase(n) }
+        if outcome == nil { try strikePhase() }
+        if outcome == nil { try roundEnd(n) }
+        if let o = outcome { try close(o) }
+    }
+
+    mutating func roundStart(_ n: Int) throws {
+        if n == 1 { try handle(try fire("onCombatStart"), depth: 0) }
+        let scheduled = try ctx.effects.runScheduled(round: n, &run)
+        try log(scheduled, trigger: "scheduled")
+        // Regen under the heal cap of the round (D28, F4-4), hero first.
+        for s in [RollSide.hero, .enemy] {
+            let regen = Self.whole(Milli.toDouble(try effective(s).regenMilli))
+            guard regen > 0 else { continue }
+            let maxHP = side(s).stats.maxHP
+            let wanted = min(regen, maxHP - hp(s))
+            let amount = ctx.caps.allowedPassiveHeal(wanted, alreadyHealed: side(s).healedThisRound, maxHP: maxHP)
+            setHP(s, hp(s) + amount)
+            update(s) { $0.healedThisRound += amount }
+            try emit(.heal(side: s, source: "regen", amount: amount, wanted: regen, hpLeft: hp(s)))
+        }
+        // Status ticks (F4-63): damage taken can kill; Laatste Wake answers onDamageTaken.
+        for tick in try ctx.statuses.roundStart(&run) {
+            try emit(.statusTick(tick: tick))
+            if tick.damage > tick.absorbed { try handle(try fire("onDamageTaken", actor: tick.side, value: nil), depth: 0) }
+        }
+        if checkDeaths() { return }
+        if let pet = c.pet, pet.cooldownLeft > 0 { c.pet?.cooldownLeft = pet.cooldownLeft - 1 }
+        // Echo accumulator (BALANCING §3.4, F4-27): + (Speed − 1) when Speed > 1.
+        for s in [RollSide.hero, .enemy] {
+            let speed = try effective(s).speedMilli
+            if speed > Milli.scale { update(s) { $0.echoAccMilli += speed - Milli.scale } }
+        }
+        try handle(try fire("onRoundStart"), depth: 0)
+        _ = checkDeaths()
+    }
+
+    mutating func rollPhase(_ n: Int) throws {
+        let hero = try roll(.hero, round: n)
+        let enemy = try roll(.enemy, round: n)
+        rolls = [hero, enemy]
+        c.lastRolls = CombatRolls(hero: SavedRoll(hero), enemy: SavedRoll(enemy))
+        for (s, f) in [(RollSide.hero, hero), (.enemy, enemy)] {
+            let values = f.roll.dice.isEmpty ? [f.roll.fist ?? 0] : f.roll.dice.map(\.final)
+            try emit(.diceRolled(side: s, values: values, rite: f.rite?.candidate.id))
+        }
+        // Pipeline step 7 events of each roll (TECH §5.4); the roll triggers are side-absolute (F4-46).
+        for (s, f) in [(RollSide.hero, hero), (.enemy, enemy)] {
+            for e in ctx.pipeline.events(f) {
+                guard outcome == nil else { return }
+                let absolute = e.trigger == "onCombatRoll" || e.trigger == "onEnemyRoll"
+                let value = e.trigger == "onFaceRolled" ? e.param.flatMap { Int($0) } : nil
+                let r = try fire(e.trigger, param: e.param, slot: e.slot, actor: absolute ? nil : s, value: value)
+                try handle(r, depth: 0, rollTime: true)
+                if checkDeaths() { return }
+            }
+        }
+    }
+
+    /// Rolls a side: pipeline steps 1–3, the value modifiers of its roll trigger (own first, then the opponent's;
+    /// TECH §5.3 order), then ★ and rite by the StrikeEvaluator. Normal enemies use no rite (GAME_DESIGN §6.1).
+    mutating func roll(_ s: RollSide, round: Int) throws -> FinalRoll {
+        let env = RollEnvironment(round: round)
+        var r = s == .hero
+            ? try ctx.pipeline.rollHeroCombat(&run, environment: env)
+            : try ctx.pipeline.rollEnemy(c.enemy.dice.map(\.defID), environment: env, rng: &run.rng)
+        if r.fist == nil, let trigger = RollPipeline.rollTrigger(for: s, context: .combat) {
+            r = try ctx.pipeline.applyModifiers(r, try diceModifiers(trigger), environment: env, budget: &run.budget, rng: &run.rng)
+        }
+        guard s == .hero || c.encounter == .boss else {
+            return FinalRoll(roll: r, rite: nil, valueSlots: r.dice.flatMap { Array(repeating: $0.slot, count: $0.countsAs) })
+        }
+        let atk = Milli.toDouble(try effective(s).atkMilli)
+        return ctx.detector.finish(r, evaluator: StrikeEvaluator.forRoll(r, side: s, atk: atk, run: run, resolver: ctx.effects))
+    }
+
+    /// The value modifiers of a roll trigger from the listeners, in listener order (F4-53), one entry per source.
+    func diceModifiers(_ trigger: String) throws -> [DiceModifier] {
+        var seen: [(source: EffectSource, owner: RollSide)] = []
+        var out: [DiceModifier] = []
+        for l in ctx.effects.listeners(run) where l.spec.trigger == trigger {
+            guard !seen.contains(where: { $0.source == l.source && $0.owner == l.owner }) else { continue }
+            seen.append((l.source, l.owner))
+            guard let def = ctx.database[l.source.id], def.requires.isSubset(of: run.ruleset.flags) else { continue }
+            out += try DiceModifier.from(def, iid: l.source.iid, owner: l.owner, trigger: trigger, ruleset: run.ruleset, balance: balance)
+        }
+        return out
+    }
+
+    // MARK: Strikes
+
+    struct Entry { var side: RollSide; var die: DieRoll?; var scoring: Bool }
+
+    /// One entry per combination value (a Tweeling twice), in roll order; the Vuist is one entry without a die.
+    func entries(_ s: RollSide) -> [Entry] {
+        guard let f = rolls[Self.index(s)] else { return [] }
+        if f.roll.dice.isEmpty { return [Entry(side: s, die: nil, scoring: false)] }
+        return f.valueSlots.enumerated().map { i, slot in
+            Entry(side: s, die: f.roll.dice.first { $0.slot == slot }, scoring: f.rite?.candidate.scoring.contains(i) ?? false)
+        }
+    }
+
+    /// The dice of a side that strike this round (Doornsteen not); the Vuist when it has no dice (F4-9, F4-64).
+    func striking(_ s: RollSide) -> [DieRoll] {
+        guard let f = rolls[Self.index(s)] else { return [] }
+        return f.roll.dice.filter { StrikeEvaluator.strikes($0, run: run, resolver: ctx.effects) }
+    }
+
+    func strikingValues(_ s: RollSide) -> [Int] {
+        guard let f = rolls[Self.index(s)] else { return [] }
+        if f.roll.dice.isEmpty { return [f.roll.fist ?? balance.combat.fistValue] }
+        return striking(s).map(\.final)
+    }
+
+    mutating func strikePhase() throws {
+        let heroSpeed = try effective(.hero).speedMilli, enemySpeed = try effective(.enemy).speedMilli
+        let first: RollSide = heroSpeed >= enemySpeed ? .hero : .enemy
+        try emit(.initiative(first: first, heroSpeedMilli: heroSpeed, enemySpeedMilli: enemySpeed))
+        let a = entries(first), b = entries(first.opponent)
+        for k in 0..<max(a.count, b.count) {
+            for list in [a, b] where k < list.count {
+                guard outcome == nil else { return }
+                try strike(list[k])
+                if outcome == nil, k == list.count - 1 { try echo(list[k].side) }
+            }
+        }
+    }
+
+    /// The rite mult of a scoring die of this side.
+    func riteMult(_ s: RollSide) -> Double { rolls[Self.index(s)]?.rite?.candidate.mult ?? 1 }
+
+    /// Folds strike effects into an input; `comboMultAdd` only counts for scoring dice (F4-10, F4-58).
+    func fold(_ effects: [StrikeEffect], into input: inout StrikeInput, scoring: Bool, atk: Double) -> [StrikeEffect] {
+        input.apply(effects.filter { if case .comboMultAdd = $0 { return scoring }; return true }, atk: atk)
+    }
+
+    mutating func strike(_ entry: Entry) throws {
+        let s = entry.side
+        var input: StrikeInput
+        if let die = entry.die {
+            input = .die(die, attacker: s, riteMult: entry.scoring ? riteMult(s) : 1)
+            if !StrikeEvaluator.strikes(die, run: run, resolver: ctx.effects) {
+                // A die that does not strike (Doornsteen): no onStrike, no draws, no strike count (F4-40, F4-64).
+                input.noStrike = true
+                let t = ctx.strikes.strike(input, attacker: try effective(s), defender: try effective(s.opponent), &run)
+                try emit(.strike(trace: t))
+                return
+            }
+        } else {
+            input = StrikeInput(attacker: s, value: rolls[Self.index(s)]?.roll.fist ?? balance.combat.fistValue)
+        }
+        input.damageFactor = suddenDeath
+        let r = try fire("onStrike", slot: entry.die?.slot, actor: s, value: input.value)
+        try resolveStrike(&input, extra: r.strike.map(\.effect), scoring: entry.scoring, slot: entry.die?.slot)
+    }
+
+    /// The Echo of a side after its own last strike (BALANCING §3.4, D29, F4-27, F4-64): the highest striking die,
+    /// rite mult 1, no natural crit; from the accumulator (−1) or an `addEcho`; at most `caps.echoPerRound`.
+    mutating func echo(_ s: RollSide) throws {
+        let i = Self.index(s)
+        let fromAccumulator = side(s).echoAccMilli >= Milli.scale
+        guard echoes[i] < balance.caps.echoPerRound, fromAccumulator || extraEcho[i],
+              let value = StrikeResolver.echoValue(strikingValues(s)) else { return }
+        if extraEcho[i] { extraEcho[i] = false } else { update(s) { $0.echoAccMilli -= Milli.scale } }
+        echoes[i] += 1
+        let slot = striking(s).first { $0.final == value }?.slot
+        var input = StrikeInput(kind: .echo, attacker: s, value: value)
+        input.damageFactor = suddenDeath
+        var extra = try fire("onStrike", slot: slot, actor: s, value: value).strike.map(\.effect)
+        guard outcome == nil else { return }
+        extra += try fire("onEcho", actor: s, value: value).strike.map(\.effect)
+        try resolveStrike(&input, extra: extra, scoring: false, slot: slot)
+    }
+
+    /// Resolves a normal strike or Echo after its onStrike effects: round effects + trigger effects → StrikeResolver →
+    /// trace events → death checks and counter (F4-13); damage or Echo granted by onStrike follows the strike.
+    mutating func resolveStrike(_ input: inout StrikeInput, extra: [StrikeEffect], scoring: Bool, slot: Int?) throws {
+        guard outcome == nil else { return }
+        let s = input.attacker
+        let attacker = try effective(s), defender = try effective(s.opponent)
+        let atk = Milli.toDouble(attacker.atkMilli)
+        var rest = fold(roundEffects[Self.index(s)], into: &input, scoring: scoring, atk: atk)
+        rest += fold(extra, into: &input, scoring: scoring, atk: atk)
+        let t = ctx.strikes.strike(input, attacker: attacker, defender: defender, &run)
+        try emit(.strike(trace: t))
+        try afterStrike(t, slot: slot, depth: 0)
+        run.budget.end(.perStrike)
+        guard outcome == nil else { return }
+        var later = EffectResult()
+        later.strike = rest.map { (s, $0) }
+        try handle(later, depth: 0)
+    }
+
+    /// The trigger events of a strike in trace order (F4-60) and the death checks of F4-13. `onStrike` fired before
+    /// the strike and `onNaturalMax` at the roll (F4-65); `onKill` only when the target is still at 0 HP after
+    /// `onDamageTaken` (Laatste Wake); a living target may counter.
+    mutating func afterStrike(_ t: StrikeTrace, slot: Int?, depth: Int) throws {
+        let attacker = t.attacker, target = t.attacker.opponent
+        for name in t.events where !["onStrike", "onNaturalMax", "onKill", "onCounter"].contains(name) {
+            let actor = name == "onShieldBroken" || name == "onDamageTaken" ? target : attacker
+            try handle(try fire(name, slot: slot, actor: actor, value: t.value, depth: depth), depth: depth)
+            if outcome != nil { return }
+        }
+        if hp(target) == 0 {
+            if t.events.contains("onKill") { try handle(try fire("onKill", slot: slot, actor: attacker, value: t.value, depth: depth), depth: depth) }
+            outcome = target == .hero ? .defeat : .victory
+            return
+        }
+        if t.counter {
+            try handle(try fire("onCounter", actor: target, depth: depth), depth: depth)
+            if outcome == nil { try counter(by: target, depth: depth) }
+        }
+        _ = checkDeaths()
+    }
+
+    /// A Counter (F4-9): the lowest striking value of the countering side (the Vuist without dice), rite mult 1, no
+    /// natural crit, no onStrike (D29), never countered.
+    mutating func counter(by s: RollSide, depth: Int) throws {
+        var input = StrikeInput(kind: .counter, attacker: s, value: ctx.strikes.counterValue(strikingValues(s)))
+        input.damageFactor = suddenDeath
+        let t = ctx.strikes.strike(input, attacker: try effective(s), defender: try effective(s.opponent), &run)
+        try emit(.strike(trace: t))
+        try afterStrike(t, slot: nil, depth: depth)
+    }
+
+    /// Damage outside a strike (`dealDamage`, pet): F4-20; its consequences are one level deeper (BALANCING §12).
+    mutating func direct(_ owner: RollSide, atkMult: Double, depth: Int) throws {
+        guard outcome == nil else { return }
+        var input = StrikeInput.direct(attacker: owner, atkMult: atkMult)
+        input.damageFactor = suddenDeath
+        let t = ctx.strikes.strike(input, attacker: try effective(owner), defender: try effective(owner.opponent), &run)
+        try emit(.strike(trace: t))
+        try afterStrike(t, slot: nil, depth: depth + 1)
+    }
+
+    /// Whoever is at 0 HP has lost (the hero first: a hero at 0 cannot win).
+    mutating func checkDeaths() -> Bool {
+        if outcome == nil {
+            if run.hero.hp == 0 { outcome = .defeat } else if c.enemy.hp == 0 { outcome = .victory }
+        }
+        return outcome != nil
+    }
+
+    // MARK: Round end and decisions
+
+    mutating func roundEnd(_ n: Int) throws {
+        try handle(try fire("onRoundEnd"), depth: 0)
+        if checkDeaths() { return }
+        // Round shields expire after onRoundEnd (F4-1); the held shield of `relic.ward_seal` is Fase 6.
+        for s in [RollSide.hero, .enemy] where side(s).shield > 0 {
+            let amount = side(s).shield
+            update(s) { $0.shield = 0 }
+            try emit(.shieldExpired(side: s, amount: amount))
+        }
+        ctx.statuses.roundEnd(&run)
+        try emit(.roundEnded(round: n))
+        let threshold = Milli.from(balance.combat.decisionHPThreshold)
+        if run.hero.hp * Milli.scale < threshold * c.hero.stats.maxHP && run.hero.potionCharges > 0 {
+            let point = DecisionPoint(kind: .potion, options: ["drink", "skip"])
+            c.cursor = .decision(.potion)
+            c.pendingDecision = point
+            try emit(.decision(point: point))
+        } else {
+            c.cursor = .roundStart(n + 1)
+        }
+    }
+
+    /// The potion between rounds (BALANCING §3.5): `combat.potionHealPct` of max HP, outside the heal cap, once per
+    /// round; then `onPotionUsed` (Drankzuiger). The fight goes on with the next round.
+    mutating func resolve(_ decision: DecisionPoint, option: String) throws {
+        try emit(.decided(kind: decision.kind, option: option))
+        c.pendingDecision = nil
+        c.cursor = .roundStart(c.round + 1)
+        if decision.kind == .potion, option == "drink", run.hero.potionCharges > 0, c.hero.counters.potionsThisRound == 0 {
+            let maxHP = c.hero.stats.maxHP
+            let heal = min(maxHP - run.hero.hp, Self.whole(Double(maxHP) * balance.combat.potionHealPct))
+            run.hero.hp += heal
+            run.hero.potionCharges -= 1
+            c.hero.counters.potionsThisRound += 1
+            try emit(.potion(healed: heal, chargesLeft: run.hero.potionCharges))
+            try handle(try fire("onPotionUsed", actor: .hero), depth: 0)
+            if checkDeaths(), let o = outcome { try close(o) }
+        }
+    }
+
+    /// Closes the fight (F4-32): onKill already fired → Kill Recovery (hero, victory; outside the heal cap) →
+    /// onCombatEnd → statuses expire → the combat budgets end → `ended`. Statistics follow with the run (Fase 5).
+    mutating func close(_ outcome: CombatOutcome) throws {
+        if outcome == .victory {
+            let kr = ctx.caps.clamp(CapPolicy.CappedStat.killRecovery, Milli.toDouble(try effective(.hero).killRecoveryMilli))
+            let maxHP = c.hero.stats.maxHP
+            let wanted = Self.whole(Double(maxHP) * kr)
+            if wanted > 0 {
+                let amount = min(wanted, maxHP - run.hero.hp)
+                run.hero.hp += amount
+                try emit(.heal(side: .hero, source: "killRecovery", amount: amount, wanted: wanted, hpLeft: run.hero.hp))
+            }
+        }
+        let end = try fire("onCombatEnd")
+        _ = end
+        ctx.statuses.combatEnd(&run)
+        run.budget.end(.perCombat)
+        c.cursor = .ended(outcome)
+        c.pendingDecision = nil
+        try emit(.combatEnded(outcome: outcome))
+    }
+}

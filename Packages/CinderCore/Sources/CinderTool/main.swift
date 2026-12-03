@@ -8,7 +8,7 @@ import Foundation
 //   cinder-tool daily YYYY-MM-DD     show the daily seed for a date
 //   cinder-tool make-fixtures DIR [--force]   write the save fixtures of the current schema versions (SV-06)
 //   cinder-tool simulate-combat --seed CODE [--enemy ID] [--hp N] [--save FILE]
-//                                    play a probe fight to the end and print every event and save point (DT-10)
+//                                    play a scenario fight (CombatEngine) to the end and print every event and save point (DT-10)
 
 func argument(_ name: String, in args: [String]) -> String? {
     guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
