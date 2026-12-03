@@ -24,8 +24,8 @@ S- of P-resultaten; de gevechtsformules van §3 worden in Fase 4 U. Een waarde g
 |---|---|---|---|---|
 | G1 | Runduur (1 Stage) | 25–40 min bij 1× | A | PLAY-03 |
 | G2 | Beurten per verdieping | ≈ 3,4 (24 vakjes ÷ 7) | B | U |
-| G3 | Rondes per normaal gevecht (f1) | 2–4 | B (§13); SIM-02 (§13.1): Grafkruiper 2,07 en Ketenknecht 2,94 binnen, **Asgeest 1,74 eronder** | SIM-02 |
-| G4 | Rondes per baasgevecht | 7–12 | B (§13); SIM-02 (§13.1): **niet gehaald** (5,71 rondes, winst 14,5 %) | SIM-02, V-03 |
+| G3 | Rondes per normaal gevecht (f1) | 2–4 | B (§13); SIM-02 (§13.1): Grafkruiper 2,07 en Ketenknecht 2,94 binnen, **Asgeest 1,74 eronder** → **O-17** | SIM-02 |
+| G4 | Rondes per baasgevecht | 7–12 | B (§13); SIM-02 (§13.1): **niet gehaald** (5,71 rondes, winst 14,5 %) → **O-16** | SIM-02, V-03 |
 | G5 | HP-verlies per normaal gevecht (f1, zonder build) | 10–20% | **S** (§13.1: 11,7 / 18,0 / 12,2 %) | SIM-02, V-05 |
 | G6 | Winstkans Stage 1, nieuw profiel | 20–35% | A | SIM-01 |
 | G7 | Winstkans Stage 1 na ~10 runs | 50–65% | A | SIM-08 |
