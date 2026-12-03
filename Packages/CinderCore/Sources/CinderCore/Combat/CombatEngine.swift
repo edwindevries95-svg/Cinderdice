@@ -143,6 +143,11 @@ private struct Turn {
 
     mutating func emit(_ event: CombatEvent) throws {
         events.append(event)
+        // Step 9.4 (F4-76): the highest strike of the run is the damage a strike of the hero did (shield + HP, no
+        // overkill); pet and other direct damage are no strike. Kept inside the rule step, so it is saved with it.
+        if case .strike(let t) = event, t.attacker == .hero, t.kind != .direct {
+            run.stats.highestStrike = max(run.stats.highestStrike, t.absorbed + t.hpDamage)
+        }
         guard audit else { return }
         let problems = auditProblems(event)
         if !problems.isEmpty {
@@ -638,9 +643,11 @@ private struct Turn {
     }
 
     /// Closes the fight (F4-32): onKill already fired → Kill Recovery (hero, victory; outside the heal cap) →
-    /// onCombatEnd → statuses expire → the combat budgets end → `ended`. Statistics follow with the run (Fase 5).
+    /// onCombatEnd → statuses expire → the combat budgets end → `ended`. A victory counts in `combatsWon` here, in the
+    /// step that ends the fight (step 9.4, F4-76); fleeing never does. The run moves on with `finishCombat`.
     mutating func close(_ outcome: CombatOutcome) throws {
         if outcome == .victory {
+            run.stats.combatsWon += 1
             let kr = ctx.caps.clamp(CapPolicy.CappedStat.killRecovery, Milli.toDouble(try effective(.hero).killRecoveryMilli))
             let maxHP = c.hero.stats.maxHP
             let wanted = Self.whole(Double(maxHP) * kr)

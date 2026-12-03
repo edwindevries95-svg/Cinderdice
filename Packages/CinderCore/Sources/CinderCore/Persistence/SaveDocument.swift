@@ -69,6 +69,11 @@ extension RunState: SaveDocument {
         let rowCount = hero.dice.filter { $0.location.area == .row }.count
         if rowCount > hero.combatSlots { v.append("\(rowCount) dice in the row but only \(hero.combatSlots) slots") }
         if phase == .combat && combat == nil { v.append("phase combat without combat state") }
+        // Step 9.4: a fight is finished in one step (combat removed and phase set together); never half.
+        if combat != nil && phase != .combat { v.append("combat state in phase \(phase.rawValue)") }
+        if stats.combatsWon < 0 || stats.floorsCleared < 0 || stats.goldEarned < 0 || stats.highestStrike < 0 {
+            v.append("negative statistic")
+        }
         if let combat { v += combat.invariantViolations(heroHP: hero.hp) }
         if budget.counts.values.contains(where: { $0 < 0 }) { v.append("negative budget count") }
         let r = counters.resources

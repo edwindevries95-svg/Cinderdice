@@ -274,6 +274,7 @@ public struct EffectResolver: Sendable {
             }
             let granted = resources.takeGold(Self.whole(raw), &run)
             run.hero.gold += granted
+            run.stats.goldEarned += granted   // step 9.4 (F4-76): counted where it is granted
             log("+\(granted) gold (asked \(Self.whole(raw)))")
         case "gainEngravingToken":
             let n = Self.whole(try number(args, "amount", def) ?? 1)
