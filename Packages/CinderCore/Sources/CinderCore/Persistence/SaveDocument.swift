@@ -27,6 +27,9 @@ public protocol SaveDocument: Codable, Sendable {
     static func normalize(_ payload: inout JSONValue)
     /// Domain invariants after decoding. Any violation makes the file count as corrupt.
     func invariantViolations() -> [String]
+    /// Checks against the content and balance the save is loaded with (step 9.2). Any violation makes an intact file
+    /// incompatible (P-1): kept, copied to `corrupt/`, backup tried; never normalised into another state.
+    func contentViolations(database: ContentDatabase, balance: BalanceConfig?) -> [String]
 }
 
 public extension SaveDocument {
@@ -34,6 +37,7 @@ public extension SaveDocument {
     var envelopeBalanceHash: String? { nil }
     static func normalize(_ payload: inout JSONValue) {}
     func invariantViolations() -> [String] { [] }
+    func contentViolations(database: ContentDatabase, balance: BalanceConfig?) -> [String] { [] }
 }
 
 extension RunState: SaveDocument {

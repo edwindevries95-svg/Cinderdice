@@ -272,6 +272,10 @@ public struct SaveManager: Sendable {
         let document = try payload.decode(D.self)
         let violations = document.invariantViolations()
         guard violations.isEmpty else { throw InvariantError(violations: violations) }
+        if let database {
+            let content = document.contentViolations(database: database, balance: balance)
+            guard content.isEmpty else { throw ContentError(violations: content) }
+        }
         if let balance, let saved = document.envelopeBalanceHash, saved != balance.hash {
             notes.append(.balanceHashChanged(saved: saved, current: balance.hash))
         }
@@ -281,6 +285,12 @@ public struct SaveManager: Sendable {
     public struct InvariantError: Swift.Error, CustomStringConvertible {
         public let violations: [String]
         public var description: String { "invariants violated: \(violations.joined(separator: "; "))" }
+    }
+
+    /// Step 9.2: an intact save that does not fit the content and balance it is loaded with (P-1: incompatible).
+    public struct ContentError: Swift.Error, CustomStringConvertible {
+        public let violations: [String]
+        public var description: String { "does not fit the loaded content: \(violations.joined(separator: "; "))" }
     }
 
     /// Moves a file to `corrupt/<timestamp>-<name>`; never overwrites an earlier quarantined file.

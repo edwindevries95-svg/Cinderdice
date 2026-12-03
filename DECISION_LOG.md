@@ -1,6 +1,6 @@
 # CINDERDICE — Decision Log v1.5
 
-Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3; v1.4: F4-1..F4-37 voor Fase 4; v1.5: F4-38..F4-46, schema uit Fase 4-stap 1; v1.6: F4-47..F4-48, savegame v2 uit Fase 4-stap 2; v1.7: F4-49..F4-52, StatModifierStack uit Fase 4-stap 3; v1.8: F4-53..F4-57, EffectResolver uit Fase 4-stap 4; v1.9: F4-58..F4-60, StrikeResolver uit Fase 4-stap 5; v1.10: F4-61..F4-63, EnemyFactory en statussen uit Fase 4-stap 6; v1.11: F4-64..F4-68, CombatEngine uit Fase 4-stap 7; v1.12: F4-64..F4-68 herzien met bronnen, O-6 en O-7; v1.13: F4-69..F4-73, BossRules uit Fase 4-stap 8). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
+Datum: 2026-12-03 (v1.1: O-4 en O-5 besloten; v1.2: T9–T11 uit Fase 2; v1.3: F3-1..F3-17 en T12–T13 uit Fase 3; v1.4: F4-1..F4-37 voor Fase 4; v1.5: F4-38..F4-46, schema uit Fase 4-stap 1; v1.6: F4-47..F4-48, savegame v2 uit Fase 4-stap 2; v1.7: F4-49..F4-52, StatModifierStack uit Fase 4-stap 3; v1.8: F4-53..F4-57, EffectResolver uit Fase 4-stap 4; v1.9: F4-58..F4-60, StrikeResolver uit Fase 4-stap 5; v1.10: F4-61..F4-63, EnemyFactory en statussen uit Fase 4-stap 6; v1.11: F4-64..F4-68, CombatEngine uit Fase 4-stap 7; v1.12: F4-64..F4-68 herzien met bronnen, O-6 en O-7; v1.13: F4-69..F4-73, BossRules uit Fase 4-stap 8; v1.14: F4-74, inhoudelijke laadcontrole uit Fase 4-stap 9.2). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
 Andere documenten verwijzen hiernaar met het nummer (Dxx, Axx, Oxx, Txx, Vxx).
 
 Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
@@ -325,6 +325,7 @@ de code; geen nieuw spelmechaniek. Ter bevestiging voorgelegd in het rapport van
 | F4-71 | stap 8 | Drempel inclusief | **Besluit (gebruiker):** fase k gaat in bij HP ≤ drempel, exact in duizendsten: HP × 1000 ≤ drempel‰ × max HP (Tollenaar 1022: 511 wel, 512 niet) |
 | F4-72 | stap 8 | Immuniteit voor steenverlies | **Gedragen:** F4-19. **Besluit (gebruiker):** de verwijdering wordt gewoon gepland (`when: nextRound`); bij uitvoering verliest de baas niets maar zijn worp in **die** ronde krijgt −1 op elke steen (min 1), als waardewijziging door de tegenstander (pipeline-stap 5, na de eigen wijzigers, met trace). Vast −1, ook bij meerdere verwijderingen in één ronde (F4-19 noemt geen stapeling). Leeft binnen één ronde: niets in de savegame |
 | F4-73 | stap 8 | `onBossStart` en `rerollCost` | **Besluit (gebruiker):** `onBossStart` vuurt precies één keer, in ronde 1, direct na `onCombatStart` (en de dood-check daarvan), alleen in baasgevechten. De Tollenaar-regel `rerollCost` (EXP, `requires: [emberRerolls]`, 3 % max HP per Asgloed-herworp, baasschade die kan doden [F4-12]) is gebouwd en apart getest, maar vuurt pas als `onReroll` bestaat (Asgloed-herworpen, Fase 8). Gedoofde Ster `roundEvery {n:3}` telt op de **gevechtsronde** (3, 6, 9 …) |
+| F4-74 | stap 9.2 | Inhoudelijke laadcontrole | **Gedragen:** P-1 (F4-36), R-1 en R-6 (F4-35), A9 (F4-69); gebruikersbesluiten O-12 (stap 9): ontbrekende contentreferenties, ongeldige baasfasen en incompatibele gegevens leiden nooit stilzwijgend tot een afwijkend gevecht. **Besluit:** een save wordt na het decoderen getoetst aan de geladen content en balans (profiel, content-ID's bestaan en zijn `ready`, geplande effectpaden, statussen, budgetten ≤ max in hun scope, resourceplafonds, A9 inclusief stenen in volgorde en permanente fasemodifiers); alle zeven RNG-streams zijn verplicht. Schending ⇒ incompatibel (P-1) → `.bak`; nooit repareren of normaliseren. Gevolg voor SV-07: een **onbekend** ID (niet in `deprecated.json`) wordt nog steeds bewaard en gemeld door de remapper, maar een run die ernaar verwijst laadt niet meer; een verouderd ID wordt vervangen zoals voorheen. Een nieuwe RNG-stream in een latere versie komt met een migratie |
 
 ## 7. Wijzigingshistorie
 | Versie | Datum | Wijziging |
@@ -335,6 +336,7 @@ de code; geen nieuw spelmechaniek. Ter bevestiging voorgelegd in het rapport van
 | v1.8 | 2026-12-03 | Fase 4 stap 4: F4-53..F4-57 (EffectResolver) |
 | v1.9 | 2026-12-03 | Fase 4 stap 5: F4-58..F4-60 (StrikeResolver) |
 | v1.10 | 2026-12-03 | Fase 4 stap 6: F4-61..F4-63 (EnemyFactory, statussen) |
+| v1.14 | 2026-12-03 | Fase 4 stap 9.2: F4-74 (inhoudelijke laadcontrole, strikte RNG-streams) |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: F4-69..F4-73 (BossRules, baasfasen); O-6(e)/(g) met afhankelijkheden voor stap 9 |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: F4-64..F4-68 herzien met de bron per regel; ongedragen interpretaties naar O-6, `onLowHP` naar O-7 |
 | v1.11 | 2026-12-03 | Fase 4 stap 7: F4-64..F4-68 (CombatEngine) |

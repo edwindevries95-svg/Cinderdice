@@ -43,10 +43,20 @@ public struct RNGStreams: Codable, Equatable, Sendable {
         }
         seed = parsed
         let raw = try c.decode([String: SeededRNG].self, forKey: .streams)
+        // Strict (step 9.2): every stream must be there and no other. A missing stream is never started afresh from the
+        // seed, because that would silently change every later draw; the save is incompatible instead (P-1). A stream
+        // added in a later version comes with a migration that fills it.
+        let known = Set(RNGStream.allCases.map(\.rawValue))
+        let unknown = raw.keys.filter { !known.contains($0) }.sorted()
+        guard unknown.isEmpty else {
+            throw DecodingError.dataCorruptedError(forKey: .streams, in: c, debugDescription: "unknown RNG streams \(unknown)")
+        }
         var s: [RNGStream: SeededRNG] = [:]
         for stream in RNGStream.allCases {
-            // A stream added in a later version starts fresh from the seed (forward compatible).
-            s[stream] = raw[stream.rawValue] ?? SeededRNG(seed: Self.derive(seed, stream.rawValue))
+            guard let state = raw[stream.rawValue] else {
+                throw DecodingError.dataCorruptedError(forKey: .streams, in: c, debugDescription: "RNG stream '\(stream.rawValue)' is missing")
+            }
+            s[stream] = state
         }
         streams = s
     }

@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.13
+# CINDERDICE — Test Strategy v1.14
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -138,7 +138,7 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | SV-04 | Atomisch schrijven: onderbreking na `.tmp` laat het oude bestand intact |
 | SV-05 | Nieuwere schemaversie ⇒ niet laden, niet overschrijven |
 | SV-06 | Migratieketen v1 → huidig met fixtures van elke versie |
-| SV-07 | Onbekend ID ⇒ fallback uit `deprecated.json`, gelogd |
+| SV-07 | Verouderd ID ⇒ vervanger uit `deprecated.json`, gelogd; een run met een onbekend ID is incompatibel (stap 9.2) |
 | SV-08 | Lege/ontbrekende bestanden ⇒ nieuw profiel zonder crash |
 | SV-09 | Mid-combat opslaan na elke ronde |
 | SV-10 | Laden mid-combat ⇒ identiek vervolg (RNG in CombatState) |
@@ -284,7 +284,8 @@ document zijn nog **ontwerp**.
 | UT-CMB-01..10 (01 rondevolgorde en trekvolgorde, 02 initiatief + Ketenvloek, 03 Echo-accumulator, 04 Tweeling/Doorn/Vuist, 05 counters, 06 drankje-beslispunt, 07 Schroei/Kilte, 08 sudden death, 09 kill stopt de rest, 10 Laatste Wake en gelijktijdige dood), PT-07 (80 willekeurige gevechten eindigen; langste 34 rondes), PT-08 (audit na elk event), DT-09/DT-11 op gevarieerde echte gevechten, extra: determinisme, triggers (Asraaf, Grafhond, Gouden Steen), slagvolgorde en vijand zonder slag, heal-plafond | ✅ geslaagd (Fase 4 stap 7, Linux + macOS) | `CombatEngineTests` |
 | Aanvullende controle stap 7: worp-triggers in één fase per regel (Aambeeld, Doornsteen); Echo bij gelijke waarden (eerste hoogste slaande steen), zonder slaande stenen (geen Echo, Vuist-counter), een counter die doodt (`onKill`), een Echo die doodt, volgorde Echo/counter/slagen; `onLowHP` (slag, statustick strikt, zelfschade onderdrukt); drankje buiten het plafond, tot max HP, Drankzuiger onder het plafond, opslaan/laden op en na het beslispunt zonder dubbel drinken; één gevecht achter elkaar onderbroken op elk bewaarpunt = onafgebroken (events, RunState, RNG, budgetten); sudden death op gewoon/Echo/counter/gezel, niet op zelfschade; een audit-schending lokaliseert de fout | ✅ geslaagd (Fase 4 stap 7, Linux + macOS) | `CombatEngineTests`, `ResumeHarness.chained` |
 | UT-BOSS-01..06 (01 initialisatie, 02 drempel inclusief en overgang bij de volgende rondestart, 03 elke CORE-baasregel: Tollenaar-drankje en `rerollCost`, Moeder der Ketenen met Echo en counters, Gedoofde Ster, 04 generieke fase 3, 05 immuniteit met de Grafhond, 06 baas-rite en crit 5 %); extra: meerdere drempels in één ronde in volgorde, een baas die sterft wisselt niet van fase, geen reset bij een overgang, `onBossStart` één keer, sudden death vanaf ronde 20, afsluiting winst/verlies, PT-07/08 met willekeurige baasgevechten, DT-09 (hervatten en ketens) op de drie bazen; UT-EFF-12 bijgewerkt (F4-72) | ✅ geslaagd (Fase 4 stap 8, Linux en macOS) | `BossRulesTests`, `EffectResolverTests` |
-| Stap 9.1 harnas: DT-09 vergelijkt na hervatten op **elk** volgend bewaarpunt (events per stap en de hele `RunState` veldgewijs, met pad en beide waarden), laadt met een nieuwe `ContentDatabase` én `BalanceConfig` (INT-06-deel), eist byte-identiek heropslaan en toetst elke optie van elk beslispunt na laden (`verifyDecisions`); dekkingsscenario's bewijzen eerst dat het kenmerk in een bewaarpunt staat: baas met wachtende fase, fase 2 en 3, geplande effecten (ook bij een baas), statussen en modifiers, Echo, counters, gezelschade en cooldown, drankjes (beide opties, Tollenaar), sudden death, Laatste Wake, budgetten, winst/verlies/vluchten | ✅ geslaagd (Fase 4 stap 9.1, Linux) | `ResumeHarness`, `ResumeCoverageTests` |
+| Stap 9.1 harnas: DT-09 vergelijkt na hervatten op **elk** volgend bewaarpunt (events per stap en de hele `RunState` veldgewijs, met pad en beide waarden), laadt met een nieuwe `ContentDatabase` én `BalanceConfig` (INT-06-deel), eist byte-identiek heropslaan en toetst elke optie van elk beslispunt na laden (`verifyDecisions`); dekkingsscenario's bewijzen eerst dat het kenmerk in een bewaarpunt staat: baas met wachtende fase, fase 2 en 3, geplande effecten (ook bij een baas), statussen en modifiers, Echo, counters, gezelschade en cooldown, drankjes (beide opties, Tollenaar), sudden death, Laatste Wake, budgetten, winst/verlies/vluchten | ✅ geslaagd (Fase 4 stap 9.1, Linux en macOS) | `ResumeHarness`, `ResumeCoverageTests` |
+| Stap 9.2 inhoudelijke laadcontrole (F4-74): elke ontbrekende of onbekende RNG-stream, baasfase/wachtende fase/stenen/fasemodifiers inconsistent (A9), budget boven max, in een andere scope of zonder gebudgetteerd effect, resourcetellers boven hun plafond, onbekende of niet-`ready` content, verkeerde soort, onbekend gepland pad of bron, onbekende status of stat, ander contentprofiel ⇒ incompatibel, primaire save blijft ongewijzigd, kopie met reden, `.bak` ongewijzigd geladen en exact doorgespeeld; zonder `.bak` blijft de actieve sessie ongemoeid; elk door de engine gemaakt bewaarpunt slaagt voor de controle; SV-22 "budget boven max" afgerond | ✅ geslaagd (Fase 4 stap 9.2, Linux) | `SaveContentCheckTests`, `SaveSchemaTests`, `PersistenceTests` |
 | PT-06, PT-09, DT-02, DT-12..13, INT-05..06, EX-01..02, EX-05..07, EX-09..10 | ⬜ Fase 4 (ontwerp) | — |
 | CV-13 | ⬜ Fase 4 (heeft de slagformule nodig) | — |
 | SV-09..11, SV-13..16 | ⬜ Fase 4–5, 7 | — |
@@ -302,6 +303,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
+| v1.14 | 2026-12-03 | Fase 4 stap 9.1 (harnas) en 9.2 (inhoudelijke laadcontrole); SV-07 aangepast, SV-22 afgerond |
 | v1.6 | 2026-12-03 | Fase 4 stap 2a: DT-09..11 geslaagd met het proefgevecht |
 | v1.5 | 2026-12-03 | Fase 4 stap 2: SV-18..24, PT-10, UT-JSON-05 geslaagd; SV-17 aangepast aan v2; SV-22 "budget boven max" naar de effectmotor |
 | v1.4 | 2026-12-03 | Fase 4 stap 1: CV-17, CV-18 (+ status) |

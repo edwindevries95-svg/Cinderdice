@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.13
+# CINDERDICE — Technische Architectuur v1.14
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -300,7 +300,7 @@ de cursor; laden voert niets uit en trekt niets. Opslaan midden in een slag kan 
   | A6 | Echo's per kant per ronde ≤ `caps.echoPerRound` (BAL §3.4) |
   | A7 | drankjes ≤ 1 per ronde; ladingen binnen [0, capaciteit] (BAL §3.5) |
   | A8 | geen budget boven zijn maximum; Laatste Wake ≤ `budgets.lastWakePerRun` (BAL §12) |
-  | A9 | baasgevecht: fase en wachtende fase ≤ aantal fasen; de baas heeft precies de stenen van zijn ingegane fasen (nooit minder, F4-19); een fase wisselt alleen direct na `roundStarted` (F4-22, F4-69) |
+  | A9 | baasgevecht: fase en wachtende fase ≤ aantal fasen; de baas heeft precies de stenen (in volgorde) en de permanente fasemodifiers van zijn ingegane fasen (nooit minder, F4-19; geen reset, F4-69); buiten een baasgevecht fase 1 zonder wachtende fase; een fase wisselt alleen direct na `roundStarted` (F4-22, F4-69) |
 - `BossRules` (stap 8, `Combat/BossRules.swift`): een dienst in `CombatContext` naast `StatusSystem`, **geen** tweede engine. Pure functies over RunState: `reachedPhase` (in de dood-check: zet `enemy.pendingPhase`, drempel inclusief in duizendsten, F4-71), `enterNextPhase` (eerste stap na `roundStarted`, één fase per `bossPhase`-event: `addDice` met nieuwe iid, `addStats` en de generieke fase 3 als `TimedModifier` zonder einde; niets wordt gereset, F4-69), `potionHealMult` (Tollenaar vóór de heal, F4-70), `custom` (baasregels; `rerollCost` wacht op `onReroll`, F4-73), `applyImmunity` (−1 per baassteen in de ronde waarin een verwijdering wordt uitgevoerd, stap 5, F4-72) en `invariantViolations` (A9). `onBossStart` vuurt in ronde 1 na `onCombatStart`. Waardewijzigers van een baasfase komen per luisteraar uit `allEffects`, dus alleen die van de actieve fase. Alles wat een baas tussen bewaarpunten houdt, staat al in savegame v2 (`enemy.phase`, `enemy.pendingPhase`, `enemy.dice`, `enemySide.modifiers`)
 - `CombatEvent`: `roundStarted`, `heal`, `statusTick`, `diceRolled`, `initiative`, `strike(StrikeTrace)` (gewoon,
   Echo, Counter, gezelschade), `effect(EffectLog)`, `suppressed`, `shieldExpired`, `roundEnded`, `decision`,
@@ -625,7 +625,8 @@ ander pad muteert `ProfileState` tijdens een run.
 - **Fout:** `.bak` proberen → anders `corrupt/<timestamp>.json` (quarantaine) + melding. Een corrupte
   run raakt het profiel nooit.
 - **Nieuwere save dan de app:** niet laden, niet overschrijven; alleen-lezen-melding.
-- **Andere contentHash:** laden is toegestaan; ontbrekende ID's → fallback; gelogd.
+- **Andere contentHash:** laden is toegestaan (melding `contentHashChanged`); verouderde ID's → `deprecated.json`; gelogd.
+- **Inhoudelijke controle (Fase 4 stap 9.2, F4-74):** na decoderen en de domeininvarianten toetst `SaveDocument.contentViolations(database:balance:)` de save aan de geladen content en balans; voor een run: profiel = `ruleset.profile`; elk verwezen content-ID bestaat en is `ready` (stenen zijn stenen, de vijand is een vijand of baas); statussen en modifier-stats bekend; elk gepland effect wijst naar een bestaand effectpad; elke budgettelling hoort bij een effect met dat budget en die scope en blijft ≤ max; resourcetellers binnen hun plafond; baasgevechten voldoen aan A9 (fase, wachtende fase, stenen in volgorde, permanente fasemodifiers). Alle zeven RNG-streams zijn verplicht, een onbekende stream ook een fout. Elke schending maakt een intacte save **incompatibel** (P-1: blijft staan, kopie met reden naar `corrupt/`, daarna `.tmp`/`.bak`); er wordt nooit iets gerepareerd of genormaliseerd. `CombatSession.init` doet dezelfde controle, zodat ook een run die niet van schijf komt nooit wordt doorgespeeld.
 - **Replay:** `seed + ruleset + [GameAction]` reproduceert een run (debug, bugrapporten, determinisme-tests).
 - Fixtures: elke schemaversie krijgt een opgeslagen voorbeeld in `Tests/CinderCoreTests/Fixtures/saves/`
   (`run_v1.json`, `profile_v1.json`, `settings_v1.json`, `run_v2.json`), gemaakt met `cinder-tool make-fixtures`; een
@@ -758,6 +759,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.14 | Fase 4 stap 9.2: §9 inhoudelijke laadcontrole, strikte RNG-streams; A9 uitgebreid (F4-74) |
 | v1.13 | Fase 4 stap 8: §5.2 BossRules, event `bossPhase`, audit-invariant A9 (F4-69..73) |
 | v1.9 | Fase 4 stap 5: §5.5 implementatie StrikeResolver, StrikeTrace, StrikeEvaluator (F4-58..60) |
 | v1.8 | Fase 4 stap 4: §6.4 implementatie EffectResolver, EffectContext, ResourceBudget (F4-53..57) |

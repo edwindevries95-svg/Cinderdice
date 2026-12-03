@@ -72,13 +72,14 @@ final class CombatResumeTests: XCTestCase {
 
     func test_DT_09_budgetsAndAllStreamsSurvive() throws {
         var run = try probe("7ZK3-M9QW-1XHT-R")
-        run.budget.consume(EffectSource("relic.twin_coin"), effectIndex: 0, budget: .init(scope: "perRun", max: 3))
-        run.budget.consume(EffectSource("trait.armored"), effectIndex: 0, budget: .init(scope: "perCombat", max: 1))
+        // Budgets of real budgeted effects (since step 9.2 a save is checked against them).
+        run.budget.consume(EffectSource("relic.last_stand"), effectIndex: 0, budget: .init(scope: "perRun", max: 1))
+        run.budget.consume(EffectSource("bless.ember"), effectIndex: 0, budget: .init(scope: "perCombat", max: 1))
         _ = run.rng.with(.shop) { $0.next() }
         XCTAssertEqual(try harness.verify(run, directory: dir), [])
         let final = try harness.uninterrupted(run).final
         // The closing ends the combat scope; wider scopes stay.
-        XCTAssertEqual(final.budget.counts, ["perRun|relic.twin_coin|0": 1])
+        XCTAssertEqual(final.budget.counts, ["perRun|relic.last_stand|0": 1])
         // Only stream `combat` moved.
         for stream in RNGStream.allCases where stream != .combat {
             XCTAssertEqual(final.rng.state(of: stream), run.rng.state(of: stream), "\(stream)")

@@ -296,12 +296,24 @@ final class PersistenceTests: XCTestCase {
         payload["counters"]?["resources"]?["statStepsThisFloor"] = ["die.old_bone": 2]
         let envelope = SaveEnvelope(kind: .run, schemaVersion: 2, appVersion: "0.2", contentHash: "old", savedAt: "x", payload: payload)
 
-        let (run, _, notes) = try manager().decode(RunState.self, data: envelope.data, database: db)
+        // The remapper keeps an unknown ID and reports it, it never drops one …
+        let (mapped, mapNotes) = IDRemapper(database: db).remap(payload)
+        XCTAssertEqual(mapped["hero"]?["dice"]?.arrayValue?[1]["defID"], "die.vanished", "unknown IDs are kept, never dropped")
+        XCTAssertTrue(mapNotes.contains(.unknownID("die.vanished")))
+        // … but a run that still refers to it does not fit this content (step 9.2): incompatible, never played on.
+        let data = envelope.data
+        XCTAssertThrowsError(try manager().decode(RunState.self, data: data, database: db)) {
+            XCTAssertTrue("\($0)".contains("hero die d2: unknown content ID die.vanished"), "\($0)")
+        }
+        // Without the unknown ID the deprecated one is remapped and the run loads.
+        var known = payload
+        dice[1]["defID"] = "die.bone"
+        known["hero"]?["dice"] = .array(dice)
+        let knownEnvelope = SaveEnvelope(kind: .run, schemaVersion: 2, appVersion: "0.2", contentHash: "old", savedAt: "x", payload: known)
+        let (run, _, notes) = try manager().decode(RunState.self, data: knownEnvelope.data, database: db)
         XCTAssertEqual(run.hero.dice[0].defID, "die.bone")
-        XCTAssertEqual(run.hero.dice[1].defID, "die.vanished", "unknown IDs are kept, never dropped")
         XCTAssertEqual(run.counters.resources.statStepsThisFloor, ["die.bone": 2], "object keys are mapped too")
         XCTAssertTrue(notes.contains(.remappedID(old: "die.old_bone", new: "die.bone")))
-        XCTAssertTrue(notes.contains(.unknownID("die.vanished")))
         XCTAssertTrue(notes.contains(.contentHashChanged(saved: "old", current: db.contentHash)))
         XCTAssertEqual(notes.filter { $0 == .remappedID(old: "die.old_bone", new: "die.bone") }.count, 1, "logged once")
 

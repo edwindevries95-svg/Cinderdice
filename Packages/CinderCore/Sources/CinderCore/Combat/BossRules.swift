@@ -92,29 +92,35 @@ public struct BossRules: Sendable {
         guard let (def, data) = boss(run), var combat = run.combat, let target = combat.enemy.pendingPhase,
               target > combat.enemy.phase else { return nil }
         let phase = combat.enemy.phase + 1
-        var change = PhaseChange(from: combat.enemy.phase, to: phase, addedDice: [], addedModifiers: [])
+        var change = PhaseChange(from: combat.enemy.phase, to: phase, addedDice: [], addedModifiers: phaseModifiers(phase, def, data))
         if phase <= data.phases.count {
-            let content = data.phases[phase - 1]
-            for die in content.addDice {
+            for die in data.phases[phase - 1].addDice {
                 let iid = (combat.enemy.dice.map(\.iid).max() ?? 0) + 1
                 combat.enemy.dice.append(EnemyDie(iid: iid, defID: die))
                 change.addedDice.append(die)
             }
-            for stat in BossPhase.stats.sorted() {
-                guard let amount = content.addStats[stat] else { continue }
-                change.addedModifiers.append(TimedModifier(source: EffectSource(def.id), stat: stat, mode: .flat,
-                                                           amountMilli: Milli.from(amount), roundsLeft: nil))
-            }
-        } else {
-            change.addedModifiers.append(TimedModifier(source: EffectSource(def.id), stat: StatKey.atk.rawValue, mode: .pct,
-                                                       amountMilli: Milli.from(balance.scaling.boss.phase3ATKBonus),
-                                                       roundsLeft: nil))
         }
         combat.enemySide.modifiers += change.addedModifiers
         combat.enemy.phase = phase
         if phase == target { combat.enemy.pendingPhase = nil }
         run.combat = combat
         return change
+    }
+
+    /// The permanent modifiers phase `phase` adds: its `addStats` (sorted by stat), or `phase3ATKBonus` ATK for the
+    /// generic phase after the content phases.
+    func phaseModifiers(_ phase: Int, _ def: ContentDefinition, _ data: BossData) -> [TimedModifier] {
+        guard phase > 1 else { return [] }
+        guard phase <= data.phases.count else {
+            return [TimedModifier(source: EffectSource(def.id), stat: StatKey.atk.rawValue, mode: .pct,
+                                  amountMilli: Milli.from(balance.scaling.boss.phase3ATKBonus), roundsLeft: nil)]
+        }
+        let content = data.phases[phase - 1]
+        return BossPhase.stats.sorted().compactMap { stat in
+            content.addStats[stat].map {
+                TimedModifier(source: EffectSource(def.id), stat: stat, mode: .flat, amountMilli: Milli.from($0), roundsLeft: nil)
+            }
+        }
     }
 
     /// All pending phases, one by one, in order, none skipped (F4-22).
@@ -124,17 +130,31 @@ public struct BossRules: Sendable {
         return changes
     }
 
-    /// A9 (TECH §5.2): the phase and the pending phase are within the boss's phases, and the boss has exactly the
-    /// dice its entered phases gave it (bosses never lose dice, F4-19).
+    /// A9 (TECH §5.2): the phase and the pending phase are within the boss's phases; the boss has exactly the dice
+    /// (in order) and the permanent phase modifiers of its entered phases — bosses never lose dice (F4-19) and a
+    /// transition resets nothing (F4-69). Also checked when a save is loaded (step 9.2). A fight that is not a boss
+    /// fight has no phases.
     public func invariantViolations(_ run: RunState) -> [String] {
-        guard let (_, data) = boss(run), let combat = run.combat else { return [] }
+        guard let combat = run.combat else { return [] }
+        guard combat.encounter == .boss else {
+            if combat.enemy.phase != 1 || combat.enemy.pendingPhase != nil { return ["A9 phase \(combat.enemy.phase) in a fight without a boss"] }
+            return []
+        }
+        guard let (def, data) = boss(run) else { return ["A9 boss fight against \(combat.enemy.id), which is no boss"] }
         var p: [String] = []
         let count = phaseCount(run)
         if combat.enemy.phase > count { p.append("A9 phase \(combat.enemy.phase) > \(count) phases") }
         if let pending = combat.enemy.pendingPhase, pending > count { p.append("A9 pending phase \(pending) > \(count) phases") }
         let entered = data.phases.prefix(min(combat.enemy.phase, data.phases.count))
-        let dice = data.dice.count + entered.dropFirst().reduce(0) { $0 + $1.addDice.count }
-        if combat.enemy.dice.count != dice { p.append("A9 boss dice \(combat.enemy.dice.count) ≠ \(dice) in phase \(combat.enemy.phase)") }
+        let dice = data.dice + entered.dropFirst().flatMap(\.addDice)
+        if combat.enemy.dice.map(\.defID) != dice {
+            p.append("A9 boss dice \(combat.enemy.dice.map(\.defID.rawValue)) ≠ \(dice.map(\.rawValue)) in phase \(combat.enemy.phase)")
+        }
+        let expected = (1...max(1, min(combat.enemy.phase, count))).flatMap { phaseModifiers($0, def, data) }
+        let permanent = combat.enemySide.modifiers.filter { $0.source.id == def.id && $0.roundsLeft == nil }
+        if permanent != expected {
+            p.append("A9 phase modifiers \(permanent.map { "\($0.stat) \($0.amountMilli)" }) ≠ \(expected.map { "\($0.stat) \($0.amountMilli)" }) in phase \(combat.enemy.phase)")
+        }
         return p
     }
 

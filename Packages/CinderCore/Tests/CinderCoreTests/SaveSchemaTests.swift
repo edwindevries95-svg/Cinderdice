@@ -217,13 +217,25 @@ final class SaveSchemaTests: XCTestCase {
         XCTAssertThrowsError(try json.decode(RunState.self), "all-zero xoshiro state")
     }
 
-    func test_missingRNGStreamStartsFresh() throws {
+    /// Step 9.2: a missing stream is never started afresh from the seed (that would silently change every later draw),
+    /// and an unknown stream is never dropped; both fail decoding (the save is incompatible, P-1).
+    func test_RNGStreamsAreStrict() throws {
         let run = try Self.makeRun().0
-        var json = try JSONValue.encode(run)
-        guard case .object(var streams)? = json["rng"]?["streams"] else { return XCTFail() }
-        streams["minigame"] = nil
-        json["rng"]?["streams"] = .object(streams)
-        let decoded = try json.decode(RunState.self)
-        XCTAssertEqual(decoded.rng, run.rng, "an unused stream re-derives from the seed")
+        let json = try JSONValue.encode(run)
+        guard case .object(let streams)? = json["rng"]?["streams"] else { return XCTFail() }
+        XCTAssertEqual(streams.keys.sorted(), RNGStream.allCases.map(\.rawValue).sorted())
+        XCTAssertEqual(try json.decode(RunState.self).rng, run.rng)
+        for stream in RNGStream.allCases {
+            var missing = streams
+            missing[stream.rawValue] = nil
+            var bad = json
+            bad["rng"]?["streams"] = .object(missing)
+            XCTAssertThrowsError(try bad.decode(RunState.self), stream.rawValue) { XCTAssertTrue("\($0)".contains("\(stream.rawValue)\\' is missing"), "\($0)") }
+        }
+        var extra = streams
+        extra["lottery"] = streams["combat"]
+        var bad = json
+        bad["rng"]?["streams"] = .object(extra)
+        XCTAssertThrowsError(try bad.decode(RunState.self)) { XCTAssertTrue("\($0)".contains("unknown RNG streams")) }
     }
 }

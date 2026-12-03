@@ -75,7 +75,8 @@ public struct CombatSession: Sendable {
     /// Starts or resumes at the run's cursor. Executes and draws nothing.
     public init(run: RunState, rules: CombatRules, context: CombatContext) throws {
         guard run.combat != nil else { throw Error.noCombat }
-        let violations = run.invariantViolations()
+        // The same checks as loading (step 9.2): a run that does not fit the content and balance is never played on.
+        let violations = run.invariantViolations() + run.contentViolations(database: context.database, balance: context.balance)
         guard violations.isEmpty else { throw Error.invalidState(violations) }
         self.run = run; self.rules = rules; self.context = context
     }
