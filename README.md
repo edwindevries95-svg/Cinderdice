@@ -16,7 +16,7 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency), SwiftUI voor de app (vanaf Fase 5) |
 | **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, volgende is stap 9 (integratie)** |
-| **Tests** | `Tools/ci.sh`: **277/277 groen** op Linux (Swift 6.0.3); macOS (arm64) 259/259 bij stap 7, identieke contenthashes |
+| **Tests** | `Tools/ci.sh`: **277/277 groen** op Linux (Swift 6.0.3) én macOS (arm64), identieke contenthashes |
 | **Content** | 387 content-ID's in packs; 100 `ready` in `expanded` (62 in `core`), de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
 
@@ -237,7 +237,7 @@ ontgrendelingen, startopties, prestaties, codex/lore, en dagelijkse seed met Asn
 | 5 | `StrikeResolver` + `StrikeEvaluator` (`StrikeTrace`) | 223 ✅ |
 | 6 | `EnemyFactory` (schaaltabel zonder libm) + `StatusSystem` | 231 ✅ |
 | 7 | `CombatEngine` + `CombatEvent`, inclusief een aanvullende controle (één dood-afhandeling, audit A1–A8, ketenhervatting) | 259 ✅ |
-| 8 | **`BossRules`**: baasfasen (overgang bij de volgende rondestart, in volgorde), CORE-baasregels, immuniteit, `onBossStart`, audit A9 | **277 ✅ (Linux; macOS volgt)** |
+| 8 | **`BossRules`**: baasfasen (overgang bij de volgende rondestart, in volgorde), CORE-baasregels, immuniteit, `onBossStart`, audit A9 | **277 ✅** |
 | 9 | Integratie in de run, opslaan op elk bewaarpunt, exploittests, `run_v2.json` bevriezen | volgende |
 | 10 | Simulator-basis en rapport (SIM-02), BALANCING §3/§13 meten | — |
 
@@ -443,7 +443,7 @@ ernaar, en `check_doc_refs.py` controleert dat er geen ongedefinieerde ID's zijn
 | **SV** savegame | schema v1/v2, migraties, corrupte bestanden | oude saves blijven laden, niets gaat stil verloren |
 | **SIM / PLAY / UX / PF** | simulator, speeltests, UI, performance | volgen in latere fasen |
 
-Huidige stand: **277 tests groen** op Linux (stap 8); de macOS-run volgt. Laatste macOS-run (stap 7): 259/259. De contenthashes
+Huidige stand: **277 tests groen** (276 CinderCore + 1 CinderExpansion) op Linux en macOS. De contenthashes
 zijn op beide platforms identiek: core `f125cb6c…`, expanded `b4865cf5…`, lab `9a0230af…`.
 
 ---
