@@ -6,8 +6,8 @@ Alle aanbevelingen zijn goedgekeurd en vastgelegd als **F4-1..F4-37** in DECISIO
 persistence, F4-47..48) gereed, Linux + macOS 168/168 · stap 2a (hervattingsframework, DT-09..11 met het
 proefgevecht) gereed, Linux + macOS 178/178 · stap 3 (StatModifierStack + CapPolicy, F4-49..52) gereed, Linux +
 macOS 189/189 · stap 4 (EffectResolver + condities + budgetten, F4-53..57) gereed, Linux +
-macOS 209/209 · stap 5 (StrikeResolver + StrikeEvaluator, F4-58..60) gereed, Linux 223/223 · volgende:
-macOS-run stap 5, daarna stap 6 (EnemyFactory + statussen).
+macOS 209/209 · stap 5 (StrikeResolver + StrikeEvaluator, F4-58..60) gereed, Linux +
+macOS 223/223 · volgende: stap 6 (EnemyFactory + statussen).
 Basis: GAME_DESIGN §5–§7, BALANCING §2–§4, §7, §11–§13, TECHNICAL_ARCHITECTURE §3, §5.2–§5.5, §6–§9,
 CONTENT_CATALOG §3–§4, §7–§10, CONTENT_AUDIT (OP-01..10), DEVELOPMENT_ROADMAP Fase 4, TEST_STRATEGY §4–§7,
 de code van Fase 2–3 (`Packages/CinderCore`).
