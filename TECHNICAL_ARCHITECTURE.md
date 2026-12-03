@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.20
+# CINDERDICE — Technische Architectuur v1.21
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -292,9 +292,13 @@ de cursor; laden voert niets uit en trekt niets. Opslaan midden in een slag kan 
   `onLowHP` → counter); statusticks, geplande effecten, zelfschade en `onRoundEnd`/`onPotionUsed` via dezelfde
   `deathCheck` zonder doder (held eerst, geen `onKill`). Geplande effecten worden bij de rondestart verwerkt als
   effecten van de trigger die ze plande.
-- `onLowHP(p)` (voorlopig, O-7): bij het zakken van ≥ p naar < p max HP (strikt, duizendsten), na de dood-check, voor
-  elke drempel van een luisteraar; bij slagschade op het niveau van `onDamageTaken`, bij statusticks op niveau 0, bij
-  HP-verlies binnen een effect één niveau dieper (dus door de recursiegrens onderdrukt en gelogd).
+- `onLowHP(p)` (definitief, F4-81; O-7 optie (b)): vuurt wanneer de HP van een kant overgaat van ≥ p naar < p van
+  de max HP, strikt in duizendsten zoals `hpBelowPct`; één keer per daadwerkelijke daling; eerst de dood-check, daarna
+  de trigger; alleen voor de kant die HP verliest; elke drempel van een luisteraar afzonderlijk; na genezing tot ≥ p
+  kan een nieuwe daling opnieuw vuren (geen opgeslagen toestand). Elke schadebron controleert alleen haar eigen daling
+  (HP vlak ervoor → vlak erna; bij de controle nog onder p): slagschade op het niveau van `onDamageTaken`, statusticks
+  op niveau 0, geneste schade en HP-verlies binnen een effect één niveau dieper (bij de recursiegrens onderdrukt en
+  gelogd). Zo vuurt één daling nooit twee keer.
 - De boekhouding van één ronde (worpen, slageffecten uit de worp, Echo's) leeft alleen binnen één regelstap; alles wat
   een bewaarpunt overleeft staat in `RunState` (R-1). `CombatEngine.advance(_:until:threshold:context:)` loopt via
   `CombatSession`, dus via het hervattingscontract.
@@ -789,6 +793,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.21 | O-7 besloten (F4-81): §5.2 en §6.1 `onLowHP(p)` definitief, elke schadebron controleert haar eigen daling |
 | v1.20 | Fase 4 stap 9.5b: §9 savegame v2 bevroren, `SaveFixtures.frozen`, schemavingerafdruk (F4-80) |
 | v1.19 | Fase 4 stap 9.5 (deelstap): §9 combinatiematrix `int05_matrix.json` en `GoldenMatrix` (F4-79) |
 | v1.18 | Fase 4 stap 9.5a: §9 referentiefixture v2, golden bestanden, `make-fixtures --force NAAM`, `make-golden` (F4-78) |

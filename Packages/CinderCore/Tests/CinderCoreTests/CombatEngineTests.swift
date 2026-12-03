@@ -657,6 +657,166 @@ final class CombatEngineTests: XCTestCase {
         XCTAssertEqual(lowHP(Array(first[..<initiative])), [])
     }
 
+    // MARK: O-7 decided (option b, user decision after step 10 planning)
+
+    /// One onLowHP listener line (logged with the trigger "onLowHP"; `path` tells the lines apart).
+    func lowHPLine(_ p: Double, subject: EffectSubject = .owner) -> EffectSpec {
+        var spec = EffectSpec(trigger: "onLowHP", triggerParam: .double(p), condition: nil,
+                              effect: .object(["addShield": .object(["amount": .int(1)])]), budget: nil, stacking: nil,
+                              fallback: nil, requires: [])
+        spec.subject = subject
+        return spec
+    }
+
+    func lowHPFires(_ events: [CombatEvent]) -> [EffectLog] {
+        events.compactMap { if case .effect(let l) = $0, l.trigger == "onLowHP" { return l }; return nil }
+    }
+
+    /// The hero's HP after every event that changes it, in order (strikes, heals, status ticks, potions).
+    func heroHPTrack(_ events: [CombatEvent], start: Int) -> [(index: Int, hp: Int)] {
+        var hp = start, out: [(Int, Int)] = []
+        for (i, e) in events.enumerated() {
+            switch e {
+            case .strike(let t) where t.attacker == .enemy: hp = t.defenderHPLeft
+            case .strike(let t) where t.attacker == .hero: hp = t.attackerHPLeft
+            case .heal(let side, _, _, _, let left) where side == .hero: hp = left
+            case .statusTick(let tick) where tick.side == .hero: hp = tick.hpLeft
+            case .potion(let healed, _): hp += healed
+            default: continue
+            }
+            out.append((i, hp))
+        }
+        return out
+    }
+
+    /// O-7 (b), rules 2 and 6: onLowHP fires exactly once per fall from ≥ p to < p, and again after a heal back to
+    /// ≥ p. Oracle: the hero's HP from the events; every crossing (not to 0) is answered by one onLowHP.
+    func test_O7_onLowHPFiresOncePerFallAndAgainAfterAHeal() throws {
+        database = patched("relic.last_stand", effects: [lowHPLine(0.5)])
+        let relic = [RelicLoadoutEntry(defID: "relic.last_stand", stars: 1)]
+        var refired = 0, total = 0
+        for code in CombatResumeTests.seeds {
+            let run = try fight(seed: code, relics: relic, hero: { $0.regenMilli = 9_000; $0.lifestealMilli = 0; $0.atkMilli = 200 },
+                                prepare: { $0.hero.potionCharges = 0 })
+            let maxHP = run.combat!.hero.stats.maxHP
+            let events = try play(run).events
+            var prev = run.hero.hp, crossings = 0
+            for (_, hp) in heroHPTrack(events, start: run.hero.hp) {
+                if prev * 2 >= maxHP && hp * 2 < maxHP && hp > 0 { crossings += 1 }
+                prev = hp
+            }
+            let fired = lowHPFires(events).count
+            XCTAssertEqual(fired, crossings, code)
+            total += fired
+            if fired >= 2 { refired += 1 }
+        }
+        XCTAssertGreaterThan(total, 0)
+        XCTAssertGreaterThan(refired, 0, "a heal back above the threshold lets a new fall fire again")
+    }
+
+    /// O-7 (b), rule 3: the death check comes first; a fall from ≥ p straight to 0 fires nothing.
+    func test_O7_aLethalFallFiresNoOnLowHP() throws {
+        database = patched("relic.last_stand", effects: [lowHPLine(0.5)])
+        let run = try fight(hp: 61, relics: [RelicLoadoutEntry(defID: "relic.last_stand", stars: 1)],
+                            hero: { $0.regenMilli = 0; $0.lifestealMilli = 0; $0.defMilli = 0 },
+                            prepare: { $0.hero.potionCharges = 0; $0.combat!.enemySide.stats.atkMilli = 500_000 })
+        let p = try play(run)
+        XCTAssertEqual(outcome(p.final), .defeat)
+        let lethal = try XCTUnwrap(traces(p.events).first { $0.attacker == .enemy && $0.hpDamage > 0 })
+        XCTAssertEqual(lethal.defenderHPLeft, 0, "the first hit is lethal")
+        XCTAssertEqual(lowHPFires(p.events), [])
+    }
+
+    /// O-7 (b), rules 4 and 5: every threshold with a listener is checked on its own, only for the side that loses
+    /// HP; a listener on the opponent hears the opponent's fall, not its own side's.
+    func test_O7_everyThresholdOnItsOwnOnlyForTheSideThatLosesHP() throws {
+        // Lines: [0] own 0.5, [1] own 0.25, [2] own 0.5 again (same threshold: one check, both lines hear it),
+        // [3] opponent 0.5.
+        database = patched("relic.last_stand", effects: [lowHPLine(0.5), lowHPLine(0.25), lowHPLine(0.5), lowHPLine(0.5, subject: .opponent)])
+        let relic = [RelicLoadoutEntry(defID: "relic.last_stand", stars: 1)]
+        // A status tick 61 → 29 of 120: crosses 50 % and 25 % in one fall (status damage, no strike).
+        let both = try fight(hp: 61, relics: relic, hero: { $0.regenMilli = 0 }, prepare: {
+            $0.combat!.hero.statuses = [StatusInstance(status: "scorch", stacks: 16, roundsLeft: 1)]
+        })
+        let first = rounds(try play(both).events)[0]
+        let rolled = try XCTUnwrap(first.firstIndex { if case .diceRolled = $0 { return true }; return false })
+        let before = Array(first[..<rolled])
+        let tick = try XCTUnwrap(before.compactMap { if case .statusTick(let t) = $0 { return t }; return nil }.first)
+        let fires = lowHPFires(before)
+        if tick.hpLeft * 4 < 120 && tick.hpLeft > 0 {
+            XCTAssertEqual(fires.map(\.path).sorted(), [lowHPPath(0), lowHPPath(1), lowHPPath(2)], "\(tick)")
+        } else {
+            XCTFail("the tick must fall below 25 %: \(tick)")
+        }
+        XCTAssertTrue(fires.allSatisfy { $0.owner == .hero })
+        // The enemy falling below 50 %: only the opponent line fires, once per fall.
+        let enemy = try fight(relics: relic, hero: { $0.regenMilli = 0; $0.atkMilli = 400 }, prepare: { $0.hero.potionCharges = 0 })
+        let maxEnemy = enemy.combat!.enemySide.stats.maxHP
+        let events = try play(enemy).events
+        var hp = enemy.combat!.enemy.hp, crossings = 0, heroCrossings = 0, heroHP = enemy.hero.hp
+        let maxHero = enemy.combat!.hero.stats.maxHP
+        for e in events {
+            if case .strike(let t) = e, t.attacker == .hero {
+                if hp * 2 >= maxEnemy && t.defenderHPLeft * 2 < maxEnemy && t.defenderHPLeft > 0 { crossings += 1 }
+                hp = t.defenderHPLeft
+            }
+            if case .strike(let t) = e, t.attacker == .enemy {
+                if heroHP * 2 >= maxHero && t.defenderHPLeft * 2 < maxHero && t.defenderHPLeft > 0 { heroCrossings += 1 }
+                heroHP = t.defenderHPLeft
+            }
+        }
+        let fired = lowHPFires(events)
+        XCTAssertEqual(fired.filter { $0.path == lowHPPath(3) }.count, crossings)
+        XCTAssertEqual(fired.filter { $0.path == lowHPPath(0) }.count, heroCrossings)
+        XCTAssertGreaterThan(crossings + heroCrossings, 0)
+    }
+
+    func lowHPPath(_ i: Int) -> String { "effects[\(i)]" }
+
+    /// O-7 (b), rule 2 with nested damage: damage caused inside the consequences of a strike (an `onHit` dealDamage of
+    /// the attacker) is checked by that damage itself, one level deeper (BALANCING §12), and never again by the strike:
+    /// every fall is answered exactly once, fired or (at the recursion limit) suppressed.
+    func nestedFalls(recursionDepth: Int) throws -> (crossings: Int, byNested: Int, fired: Int, suppressed: Int) {
+        balance.budgets.recursionDepth = recursionDepth
+        let hit = EffectSpec(trigger: "onHit", triggerParam: nil, condition: nil,
+                             effect: .object(["dealDamage": .object(["atkMult": .double(60)])]), budget: nil, stacking: nil,
+                             fallback: nil, requires: [])
+        database = patched("relic.last_stand", effects: [hit, lowHPLine(0.5, subject: .opponent)])
+        let relic = [RelicLoadoutEntry(defID: "relic.last_stand", stars: 1)]
+        var total = (crossings: 0, byNested: 0, fired: 0, suppressed: 0)
+        for code in CombatResumeTests.seeds {
+            let run = try fight(seed: code, relics: relic, hero: { $0.regenMilli = 0; $0.atkMilli = 300 }, prepare: { $0.hero.potionCharges = 0 })
+            let maxEnemy = run.combat!.enemySide.stats.maxHP
+            let events = try play(run).events
+            var hp = run.combat!.enemy.hp, crossings = 0, byNested = 0
+            for e in events {
+                guard case .strike(let t) = e, t.attacker == .hero else { continue }
+                if hp * 2 >= maxEnemy && t.defenderHPLeft * 2 < maxEnemy && t.defenderHPLeft > 0 {
+                    crossings += 1
+                    if t.kind == .direct { byNested += 1 }
+                }
+                hp = t.defenderHPLeft
+            }
+            let fired = lowHPFires(events).count
+            let suppressed = events.filter { $0 == .suppressed(trigger: "onLowHP") }.count
+            XCTAssertEqual(fired + suppressed, crossings, "\(code) depth \(recursionDepth): one answer per fall")
+            total.crossings += crossings; total.byNested += byNested; total.fired += fired; total.suppressed += suppressed
+        }
+        return total
+    }
+
+    func test_O7_nestedDamageIsOneFallAtEveryRecursionDepth() throws {
+        let limited = try nestedFalls(recursionDepth: 1)
+        XCTAssertGreaterThan(limited.byNested, 0, "the nested damage itself crosses the threshold")
+        XCTAssertEqual(limited.suppressed, limited.byNested, "at the limit only the nested falls are suppressed")
+        for depth in [2, 3] {
+            let deeper = try nestedFalls(recursionDepth: depth)
+            XCTAssertEqual(deeper.suppressed, 0)
+            XCTAssertEqual(deeper.fired, deeper.crossings, "depth \(depth): every fall fires exactly once")
+            XCTAssertGreaterThan(deeper.byNested, 0)
+        }
+    }
+
     // MARK: Check 4: potions (BALANCING §3.5, F4-33)
 
     func test_potionOutsideTheCapUpToMaxHPAndOnce() throws {

@@ -247,7 +247,7 @@ private struct Turn {
         }
         for e in result.engine { try custom(e.owner, e.id, e.args) }
         // HP lost inside the effects (self-damage, `loseHP`) can cross an onLowHP threshold: one level deeper (O-7).
-        for s in [RollSide.hero, .enemy] { try lowHP(s, before: before[Self.index(s)], depth: depth + 1) }
+        for s in [RollSide.hero, .enemy] { try lowHP(s, before: before[Self.index(s)], landed: hp(s), depth: depth + 1) }
         return result
     }
 
@@ -338,12 +338,14 @@ private struct Turn {
         // Status ticks (F4-63): damage taken can kill; Laatste Wake answers onDamageTaken.
         // A status death has no killer, so no onKill (O-6); onLowHP follows the death check.
         let beforeTicks = [hp(.hero), hp(.enemy)]
-        for tick in try ctx.statuses.roundStart(&run) {
+        let ticks = try ctx.statuses.roundStart(&run)
+        let afterTicks = [hp(.hero), hp(.enemy)]
+        for tick in ticks {
             try emit(.statusTick(tick: tick))
             if tick.damage > tick.absorbed { try handle(try fire("onDamageTaken", actor: tick.side, value: nil), depth: 0) }
         }
         if try deathCheck() { return }
-        for s in [RollSide.hero, .enemy] { try lowHP(s, before: beforeTicks[Self.index(s)], depth: 0) }
+        for s in [RollSide.hero, .enemy] { try lowHP(s, before: beforeTicks[Self.index(s)], landed: afterTicks[Self.index(s)], depth: 0) }
         if outcome != nil { return }
         if let pet = c.pet, pet.cooldownLeft > 0 { c.pet?.cooldownLeft = pet.cooldownLeft - 1 }
         // Echo accumulator (BALANCING §3.4, F4-27): + (Speed − 1) when Speed > 1.
@@ -528,7 +530,7 @@ private struct Turn {
             if outcome != nil { return }
         }
         if try deathCheck(first: target, killer: attacker, slot: slot, value: t.value, depth: depth) { return }
-        try lowHP(target, before: t.defenderHPLeft + t.hpDamage, depth: depth)
+        try lowHP(target, before: t.defenderHPLeft + t.hpDamage, landed: t.defenderHPLeft, depth: depth)
         if outcome != nil { return }
         if t.counter {
             try handle(try fire("onCounter", actor: target, depth: depth), depth: depth)
@@ -577,11 +579,14 @@ private struct Turn {
         return false
     }
 
-    /// `onLowHP(p)` (TECH §6.1; O-7): fires for side `s` when its HP fell from ≥ p to < p of max HP (strictly, in
-    /// thousandths, like `hpBelowPct`), once per crossing, for every threshold a listener of the fight uses, in
-    /// listener order. Not when the side is dead (the death check comes first).
-    mutating func lowHP(_ s: RollSide, before: Int, depth: Int) throws {
-        guard outcome == nil, hp(s) > 0, hp(s) < before else { return }
+    /// `onLowHP(p)` (TECH §6.1; O-7 decided as option (b)): fires for side `s` when its HP fell from ≥ p to < p of
+    /// max HP (strictly, in thousandths, like `hpBelowPct`), once per fall, for every threshold a listener of the fight
+    /// uses, in listener order. Only for the side that lost HP, and not when it is dead (the death check comes first).
+    /// Every damage source checks only its own fall, `before` → `landed` (the HP right after that damage); HP that
+    /// later consequences take (nested damage, self-damage in effects) is checked by those consequences at their own
+    /// depth, so one fall never fires twice. The side must still be below p when the check comes.
+    mutating func lowHP(_ s: RollSide, before: Int, landed: Int, depth: Int) throws {
+        guard outcome == nil, hp(s) > 0, landed < before else { return }
         let maxHP = side(s).stats.maxHP
         var specs = ctx.effects.listeners(run).map(\.spec)
         if let ability = ctx.effects.abilityListener(run) { specs.append(ability.spec) }
@@ -591,7 +596,7 @@ private struct Turn {
                   let p = raw.doubleValue else { continue }
             seen.append(param)
             let limit = Milli.from(p) * maxHP
-            guard before * Milli.scale >= limit, hp(s) * Milli.scale < limit else { continue }
+            guard before * Milli.scale >= limit, landed * Milli.scale < limit, hp(s) * Milli.scale < limit else { continue }
             try handle(try fire("onLowHP", param: param, actor: s, depth: depth), depth: depth)
             if try deathCheck() { return }
         }
