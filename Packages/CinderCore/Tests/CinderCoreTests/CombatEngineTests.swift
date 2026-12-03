@@ -817,6 +817,98 @@ final class CombatEngineTests: XCTestCase {
         }
     }
 
+    // MARK: O-6(a)–(d), (f) confirmed (issue 17): F4-82..F4-86
+
+    func spec(_ trigger: String, _ effect: JSONValue, param: JSONValue? = nil) -> EffectSpec {
+        EffectSpec(trigger: trigger, triggerParam: param, condition: nil, effect: effect, budget: nil, stacking: nil, fallback: nil, requires: [])
+    }
+
+    /// F4-82 (O-6(a)): `onStrike` of an Echo fires on the slot of the die whose value it took (existing test
+    /// `test_echoTakesTheFirstOfTheHighestStrikingDice`); `onEcho` has no slot, so every die listening to it hears it.
+    func test_O6a_onEchoFiresWithoutASlot() throws {
+        database = patched("die.bone", effects: [spec("onEcho", .object(["bonusDamage": .object(["amount": .int(0)])]))])
+        var echoes = 0
+        for code in CombatResumeTests.seeds {
+            let run = try fight(seed: code, dice: ["die.bone", "die.bone", "die.bone"], hero: { $0.speedMilli = 2000; $0.maxHP = 400 })
+            for round in rounds(try play(run).events) {
+                let echo = traces(round).filter { $0.kind == .echo && $0.attacker == .hero }.count
+                let heard = round.filter { if case .effect(let l) = $0 { return l.trigger == "onEcho" && l.source.hasPrefix("die.bone") && l.owner == .hero }; return false }
+                XCTAssertEqual(heard.count, echo * 3, "every die hears onEcho, not only the Echo's slot")
+                echoes += echo
+            }
+        }
+        XCTAssertGreaterThan(echoes, 5)
+    }
+
+    /// F4-83 (O-6(b)): `addEcho` grants an Echo outside the accumulator (it is not spent) and within
+    /// `caps.echoPerRound` (never a second Echo in a round).
+    func test_O6b_addEchoIsOutsideTheAccumulatorAndWithinTheCap() throws {
+        database = patched("relic.last_stand", effects: [spec("onCombatRoll", .object(["addEcho": .object([:])]))])
+        let relic = [RelicLoadoutEntry(defID: "relic.last_stand", stars: 1)]
+        for speed in [1000, 2000] {
+            let run = try fight(relics: relic, hero: { $0.speedMilli = speed; $0.maxHP = 400; $0.atkMilli = 1000 })
+            let (events, final) = try play(run)
+            var rolled = 0
+            for round in rounds(events) {
+                guard round.contains(where: { if case .diceRolled(.hero, _, _) = $0 { return true }; return false }) else { continue }
+                let echo = traces(round).filter { $0.kind == .echo && $0.attacker == .hero }.count
+                // Without the fight ending first, every hero roll grants exactly one Echo, never two.
+                XCTAssertLessThanOrEqual(echo, balance.caps.echoPerRound)
+                if round.contains(.roundEnded(round: rolled + 1)) { XCTAssertEqual(echo, 1, "speed \(speed)") }
+                rolled += 1
+            }
+            XCTAssertGreaterThan(rolled, 1)
+            // The accumulator is never spent: + (Speed − 1) per round start, nothing taken.
+            XCTAssertEqual(final.combat!.hero.echoAccMilli, (speed - 1000) * rolled, "speed \(speed)")
+        }
+    }
+
+    /// F4-84 (O-6(c)): strike modifiers from roll events count for every own strike of that round — the normal strikes
+    /// and the Echo — and not for counters or damage outside a strike (hits only: a miss computes no damage).
+    func test_O6c_rollModifiersCountForEveryOwnStrikeOfTheRound() throws {
+        database = patched("relic.last_stand", effects: [spec("onCombatRoll", .object(["bonusDamage": .object(["amount": .int(5)])]))])
+        var normal = 0, echo = 0, counter = 0
+        for code in CombatResumeTests.seeds {
+            let run = try fight(seed: code, relics: [RelicLoadoutEntry(defID: "relic.last_stand", stars: 1)],
+                                hero: { $0.speedMilli = 2000; $0.maxHP = 400; $0.counterMilli = 400; $0.atkMilli = 300 })
+            for t in traces(try play(run).events) where t.attacker == .hero && t.hit {
+                switch t.kind {
+                case .normal: XCTAssertEqual(t.flat, 5, accuracy: 1e-12); normal += 1
+                case .echo: XCTAssertEqual(t.flat, 5, accuracy: 1e-12); echo += 1
+                case .counter: XCTAssertEqual(t.flat, 0, accuracy: 1e-12); counter += 1
+                case .direct: break
+                }
+            }
+        }
+        XCTAssertGreaterThan(normal, 10); XCTAssertGreaterThan(echo, 5); XCTAssertGreaterThan(counter, 0)
+    }
+
+    /// F4-85 (O-6(d)): a death by a status tick has no killer: victory or defeat without `onKill`.
+    func test_O6d_aStatusDeathFiresNoOnKill() throws {
+        let run = try fight(dice: ["die.gold", "die.gold", "die.gold"], prepare: {
+            $0.combat!.enemy.hp = 1
+            $0.combat!.enemySide.statuses = [StatusInstance(status: "scorch", stacks: 3, roundsLeft: 2)]
+        })
+        let (events, final) = try play(run)
+        XCTAssertEqual(outcome(final), .victory)
+        XCTAssertTrue(events.contains { if case .statusTick(let t) = $0 { return t.side == .enemy && t.hpLeft == 0 }; return false })
+        XCTAssertFalse(events.contains { if case .strike = $0 { return true }; return false }, "dead before any strike")
+        XCTAssertEqual(effects(events, source: "die.gold", trigger: "onKill"), [])
+        XCTAssertFalse(events.contains { if case .effect(let l) = $0 { return l.trigger == "onKill" }; return false })
+    }
+
+    /// F4-86 (O-6(f)): a companion with cooldown N that fired in round r is ready again in round r + N — every gap
+    /// between two firings of an ability that fires whenever it is ready is exactly N.
+    func test_O6f_companionCooldownReadyInRoundRPlusN() throws {
+        let n = try XCTUnwrap(database["pet.grave_hound"]?.balance["cooldown"]?.intValue)
+        let run = try fight(pet: "pet.grave_hound", hero: { $0.atkMilli = 300; $0.maxHP = 2000 }, prepare: { $0.hero.potionCharges = 0 })
+        let all = rounds(try play(run).events)
+        let fired = all.indices.filter { i in all[i].contains { if case .effect(let l) = $0 { return l.trigger == "pet.ability" }; return false } }
+        XCTAssertGreaterThanOrEqual(fired.count, 3)
+        XCTAssertEqual(fired.first, 0, "ready in round 1")
+        for (a, b) in zip(fired, fired.dropFirst()) { XCTAssertEqual(b - a, n, "fired in round \(a + 1), again in \(b + 1)") }
+    }
+
     // MARK: Check 4: potions (BALANCING §3.5, F4-33)
 
     func test_potionOutsideTheCapUpToMaxHPAndOnce() throws {
