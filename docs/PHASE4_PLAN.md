@@ -5,8 +5,7 @@ Basis: GAME_DESIGN §5–§7, BALANCING §2–§4, §7, §11–§13, TECHNICAL_A
 CONTENT_CATALOG §3–§4, §7–§10, CONTENT_AUDIT (OP-01..10), DEVELOPMENT_ROADMAP Fase 4, TEST_STRATEGY §4–§7,
 de code van Fase 2–3 (`Packages/CinderCore`).
 
-Voorwaarde: Fase 3 is pas definitief afgerond na een groene macOS-run van de eindstand
-(147 tests, contenthashes core `9c4b952a…`, expanded `068680ea…`, lab `66163ea4…`, golden worpen DT-08).
+Voorwaarde vervuld: Fase 3 is afgerond, `Tools/ci.sh` groen op Linux en macOS (147/147, identieke contenthashes).
 
 ---
 
@@ -112,7 +111,7 @@ testuitvoer, afwijkingen en risico's.
 
 | Stap | Inhoud | Afhankelijk van | Deliverables | Tests | Acceptatie |
 |---|---|---|---|---|---|
-| **0** | Fase 3 afsluiten; besluiten F4-n vastleggen | macOS-run; jouw keuzes uit §3 | DECISION_LOG §3.1 (F4-n), TECH §6 (vocabulaire), §7.3 (CombatState v2), BALANCING (nieuwe sleutels), TEST_STRATEGY (nieuwe ID's §7) | `check_doc_refs.py` | docs consistent; 387 ID's |
+| **0** | Besluiten F4-n vastleggen | jouw keuzes uit §3 | DECISION_LOG §3.1 (F4-n), TECH §6 (vocabulaire), §7.3 (CombatState v2), BALANCING (nieuwe sleutels), TEST_STRATEGY (nieuwe ID's §7) | `check_doc_refs.py` | docs consistent; 387 ID's |
 | **1** | **Schema en content-basis**: BalanceConfig-sleutels (vijand-crit, statusschaal, sudden-death-modus); vocabulaire (`roundEvery`, `subject`); baasschema met fasen; argumentvalidatie van gevechtseffecten (`modifyStrike`, `bonusDamage`, `addShield`, `selfDamage`, `applyStatus`, `statAdd`/`statMul`, `critRangeAdd`, `comboMultAdd`, `removeEnemyDie`, `heal`/`healPct`, `gainGold`); Stage 1-vijanden + traits + CORE-bazen + referentieset ready (EN + NL) | stap 0 | `Content/CombatSchema.swift`, `ContentValidator` (CV-17 baas, CV-18 gevechtseffecten), packs, loc, `balance.json` | CV-17/18 met kapotte fixtures; ready-tellingen | 0 fouten in alle profielen; 387 ID's; bestaande 147 tests groen |
 | **2** | **Savegame v2**: CombatState v2 (vijandinstantie, stenen, HP, schild, statussen, fase, accumulators, cooldowns gezel, laatste worpen, beslispunt, slagteller), Codable worp-types, `hero.runStatBonuses`, gear-statregels, TriggerBudget in RunState; migratie v1→v2 | stap 1 | `Model/RunState.swift`, `Model/CombatState.swift`, `Persistence/Migrations`, fixture `run_v2.json` | SV-06 (v1 → v2), SV-18 (CombatState round-trip), DT-08 opnieuw | elke v1-save laadt zonder meldingen; v2 round-trip byte-identiek |
 | **3** | **StatModifierStack + CapPolicy**: basis → archetype → meta → relics (★) → gear → zegeningen → Tekens → gezel → extensies → baas/vloek → plafonds; `StatBreakdown` | stap 2 | `Combat/StatModifierStack.swift`, `Combat/StatBreakdown.swift` | UT-STAT-01..06 | elke stat = formule TECH §5.3; plafonds alleen via CapPolicy |
