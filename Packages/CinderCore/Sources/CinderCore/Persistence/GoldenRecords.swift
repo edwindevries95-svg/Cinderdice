@@ -60,10 +60,12 @@ public enum GoldenRecords {
     static func sha(_ data: Data) -> String { SHA256.hex(data) }
 
     /// Plays `run` to the end with automatic choices (`first` answers a decision pending at the start), saving at every
-    /// save point in a fresh temporary directory, and finishes the fight.
+    /// save point in a fresh temporary directory (a `cinder-golden-<UUID>` directory inside `workDirectory`, removed
+    /// afterwards), and finishes the fight. `workDirectory` only isolates where the temporary saves go (F5-30).
     public static func record(_ run: RunState, name: String, setup: String, first: String? = nil,
-                              database: ContentDatabase, balance: BalanceConfig) throws -> Line {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cinder-golden-\(UUID().uuidString)")
+                              database: ContentDatabase, balance: BalanceConfig,
+                              workDirectory: URL = FileManager.default.temporaryDirectory) throws -> Line {
+        let dir = workDirectory.appendingPathComponent("cinder-golden-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
         let manager = SaveManager(directory: dir, appVersion: appVersion, clock: { SaveFixtures.savedAt })
         func saved(_ run: RunState) throws -> String {
@@ -103,11 +105,12 @@ public enum GoldenRecords {
 
     /// The continuation of the v2 fixture: both answers to its potion decision.
     public static func continuation(of fixture: RunState, fixtureData: Data, database: ContentDatabase,
-                                    balance: BalanceConfig) throws -> File {
+                                    balance: BalanceConfig,
+                                    workDirectory: URL = FileManager.default.temporaryDirectory) throws -> File {
         let options = fixture.combat?.pendingDecision?.options ?? []
         let lines = try options.map {
             try record(fixture, name: "run_v2 \($0)", setup: "run_v2.json, answer '\($0)' to the potion decision, then automatic",
-                       first: $0, database: database, balance: balance)
+                       first: $0, database: database, balance: balance, workDirectory: workDirectory)
         }
         return File(kind: "run_v2_continuation", contentHash: database.contentHash, balanceHash: balance.hash,
                     fixtureSHA256: sha(fixtureData), lines: lines)

@@ -8,7 +8,8 @@
 #     at a time through the test bundle directly (`swift test --parallel` is not used: its result file cannot tell
 #     a skipped test from a passed one, and SwiftPM's .build lock would serialise parallel `swift test` calls);
 #     every class writes its own full XCTest log; SaveV2FreezeTests runs afterwards in a separate serial round,
-#     because it counts temporary directories system-wide (F5-27 option A);
+#     as decided in F5-27 option A (since F5-30 the test only checks its own temporary directory; the serial
+#     round stays until decided otherwise);
 #   - inventory check (Tools/ci_testcheck.py): `swift test list` must equal the func test…() declarations, and
 #     both rounds together must contain every listed test exactly once, passed; a failed, skipped, crashed,
 #     duplicate or unlisted test turns CI red;

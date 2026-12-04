@@ -254,16 +254,19 @@ final class SaveV2FreezeTests: XCTestCase {
             }
             return out
         }
-        func goldenTemporaries() -> Int {
-            ((try? FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path)) ?? [])
-                .filter { $0.hasPrefix("cinder-golden-") }.count
+        // The recording works in a directory of this test only (F5-30), so other processes cannot disturb the count.
+        let work = dir.appendingPathComponent("golden-work")
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        func goldenTemporaries() throws -> [String] {
+            try FileManager.default.contentsOfDirectory(atPath: work.path).sorted()
         }
         let before = try snapshot()
-        let temporaries = goldenTemporaries()
-        _ = try GoldenRecords.continuation(of: try loadFixture().document, fixtureData: try bundled("saves/run_v2.json"),
-                                           database: database, balance: balance)
+        XCTAssertEqual(try goldenTemporaries(), [])
+        let file = try GoldenRecords.continuation(of: try loadFixture().document, fixtureData: try bundled("saves/run_v2.json"),
+                                                  database: database, balance: balance, workDirectory: work)
+        XCTAssertFalse(file.lines.isEmpty, "the recording ran")
         XCTAssertEqual(try snapshot(), before, "a fixture or golden file changed")
-        XCTAssertEqual(goldenTemporaries(), temporaries, "temporary golden directories are removed")
+        XCTAssertEqual(try goldenTemporaries(), [], "temporary golden directories are removed")
         XCTAssertEqual(Set(before.keys), ["saves/run_v1.json", "saves/run_v1_migrated_v2.json", "saves/run_v2.json", "saves/profile_v1.json",
                                           "saves/settings_v1.json", "golden/run_v2_continuation.json", "golden/dt12_fights.json",
                                           "golden/int05_matrix.json", "schema/run_v2_fields.txt",

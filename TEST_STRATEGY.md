@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.35
+# CINDERDICE — Test Strategy v1.36
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -244,8 +244,8 @@ Protocol: vaste opdracht, notities per run (duur, begrip, momenten van verveling
   - één build van de tests in release (`-c release -Xswiftc -enable-testing`), daarna geen nieuwe build
     meer; DT-10 gebruikt de `cinder-tool` uit diezelfde build (F5-29);
   - **parallel per testklasse** (één werker per CPU-kern, de testbundel direct aangeroepen, een volledig
-    XCTest-log per klasse); `SaveV2FreezeTests` daarna **serieel**, omdat die test tijdelijke mappen
-    systeembreed telt;
+    XCTest-log per klasse); `SaveV2FreezeTests` daarna **serieel** (F5-27 optie A; sinds
+    F5-30 controleert de test alleen zijn eigen tijdelijke map, de seriële ronde blijft tot een ander besluit);
   - **inventaris:** `swift test list` moet gelijk zijn aan de `func test…()`-declaraties per testtarget, en
     elke test uit de inventaris moet precies één keer geslaagd zijn. Een gefaalde, overgeslagen
     (`XCTSkip`), afgebroken, dubbele of niet-vermelde test maakt de CI rood (`Tools/ci_testcheck.py`, met
@@ -338,6 +338,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
+| v1.36 | 2026-12-04 | §11: `SaveV2FreezeTests` controleert alleen zijn eigen tijdelijke map (F5-30); seriële ronde blijft |
 | v1.35 | 2026-12-04 | DT-10 en §11: `cinder-tool` uit de build van de tests, falen in plaats van overslaan (F5-29) |
 | v1.34 | 2026-12-04 | §11: F5-28, `Tools/ci.sh` en `Tools/ci_compare.sh` uitgefaseerd; `Tools/ci_fast.sh` is de enige CI |
 | v1.33 | 2026-12-04 | §11: `Tools/ci_fast.sh` (F5-27: release-tests, parallel per klasse, inventariscontrole) is de standaard-CI; `Tools/ci.sh` blijft referentie; bewijs via `Tools/ci_compare.sh` |
