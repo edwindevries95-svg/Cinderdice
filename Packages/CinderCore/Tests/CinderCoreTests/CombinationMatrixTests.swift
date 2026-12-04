@@ -4,7 +4,7 @@ import XCTest
 
 /// INT-05 (Fase 4 step 9.5, F4-79): the combination matrix of PHASE4_PLAN §6.2 — 5 Slagrijen × 6 build layers ×
 /// 7 opponents × 2 profiles = 420 fights. Every cell is played twice in audit mode (PT-08 after every event) and the
-/// full event sequences must be equal (DT-02 per cell). Cells that touch the open questions O-6(e) and O-6(g) are
+/// full event sequences must be equal (DT-02 per cell). Cells that touch the open question O-6(e) (O-6(g): F4-88) are
 /// checked on their invariants only and never get a golden outcome (user decision 3); all other cells must equal
 /// `golden/int05_matrix.json`. A sample is resumed on every save point (DT-09 through real save bytes).
 final class CombinationMatrixTests: XCTestCase {
@@ -101,7 +101,7 @@ final class CombinationMatrixTests: XCTestCase {
         XCTAssertEqual(committed.golden.count + committed.excluded.count, 420)
         for e in committed.excluded {
             XCTAssertFalse(e.reasons.isEmpty, e.name)
-            XCTAssertTrue(e.reasons.allSatisfy { $0.hasPrefix("O-6(e)") || $0.hasPrefix("O-6(g)") }, e.name)
+            XCTAssertTrue(e.reasons.allSatisfy { $0.hasPrefix("O-6(e)") }, e.name)
         }
         XCTAssertEqual(outcomes, ["victory", "defeat"])
         XCTAssertEqual(kinds, ["normal", "echo", "counter", "direct"])
@@ -128,11 +128,12 @@ final class CombinationMatrixTests: XCTestCase {
         XCTAssertEqual(checked, 12)
     }
 
-    /// The open-question check finds both paths: the real O-6(g) cell of the matrix, and an O-6(e) defeat (a lethal
-    /// status tick with Laatste Wake unused, built from a played defeat).
+    /// The open-question check finds the O-6(e) path (a lethal status tick with Laatste Wake unused, built from a played
+    /// defeat). O-6(g) is decided (F4-88): the former O-6(g) cell 324 (a companion kill with a Gouden Steen) is golden.
     func test_INT_05_theOpenQuestionCheckFindsBothPaths() throws {
         let committed = try committed()
-        XCTAssertTrue(committed.excluded.contains { $0.reasons.contains { $0.hasPrefix("O-6(g)") } }, "the matrix has an O-6(g) cell")
+        XCTAssertFalse(committed.excluded.contains { $0.reasons.contains { $0.hasPrefix("O-6(g)") } }, "O-6(g) is decided")
+        XCTAssertTrue(committed.golden.contains { $0.cell == 324 }, "the former O-6(g) cell is golden")
         let w = try world(.expanded)
         let defeat = try XCTUnwrap(committed.golden.first { $0.outcome == "defeat" && $0.name.hasPrefix("expanded ") && $0.name.contains(" none ") })
         let cell = try XCTUnwrap(w.cells.first { $0.number == defeat.cell })
@@ -159,8 +160,8 @@ final class CombinationMatrixTests: XCTestCase {
         var outcome = committed
         outcome.golden[7].rounds += 1
         XCTAssertEqual(GoldenMatrix.compare(committed: outcome, fresh: committed).count, 1)
-        var moved = committed
-        moved.excluded.removeAll()
+        var moved = committed   // no cell is excluded since F4-88: a moved exclusion is one that appears
+        moved.excluded.append(GoldenMatrix.Excluded(cell: 7, name: committed.golden[7].name, reasons: ["O-6(e): test"]))
         XCTAssertTrue(GoldenMatrix.compare(committed: moved, fresh: committed).contains { $0.contains("excluded cells changed") })
     }
 }

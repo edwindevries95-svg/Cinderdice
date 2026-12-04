@@ -523,7 +523,8 @@ final class CombatEngineTests: XCTestCase {
         XCTAssertEqual(final.combat!.hero.echoAccMilli, Milli.scale * rounds(events).count)
     }
 
-    func test_aCounterThatKillsTheAttackerFiresOnKill() throws {
+    /// F4-88 (O-6(g)): a counter has no slot, so its kill fires no die's `onKill` (it did before the decision).
+    func test_aCounterThatKillsTheAttackerFiresNoDieOnKill() throws {
         var found = 0
         for code in CombatResumeTests.seeds + ["0000-0000-0000-2", "0000-0000-0000-3", "0000-0000-0000-4"] {
             let r = try fight(seed: code, dice: ["die.gold"], hero: { $0.counterMilli = 400; $0.speedMilli = 500 }, prepare: {
@@ -535,9 +536,9 @@ final class CombatEngineTests: XCTestCase {
             XCTAssertEqual(last.attacker, .hero)
             XCTAssertTrue(last.killed)
             XCTAssertEqual(outcome(final), .victory)
-            // onKill (Gouden Steen) after the counter, then the end; nothing strikes after it.
+            // No onKill of the Gouden Steen after the counter (F4-88), then the end; nothing strikes after it.
             let i = try XCTUnwrap(events.lastIndex(of: .strike(trace: last)))
-            XCTAssertEqual(effects(Array(events[i...]), source: "die.gold", trigger: "onKill").count, 1)
+            XCTAssertEqual(effects(Array(events[i...]), source: "die.gold", trigger: "onKill").count, 0)
             XCTAssertEqual(events.last, .combatEnded(outcome: .victory))
         }
         XCTAssertGreaterThan(found, 0)
@@ -895,6 +896,36 @@ final class CombatEngineTests: XCTestCase {
         XCTAssertFalse(events.contains { if case .strike = $0 { return true }; return false }, "dead before any strike")
         XCTAssertEqual(effects(events, source: "die.gold", trigger: "onKill"), [])
         XCTAssertFalse(events.contains { if case .effect(let l) = $0 { return l.trigger == "onKill" }; return false })
+    }
+
+    /// F4-88 (O-6(g)): a kill by the companion (direct damage, no slot) fires no die's `onKill`: the Gouden Steen pays
+    /// nothing and the Zielensteen gains no soul, also against a boss. A kill by a die's own strike still pays. (Before
+    /// F4-88 this already held through the recursion limit — the kill is one level deeper — so this test guards the
+    /// decision itself, independent of that limit; the counter test above is the behaviour that changed.)
+    func test_F4_88_aCompanionKillFiresNoDieOnKill() throws {
+        var direct = 0, own = 0
+        for code in CombatResumeTests.seeds + ["0000-0000-0000-2", "0000-0000-0000-3", "0000-0000-0000-4"] {
+            for enemyHP in [1, 3, 6, 10] {
+                let run = try fight(seed: code, enemy: "boss.pale_toll", encounter: .boss, dice: ["die.soul", "die.gold", "die.soul"],
+                                    pet: "pet.ash_raven", hero: { $0.atkMilli = 30000; $0.maxHP = 400 },
+                                    prepare: { $0.combat!.enemy.hp = enemyHP })
+                let (events, final) = try play(run)
+                XCTAssertEqual(outcome(final), .victory)
+                let killer = try XCTUnwrap(traces(events).last { $0.attacker == .hero && $0.killed })
+                let onKill = events.filter { if case .effect(let l) = $0 { return l.trigger == "onKill" }; return false }
+                if killer.kind == .direct {
+                    direct += 1
+                    XCTAssertEqual(onKill, [], code)
+                    XCTAssertEqual(final.hero.gold, run.hero.gold, "no gold from the kill")
+                    XCTAssertEqual(final.hero.dice.map { $0.counters["soul"] ?? 0 }, run.hero.dice.map { $0.counters["soul"] ?? 0 })
+                } else if killer.kind == .normal {
+                    own += 1
+                    XCTAssertFalse(onKill.isEmpty, "a kill by a die's own strike fires its onKill")
+                }
+            }
+        }
+        XCTAssertGreaterThan(direct, 0, "a companion kill was played")
+        XCTAssertGreaterThan(own, 0)
     }
 
     /// F4-86 (O-6(f)): a companion with cooldown N that fired in round r is ready again in round r + N — every gap

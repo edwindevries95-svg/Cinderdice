@@ -279,13 +279,15 @@ final class EffectResolverTests: XCTestCase {
         var run = try makeFight()
         try setRoll(&run, dice: ["die.gold"], values: [5])
         let gold = run.hero.gold
-        _ = try resolver.fire(EffectContext(TriggerEvent("onKill"), actor: .hero), &run)
+        // The kill of the Gouden Steen's own strike carries its slot (F4-88: a kill without a slot fires no die).
+        XCTAssertEqual(try resolver.fire(EffectContext(TriggerEvent("onKill"), actor: .hero), &run).fired, [], "no slot, no die")
+        _ = try resolver.fire(EffectContext(TriggerEvent("onKill", slot: 0), actor: .hero), &run)
         XCTAssertEqual(run.hero.gold, gold + 15, "5 × killGoldPerPip 3")
         XCTAssertEqual(run.counters.resources.goldFromTriggersThisFloor, 15)
-        _ = try resolver.fire(EffectContext(TriggerEvent("onKill"), actor: .hero), &run)
+        _ = try resolver.fire(EffectContext(TriggerEvent("onKill", slot: 0), actor: .hero), &run)
         XCTAssertEqual(run.hero.gold, gold + 15, "budget perCombat 1")
         run.budget.end(.perCombat)
-        _ = try resolver.fire(EffectContext(TriggerEvent("onKill"), actor: .enemy), &run)
+        _ = try resolver.fire(EffectContext(TriggerEvent("onKill", slot: 0), actor: .enemy), &run)
         XCTAssertEqual(run.hero.gold, gold + 15, "a kill by the enemy is not the hero's")
     }
 
@@ -295,11 +297,11 @@ final class EffectResolverTests: XCTestCase {
         var run = try makeFight(encounter: .boss)
         try setRoll(&run, dice: ["die.soul", "die.ash"], values: [2, 2])
         let soul = try dieIID(run, "die.soul"), ash = try dieIID(run, "die.ash")
-        _ = try resolver.fire(EffectContext(TriggerEvent("onKill"), actor: .hero), &run)
+        _ = try resolver.fire(EffectContext(TriggerEvent("onKill", slot: 0), actor: .hero), &run)   // its own strike (F4-88)
         XCTAssertEqual(run.hero.dice.first { $0.iid == soul }?.counters["soul"], 1)
         var normal = try makeFight()
         try setRoll(&normal, dice: ["die.soul"], values: [2])
-        _ = try resolver.fire(EffectContext(TriggerEvent("onKill"), actor: .hero), &normal)
+        _ = try resolver.fire(EffectContext(TriggerEvent("onKill", slot: 0), actor: .hero), &normal)
         XCTAssertEqual(normal.hero.dice.first { $0.defID == "die.soul" }?.counters["soul"], nil, "isBoss fails; isElite needs challenges")
         // die.ash: growth on a face drawn from the combat stream.
         let before = run.rng
@@ -486,7 +488,7 @@ final class EffectResolverTests: XCTestCase {
         // Through the resolver: die.gold asks 18, gets nothing more this floor.
         try setRoll(&run, dice: ["die.gold"], values: [6])
         let gold = run.hero.gold
-        let r = try resolver.fire(EffectContext(TriggerEvent("onKill"), actor: .hero), &run)
+        let r = try resolver.fire(EffectContext(TriggerEvent("onKill", slot: 0), actor: .hero), &run)
         XCTAssertEqual(run.hero.gold, gold)
         XCTAssertEqual(r.fired.map(\.detail), ["+0 gold (asked 18)"])
         budget.endFloor(&run)

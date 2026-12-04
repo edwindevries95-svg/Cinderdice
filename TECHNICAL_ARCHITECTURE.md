@@ -679,7 +679,7 @@ ander pad muteert `ProfileState` tijdens een run.
 - **Combinatiematrix (`golden/int05_matrix.json`, INT-05, F4-79):** `GoldenMatrix` bouwt 420 gevechten (5 Slagrijen ×
   6 buildlagen × 7 tegenstanders × `core`/`expanded`) en speelt ze in auditmodus. Het bestand bevat per profiel de
   content- en balanshash, de uitkomst van elke cel zonder open ontwerpvraag (SHA-256 van de events en de eindtoestand)
-  en de uitgesloten cellen met reden (O-6(e), O-6(g)). Zelfde bescherming als de andere golden bestanden (`make-golden`).
+  en de uitgesloten cellen met reden (alleen nog O-6(e); O-6(g) besloten als F4-88). Zelfde bescherming als de andere golden bestanden (`make-golden`).
 
 **Fase 4-besluiten** (F4-36, F4-37, R-6; gebouwd in Fase 4 stap 2):
 - **P-1 Foutklassen:** een integriteitsfout (geen JSON, formaat, checksum) → quarantaine zoals nu. Een

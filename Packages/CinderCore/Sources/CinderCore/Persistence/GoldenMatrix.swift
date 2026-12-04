@@ -5,8 +5,7 @@ import Foundation
 //
 // The golden file `int05_matrix.json` holds the outcome of every cell that does not touch an open design question, and
 // lists the cells that do, with the reason (user decision 3, step 9.5): a cell whose fight takes a path of O-6(e)
-// (Laatste Wake against effect damage, issue 8) or O-6(g) (`onKill` of dice after a kill without a slot, issue 9) is
-// only checked on its invariants, so its outcome never freezes an undecided interpretation. Same protection as
+// (Laatste Wake against effect damage, issue 8) is only checked on its invariants (O-6(g) is decided: F4-88, issue 9), so its outcome never freezes an undecided interpretation. Same protection as
 // step 9.5a: made with `cinder-tool make-golden`, a changed content or balance hash is reported, regenerating needs
 // `--force` and a reasoned DECISION_LOG entry.
 
@@ -116,24 +115,11 @@ public enum GoldenMatrix {
     // MARK: Open design questions
 
     /// Why a played cell may not get a golden outcome, or nil. Conservative: any trace of the path counts.
-    /// - O-6(g): the enemy was killed by an Echo, a counter or direct/pet damage of the hero while a die of the hero
-    ///   has an `onKill` effect (which dice pay is the open question).
     /// - O-6(e): the hero lost while Laatste Wake was still unused, and the killing damage was not a strike, Echo or
     ///   counter of the enemy (effect, direct or status damage: whether Laatste Wake saves there is the open question).
     public static func openQuestions(start: RunState, events: [CombatEvent], final: RunState, database: ContentDatabase) -> [String] {
         guard case .ended(let outcome) = final.combat?.cursor else { return ["not ended"] }
         var out: [String] = []
-        if outcome == .victory {
-            let onKillDice = start.hero.dice.filter { $0.location.area == .row }
-                .filter { database[$0.defID]?.effects.contains { $0.trigger == "onKill" } ?? false }.map(\.defID.rawValue)
-            let killer = events.reversed().lazy.compactMap { e -> StrikeTrace? in
-                if case .strike(let t) = e, t.attacker == .hero, t.killed { return t }
-                return nil
-            }.first
-            if !onKillDice.isEmpty, let k = killer, k.kind != .normal {
-                out.append("O-6(g): kill by \(k.kind.rawValue) with onKill dice \(onKillDice.sorted())")
-            }
-        }
         if outcome == .defeat, start.metaSnapshot.relics.contains(where: { $0.defID == "relic.last_stand" }),
            final.counters.resources.lastWakeUsed == start.counters.resources.lastWakeUsed {
             var lethal = "unknown damage"

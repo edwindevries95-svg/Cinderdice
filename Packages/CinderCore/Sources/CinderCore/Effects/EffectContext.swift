@@ -108,7 +108,12 @@ extension EffectResolver {
             let listensTo = l.spec.subject == .opponent ? l.owner.opponent : l.owner
             if actor != listensTo { return false }
         }
-        if (l.kind == .die || l.kind == .face), let slot = ctx.event.slot, slot != l.slot { return false }
+        if l.kind == .die || l.kind == .face {
+            if let slot = ctx.event.slot, slot != l.slot { return false }
+            // F4-88 (O-6(g)): `onKill` of a die or face belongs to its own strike. A kill without a slot (counter,
+            // companion, direct or effect damage) fires no die; an Echo carries the slot of the die it took its value from.
+            if ctx.event.slot == nil, ctx.event.trigger == "onKill" { return false }
+        }
         return true
     }
 
