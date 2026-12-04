@@ -78,9 +78,17 @@ swift test list "${config[@]}" --skip-build > "$inventory" 2> "$work/inventory.e
 python3 "$root/Tools/ci_testcheck.py" inventory --list "$inventory" --tests-dir Tests
 
 step "Tests (parallel round per class, then SaveV2FreezeTests serially)"
-xctests=("$bin"/*PackageTests.xctest)
-[ "${#xctests[@]}" -eq 1 ] && [ -e "${xctests[0]}" ] || { echo "FOUT: geen of meer dan één testbundel in $bin"; exit 1; }
-xctest="${xctests[0]}"
+# Test bundles: SwiftPM on Linux makes one <Package>PackageTests.xctest; Xcode's Swift Build on macOS can make one
+# bundle per test target (<Module>.xctest). Each class runs in the bundle of its own module, else in the only bundle.
+case "$bin" in *[[:space:]]*) echo "FOUT: het bouwpad bevat spaties: $bin"; exit 1 ;; esac
+bundles=(); for b in "$bin"/*.xctest; do [ -e "$b" ] && bundles+=("$b"); done
+[ "${#bundles[@]}" -gt 0 ] || { echo "FOUT: geen testbundel (*.xctest) in $bin; inhoud:"; ls "$bin"; exit 1; }
+echo "testbundels: ${bundles[*]##*/}"
+bundle_for() {
+    if [ -e "$bin/${1%%.*}.xctest" ]; then echo "$bin/${1%%.*}.xctest"
+    elif [ "${#bundles[@]}" -eq 1 ]; then echo "${bundles[0]}"
+    else echo "FOUT: geen testbundel voor $1 (gevonden: ${bundles[*]##*/})" >&2; return 1; fi
+}
 serial_class=SaveV2FreezeTests
 serial_spec="$(cut -d/ -f1 "$inventory" | sort -u | grep -E "\.${serial_class}\$" || true)"
 [ "$(printf '%s' "$serial_spec" | grep -c .)" -eq 1 ] || { echo "FOUT: klasse $serial_class niet precies één keer in de inventaris"; exit 1; }
@@ -91,15 +99,19 @@ cut -d/ -f1 "$inventory" | sort -u | grep -vxF "$serial_spec" > "$work/classes.a
   grep -vE "\.($(echo "$heavy" | tr ' ' '|'))\$" "$work/classes.all" || true; } > "$work/classes"
 [ "$(sort "$work/classes")" = "$(sort "$work/classes.all")" ] || { echo "FOUT: klassenlijst onvolledig"; exit 1; }
 mkdir -p "$work/logs"
-run_class() {   # one XCTest class, full log, failure recorded; the same checks on Linux and macOS
-    if [ "$(uname)" = "Darwin" ]; then xcrun xctest -XCTest "$1" "$xctest" > "$work/logs/$1.log" 2>&1
-    else "$xctest" "$1" > "$work/logs/$1.log" 2>&1; fi || echo "$1" >> "$work/failed"
+while read -r spec; do printf '%s %s\n' "$spec" "$(bundle_for "$spec")"; done < "$work/classes" > "$work/jobs"
+[ "$(grep -c . "$work/jobs")" -eq "$(grep -c . "$work/classes")" ] && [ -z "$(awk 'NF != 2 || !system("test -e " $2) == 0' "$work/jobs")" ] \
+    || { echo "FOUT: niet elke klasse heeft een bestaande testbundel:"; cat "$work/jobs"; exit 1; }
+serial_bundle="$(bundle_for "$serial_spec")"
+run_class() {   # $1 = Module.Class, $2 = bundle; one class, full log, failure recorded; same checks on Linux and macOS
+    if [ "$(uname)" = "Darwin" ]; then xcrun xctest -XCTest "$1" "$2" > "$work/logs/$1.log" 2>&1
+    else "$2" "$1" > "$work/logs/$1.log" 2>&1; fi || echo "$1" >> "$work/failed"
 }
-export -f run_class; export work xctest
+export -f run_class; export work
 jobs="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
 echo "parallel: $(grep -c . "$work/classes") klassen over $jobs werkers; serieel: $serial_spec"
-xargs -P "$jobs" -n 1 bash -c 'run_class "$1"' _ < "$work/classes"
-run_class "$serial_spec"
+xargs -P "$jobs" -L 1 bash -c 'run_class "$1" "$2"' _ < "$work/jobs"
+run_class "$serial_spec" "$serial_bundle"
 mv "$work/logs/$serial_spec.log" "$log"
 if [ -s "$work/failed" ]; then
     while read -r spec; do
