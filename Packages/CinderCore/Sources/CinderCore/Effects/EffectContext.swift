@@ -28,6 +28,9 @@ public struct EffectContext: Sendable {
     /// The stream for `chance` and `statUp` (F4-55): `combat` in a fight.
     public var stream: RNGStream
 
+    /// False for a status tick: Laatste Wake does not answer status damage (F4-89).
+    public var lastWakeAllowed = true
+
     public init(_ event: TriggerEvent, actor: RollSide? = nil, value: Int? = nil, stream: RNGStream = .combat) {
         self.event = event; self.actor = actor; self.value = value; self.stream = stream
     }

@@ -89,8 +89,9 @@ public struct CombatEngine: CombatRules {
 // MARK: - One rule step
 
 /// The state of one rule step: the run (the only thing that survives it) and the bookkeeping of the round being
-/// played, which never crosses a save point.
-private struct Turn {
+/// played, which never crosses a save point. Internal (not private) so that tests can reach damage paths that no
+/// ready content uses yet (F4-89: effect damage and boss-rule damage on the hero).
+struct Turn {
     var run: RunState
     let ctx: CombatContext
     let audit: Bool
@@ -222,9 +223,11 @@ private struct Turn {
 
     /// Fires a trigger for every listener (and its follow-ups), then the pet's ability if it answers this trigger and
     /// is ready (F4-43, F4-67). Applies `custom` engine effects; strike effects go back to the caller.
+    /// `lastWake: false` keeps Laatste Wake out of this event (a status tick, F4-89).
     mutating func fire(_ trigger: String, param: String? = nil, slot: Int? = nil, actor: RollSide? = nil, value: Int? = nil,
-                       depth: Int = 0) throws -> EffectResult {
-        let ectx = EffectContext(TriggerEvent(trigger, param: param, slot: slot, depth: depth), actor: actor, value: value)
+                       depth: Int = 0, lastWake: Bool = true) throws -> EffectResult {
+        var ectx = EffectContext(TriggerEvent(trigger, param: param, slot: slot, depth: depth), actor: actor, value: value)
+        ectx.lastWakeAllowed = lastWake
         let before = [hp(.hero), hp(.enemy)]
         var result = try ctx.effects.fireAll(ectx, &run)
         try log(result, trigger: trigger)
@@ -258,6 +261,9 @@ private struct Turn {
             if let line = try ctx.bosses.custom(id, args, &run) {
                 let fired = FiredEffect(source: EffectSource(id), path: "custom", owner: owner, effect: "custom", detail: line)
                 try emit(.effect(EffectLog(fired, trigger: args["rule"]?.stringValue ?? "custom")))
+                // Boss-rule damage (`rerollCost`) is enemy damage that can kill (F4-12): through the death check, where
+                // Laatste Wake answers (F4-89).
+                if hp(.hero) == 0 { _ = try deathCheck(first: .hero, killer: .enemy) }
             }
             return
         }
@@ -335,16 +341,16 @@ private struct Turn {
             update(s) { $0.healedThisRound += amount }
             try emit(.heal(side: s, source: "regen", amount: amount, wanted: regen, hpLeft: hp(s)))
         }
-        // Status ticks (F4-63): damage taken can kill; Laatste Wake answers onDamageTaken.
-        // A status death has no killer, so no onKill (O-6); onLowHP follows the death check.
+        // Status ticks (F4-63): damage taken can kill. Laatste Wake does not save from status damage (F4-89).
+        // A status death has no killer, so no onKill (F4-85); onLowHP follows the death check.
         let beforeTicks = [hp(.hero), hp(.enemy)]
         let ticks = try ctx.statuses.roundStart(&run)
         let afterTicks = [hp(.hero), hp(.enemy)]
         for tick in ticks {
             try emit(.statusTick(tick: tick))
-            if tick.damage > tick.absorbed { try handle(try fire("onDamageTaken", actor: tick.side, value: nil), depth: 0) }
+            if tick.damage > tick.absorbed { try handle(try fire("onDamageTaken", actor: tick.side, value: nil, lastWake: false), depth: 0) }
         }
-        if try deathCheck() { return }
+        if try deathCheck(rescue: false) { return }
         for s in [RollSide.hero, .enemy] { try lowHP(s, before: beforeTicks[Self.index(s)], landed: afterTicks[Self.index(s)], depth: 0) }
         if outcome != nil { return }
         if let pet = c.pet, pet.cooldownLeft > 0 { c.pet?.cooldownLeft = pet.cooldownLeft - 1 }
@@ -529,7 +535,10 @@ private struct Turn {
             try handle(try fire(name, slot: slot, actor: actor, value: t.value, depth: depth), depth: depth)
             if outcome != nil { return }
         }
-        if try deathCheck(first: target, killer: attacker, slot: slot, value: t.value, depth: depth) { return }
+        // Laatste Wake answered `onDamageTaken` above, unless the recursion limit suppressed it (direct and pet damage are
+        // one level deeper): then the death check asks it (F4-89).
+        let suppressed = !TriggerEvent("onDamageTaken", depth: depth).mayFire(recursionDepth: balance.budgets.recursionDepth)
+        if try deathCheck(first: target, killer: attacker, slot: slot, value: t.value, depth: depth, rescue: suppressed) { return }
         try lowHP(target, before: t.defenderHPLeft + t.hpDamage, landed: t.defenderHPLeft, depth: depth)
         if outcome != nil { return }
         if t.counter {
@@ -564,9 +573,14 @@ private struct Turn {
     /// (strike, Echo, counter, direct or pet damage) its `onKill` fires first, while the fight is already decided, so
     /// nothing strikes after it. Call it after the `onDamageTaken` of the damage (Laatste Wake). Returns whether the
     /// fight is over.
+    /// `rescue`: whether Laatste Wake still has to be asked for a hero at 0 HP (F4-89): every lethal damage except a
+    /// status tick, and except a strike whose `onDamageTaken` already asked it.
     mutating func deathCheck(first: RollSide = .hero, killer: RollSide? = nil, slot: Int? = nil, value: Int? = nil,
-                             depth: Int = 0) throws -> Bool {
+                             depth: Int = 0, rescue: Bool = true) throws -> Bool {
         guard outcome == nil else { return true }
+        if rescue, hp(.hero) == 0 {
+            try log(try ctx.effects.fireLastWake(EffectContext(TriggerEvent("onDamageTaken"), actor: .hero), &run), trigger: "onDamageTaken")
+        }
         for s in [first, first.opponent] where hp(s) == 0 {
             outcome = s == .hero ? .defeat : .victory
             if let killer, killer == s.opponent {

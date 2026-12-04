@@ -4,8 +4,9 @@ import Foundation
 // × 2 profiles = 420 fights, every one played with the real rules in audit mode (PT-08 after every event).
 //
 // The golden file `int05_matrix.json` holds the outcome of every cell that does not touch an open design question, and
-// lists the cells that do, with the reason (user decision 3, step 9.5): a cell whose fight takes a path of O-6(e)
-// (Laatste Wake against effect damage, issue 8) is only checked on its invariants (O-6(g) is decided: F4-88, issue 9), so its outcome never freezes an undecided interpretation. Same protection as
+// lists the cells that do, with the reason (user decision 3, step 9.5): such a cell is only checked on its invariants.
+// The two questions it was made for are decided (O-6(e) → F4-89, issue 8; O-6(g) → F4-88, issue 9); no cell is excluded now.
+// An excluded outcome never freezes an undecided interpretation. Same protection as
 // step 9.5a: made with `cinder-tool make-golden`, a changed content or balance hash is reported, regenerating needs
 // `--force` and a reasoned DECISION_LOG entry.
 
@@ -114,22 +115,11 @@ public enum GoldenMatrix {
 
     // MARK: Open design questions
 
-    /// Why a played cell may not get a golden outcome, or nil. Conservative: any trace of the path counts.
-    /// - O-6(e): the hero lost while Laatste Wake was still unused, and the killing damage was not a strike, Echo or
-    ///   counter of the enemy (effect, direct or status damage: whether Laatste Wake saves there is the open question).
+    /// Why a played cell may not get a golden outcome (empty: it may). No design question is open any more: O-6(e) is
+    /// F4-89 and O-6(g) is F4-88. The mechanism stays for a future open question; a fight that did not end is reported.
     public static func openQuestions(start: RunState, events: [CombatEvent], final: RunState, database: ContentDatabase) -> [String] {
-        guard case .ended(let outcome) = final.combat?.cursor else { return ["not ended"] }
-        var out: [String] = []
-        if outcome == .defeat, start.metaSnapshot.relics.contains(where: { $0.defID == "relic.last_stand" }),
-           final.counters.resources.lastWakeUsed == start.counters.resources.lastWakeUsed {
-            var lethal = "unknown damage"
-            for e in events.reversed() {
-                if case .strike(let t) = e, t.attacker == .enemy, t.hpDamage > 0 { lethal = t.kind == .direct ? "direct damage" : ""; break }
-                if case .statusTick(let tick) = e, tick.side == .hero, tick.damage > 0 { lethal = "status \(tick.status)"; break }
-            }
-            if !lethal.isEmpty { out.append("O-6(e): hero lost to \(lethal) with Laatste Wake unused") }
-        }
-        return out
+        guard case .ended = final.combat?.cursor else { return ["not ended"] }
+        return []
     }
 
     // MARK: The golden file

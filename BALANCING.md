@@ -360,7 +360,7 @@ Zie GAME_DESIGN §7.1 (kern, zwakte, baas). Balansregels:
 | Wildcards | max 2 geëvalueerd | A | prestaties |
 | Steen verwijderen | vijand min 1; bazen immuun | A | OP-10 |
 | Zielensteen | max +2 | A | OP-09 |
-| Laatste Wake | 1 per run | A | OP-07 |
+| Laatste Wake | 1 per run; redt tegen alle dodelijke schade behalve statusschade (F4-89) | A | OP-07 |
 | Wegrite-ladingen | 3 (6 met een relic); vervallen na 1 gevecht | A | RE-06 |
 | Echo | max 1 per ronde | A | — |
 | Bakens | max 10 | A | D30 |

@@ -928,6 +928,62 @@ final class CombatEngineTests: XCTestCase {
         XCTAssertGreaterThan(own, 0)
     }
 
+    // MARK: F4-89 (O-6(e), issue 8): Laatste Wake saves from every lethal damage except status damage
+
+    func wake(_ events: [CombatEvent]) -> [EffectLog] {
+        events.compactMap { if case .effect(let l) = $0, l.source == "relic.last_stand", l.effect == "surviveLethal",
+                                  !l.detail.contains("budget"), !l.detail.contains("already") { return l }; return nil }
+    }
+
+    /// Direct damage of the enemy (one level deeper, its `onDamageTaken` is suppressed): the death check asks Laatste
+    /// Wake; once per run, the second lethal hit ends the fight. No ready content deals it yet, so the step is called.
+    func test_F4_89_lastWakeSavesFromDirectDamage() throws {
+        let run = try fight(hp: 3, relics: [RelicLoadoutEntry(defID: "relic.last_stand", stars: 1)])
+        var turn = Turn(run: run, ctx: CombatContext(database: database, balance: balance, ruleset: run.ruleset), audit: false)
+        try turn.direct(.enemy, atkMult: 50, depth: 0)
+        XCTAssertTrue(turn.events.contains(.suppressed(trigger: "onDamageTaken")), "the damage is one level deeper")
+        XCTAssertEqual(wake(turn.events).count, 1)
+        XCTAssertNil(turn.outcome)
+        XCTAssertEqual(turn.run.hero.hp, 1)
+        XCTAssertEqual(turn.run.counters.resources.lastWakeUsed, 1)
+        try turn.direct(.enemy, atkMult: 50, depth: 0)
+        XCTAssertEqual(turn.outcome, .defeat, "once per run")
+        XCTAssertEqual(wake(turn.events).count, 1)
+        // Without the relic the same damage kills at once.
+        var bare = Turn(run: try fight(hp: 3), ctx: CombatContext(database: database, balance: balance, ruleset: run.ruleset), audit: false)
+        try bare.direct(.enemy, atkMult: 50, depth: 0)
+        XCTAssertEqual(bare.outcome, .defeat)
+    }
+
+    /// Boss-rule damage (`rerollCost` of the Tollenaar, F4-12) goes through the death check: Laatste Wake saves once.
+    func test_F4_89_rerollCostGoesThroughTheDeathCheck() throws {
+        let run = try fight(enemy: "boss.pale_toll", encounter: .boss, hp: 2, relics: [RelicLoadoutEntry(defID: "relic.last_stand", stars: 1)])
+        var turn = Turn(run: run, ctx: CombatContext(database: database, balance: balance, ruleset: run.ruleset), audit: false)
+        let args: JSONValue = .object(["id": .string("boss.pale_toll"), "rule": .string("rerollCost"), "pctMaxHP": .double(0.5)])
+        try turn.custom(.enemy, "boss.pale_toll", args)
+        XCTAssertEqual(wake(turn.events).count, 1)
+        XCTAssertNil(turn.outcome)
+        XCTAssertEqual(turn.run.hero.hp, 1)
+        try turn.custom(.enemy, "boss.pale_toll", args)
+        XCTAssertEqual(turn.outcome, .defeat)
+        XCTAssertEqual(turn.run.hero.hp, 0)
+    }
+
+    /// Status damage is the exception: a lethal Schroei tick is not saved, Laatste Wake stays unused (F4-89); the
+    /// death has no killer and fires no onKill (F4-85, unchanged).
+    func test_F4_89_lastWakeDoesNotSaveFromStatusDamage() throws {
+        let run = try fight(hp: 1, relics: [RelicLoadoutEntry(defID: "relic.last_stand", stars: 1)], prepare: {
+            $0.combat!.hero.statuses = [StatusInstance(status: "scorch", stacks: 3, roundsLeft: 2)]
+        })
+        let (events, final) = try play(run)
+        XCTAssertEqual(outcome(final), .defeat)
+        XCTAssertTrue(events.contains { if case .statusTick(let t) = $0 { return t.side == .hero && t.hpLeft == 0 }; return false })
+        XCTAssertFalse(events.contains { if case .strike = $0 { return true }; return false }, "dead before any strike")
+        XCTAssertEqual(wake(events), [])
+        XCTAssertEqual(final.counters.resources.lastWakeUsed, 0)
+        XCTAssertFalse(events.contains { if case .effect(let l) = $0 { return l.trigger == "onKill" }; return false })
+    }
+
     /// F4-86 (O-6(f)): a companion with cooldown N that fired in round r is ready again in round r + N — every gap
     /// between two firings of an ability that fires whenever it is ready is exactly N.
     func test_O6f_companionCooldownReadyInRoundRPlusN() throws {

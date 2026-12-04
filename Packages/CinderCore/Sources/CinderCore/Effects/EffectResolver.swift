@@ -104,6 +104,12 @@ public struct EffectResolver: Sendable {
         try fire(ctx, &run, among: abilityListener(run).map { [$0] } ?? [])
     }
 
+    /// Laatste Wake asked by the death check (F4-89): only the `surviveLethal` listeners, at depth 0, so the recursion
+    /// limit of the damage that brought the hero to 0 does not keep it out.
+    public func fireLastWake(_ ctx: EffectContext, _ run: inout RunState) throws -> EffectResult {
+        try fire(ctx, &run, among: listeners(run).filter { $0.spec.effect.objectValue?["surviveLethal"] != nil })
+    }
+
     public func abilityListener(_ run: RunState) -> EffectListener? {
         guard let pet = run.metaSnapshot.pet, let def = database[pet.defID], def.isReady,
               let (index, entry) = def.allEffects.enumerated().first(where: { $0.element.path == "pet.ability" }) else { return nil }
@@ -132,6 +138,7 @@ public struct EffectResolver: Sendable {
             case .later(let phase): throw EffectError.notYet(name, phase: phase)
             default: break
             }
+            if name == "surviveLethal", !ctx.lastWakeAllowed { continue }
             guard try holds(l.spec.condition, l, ctx, &run), applies(name, l, run) else { continue }
             guard run.budget.consume(l.source, effectIndex: l.effectIndex, budget: l.spec.budget) else {
                 result.fired.append(FiredEffect(source: l.source, path: l.path, owner: l.owner, effect: name, detail: "budget used up"))

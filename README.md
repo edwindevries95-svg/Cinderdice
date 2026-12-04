@@ -15,7 +15,7 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 |---|---|
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency), SwiftUI voor de app (vanaf Fase 5) |
-| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); stap 10 (simulator) afgerond: nulmeting `reports/sim-2026-12-03-5a587fb/` goedgekeurd; open: O-3, O-16 (G4), O-17 (G3); DECISION_LOG-audit verwerkt (v1.28, [rapport](docs/DECISION_LOG_AUDIT.md)); O-16-factoronderzoek afgerond (BALANCING §13.2), voorlopig besluit (c): baasbalans na Fase 5 (v1.30); F4-38..46 aanvaard, G3 per vijand (v1.31); F4-88 `onKill` alleen bij de eigen slag (v1.32); volgende: voorbereiding Fase 5** |
+| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); stap 10 (simulator) afgerond: nulmeting `reports/sim-2026-12-03-5a587fb/` goedgekeurd; open: O-3, O-16 (G4), O-17 (G3); DECISION_LOG-audit verwerkt (v1.28, [rapport](docs/DECISION_LOG_AUDIT.md)); O-16-factoronderzoek afgerond (BALANCING §13.2), voorlopig besluit (c): baasbalans na Fase 5 (v1.30); F4-38..46 aanvaard, G3 per vijand (v1.31); F4-88 `onKill` alleen bij de eigen slag (v1.32); F4-89 Laatste Wake behalve statusschade (v1.33); volgende: voorbereiding Fase 5** |
 | **Tests** | `Tools/ci.sh`: **360/360 groen** op Linux (Swift 6.0.3), inclusief de simulatortests van stap 10; macOS (arm64) **360/360 groen** bij `46b2dce`: identieke contenthashes, golden bestanden (DT-12, DT-13, INT-05) gelijk |
 | **Content** | 387 content-ID's in packs; 100 `ready` in `expanded` (62 in `core`), de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
@@ -249,9 +249,8 @@ ontgrendelingen, startopties, prestaties, codex/lore, en dagelijkse seed met Asn
 | O-6 | O-6(a)–(d), (f) bevestigd (F4-82..F4-86): Echo-keuze, `addEcho`, worp-slagmodifiers, statusdood, gezel-cooldown; daarna F4-84-reikwijdte en F4-66-volgorde van de rondestart bevestigd; code ongewijzigd, UT-CMB-12 | **356 ✅** (macOS 356) |
 | 10 | Simulator-basis (F4-87): `simulate-batch`, SIM-02 (BALANCING §13) en SIM-04 (O-3, voorlopig), `sim_compare.py`; meetrapport `reports/sim-2026-12-03-5a587fb/` (n = 10.000, byte-identiek herhaald): rondeschade 7/7 binnen ±2 %, G5 gehaald, G3 deels, G4 niet gehaald (BALANCING §13.1), SIM-04 voorlopig (§3.8) | **360 ✅** |
 
-Openstaande ontwerpvragen staan in [DECISION_LOG §4](DECISION_LOG.md) (O-3 sudden-death-waarden, O-6(e)
-Laatste Wake bij effectschade, O-16 baasgevecht haalt G4 niet, O-17 Asgeest haalt G3 niet;
-O-16 en O-17 zijn balansvragen uit de nulmeting van stap 10: eerst onderzoek, geen balanswijziging). De andere O-6-punten zijn bevestigd (F4-82..F4-86) of besloten (O-6(g) → F4-88: `onKill` van een steen alleen bij zijn eigen slag). Ze staan ook als open issues op GitHub. O-7 is besloten (F4-81): `onLowHP(p)` vuurt
+Openstaande ontwerpvragen staan in [DECISION_LOG §4](DECISION_LOG.md) (O-3 sudden-death-waarden, O-16 baasgevecht haalt G4 niet, O-17 Asgeest haalt G3 niet;
+O-16 en O-17 zijn balansvragen uit de nulmeting van stap 10: eerst onderzoek, geen balanswijziging). O-6 is helemaal afgehandeld: bevestigd (F4-82..F4-86) of besloten (O-6(g) → F4-88: `onKill` van een steen alleen bij zijn eigen slag; O-6(e) → F4-89: Laatste Wake redt tegen alle dodelijke schade behalve statusschade). Ze staan ook als open issues op GitHub. O-7 is besloten (F4-81): `onLowHP(p)` vuurt
 bij het zakken van ≥ p naar < p max HP, één keer per daling, na de dood-check; er is nog geen content die het gebruikt.
 Daarnaast heeft elk nieuw issue een prioriteitslabel: `prio: kritiek` (meteen oplossen, blokkeert verder werk), `prio: hoog` (vóór de
 volgende fase), `prio: middel` (gepland, blokkeert niets) en `prio: laag` (wanneer het uitkomt). Het GitHub-issuebord volgt dezelfde indeling met labels: `question` voor ontwerpvragen (O-n), `balance` voor
@@ -320,7 +319,7 @@ Alles hieronder zit in het Swift-package `Packages/CinderCore`. Er is nog geen a
   referentiegevechten liggen vast als golden bestanden met een hash per bewaarpunt (gelijk op Linux en macOS).
 - **Combinatiematrix en exploittests** (INT-05, EX): 420 gevechten (elke Slagrij × buildlaag × tegenstander × profiel),
   elk twee keer gespeeld met controle van alle invarianten na elk event; de uitkomsten liggen vast in
-  `int05_matrix.json`, behalve cellen die een open ontwerpvraag raken (O-6(e), issue 8; O-6(g) is besloten, F4-88). De
+  `int05_matrix.json`, behalve cellen die een open ontwerpvraag raken (sinds F4-88 en F4-89 geen meer). De
   exploittests bewijzen per OP-scenario dat de grens geraakt wordt en houdt (multiplier, heal, crit, counters,
   Laatste Wake, zelfschade, Zielensteen, vijandstenen).
 - **Savegame v2 bevroren** (stap 9.5b): de vijf savefixtures zijn met hun hash vastgepind en worden door de generator

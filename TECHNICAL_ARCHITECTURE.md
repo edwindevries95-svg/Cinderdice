@@ -295,7 +295,10 @@ de cursor; laden voert niets uit en trekt niets. Opslaan midden in een slag kan 
   `afterStrike` (trace-events met `onDamageTaken`/Laatste Wake → dood-check doel eerst → `onKill` van de doder →
   `onLowHP` → counter); statusticks, geplande effecten, zelfschade en `onRoundEnd`/`onPotionUsed` via dezelfde
   `deathCheck` zonder doder (held eerst, geen `onKill`). Geplande effecten worden bij de rondestart verwerkt als
-  effecten van de trigger die ze plande.
+  effecten van de trigger die ze plande. **Laatste Wake (F4-89):** redt bij elke dodelijke schade behalve een statustick.
+  Bij slagschade antwoordt hij op `onDamageTaken`; waar de recursiegrens dat onderdrukt (effect- en gezelschade) en bij
+  baasregelschade (`rerollCost`) vraagt `deathCheck(rescue:)` hem, op niveau 0 en alleen de `surviveLethal`-luisteraars;
+  een statustick vuurt `onDamageTaken` zonder Laatste Wake.
 - `onLowHP(p)` (definitief, F4-81; O-7 optie (b)): vuurt wanneer de HP van een kant overgaat van ≥ p naar < p van
   de max HP, strikt in duizendsten zoals `hpBelowPct`; één keer per daadwerkelijke daling; eerst de dood-check, daarna
   de trigger; alleen voor de kant die HP verliest; elke drempel van een luisteraar afzonderlijk; na genezing tot ≥ p
@@ -679,7 +682,7 @@ ander pad muteert `ProfileState` tijdens een run.
 - **Combinatiematrix (`golden/int05_matrix.json`, INT-05, F4-79):** `GoldenMatrix` bouwt 420 gevechten (5 Slagrijen ×
   6 buildlagen × 7 tegenstanders × `core`/`expanded`) en speelt ze in auditmodus. Het bestand bevat per profiel de
   content- en balanshash, de uitkomst van elke cel zonder open ontwerpvraag (SHA-256 van de events en de eindtoestand)
-  en de uitgesloten cellen met reden (alleen nog O-6(e); O-6(g) besloten als F4-88). Zelfde bescherming als de andere golden bestanden (`make-golden`).
+  en de uitgesloten cellen met reden (geen meer: O-6(g) → F4-88, O-6(e) → F4-89). Zelfde bescherming als de andere golden bestanden (`make-golden`).
 
 **Fase 4-besluiten** (F4-36, F4-37, R-6; gebouwd in Fase 4 stap 2):
 - **P-1 Foutklassen:** een integriteitsfout (geen JSON, formaat, checksum) → quarantaine zoals nu. Een
