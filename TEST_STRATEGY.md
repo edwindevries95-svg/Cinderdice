@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.31
+# CINDERDICE — Test Strategy v1.32
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -88,12 +88,13 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | Budget | UT-BUD-01..06 | elke scope reset correct (01, Fase 3); recursiediepte 1 (02, Fase 3); stat-winst 3/verdieping; goud 60/verdieping; Asgloed 3/verdieping; Laatste Wake 1/run | 3–4 |
 | Effecten | UT-EFF-xx | één golden test per effecttype en per `custom(id)` | 4–6 |
 | Bord | UT-BRD-01..08 | 2d6-verdeling; wrap-around; passeren vs landen; Poort = verdieping voltooid; verversing 50%; bakens ≤ 10, schaduwen ≤ 4/5 (D30) | 5 |
+| Vakjes | UT-TILE-01..05 | 01 Poort: passeren vs landen (+15 goud alleen bij landen, geen triggergoud), drankjeslading tot de capaciteit, heal tot max HP, Slagrij +1 op verdieping 4/8; 02 Stille Weg en nog niet gebouwde vakjes doen niets; 03 Zegenschrijn 1 uit 3 (ready, niet in bezit, nooit een stub; minder als er minder zijn); 04 Smeltkroes (gratis gravure, herschikken, smelten, overslaan, limieten); 05 Bloedpad (Stage-vijand uniform uit stream `board`, gevecht via `CombatSession`, `finishCombat`) | 5 |
 | Encounters | UT-ENC-01..08 | Eenentwintig (bust/stand/gelijk); Bouwveld; Fortuinrad; winkelinflatie +10%; Nachtmarkt ×1,5; events (keuzegraaf, kosten) | 5 |
 | Run | UT-RUN-01..08 | state machine; **UT-RUN-02: elke actie ∈ `legalActions()` slaagt, elke andere gooit**; afrekening; Runscore; statistieken | 5 |
 | Meta | UT-PROG-01..08 | **UT-PROG-01: alleen Settlement muteert ProfileState**; trainingskosten 20×1,22ⁿ; Erfstenen; Taxateur-duplicaten → ster; gezelniveaus; Zuivere Run | 7 |
 | Expansion | UT-EXP-xx | per module (X1–X9): flag uit = geen effect; fallback; budgetten; Wegrite-ladingen ≤ 3 | 8 |
 | Langetermijn | UT-LT-01..08 | Asniveaus cumulatief; prestatie-voorwaarden; codex; dagelijkse seed (D34) | 9 |
-| Lint | UT-LINT-01..02 | 01: geen numerieke literals in `Combat/`, `Effects/` en `Board/` (sinds Fase 5 stap 5.1) buiten BalanceConfig (TR-7); 02: geen `for … in` over `Dictionary`/`Set` in `Combat/`, `Effects/` zonder `sorted` (heuristisch, TR-8) | 4 |
+| Lint | UT-LINT-01..02 | 01: geen numerieke literals in `Combat/`, `Effects/`, `Board/` (sinds Fase 5 stap 5.1) en `Run/` (sinds stap 5.2) buiten BalanceConfig (TR-7); 02: geen `for … in` over `Dictionary`/`Set` in `Combat/`, `Effects/` zonder `sorted` (heuristisch, TR-8) | 4 |
 
 ---
 
@@ -301,10 +302,12 @@ document zijn nog **ontwerp**.
 | EX-01, 02, 05, 06, 07, 09, 10 (F4-79): mult ≤ ×6/×8 (rauw tot ×11/×14), passieve heal ≤ 15 % per ronde (plafond geraakt), crit ≤ 75 % en CritDMG ≤ ×3, geen counter op counter en ≤ 40 %, Laatste Wake 1× per run over twee gevechten en een save, zelfschade nooit onder 1 HP, Zielensteen ≤ +2 over zes baaskills en een save, vijand ≥ 1 steen en bazen immuun; stubs via de stat-testhook; met de grens weggehaald faalt elke test | ✅ geslaagd (Linux) | `ExploitTests` |
 | Stap 9.5b savegame v2 bevroren (F4-80): SV-06 alle vijf fixtures byte-identiek aan hun pin (bron en bundel), geen fixture zonder pin; `make-fixtures` met `--force` op elke naam verandert geen byte en meldt de weigering; een gewijzigd of ontbrekend bevroren bestand wordt gemeld en niet geschreven; niet-bevroren bestanden houden de `--force`-regel. SV-25 vingerafdruk gelijk (291 paden); hernoemd/verwijderd/van type veranderd/toegevoegd veld gedetecteerd, ook met een echte hernoeming en weglating in `RunState` (handmatig, teruggezet) | ✅ geslaagd (Linux) | `SaveV2FrozenTests` |
 | UT-BRD-01..07 (Fase 5 stap 5.1): 01 bewegingsworp 2d6 (χ², alleen stream `movement`), 02 wrap-around, 03 passeren vs landen, 04 Poort = verdieping voltooid en de laatste Poort stopt de beweging, ook bij een exacte landing (F5-03, F5-12), 05 verversing per vakje 50 % (F5-13), 06 hoeken en gewogen zijvakjes plus foutscenario's (onbekend vakje, geen vierkant, kapotte indeling), 07 Smous uniform over 20 zijvakjes, nooit een hoek, blijft staan (F5-01); determinisme; UT-LINT ook over `Board/`. Bakens en schaduwen (UT-BRD-08) volgen in stap 5.7 en 5.8 | ✅ geslaagd (Linux en macOS) | `BoardTests`, `LintTests` |
-| UT-RUN-01/02, DT-01/04 op het bord, SV-25..SV-29 (Fase 5 stap 5.2, F5-14..F5-17): toestandsmachine `beginRun` → `rollMovement` → `confirmMovement`, Poort onder de laatste verdieping (verdieping +1, `floorsCleared` +1, budgetten per verdieping leeg, verversing), de laatste Poort zonder legale actie tot 5.9; UT-RUN-02 over 12 seeds tot de laatste Poort (elke legale actie slaagt, elke andere gooit `illegalAction` zonder wijziging); DT-01 byte-identiek; DT-04 opslaan en laden na elke actie met verse objecten identiek; SV-26..29 zoals in §5, met de foutscenario's 1–7 van PHASE5_PLAN 5.2. Bestaande v2-tests omgezet naar v3 (zie F5-17); golden opnieuw gemaakt met uitkomstvergelijking | ✅ geslaagd (Linux) | `RunManagerTests`, `SaveV2FrozenTests`, `SaveV2FreezeTests` |
+| UT-RUN-01/02, DT-01/04 op het bord, SV-25..SV-29 (Fase 5 stap 5.2, F5-14..F5-17): toestandsmachine `beginRun` → `rollMovement` → `confirmMovement`, Poort onder de laatste verdieping (verdieping +1, `floorsCleared` +1, budgetten per verdieping leeg, verversing), de laatste Poort zonder legale actie tot 5.9; UT-RUN-02 over 12 seeds tot de laatste Poort (elke legale actie slaagt, elke andere gooit `illegalAction` zonder wijziging); DT-01 byte-identiek; DT-04 opslaan en laden na elke actie met verse objecten identiek; SV-26..29 zoals in §5, met de foutscenario's 1–7 van PHASE5_PLAN 5.2. Bestaande v2-tests omgezet naar v3 (zie F5-17); golden opnieuw gemaakt met uitkomstvergelijking | ✅ geslaagd (Linux en macOS) | `RunManagerTests`, `SaveV2FrozenTests`, `SaveV2FreezeTests` |
+| UT-TILE-01..05, SV-09/10 op het bord (Fase 5 stap 5.3, F5-18..F5-26): de vijf vakjes uit CATALOG §2 met hun exacte effect; een gevecht op het bord na elke actie opgeslagen en met verse objecten geladen geeft een identiek vervolg; UT-RUN-02 met keuze- en gevechtsacties over 12 seeds (elke run eindigt bij de laatste Poort of met een verloren gevecht; minstens één run loopt van verdieping 1 t/m 9 tot de laatste Poort); foutscenario's: `SaveFailed` bij `finishCombat` bij elke `WriteStep` (opnieuw opslaan geeft dezelfde run, de stap wordt niet herhaald), crash bij elke `WriteStep` tijdens de landing op een Bloedpad (herhalen geeft hetzelfde gevecht), bordacties tijdens een gevecht geven `illegalAction`, een Zegenschrijn met te weinig ready zegeningen; keuze-invarianten en contentcontrole | ✅ geslaagd (Linux) | `BoardTileTests`, `RunManagerTests` |
 | PT-06, DT-02, INT-06 (los) | ⬜ Fase 4 (ontwerp; INT-06 is deels gedekt door DT-09 en de INT-05-steekproef) | — |
 | CV-13 | ⬜ Fase 4 (heeft de slagformule nodig) | — |
-| SV-09..11, SV-13..16 | ⬜ Fase 4–5, 7 | — |
+| SV-09..10 | 🟨 op het bord geslaagd (stap 5.3); de rest van de run volgt | `BoardTileTests` |
+| SV-11, SV-13..16 | ⬜ Fase 4–5, 7 | — |
 | DT-03 (deels) | 🟨 RNG-goldenwaarden en contenthashes gelijk op Linux x86_64 en macOS arm64 en golden dobbelsteenworpen (DT-08, Fase 3) gelijk; volledige replay volgt in Fase 5 | `RNGTests`, `ci.sh` |
 | DT-01..02, DT-04, DT-06 | 🟨 DT-01 en DT-04 op het bord (stap 5.2); de rest volgt met de volledige run (Fase 5) | `RunManagerTests` |
 
@@ -319,6 +322,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
+| v1.32 | 2026-12-04 | Fase 5 stap 5.3: UT-TILE-01..05 gedefinieerd en geslaagd; SV-09/10 op het bord; UT-RUN-02 met keuze- en gevechtsacties |
 | v1.31 | 2026-12-04 | Fase 5 stap 5.2: SV-26..SV-29 gedefinieerd en geslaagd; SV-25 met `run_v3_fields.txt`; UT-RUN-01/02, DT-01/04 op het bord; UT-LINT ook over `Run/` |
 | v1.30 | 2026-12-04 | Fase 5 stap 5.1: UT-BRD-01..07 geslaagd; UT-LINT ook over `Board/` |
 | v1.29 | 2026-12-04 | F4-90 (issue 23): UT-CFG-05..07 voor varianten van BalanceConfig; vijf bestaande wijzigplekken (simulator, CombatEngineTests ×3, DiceContentTests) via `with` |

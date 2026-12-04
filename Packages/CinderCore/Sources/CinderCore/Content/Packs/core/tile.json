@@ -2,36 +2,20 @@
   {
     "id": "tile.blessing_shrine",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:tile.blessing_shrine.name",
     "description": "loc:tile.blessing_shrine.desc",
     "origin": "H",
-    "tags": [],
-    "design": {
-      "catalogSection": "2",
-      "Naam": "Zegenschrijn",
-      "Pack": "core",
-      "Herkomst": "[H]",
-      "Plaats": "zijde",
-      "Effect (exact)": "Kies 1 uit 3 zegeningen (blessingChoiceCount)."
-    }
+    "tags": []
   },
   {
     "id": "tile.blood_path",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:tile.blood_path.name",
     "description": "loc:tile.blood_path.desc",
     "origin": "H",
-    "tags": [],
-    "design": {
-      "catalogSection": "2",
-      "Naam": "Bloedpad",
-      "Pack": "core",
-      "Herkomst": "[H]",
-      "Plaats": "zijde",
-      "Effect (exact)": "Gevecht met een normale vijand uit de Stage-pool."
-    }
+    "tags": []
   },
   {
     "id": "tile.boss_shadow",
@@ -70,19 +54,11 @@
   {
     "id": "tile.crucible",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:tile.crucible.name",
     "description": "loc:tile.crucible.desc",
     "origin": "X",
-    "tags": [],
-    "design": {
-      "catalogSection": "2",
-      "Naam": "Smeltkroes",
-      "Pack": "core",
-      "Herkomst": "[X]",
-      "Plaats": "zijde",
-      "Effect (exact)": "Kies 1: Gravure (gratis) · Herschikken · Smelten (→ 20 goud) · (EXP) Teken (kies 1 uit 3)."
-    }
+    "tags": []
   },
   {
     "id": "tile.doom",
@@ -155,19 +131,11 @@
   {
     "id": "tile.gate",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:tile.gate.name",
     "description": "loc:tile.gate.desc",
     "origin": "H",
-    "tags": [],
-    "design": {
-      "catalogSection": "2",
-      "Naam": "De Poort",
-      "Pack": "core",
-      "Herkomst": "[H]",
-      "Plaats": "hoek 0",
-      "Effect (exact)": "Passeren: verdieping +1, +1 drankjeslading (tot de capaciteit), heal 10% max HP. Landen: idem + 15 goud. Verdieping 4/8: Slagrij +1 (D19)."
-    }
+    "tags": []
   },
   {
     "id": "tile.night_market",
@@ -206,19 +174,11 @@
   {
     "id": "tile.quiet_road",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:tile.quiet_road.name",
     "description": "loc:tile.quiet_road.desc",
     "origin": "H",
-    "tags": [],
-    "design": {
-      "catalogSection": "2",
-      "Naam": "Stille Weg",
-      "Pack": "core",
-      "Herkomst": "[H]",
-      "Plaats": "zijde",
-      "Effect (exact)": "Niets. *(EXP: +1 Asgloed.)*"
-    }
+    "tags": []
   },
   {
     "id": "tile.shop",

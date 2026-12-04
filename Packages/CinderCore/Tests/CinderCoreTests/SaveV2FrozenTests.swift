@@ -95,10 +95,12 @@ final class SaveV2FrozenTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("settings_v1.json")), tampered, "a changed frozen file is not overwritten")
         XCTAssertTrue(outcomes.contains { if case .frozenMissing("profile_v1.json", _, _) = $0 { return true }; return false }, "\(outcomes)")
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("profile_v1.json").path))
-        XCTAssertTrue(outcomes.filter(\.isError).count == 2, "\(outcomes)")
-        // run_v2.json: the recipe gives its pinned bytes while content and balance are unchanged, so it is restored.
+        // run_v2.json: the recipe gives its pinned bytes while content and balance are unchanged, so it is restored;
+        // after a content change (step 5.3: ready tiles) it is reported as missing and not written.
         let restored = folder.appendingPathComponent("run_v2.json")
-        if outcomes.contains(.wrote("run_v2.json", sha: SaveFixtures.frozen["run_v2.json"]!)) {
+        let wasRestored = outcomes.contains(.wrote("run_v2.json", sha: SaveFixtures.frozen["run_v2.json"]!))
+        XCTAssertEqual(outcomes.filter(\.isError).count, wasRestored ? 2 : 3, "\(outcomes)")
+        if wasRestored {
             XCTAssertEqual(SHA256.hex(try Data(contentsOf: restored)), SaveFixtures.frozen["run_v2.json"])
         } else {
             XCTAssertTrue(outcomes.contains { if case .frozenMissing("run_v2.json", _, _) = $0 { return true }; return false }, "\(outcomes)")

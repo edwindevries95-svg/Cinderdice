@@ -2,8 +2,8 @@
 
 Status: **plan v2.1, goedgekeurd** · 2026-12-04 (ontwerp van Fase 5 akkoord; O-20 → F5-12). Plan v1 is als uitgangspunt goedgekeurd. v2 verwerkt O-18 → F5-07 en
 O-19 → F5-08, en legt de technische voorstellen vast (F5-09..F5-11). Daarnaast voegt v2 per stap de acceptatietests en
-foutscenario's toe. **Voortgang:** stap 5.1 (bord en beweging, F5-13) gereed en goedgekeurd (Linux en macOS, 376 tests). Stap 5.2 (RunManager, savegame v3, v2-kopie; F5-14..F5-17) gereed op Linux, wacht op de macOS-controle. Elke volgende stap begint pas na de macOS-controle van de vorige.
-Besluiten: DECISION_LOG §3.3 (F5-01..F5-17).
+foutscenario's toe. **Voortgang:** stap 5.1 (bord en beweging, F5-13) gereed en goedgekeurd (Linux en macOS, 376 tests). Stap 5.2 (RunManager, savegame v3, v2-kopie; F5-14..F5-17) gereed en goedgekeurd (Linux en macOS, 397 tests). Stap 5.3 (eenvoudige vakjes en Bloedpad; F5-18..F5-26) gereed op Linux, wacht op de macOS-controle. Elke volgende stap begint pas na de macOS-controle van de vorige.
+Besluiten: DECISION_LOG §3.3 (F5-01..F5-26).
 Basis: DEVELOPMENT_ROADMAP (Fase 5), GAME_DESIGN §3, §4, §8–§10, CONTENT_CATALOG §1, §2, §11, BALANCING §8, §9,
 TECHNICAL_ARCHITECTURE §5.1, §7.1, §9, TEST_STRATEGY, en de code van Fase 2–4 (`Packages/CinderCore`).
 
@@ -201,6 +201,18 @@ Na elke stap: volledige CI.
   - `SaveFailed` bij het afsluiten van een gevecht: opnieuw proberen geeft dezelfde run (F4-75/F4-76);
   - een actie buiten het gevecht tijdens een gevecht geeft `.illegalAction`;
   - een Zegenschrijn zonder voldoende `ready` zegeningen: de keuze bevat er minder, nooit een stub.
+- **Uitvoering (F5-18..F5-26):**
+  - Gerealiseerd: UT-TILE-01..05, SV-09/10 op het bord, UT-RUN-02 met keuze- en gevechtsacties, en de drie
+    foutscenario's, plus een crash bij elke `WriteStep` tijdens de landing op een Bloedpad (`BoardTileTests`).
+  - Golden opnieuw gemaakt door de nieuwe contenthash: alleen hashvelden verschillen (F5-26).
+  - **Afwijkingen en aanvullingen:**
+    - "Een run loopt van verdieping 1 tot en met 9": zonder beloningen (5.4) verliest de held soms een gevecht. De test
+      speelt 12 seeds; elke run eindigt bij de laatste Poort of met een verloren gevecht, en minstens één run loopt tot
+      de laatste Poort.
+    - De Stille Weg geeft in `expanded` nog geen Asgloed (F5-20, Fase 8).
+    - v3 kreeg de fase `choice` met `pendingChoice` (F5-14, additief).
+    - Goud van de Poort en van smelten telt mee in `stats.goldEarned`.
+    - `Crucible` accepteert nu ook fase `choice` (de Smeltkroes).
 
 ### 5.4 Beloningen en drops
 - **Inhoud:** `RewardGenerator`:

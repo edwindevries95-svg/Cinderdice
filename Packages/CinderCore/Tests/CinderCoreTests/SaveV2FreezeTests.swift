@@ -45,7 +45,7 @@ final class SaveV2FreezeTests: XCTestCase {
         let loaded = try loadFixture()
         let run = loaded.document
         // Since step 5.2 the v2 file migrates to v3 and its original bytes are kept next to it (F5-05, F5-08).
-        XCTAssertEqual(loaded.notes, [.migrated(from: 2, to: 3), .preservedOriginal(file: "active_run.json.v2")])
+        XCTAssertEqual(loaded.notes.withoutContentChanges, [.migrated(from: 2, to: 3), .preservedOriginal(file: "active_run.json.v2")])
         XCTAssertEqual(loaded.source, .primary)
         XCTAssertEqual(loaded.envelope.schemaVersion, 2)
         XCTAssertEqual(run.schemaVersion, RunState.currentSchemaVersion)
@@ -71,6 +71,7 @@ final class SaveV2FreezeTests: XCTestCase {
     /// format of these is checked by `test_theExceptionsRoundTripWithValues`.
     static let exceptions: [String: String] = [
         "board.shopIndex": "a v2 run has no generated board; the first board step sets it (F5-10, F5-16, SV-27)",
+        "pendingChoice": "a fight in progress has no tile choice; filled in phase choice (step 5.3, BoardTileTests)",
         "pendingMove": "a fight in progress has no movement preview; filled in phase movementPreview (UT-RUN-01, SV-29)",
         "combat.enemy.traits": "bosses have no traits (F4-77, CV-03); [ContentID] as in hero.blessings",
         "combat.enemySide.modifiers[].roundsLeft": "a boss only has permanent phase modifiers; the same TimedModifier is timed in combat.hero.modifiers[]",
@@ -145,6 +146,7 @@ final class SaveV2FreezeTests: XCTestCase {
         run.combat!.lastRolls.enemy!.roll.dice[0].special = "face.crown"
         run.board.shopIndex = 3
         run.pendingMove = PendingMove(roll: run.combat!.lastRolls.hero!.roll)
+        run.pendingChoice = PendingChoice(kind: .blessing, tile: 4, options: ["bless.sun"])
         return run
     }
 
@@ -163,7 +165,7 @@ final class SaveV2FreezeTests: XCTestCase {
         let v3 = try Data(contentsOf: manager.url("a.json"))
         let again = try XCTUnwrap(try SaveManager(directory: manager.directory, appVersion: "test")
             .load(RunState.self, from: "a.json", database: database, balance: balance))
-        XCTAssertEqual(again.notes, [])
+        XCTAssertEqual(again.notes.withoutContentChanges, [])
         try manager.save(again.document, as: "b.json")
         XCTAssertEqual(try Data(contentsOf: manager.url("b.json")), v3, "load → save of a v3 file gives the same bytes")
     }
@@ -195,7 +197,10 @@ final class SaveV2FreezeTests: XCTestCase {
     }
 
     func test_drinkAndSkipResumeExactly() throws {
-        let run = try loadFixture().document
+        // The harness requires loads without notes; the frozen fixture keeps the content hash it was made with, so it is
+        // stamped with today's content first (since step 5.3 ready tiles changed the hash; nothing else differs, R-6).
+        var run = try loadFixture().document
+        run.contentHash = database.contentHash
         let (problems, decisions) = try harness.verifyDecisions(run, directory: dir.appendingPathComponent("decisions"))
         XCTAssertEqual(problems, [])
         XCTAssertGreaterThanOrEqual(decisions, 1)
@@ -320,7 +325,7 @@ final class SaveV2FreezeTests: XCTestCase {
         XCTAssertEqual(again.envelope.schemaVersion, 3)
 
         // The v2 fixture migrates to v3 (SV-26); profile and settings (still v1) load as well.
-        XCTAssertEqual(try loadFixture().notes, [.migrated(from: 2, to: 3), .preservedOriginal(file: "active_run.json.v2")])
+        XCTAssertEqual(try loadFixture().notes.withoutContentChanges, [.migrated(from: 2, to: 3), .preservedOriginal(file: "active_run.json.v2")])
         for name in ["profile_v1.json", "settings_v1.json"] {
             let sub = dir.appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)

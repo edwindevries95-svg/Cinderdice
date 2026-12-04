@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.24
+# CINDERDICE — Technische Architectuur v1.25
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -234,8 +234,16 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   stap in het geheugen (`hasUnsavedState`), `persist` probeert opnieuw zonder de stap te herhalen (F4-75).
   `RunManager.resume` laadt en voert niets uit. Events: `RunEvent` (`boardGenerated`, `movementRolled`, `movement`,
   `newFloor`, `tileReached`).
-- **Nog niet:** vakjeseffecten (5.3; `tileReached` heeft nog geen gevolg), gevechten via de RunManager (5.3), en de
-  laatste Poort: een preview die haar bereikt, heeft tot stap 5.9 geen legale actie (F5-03, F5-07, F5-12).
+- **Stap 5.3 (F5-18..F5-26):** vakjeseffecten in `Run/TileRules.swift` (Poort, Stille Weg, Zegenschrijn, Bloedpad,
+  Smeltkroes); andere vakjes zijn neutraal tot hun stap (F5-24). Nieuwe fase `choice` (state: `pendingChoice`) met de
+  acties `choose(index)`, `skipChoice` (altijd legaal, F5-19), `engrave`, `rearrange` en `melt` (via `Crucible`).
+  Fase `combat` met `combatStep`, `combatDecide(option)` en `finishCombat` (F5-25): elke actie is één bewaarpunt van de
+  bestaande `CombatSession` (`CombatEngine`, `CombatContext`) en één save; `finishCombat` is een eigen stap (F4-76). De
+  landing (inclusief de start van een gevecht of een keuze) hoort bij dezelfde stap als de beweging. Events: ook
+  `gatePassed`, `gateGold`, `choiceOffered`, `blessingChosen`, `choiceSkipped`, `dieEngraved`, `dieRearranged`,
+  `dieMelted`, `combatStarted`, `combat(CombatEvent)` en `combatFinished`.
+- **Nog niet:** beloningen na een gevecht (5.4) en de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
+  geen legale actie (F5-03, F5-07, F5-12).
 
 ### 5.2 Gevecht in rondes (Dobbelslag)
 `CombatEngine.advance(_:until:)` speelt hele rondes af volgens GAME_DESIGN §6.1:
@@ -846,6 +854,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.25 | Fase 5 stap 5.3: §5.1 vakjes (`TileRules`), fase `choice` met `pendingChoice`, gevechtsacties via `CombatSession` (F5-18..F5-26) |
 | v1.24 | Fase 5 stap 5.2: §5.1 opslagvorm van de fasen (F5-09), `RunManager` met `beginRun`/`rollMovement`/`confirmMovement` (F5-15); §9 savegame v3 en het bewaarde origineel (F5-05, F5-08, F5-14, F5-16, F5-17) |
 | v1.23 | §5.2 stap 1: de volledige volgorde van de rondestart (F4-66 bevestigd); F4-84 exacte reikwijdte bevestigd |
 | v1.22 | O-6(a)–(d), (f) bevestigd (F4-82..F4-86): §5.2 Echo, `addEcho`, slagmodifiers uit worp-events, statusdood, gezel-cooldown |

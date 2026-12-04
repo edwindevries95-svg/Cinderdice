@@ -72,6 +72,22 @@ extension RunState {
             }
         }
 
+        // v3 (step 5.3): a tile choice belongs to its tile; blessing options are ready blessings the hero does not have,
+        // at most `structure.blessingChoiceCount` (F5-18).
+        if let choice = pendingChoice, board.tiles.indices.contains(choice.tile) {
+            let expected: ContentID = choice.kind == .blessing ? TileRules.blessingShrine : TileRules.crucible
+            if board.tiles[choice.tile] != expected { v.append("a \(choice.kind.rawValue) choice on \(board.tiles[choice.tile])") }
+            for id in choice.options {
+                guard let def = database[id], def.kind == .bless, def.isReady, def.requires.isSubset(of: ruleset.flags) else {
+                    v.append("choice option \(id) is not a ready blessing"); continue
+                }
+                if hero.blessings.contains(id) { v.append("choice option \(id) is already owned") }
+            }
+            if let balance, choice.options.count > balance.structure.blessingChoiceCount {
+                v.append("\(choice.options.count) blessing options > \(balance.structure.blessingChoiceCount)")
+            }
+        }
+
         for key in budget.counts.keys.sorted() {
             v += budgetViolations(key, budget.counts[key]!, database)
         }

@@ -180,5 +180,15 @@
   "pet.ash_raven.flavor": "It always finds the soft spot.",
   "pet.grave_hound.name": "Grave Hound",
   "pet.grave_hound.desc": "Howl: the enemy rolls one die fewer next round (min 1; bosses: −1 on every die) (cooldown {cooldown}). Passive: +{maxHPPct} max HP.",
-  "pet.grave_hound.flavor": "Loyal past the grave."
+  "pet.grave_hound.flavor": "Loyal past the grave.",
+  "tile.gate.name": "The Gate",
+  "tile.gate.desc": "Pass: floor +1, +1 potion charge (up to capacity), heal 10% max HP. Land: the same + 15 gold. Floor 4/8: Strike Row +1 (D19).",
+  "tile.quiet_road.name": "Quiet Road",
+  "tile.quiet_road.desc": "Nothing. *(EXP: +1 Ashglow.)*",
+  "tile.blessing_shrine.name": "Blessing Shrine",
+  "tile.blessing_shrine.desc": "Choose 1 of 3 blessings (blessingChoiceCount).",
+  "tile.blood_path.name": "Blood Path",
+  "tile.blood_path.desc": "Fight a normal enemy from the Stage pool.",
+  "tile.crucible.name": "Crucible",
+  "tile.crucible.desc": "Choose 1: Engraving (free) · Rearrange · Melt (→ 20 gold) · (EXP) Sign (choose 1 of 3)."
 }

@@ -79,6 +79,17 @@ extension RunState: SaveDocument {
         if (phase == .movementPreview) != (pendingMove != nil) { v.append("phase \(phase.rawValue) with\(pendingMove == nil ? "out" : "") a pending move") }
         if let move = pendingMove, move.roll.context != .movement { v.append("pending move is a \(move.roll.context) roll") }
         if pendingMove != nil && !board.isGenerated { v.append("a pending move without a generated board") }
+        // v3 (step 5.3): a tile choice is pending exactly in phase `choice`, on a generated board, for a tile on it.
+        if (phase == .choice) != (pendingChoice != nil) { v.append("phase \(phase.rawValue) with\(pendingChoice == nil ? "out" : "") a pending choice") }
+        if let choice = pendingChoice {
+            if !board.isGenerated { v.append("a pending choice without a generated board") }
+            if !board.tiles.indices.contains(choice.tile) { v.append("pending choice for tile \(choice.tile) outside the board") }
+            if Set(choice.options).count != choice.options.count { v.append("pending choice with a repeated option") }
+            switch choice.kind {
+            case .blessing: if choice.options.isEmpty { v.append("a blessing choice without options") }
+            case .crucible: if !choice.options.isEmpty { v.append("a crucible choice with options") }
+            }
+        }
         if board.tiles.isEmpty {
             if board.position != 0 { v.append("board position \(board.position) without tiles") }
             if board.shopIndex != nil { v.append("a Smous index without tiles") }

@@ -81,12 +81,17 @@ final class RunManagerTests: XCTestCase {
         XCTAssertEqual(m.legalActions(), [.confirmMovement])
 
         let moved = try m.apply(.confirmMovement)
-        XCTAssertEqual(m.run.phase, .awaitingRoll)
         XCTAssertNil(m.run.pendingMove)
         XCTAssertEqual(m.run.board.position, total)
         XCTAssertEqual(m.run.turn, 1)
-        XCTAssertEqual(moved.last, .tileReached(index: total, tile: m.run.board.tiles[total]))
-        XCTAssertEqual(m.legalActions(), [.rollMovement])
+        XCTAssertTrue(moved.contains(.tileReached(index: total, tile: m.run.board.tiles[total])), "\(moved)")
+        // The landing tile decides the next phase (step 5.3): a fight, a choice, or back to the roll.
+        switch m.run.board.tiles[total] {
+        case TileRules.bloodPath: XCTAssertEqual(m.run.phase, .combat); XCTAssertEqual(m.legalActions(), [.combatStep])
+        case TileRules.crucible: XCTAssertEqual(m.run.phase, .choice); XCTAssertEqual(m.legalActions().last, .skipChoice)
+        case TileRules.blessingShrine: XCTAssertEqual(m.run.phase, .choice); XCTAssertEqual(m.legalActions().last, .skipChoice)
+        default: XCTAssertEqual(m.run.phase, .awaitingRoll); XCTAssertEqual(m.legalActions(), [.rollMovement])
+        }
 
         // Phases the board does not play yet (fights run through CombatSession until step 5.3).
         for phase in [RunPhase.victory, .defeat] {
@@ -121,7 +126,7 @@ final class RunManagerTests: XCTestCase {
             return XCTFail("\(events)")
         }
         for index in 0..<24 where !redrawn.contains(index) { XCTAssertEqual(m.run.board.tiles[index], tilesBefore[index]) }
-        XCTAssertEqual(events.last, .tileReached(index: total - 1, tile: m.run.board.tiles[total - 1]))
+        XCTAssertTrue(events.contains(.tileReached(index: total - 1, tile: m.run.board.tiles[total - 1])), "\(events)")
     }
 
     /// The last floor's Poort is not playable before step 5.9: no legal action, and confirming it changes nothing.
@@ -144,12 +149,16 @@ final class RunManagerTests: XCTestCase {
     // MARK: UT-RUN-02 — every legal action succeeds, every other one throws and changes nothing
 
     func test_UT_RUN_02_legalActionsSucceedAndOthersThrow() throws {
-        let all: [GameAction] = [.beginRun, .rollMovement, .confirmMovement]
+        var reachedTheLastPoort = 0
         for seed in UInt64(1)...UInt64(12) {
             var m = try runManager(try newRun(seed: seed))
             var steps = 0
-            while steps < 400 {
+            while steps < 3000 {
                 let legal = m.legalActions()
+                let die = m.run.hero.dice.first?.iid ?? DieIID(1)
+                let all: [GameAction] = [.beginRun, .rollMovement, .confirmMovement, .choose(index: 0), .choose(index: 3), .skipChoice,
+                                         .engrave(die: die, face: 0), .rearrange(die: die, faceA: 0, faceB: 5), .melt(die: die),
+                                         .combatStep, .combatDecide(option: "drink"), .combatDecide(option: "skip"), .finishCombat]
                 for action in all where !legal.contains(action) {
                     var copy = m
                     let before = copy.run
@@ -162,12 +171,18 @@ final class RunManagerTests: XCTestCase {
                 XCTAssertNoThrow(try m.apply(action), "\(action), seed \(seed)")
                 steps += 1
             }
-            // Every run walks the whole Stage until the last Poort (step 5.9 continues from there).
-            XCTAssertEqual(m.run.floor, balance.structure.floorsPerStage, "seed \(seed)")
-            XCTAssertEqual(m.run.phase, .movementPreview)
-            XCTAssertEqual(m.run.stats.floorsCleared, balance.structure.floorsPerStage - 1)
-            XCTAssertEqual(m.legalActions(), [])
+            // Every run ends at the last Poort (step 5.9 continues from there) or with a lost fight (no rewards before 5.4).
+            XCTAssertEqual(m.legalActions(), [], "seed \(seed)")
+            if m.run.phase == .defeat {
+                XCTAssertLessThanOrEqual(m.run.floor, balance.structure.floorsPerStage)
+            } else {
+                XCTAssertEqual(m.run.phase, .movementPreview, "seed \(seed)")
+                XCTAssertEqual(m.run.floor, balance.structure.floorsPerStage, "seed \(seed)")
+                XCTAssertEqual(m.run.stats.floorsCleared, balance.structure.floorsPerStage - 1)
+                reachedTheLastPoort += 1
+            }
         }
+        XCTAssertGreaterThan(reachedTheLastPoort, 0, "a run walks floors 1 to 9 to the last Poort")
     }
 
     // MARK: DT-01, DT-04 on the board
@@ -241,7 +256,7 @@ final class RunManagerTests: XCTestCase {
         var withoutVersion = migrated, v2WithoutVersion = v2
         withoutVersion["schemaVersion"] = nil; v2WithoutVersion["schemaVersion"] = nil
         XCTAssertEqual(withoutVersion, v2WithoutVersion)
-        XCTAssertEqual(Set(RunMigrations.v2ToV3Changes.map(\.path)), ["board.shopIndex", "pendingMove", "phase"])
+        XCTAssertEqual(Set(RunMigrations.v2ToV3Changes.map(\.path)), ["board.shopIndex", "pendingMove", "pendingChoice", "phase"])
 
         // The whole chain v1 → v3 works too.
         let v1 = try SaveEnvelope.parse(try bundled("saves/run_v1.json")).payload
@@ -253,6 +268,8 @@ final class RunManagerTests: XCTestCase {
         let v2 = try SaveEnvelope.parse(try bundled("saves/run_v2.json")).payload
         for (path, mutate) in [("phase", { (p: inout JSONValue) in p["phase"] = "movementPreview" }),
                                ("pendingMove", { (p: inout JSONValue) in p["pendingMove"] = ["roll": 1] }),
+                               ("pendingChoice", { (p: inout JSONValue) in p["pendingChoice"] = ["kind": "crucible"] }),
+                               ("choice", { (p: inout JSONValue) in p["phase"] = "choice" }),
                                ("shopIndex", { (p: inout JSONValue) in p["board"]?["shopIndex"] = 3 }),
                                ("board", { (p: inout JSONValue) in p["board"] = "x" })] {
             var bad = v2
@@ -303,7 +320,8 @@ final class RunManagerTests: XCTestCase {
     /// board and keeps position, beacons and shadows (F5-16).
     func test_SV_27_aMigratedV2BoardIsReplacedByTheFirstStep() throws {
         var run = try migratedV2().decode(RunState.self)
-        XCTAssertEqual(try runManager(run).legalActions(), [], "a fight in progress: not a board action")
+        XCTAssertEqual(try runManager(run).legalActions(), [.combatDecide(option: "drink"), .combatDecide(option: "skip")],
+                       "a fight in progress: only its decision, no board action")
         run.combat = nil
         run.phase = .awaitingRoll
         var m = try runManager(run)
@@ -359,7 +377,7 @@ final class RunManagerTests: XCTestCase {
     func test_SV_28_aMigratedLoadKeepsTheOriginalBytes() throws {
         let (m, original) = try v2Primary("keep")
         let loaded = try XCTUnwrap(try m.load(RunState.self, from: "active_run.json", database: db, balance: balance))
-        XCTAssertEqual(loaded.notes, [.migrated(from: 2, to: 3), .preservedOriginal(file: "active_run.json.v2")])
+        XCTAssertEqual(loaded.notes.withoutContentChanges, [.migrated(from: 2, to: 3), .preservedOriginal(file: "active_run.json.v2")])
         let copy = m.preservedOriginalURL("active_run.json", version: 2)
         XCTAssertEqual(try Data(contentsOf: copy), original)
         XCTAssertEqual(try files(m), ["active_run.json", "active_run.json.v2"])
@@ -372,7 +390,7 @@ final class RunManagerTests: XCTestCase {
             XCTAssertEqual(SHA256.hex(try Data(contentsOf: copy)), SHA256.hex(original), "save \(k)")
         }
         let again = try XCTUnwrap(try m.load(RunState.self, from: "active_run.json", database: db, balance: balance))
-        XCTAssertEqual(again.notes, [], "a v3 file needs no migration and no copy")
+        XCTAssertEqual(again.notes.withoutContentChanges, [], "a v3 file needs no migration and no copy")
         XCTAssertEqual(try files(m), ["active_run.json", "active_run.json.bak", "active_run.json.v2"])
     }
 
@@ -516,5 +534,13 @@ final class RunManagerTests: XCTestCase {
         XCTAssertFalse(m.hasUnsavedState)
         let loaded = try XCTUnwrap(try manager("retry").load(RunState.self, from: "active_run.json", database: db, balance: balance))
         XCTAssertEqual(loaded.document, m.run)
+    }
+}
+
+extension Array where Element == SaveManager.Note {
+    /// The notes without the content-hash warning: the frozen v2 fixture keeps the content hash it was made with, so
+    /// every content step (e.g. tiles becoming ready in step 5.3) adds that warning on load (R-6, a warning only).
+    var withoutContentChanges: [SaveManager.Note] {
+        filter { if case .contentHashChanged = $0 { return false }; return true }
     }
 }

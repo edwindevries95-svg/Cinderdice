@@ -70,7 +70,8 @@ public struct Crucible: Sendable {
     }
 
     func requireBoard(_ run: RunState) throws {
-        guard run.phase == .awaitingRoll else { throw CrucibleError.notOnBoard(run.phase) }
+        // On the board: between moves, or at a tile choice (the Smeltkroes, step 5.3).
+        guard run.phase == .awaitingRoll || run.phase == .choice else { throw CrucibleError.notOnBoard(run.phase) }
     }
 
     func requireFace(_ face: Int) throws {

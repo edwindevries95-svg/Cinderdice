@@ -150,6 +150,21 @@ public struct PendingMove: Codable, Equatable, Sendable {
     public init(roll: RollResult) { self.roll = roll }
 }
 
+/// v3 (step 5.3): a choice on a tile waiting for the player (phase `choice`, F5-09). Skipping is always allowed (F5-19).
+public struct PendingChoice: Codable, Equatable, Sendable {
+    public enum Kind: String, Codable, Sendable {
+        /// Zegenschrijn: choose one of `options` (ready blessings the hero does not have; F5-18).
+        case blessing
+        /// Smeltkroes: one die operation (free engraving, rearranging, melting; F5-21); `options` is empty.
+        case crucible
+    }
+    public var kind: Kind
+    /// The board index of the tile that offers the choice.
+    public var tile: Int
+    public var options: [ContentID]
+    public init(kind: Kind, tile: Int, options: [ContentID] = []) { self.kind = kind; self.tile = tile; self.options = options }
+}
+
 public struct HeirloomLoadout: Codable, Equatable, Sendable {
     public var slot: Int
     public var defID: ContentID
@@ -205,8 +220,9 @@ public struct RunStatistics: Codable, Equatable, Sendable {
 }
 
 /// Phase of the run state machine (F5-09: a string enum; a phase with data has its own optional field, like `combat`).
-/// v3 adds `movementPreview` (with `pendingMove`); later Fase 5 steps add theirs (F5-14: v3 grows until step 5.11).
-public enum RunPhase: String, Codable, Sendable { case awaitingRoll, movementPreview, combat, victory, defeat }
+/// v3 adds `movementPreview` (with `pendingMove`, step 5.2) and `choice` (with `pendingChoice`, step 5.3); later Fase 5
+/// steps add theirs (F5-14: v3 grows until step 5.11).
+public enum RunPhase: String, Codable, Sendable { case awaitingRoll, movementPreview, choice, combat, victory, defeat }
 
 // MARK: RunState
 
@@ -235,6 +251,8 @@ public struct RunState: Codable, Equatable, Sendable {
     public var combat: CombatState?
     /// v3: the confirmed-but-not-yet-walked movement roll; set exactly in phase `movementPreview`.
     public var pendingMove: PendingMove?
+    /// v3 (step 5.3): the choice a tile offers; set exactly in phase `choice`.
+    public var pendingChoice: PendingChoice?
     public var nextDieIID: Int
     /// EXPANSION module state by extension ID (TECH §3.2); unknown or missing blobs load as defaults.
     public var extensions: [String: JSONValue]

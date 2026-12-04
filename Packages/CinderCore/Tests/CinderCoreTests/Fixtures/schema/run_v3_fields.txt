@@ -270,6 +270,11 @@ metaSnapshot.startOption: string
 metaSnapshot.training: map
 metaSnapshot.training{}: int
 nextDieIID: int
+pendingChoice: object
+pendingChoice.kind: string
+pendingChoice.options: array
+pendingChoice.options[]: string
+pendingChoice.tile: int
 pendingMove: object
 pendingMove.roll: object
 pendingMove.roll.context: string
