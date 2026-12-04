@@ -24,7 +24,7 @@ S- of P-resultaten; de gevechtsformules van §3 worden in Fase 4 U. Een waarde g
 |---|---|---|---|---|
 | G1 | Runduur (1 Stage) | 25–40 min bij 1× | A | PLAY-03 |
 | G2 | Beurten per verdieping | ≈ 3,4 (24 vakjes ÷ 7) | B | U |
-| G3 | Rondes per normaal gevecht (f1) | 2–4 | B (§13); SIM-02 (§13.1): Grafkruiper 2,07 en Ketenknecht 2,94 binnen, **Asgeest 1,74 eronder** → **O-17** | SIM-02 |
+| G3 | Rondes per normaal gevecht (f1), **per vijand** (O-17) | 2–4 | B (§13); SIM-02 (§13.1): Grafkruiper 2,07 en Ketenknecht 2,94 binnen, **Asgeest 1,74 eronder** → **O-17** | SIM-02 |
 | G4 | Rondes per baasgevecht | 7–12 | B (§13); SIM-02 (§13.1): **niet gehaald** (5,71 rondes, winst 14,5 %) → **O-16** | SIM-02, V-03 |
 | G5 | HP-verlies per normaal gevecht (f1, zonder build) | 10–20% | **S** (§13.1: 11,7 / 18,0 / 12,2 %) | SIM-02, V-05 |
 | G6 | Winstkans Stage 1, nieuw profiel | 20–35% | A | SIM-01 |
@@ -486,3 +486,4 @@ reroll. **A**, validatie V-07.
 | 2026-12-03 | Fase 4 stap 10: §13.1 meting SIM-02 (rondeschade 7/7 binnen ±2 % van `round_ev.py`); G5 → S; G3 deels (Asgeest 1,74 rondes), G4 niet gehaald (baas 5,71 rondes, 14,5 % winst); SIM-04 voorlopig zonder uitkomstverschil bij bazen; geen waarde gewijzigd | simulator (F4-87) | `reports/sim-2026-12-03-5a587fb/` |
 | 2026-12-03 | §5 rite-verdeling B → U (geen waarde gewijzigd); `combo_odds.py` kiest bij gelijke schade de hoogste rang (F3-7) | Fase 3 | `ComboDetectorTests` (exact + Monte Carlo) |
 | 2026-12-04 | §13.2 factoronderzoek O-16 (drankjeshalvering grootste factor, schaderace binnen G4, drinkdrempel 60 % schaadt); geen waarde gewijzigd | O-16 onderzoek | probe in het geheugen, §13.2 |
+| 2026-12-04 | G3 geldt per vijand (O-17, optie a); geen waarde gewijzigd, balansaanpassing wacht tot Fase 5 | gebruikersbesluit | DECISION_LOG O-17 |
