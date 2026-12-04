@@ -246,7 +246,7 @@ private struct Turn {
             result.merge(a)
         }
         for e in result.engine { try custom(e.owner, e.id, e.args) }
-        // HP lost inside the effects (self-damage, `loseHP`) can cross an onLowHP threshold: one level deeper (O-7).
+        // HP lost inside the effects (self-damage, `loseHP`) can cross an onLowHP threshold: one level deeper (F4-81).
         for s in [RollSide.hero, .enemy] { try lowHP(s, before: before[Self.index(s)], landed: hp(s), depth: depth + 1) }
         return result
     }
@@ -579,7 +579,7 @@ private struct Turn {
         return false
     }
 
-    /// `onLowHP(p)` (TECH §6.1; O-7 decided as option (b)): fires for side `s` when its HP fell from ≥ p to < p of
+    /// `onLowHP(p)` (TECH §6.1; F4-81): fires for side `s` when its HP fell from ≥ p to < p of
     /// max HP (strictly, in thousandths, like `hpBelowPct`), once per fall, for every threshold a listener of the fight
     /// uses, in listener order. Only for the side that lost HP, and not when it is dead (the death check comes first).
     /// Every damage source checks only its own fall, `before` → `landed` (the HP right after that damage); HP that

@@ -15,7 +15,7 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 |---|---|
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency), SwiftUI voor de app (vanaf Fase 5) |
-| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); stap 10 (simulator) afgerond: nulmeting `reports/sim-2026-12-03-5a587fb/` goedgekeurd; open: O-3, O-16 (G4), O-17 (G3); DECISION_LOG-audit voorgelegd ([rapport](docs/DECISION_LOG_AUDIT.md)), daarna voorbereiding Fase 5** |
+| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); stap 10 (simulator) afgerond: nulmeting `reports/sim-2026-12-03-5a587fb/` goedgekeurd; open: O-3, O-16 (G4), O-17 (G3); DECISION_LOG-audit verwerkt (v1.28, [rapport](docs/DECISION_LOG_AUDIT.md)); volgende: voorbereiding Fase 5** |
 | **Tests** | `Tools/ci.sh`: **360/360 groen** op Linux (Swift 6.0.3), inclusief de simulatortests van stap 10; macOS (arm64) **360/360 groen** bij `46b2dce`: identieke contenthashes, golden bestanden (DT-12, DT-13, INT-05) gelijk |
 | **Content** | 387 content-ID's in packs; 100 `ready` in `expanded` (62 in `core`), de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
@@ -253,7 +253,8 @@ Openstaande ontwerpvragen staan in [DECISION_LOG §4](DECISION_LOG.md) (O-3 sudd
 Laatste Wake bij effectschade, O-6(g) `onKill` bij een kill zonder slot, O-16 baasgevecht haalt G4 niet, O-17 Asgeest haalt G3 niet;
 O-16 en O-17 zijn balansvragen uit de nulmeting van stap 10: eerst onderzoek, geen balanswijziging). De andere O-6-punten zijn bevestigd (F4-82..F4-86). Ze staan ook als open issues op GitHub. O-7 is besloten (F4-81): `onLowHP(p)` vuurt
 bij het zakken van ≥ p naar < p max HP, één keer per daling, na de dood-check; er is nog geen content die het gebruikt.
-Het GitHub-issuebord volgt dezelfde indeling met labels: `question` voor ontwerpvragen (O-n), `balance` voor
+Daarnaast heeft elk nieuw issue een prioriteitslabel: `prio: kritiek` (meteen oplossen, blokkeert verder werk), `prio: hoog` (vóór de
+volgende fase), `prio: middel` (gepland, blokkeert niets) en `prio: laag` (wanneer het uitkomt). Het GitHub-issuebord volgt dezelfde indeling met labels: `question` voor ontwerpvragen (O-n), `balance` voor
 balansvragen en -metingen, `enhancement` voor geplande uitbreidingen (DT-12 uitbreiden, EX-03/04, P1 debug-CLI,
 stap 10), `documentation` voor documentatiewerk en bevestigingen (zoals O-6(a)–(d), (f), inmiddels besloten) en `bug` voor gevonden fouten. O-15 (schaduwgevecht in DT-12) is gesloten met optie (a): het
 schaduwgevecht komt in DT-12 zodra `enemy.shadow_warden` ready is (Fase 5). Voor O-3 geldt een
@@ -557,7 +558,7 @@ Bij een conflict geldt: **DECISION_LOG > GAME_DESIGN > CONTENT_CATALOG/BALANCING
 | [docs/PHASE3_PLAN](docs/PHASE3_PLAN.md) | plan, besluiten F3-1..17 en resultaat Fase 3 |
 | [docs/PHASE4_PLAN](docs/PHASE4_PLAN.md) | plan Fase 4 (stap 0–10) en de stand |
 | [docs/PHASE4_AUDIT](docs/PHASE4_AUDIT.md) | architectuur- en risicoaudit van het Fase 4-plan |
-| [docs/DECISION_LOG_AUDIT](docs/DECISION_LOG_AUDIT.md) | volledige audit van DECISION_LOG (na stap 10): bevindingen DL-01..DL-13, wacht op akkoord |
+| [docs/DECISION_LOG_AUDIT](docs/DECISION_LOG_AUDIT.md) | volledige audit van DECISION_LOG (na stap 10): bevindingen DL-01..DL-13, verwerkt in v1.28 |
 | [CONTENT_AUDIT](CONTENT_AUDIT.md) | contentaudit 1.0 (historisch) |
 | `docs/history/` | eerdere versies van documenten |
 

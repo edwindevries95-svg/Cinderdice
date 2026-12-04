@@ -63,7 +63,7 @@ een paar vocabulairegaten en ontwerpvragen (§3).
 
 ## 3. Ontwerptegenstrijdigheden en ontbrekende beslissingen
 
-Elk punt krijgt na je keuze een nummer **F4-n** in DECISION_LOG §3.1 (zoals F3-1..17).
+Elk punt krijgt na je keuze een nummer **F4-n** in DECISION_LOG §3.2 (zoals F3-1..17 in §3.1).
 **[U]** = jouw ontwerpbeslissing nodig. **[T]** = technische invulling; ik volg de aanbeveling tenzij je bezwaar hebt.
 
 ### 3.1 Tegenstrijdigheden tussen documenten
@@ -173,7 +173,7 @@ testuitvoer, afwijkingen en risico's.
 
 | Stap | Inhoud | Afhankelijk van | Deliverables | Tests | Acceptatie |
 |---|---|---|---|---|---|
-| **0** | Besluiten F4-n vastleggen; regels R-1..R-6, bewaarpunten en hervattingscontract in TECH §5.2/§9 | jouw keuzes uit §3 | DECISION_LOG §3.1 (F4-n), TECH §5.2, §6 (vocabulaire), §7.3 (CombatState v2), §9 (P-1..P-3, R-6), BALANCING (nieuwe sleutels), TEST_STRATEGY (nieuwe ID's §6) | `check_doc_refs.py` | docs consistent; 387 ID's |
+| **0** | Besluiten F4-n vastleggen; regels R-1..R-6, bewaarpunten en hervattingscontract in TECH §5.2/§9 | jouw keuzes uit §3 | DECISION_LOG §3.2 (F4-n), TECH §5.2, §6 (vocabulaire), §7.3 (CombatState v2), §9 (P-1..P-3, R-6), BALANCING (nieuwe sleutels), TEST_STRATEGY (nieuwe ID's §6) | `check_doc_refs.py` | docs consistent; 387 ID's |
 | **1** | **Schema en content-basis**: BalanceConfig-sleutels (vijand-crit, statusschaal, sudden-death-modus); vocabulaire (`roundEvery`, `subject`); baasschema met fasen; argumentvalidatie van gevechtseffecten (`modifyStrike`, `bonusDamage`, `addShield`, `selfDamage`, `applyStatus`, `statAdd`/`statMul`, `critRangeAdd`, `comboMultAdd`, `removeEnemyDie`, `heal`/`healPct`, `gainGold`); Stage 1-vijanden + traits + CORE-bazen + referentieset ready (EN + NL) | stap 0 | `Content/CombatSchema.swift`, `ContentValidator` (CV-17 baas, CV-18 gevechtseffecten), packs, loc, `balance.json` | CV-17/18 met kapotte fixtures; ready-tellingen | 0 fouten in alle profielen; 387 ID's; bestaande 147 tests groen |
 | **2** | **Savegame v2 en persistence**: migratiemachinerie + eerste productiestap v1→v2; P-1..P-3; v2 met de volledige inventaris (§4a) in fixed point (R-2), Codable worp-types, `TriggerBudget` in RunState; SV-17 aanpassen aan v2; v2 **nog niet bevroren** | stap 1 | `Model/RunState.swift`, `Model/CombatState.swift`, `Persistence/SaveManager.swift`, `Persistence/Migrations` | SV-06, SV-18, SV-19, SV-20, SV-21, SV-22, SV-23, SV-24, PT-10, UT-JSON-05, DT-08 opnieuw | elke v1-save laadt zonder meldingen; v2 round-trip byte-identiek; een kapotte migratie verplaatst geen geldige save |
 | **2a** | **Hervattingsframework**: `CombatCursor`, `CombatSession.save/resume`, harnas "onafgebroken ↔ opslaan/laden op elk bewaarpunt", cross-procestest, scenariobouwer (held + vijand zonder volledige run); eerst met een triviaal gevecht | stap 2 | `Combat/CombatCursor.swift`, `Combat/CombatSession.swift`, `Tests/…/ResumeHarness.swift`, `cinder-tool` (subcommando voor DT-10) | DT-09, DT-10, DT-11 (triviaal gevecht) | harnas groen; elke volgende stap gebruikt het als acceptatie |

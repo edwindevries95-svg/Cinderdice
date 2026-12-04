@@ -1,6 +1,6 @@
 # DECISION_LOG — volledige audit (voorstel)
 
-Status: **voorstel, wacht op akkoord** · 2026-12-03 · getoetst: [DECISION_LOG.md](../DECISION_LOG.md) v1.27 (commit `8b32d7c`).
+Status: **verwerkt in DECISION_LOG v1.28** (2026-12-04, akkoord van de gebruiker; zie §6) · audit 2026-12-03 · getoetst: [DECISION_LOG.md](../DECISION_LOG.md) v1.27 (commit `8b32d7c`).
 Er is niets gewijzigd aan DECISION_LOG, code, content of balanswaarden. Dit rapport beslist geen open punt.
 
 Indeling van elke bevinding (zoals [PHASE4_AUDIT](PHASE4_AUDIT.md)):
@@ -88,3 +88,21 @@ Tekst ontleend aan jouw besluit bij stap 9. Status overal "gesloten (gebruikersb
 
 Na akkoord verwerk ik alles in één versie van DECISION_LOG, draai ik `check_doc_refs.py` en de volledige CI, en
 commit ik. Daarna begint de voorbereiding van Fase 5.
+
+---
+
+## 6. Verwerking (v1.28, 2026-12-04)
+
+Akkoord van de gebruiker op DL-01, DL-02, DL-04 t/m DL-10, DL-12 en DL-13, met deze afspraken:
+
+| # | Uitvoering |
+|---|---|
+| DL-01 | O-8 t/m O-13 hersteld. De besluitkolom citeert letterlijk het gebruikersbesluit van stap 9; vraag, opties en aanbeveling komen uit het voorstel waarop dat besluit antwoordde. Geen nieuwe interpretatie. |
+| DL-02 | F4-47..F4-87 verplaatst naar §3.2. Script-controle: alle besluitrijen gelijk aan v1.27, behalve F4-11, F4-65 en F4-75 (DL-04, DL-08, DL-11). |
+| DL-03 | Per besluit nagegaan in het sessielog. **Geen** van F4-47..F4-63 en F4-68 heeft een expliciet akkoord: het "ja"/"akkoord" beantwoordde telkens de vraag of de volgende stap mocht beginnen. F4-64..F4-67 zijn **deels** aanvaard (de delen die als F4-81..F4-86 en na commit `7448535` expliciet bevestigd zijn). Status per besluit in een tabel boven F4-47; openstaand: GitHub-issue 21 (prio hoog). |
+| DL-11 | F4-75 verwijst naar GitHub-issue 12; geen nieuw O-nummer. |
+| DL-12 | Negen commentaarregels in zes bestanden: O-14 → F4-77, O-7 → F4-81. O-15 heeft geen F4-besluit; daar staat nu "O-15, decided: option a". **Niet gewijzigd:** drie meldingsteksten met "O-14" (`CombatFinish`, `ContentValidator`, `RunContentCheck`). Dat is uitvoer en geen commentaar, dus gedrag; GitHub-issue 22 (prio laag). |
+| Referenties | Alle D/A/T/O/V/F3/F4-verwijzingen in docs, Swift-code en Tools bestaan nu (O-9..O-12 waren de enige ontbrekende). PHASE4_PLAN noemde op twee plekken "F4-n in DECISION_LOG §3.1"; dat is §3.2 geworden. |
+
+**Aanvullende bevinding** (buiten de opdracht, niet gewijzigd): bij F4-38..F4-46 staat "zonder bezwaar aanvaard (stap 2)". Volgens de
+regel van DL-03 is dat geen expliciet akkoord. Voorgelegd in GitHub-issue 21.

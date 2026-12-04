@@ -513,7 +513,7 @@ extension ContentValidator {
             defence(def: b.stats.def, evasion: b.stats.evasion, speed: b.stats.speed)
             if b.dice.count < minDice { err("a boss needs at least \(minDice) dice") }
             enemyDice(b.dice, "boss.dice")
-            // O-14: a boss never flees. Bosses have no traits (CV-03), and a boss `custom` rule must be a known boss rule.
+            // F4-77: a boss never flees. Bosses have no traits (CV-03), and a boss `custom` rule must be a known boss rule.
             for e in def.allEffects {
                 guard let rule = e.spec.effect["custom"]?["rule"]?.stringValue else { continue }
                 if !BossRules.rules.contains(rule) {

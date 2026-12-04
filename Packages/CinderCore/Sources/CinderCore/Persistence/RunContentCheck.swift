@@ -40,7 +40,7 @@ extension RunState {
             record(combat.enemy.id, "enemy", kinds: [.enemy, .boss])
             for die in combat.enemy.dice { record(die.defID, "enemy die \(die.iid)", kinds: [.die]) }
             for trait in combat.enemy.traits { record(trait, "trait") }
-            // O-14: a boss never flees (content validation forbids it; a save with a fleeing boss is not played on).
+            // F4-77: a boss never flees (content validation forbids it; a save with a fleeing boss is not played on).
             if combat.encounter == .boss, combat.enemy.traits.contains("trait.flee") { v.append("a boss cannot flee (trait.flee, O-14)") }
             if let pet = combat.pet {
                 record(pet.defID, "fight pet")

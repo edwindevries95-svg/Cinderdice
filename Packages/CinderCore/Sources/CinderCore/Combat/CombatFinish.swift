@@ -15,7 +15,7 @@ public enum CombatFinishError: Swift.Error, Equatable, CustomStringConvertible {
     case notEnded(CombatCursor)
     /// The run phase and the fight state do not belong together (never written by the rules).
     case inconsistent(String)
-    /// A boss that fled. Never happens: a boss cannot flee (O-14, enforced by CV-17 and the load check); refused as
+    /// A boss that fled. Never happens: a boss cannot flee (F4-77, enforced by CV-17 and the load check); refused as
     /// a safety net, without a run phase for it.
     case bossFled
 
