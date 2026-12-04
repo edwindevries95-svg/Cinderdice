@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.29
+# CINDERDICE — Test Strategy v1.30
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -93,7 +93,7 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | Meta | UT-PROG-01..08 | **UT-PROG-01: alleen Settlement muteert ProfileState**; trainingskosten 20×1,22ⁿ; Erfstenen; Taxateur-duplicaten → ster; gezelniveaus; Zuivere Run | 7 |
 | Expansion | UT-EXP-xx | per module (X1–X9): flag uit = geen effect; fallback; budgetten; Wegrite-ladingen ≤ 3 | 8 |
 | Langetermijn | UT-LT-01..08 | Asniveaus cumulatief; prestatie-voorwaarden; codex; dagelijkse seed (D34) | 9 |
-| Lint | UT-LINT-01..02 | 01: geen numerieke literals in `Combat/` en `Effects/` buiten BalanceConfig (TR-7); 02: geen `for … in` over `Dictionary`/`Set` in `Combat/`, `Effects/` zonder `sorted` (heuristisch, TR-8) | 4 |
+| Lint | UT-LINT-01..02 | 01: geen numerieke literals in `Combat/`, `Effects/` en `Board/` (sinds Fase 5 stap 5.1) buiten BalanceConfig (TR-7); 02: geen `for … in` over `Dictionary`/`Set` in `Combat/`, `Effects/` zonder `sorted` (heuristisch, TR-8) | 4 |
 
 ---
 
@@ -296,6 +296,7 @@ document zijn nog **ontwerp**.
 | INT-05 combinatiematrix (F4-79): 5 Slagrijen × 6 buildlagen × 7 tegenstanders × `core`/`expanded` = 420 gevechten, elk twee keer gespeeld in auditmodus met gelijke eventreeksen en eindstaten; alle 420 cellen gelijk aan `golden/int05_matrix.json` (sinds F4-88; daarvoor 419 en 1 cel uitgesloten wegens O-6(g)), geen uitsluiting meer (O-6(e) → F4-89); golden en uitgesloten disjunct en samen alle cellen; steekproef van 12 cellen hervat op elk bewaarpunt (DT-09); geen open vraag meer (een dodelijke statustick met ongebruikte Laatste Wake is geen open vraag), de vroegere O-6(g)-cel 324 is golden; een gewijzigde hash of uitkomst wordt expliciet gemeld | ✅ geslaagd (Linux) | `CombinationMatrixTests` |
 | EX-01, 02, 05, 06, 07, 09, 10 (F4-79): mult ≤ ×6/×8 (rauw tot ×11/×14), passieve heal ≤ 15 % per ronde (plafond geraakt), crit ≤ 75 % en CritDMG ≤ ×3, geen counter op counter en ≤ 40 %, Laatste Wake 1× per run over twee gevechten en een save, zelfschade nooit onder 1 HP, Zielensteen ≤ +2 over zes baaskills en een save, vijand ≥ 1 steen en bazen immuun; stubs via de stat-testhook; met de grens weggehaald faalt elke test | ✅ geslaagd (Linux) | `ExploitTests` |
 | Stap 9.5b savegame v2 bevroren (F4-80): SV-06 alle vijf fixtures byte-identiek aan hun pin (bron en bundel), geen fixture zonder pin; `make-fixtures` met `--force` op elke naam verandert geen byte en meldt de weigering; een gewijzigd of ontbrekend bevroren bestand wordt gemeld en niet geschreven; niet-bevroren bestanden houden de `--force`-regel. SV-25 vingerafdruk gelijk (291 paden); hernoemd/verwijderd/van type veranderd/toegevoegd veld gedetecteerd, ook met een echte hernoeming en weglating in `RunState` (handmatig, teruggezet) | ✅ geslaagd (Linux) | `SaveV2FrozenTests` |
+| UT-BRD-01..07 (Fase 5 stap 5.1): 01 bewegingsworp 2d6 (χ², alleen stream `movement`), 02 wrap-around, 03 passeren vs landen, 04 Poort = verdieping voltooid en de laatste Poort stopt de beweging, ook bij een exacte landing (F5-03, F5-12), 05 verversing per vakje 50 % (F5-13), 06 hoeken en gewogen zijvakjes plus foutscenario's (onbekend vakje, geen vierkant, kapotte indeling), 07 Smous uniform over 20 zijvakjes, nooit een hoek, blijft staan (F5-01); determinisme; UT-LINT ook over `Board/`. Bakens en schaduwen (UT-BRD-08) volgen in stap 5.7 en 5.8 | ✅ geslaagd (Linux) | `BoardTests`, `LintTests` |
 | PT-06, DT-02, INT-06 (los) | ⬜ Fase 4 (ontwerp; INT-06 is deels gedekt door DT-09 en de INT-05-steekproef) | — |
 | CV-13 | ⬜ Fase 4 (heeft de slagformule nodig) | — |
 | SV-09..11, SV-13..16 | ⬜ Fase 4–5, 7 | — |
@@ -313,6 +314,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
+| v1.30 | 2026-12-04 | Fase 5 stap 5.1: UT-BRD-01..07 geslaagd; UT-LINT ook over `Board/` |
 | v1.29 | 2026-12-04 | F4-90 (issue 23): UT-CFG-05..07 voor varianten van BalanceConfig; vijf bestaande wijzigplekken (simulator, CombatEngineTests ×3, DiceContentTests) via `with` |
 | v1.28 | 2026-12-04 | F4-89 (O-6(e)): Laatste Wake bij effect-, gezel- en baasregelschade, niet bij statusschade (UT-CMB-12, drie tests); INT-05 zonder uitgesloten cellen |
 | v1.27 | 2026-12-04 | F4-88 (O-6(g)): `onKill` van stenen alleen bij de eigen slag; counter-test aangepast, gezel-test nieuw (UT-CMB-12); INT-05 met 420 golden cellen |

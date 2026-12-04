@@ -2,7 +2,7 @@
 
 Status: **plan v2.1, goedgekeurd** · 2026-12-04 (ontwerp van Fase 5 akkoord; O-20 → F5-12). Plan v1 is als uitgangspunt goedgekeurd. v2 verwerkt O-18 → F5-07 en
 O-19 → F5-08, en legt de technische voorstellen vast (F5-09..F5-11). Daarnaast voegt v2 per stap de acceptatietests en
-foutscenario's toe. **Stap 5.1 is vrijgegeven**; elke volgende stap begint pas na de macOS-controle van de vorige.
+foutscenario's toe. **Voortgang:** stap 5.1 (bord en beweging, F5-13) gereed op Linux, wacht op de macOS-controle. Elke volgende stap begint pas na de macOS-controle van de vorige.
 Besluiten: DECISION_LOG §3.3 (F5-01..F5-12).
 Basis: DEVELOPMENT_ROADMAP (Fase 5), GAME_DESIGN §3, §4, §8–§10, CONTENT_CATALOG §1, §2, §11, BALANCING §8, §9,
 TECHNICAL_ARCHITECTURE §5.1, §7.1, §9, TEST_STRATEGY, en de code van Fase 2–4 (`Packages/CinderCore`).
@@ -79,6 +79,7 @@ t/m `ddd4e25` met dezelfde aantallen; dat heeft de gebruiker op 2026-12-04 gemel
 | F5-10 | Bord in de eerste RunManager-stap, deterministisch en atomisch; migratie en laden verbruiken geen RNG | 5.2 |
 | F5-11 | Golden opnieuw maken met een uitkomstvergelijking; CI-steekproef voorlopig 200 runs | 5.2 e.v., 5.11 |
 | F5-12 | Ook een exacte landing op de laatste Poort: geen goud, dezelfde overgangsregel | 5.1, 5.9 |
+| F5-13 | Verversing: elk niet-vast zijvakje los met 50 % kans | 5.1 |
 
 **Bevestigd (2026-12-04):**
 - Bij de laatste passage blijft de verdieping 10 en wordt `floorsCleared` 10; er bestaat geen verdieping 11 (F5-07).
@@ -98,7 +99,7 @@ Na elke stap: volledige CI.
     - 24 vakjes; hoeken 0/6/12/18 vast;
     - zijvakjes gewogen volgens `tileWeights.core`;
     - de Smous één keer per run, uniform over de 20 zijvakjes (F5-01);
-    - 50 % verversing van de niet-vaste zijvakjes per verdieping.
+    - verversing per verdieping: elk niet-vast zijvakje los met 50 % kans (F5-13).
   - `MovementResolver`:
     - 2 Padstenen via de `RollPipeline` (context `movement`);
     - stappen en wrap-around;
@@ -115,15 +116,16 @@ Na elke stap: volledige CI.
   - wrap-around;
   - passeren vs landen;
   - Poort = verdieping voltooid;
-  - verversing: precies 50 % van de niet-vaste zijvakjes opnieuw getrokken;
+  - verversing: elk niet-vast zijvakje los met 50 % kans opnieuw getrokken (F5-13);
   - hoeken, Smous, bakens en schaduwen blijven staan;
   - de Smous staat nooit op een hoek, en de verdeling over de 20 zijvakjes is uniform (vaste seeds, χ²-grens);
   - dezelfde seed geeft hetzelfde bord en dezelfde beweging.
 - **Foutscenario's:**
   - een worp die verder gaat dan één ronde (wrap-around met de maximale som);
   - stoppen bij de Poort op verdieping 10 met resterende stappen;
-  - `tileWeights` met een vakje dat niet `ready` is: de contentvalidatie of de generator geeft een duidelijke fout,
-    nooit een stille vervanging.
+  - `tileWeights` met een ID dat geen vakje in de content is: de generator geeft een duidelijke fout
+    (`BoardError.unknownTile`), nooit een stille vervanging. **Afwijking in 5.1:** alle zijvakjes zijn nog stubs, dus
+    de generator eist nog geen `ready`; dat controleert de TileResolver vanaf 5.3 (een stub-vakje is niet af te handelen).
 
 ### 5.2 RunManager, `legalActions()` en savegame v3
 - **Inhoud:**

@@ -1,6 +1,6 @@
-# CINDERDICE — Decision Log v1.37
+# CINDERDICE — Decision Log v1.38
 
-Datum: 2026-12-04 · versie v1.37 (alle versies en wijzigingen: §7). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
+Datum: 2026-12-04 · versie v1.38 (alle versies en wijzigingen: §7). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
 Andere documenten verwijzen hiernaar met het nummer: D21, A5, T6, F3-12, F4-81, O-3, V-03 (D, A en T zonder streepje; de rest met).
 
 Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
@@ -342,6 +342,7 @@ Geen van deze besluiten wijzigt een balanswaarde of een content-ID.
 | F5-10 | PHASE5_PLAN §5 (gebruikersbesluit 2026-12-04) | Bordgeneratie en migratie | **Besloten:** het bord wordt gemaakt in de **eerste daadwerkelijke RunManager-stap**, voor een nieuwe en een gemigreerde run op dezelfde manier: deterministisch uit de RNG-stream `board` en atomisch vastgelegd en opgeslagen. Migratie en laden verbruiken **geen** RNG |
 | F5-11 | PHASE5_PLAN §5, §6 (gebruikersbesluit 2026-12-04) | Golden bestanden en CI-steekproef | **Besloten:** golden bestanden die door v3 of door nieuwe content veranderen, worden opnieuw gemaakt met een DECISION_LOG-vermelding en een expliciete vergelijking van de speluitkomsten (alleen hashvelden mogen verschillen). CI-steekproef voorlopig 200 runs met vaste seeds; het definitieve aantal volgt na een tijdmeting in stap 5.11; de release-run van 10.000 runs blijft verplicht (F5-06) |
 | F5-12 | O-20 (gebruikersbesluit 2026-12-04, optie a) | Exacte landing op de Poort op verdieping 10 | **Besloten:** ook wanneer de worp op verdieping 10 precies op de Poort eindigt, krijgt de held **geen** 15 goud. Elke aankomst op de laatste Poort volgt dezelfde overgangsregel (F5-07): beweging stopt op de Poort → +1 drankjeslading (tot de capaciteit) → heal 10 % (tot max HP) → het baasgevecht start; geen goud; alles is één vastgelegde stap. Tests: PHASE5_PLAN stap 5.9 |
+| F5-13 | Stap 5.1 (gebruikersbesluit 2026-12-04) | Hoe wordt "50 % verversing" afgerond? (19 niet-vaste zijvakjes zonder de Smous) | **Besloten:** elk niet-vast zijvakje wordt bij een nieuwe verdieping **los** met kans `structure.sideTileRefreshPct` (0,5) opnieuw getrokken (gewogen volgens `tileWeights`), in oplopende volgorde uit de stream `board`; geen afrondingsregel, gemiddeld precies 50 %. Niet-vast = geen hoek, niet de Smous en niet door de aanroeper vastgehouden; bakens blokkeren een nieuwe trekking niet (D30, overlay). Of schaduwvakjes vastgehouden worden, volgt bij stap 5.8. Tests: UT-BRD-05 |
 
 ## 4. Open beslissingen (O)
 | # | Vraag | Opties | Aanbeveling | Status |
@@ -401,6 +402,7 @@ Geen van deze besluiten wijzigt een balanswaarde of een content-ID.
 ## 7. Wijzigingshistorie
 | Versie | Datum | Wijziging |
 |---|---|---|
+| v1.38 | 2026-12-04 | F5-13: verversing per zijvakje met 50 % kans (stap 5.1) |
 | v1.37 | 2026-12-04 | O-20 → F5-12 (geen goud, ook bij een exacte landing op de laatste Poort); F5-07 (verdieping blijft 10, `floorsCleared` 10, geen verdieping 11) en F5-08 (definitief opgeslagen eindstaat; tijdelijk afsluiten telt niet) bevestigd; Fase 5-ontwerp akkoord |
 | v1.36 | 2026-12-04 | O-18 → F5-07 (Poort-effecten vóór de baas: heal en drankjeslading, geen goud), O-19 → F5-08 (v2-origineel in één kopie tot de run eindigt); lezingen F5-01/F5-04 bevestigd; F5-09 (fasearchitectuur), F5-10 (bordgeneratie zonder RNG bij migratie en laden), F5-11 (golden en CI-steekproef); O-20 geopend (exacte landing op de Poort op verdieping 10) |
 | v1.35 | 2026-12-04 | Fase 5-voorbereiding: F5-01..F5-06 (Smous, verdiepingen 3/6/9, start baasgevecht, eventcycli, savegame v3, 10.000-runs-acceptatie) met toetsing en lezingen ter bevestiging; O-18 (Poort-effecten vóór de baas) en O-19 (v2-origineel na migratie) geopend; [docs/PHASE5_PLAN.md](docs/PHASE5_PLAN.md) |
