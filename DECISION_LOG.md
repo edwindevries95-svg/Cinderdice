@@ -1,6 +1,6 @@
-# CINDERDICE — Decision Log v1.41
+# CINDERDICE — Decision Log v1.42
 
-Datum: 2026-12-04 · versie v1.41 (alle versies en wijzigingen: §7). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
+Datum: 2026-12-04 · versie v1.42 (alle versies en wijzigingen: §7). Dit is de **enige bron** voor ontwerpbesluiten, aannames en open beslissingen.
 Andere documenten verwijzen hiernaar met het nummer: D21, A5, T6, F3-12, F4-81, O-3, V-03 (D, A en T zonder streepje; de rest met).
 
 Gerelateerd: [GAME_DESIGN](GAME_DESIGN.md) · [CONTENT_CATALOG](CONTENT_CATALOG.md) ·
@@ -237,18 +237,21 @@ antwoord "ja" of "akkoord" op de vraag of de volgende stap mocht beginnen, telt 
 (gebruikersbesluit bij de audit). De tekst van de besluiten zelf is niet gewijzigd.
 | Besluit | Stand | Bron |
 |---|---|---|
-| F4-47, F4-48 | ter bevestiging | geen expliciet akkoord gevonden (stap 2) |
-| F4-49..F4-52 | ter bevestiging | geen expliciet akkoord; het "ja" na stap 3 beantwoordde "Zal ik met stap 4 beginnen?" |
-| F4-53..F4-57 | ter bevestiging | idem na stap 4 |
-| F4-58..F4-60 | ter bevestiging | idem na stap 5 |
-| F4-61..F4-63 | ter bevestiging | idem na stap 6 |
-| F4-64 | **deels aanvaard**: de Echo-keuze, `onEcho` zonder slot en `addEcho` | expliciet bevestigd als O-6(a), (b) → F4-82, F4-83 (GitHub-issue 17); de rest ter bevestiging |
-| F4-65 | **deels aanvaard**: slagmodifiers uit worp-events; `onLowHP` | O-6(c) → F4-84 (issue 17, reikwijdte bevestigd na commit `7448535`); O-7 → F4-81 (issue 10); de rest ter bevestiging |
-| F4-66 | **deels aanvaard**: de volgorde van de rondestart; statusdood zonder `onKill` | expliciet bevestigd na commit `7448535`; O-6(d) → F4-85 (issue 17); de rest ter bevestiging |
-| F4-67 | **deels aanvaard**: "weer klaar in ronde r + N" | O-6(f) → F4-86 (issue 17); de rest ter bevestiging |
-| F4-68 | ter bevestiging | geen expliciet akkoord gevonden (stap 7) |
+| F4-47, F4-48 | **aanvaard** (groep B) | expliciet gebruikersbesluit 2026-12-04, GitHub-issue 21 |
+| F4-49..F4-52 | **aanvaard** (groep C) | idem |
+| F4-53..F4-57 | **aanvaard** (groep D) | idem |
+| F4-58..F4-60 | **aanvaard** (groep E) | idem |
+| F4-61..F4-63 | **aanvaard** (groep F) | idem |
+| F4-64 | **aanvaard** (groep G) | eerder al: de Echo-keuze, `onEcho` zonder slot en `addEcho` (O-6(a), (b) → F4-82, F4-83, issue 17); de rest expliciet aanvaard 2026-12-04 (issue 21) |
+| F4-65 | **aanvaard** (groep G) | eerder al: slagmodifiers uit worp-events (O-6(c) → F4-84, issue 17) en `onLowHP` (O-7 → F4-81, issue 10); de rest expliciet aanvaard 2026-12-04 (issue 21) |
+| F4-66 | **aanvaard** (groep G) | eerder al: de volgorde van de rondestart (na commit `7448535`) en statusdood zonder `onKill` (O-6(d) → F4-85, issue 17); de rest expliciet aanvaard 2026-12-04 (issue 21), met behoud van de latere verfijningen F4-88 (`onKill` van stenen alleen bij de eigen slag) en F4-89 (Laatste Wake bij alle dodelijke schade behalve statusschade) |
+| F4-67 | **aanvaard** (groep G) | eerder al: "weer klaar in ronde r + N" (O-6(f) → F4-86, issue 17); de rest expliciet aanvaard 2026-12-04 (issue 21) |
+| F4-68 | **aanvaard** (groep G) | expliciet gebruikersbesluit 2026-12-04, GitHub-issue 21 |
 
-Openstaande bevestigingen: GitHub-issue 21.
+**Afgehandeld (expliciet gebruikersbesluit 2026-12-04, GitHub-issue 21):** "Akkoord op alle resterende groepen B t/m G
+van #21 (F4-47 t/m F4-68)", met behoud van de eerder bevestigde verfijningen F4-88 en F4-89 en de overige eerder
+goedgekeurde onderdelen; groep A (F4-38..F4-46) blijft ongewijzigd aanvaard (v1.31). De tekst van de besluiten zelf is
+niet gewijzigd. Daarmee zijn F4-38..F4-68 alle expliciet aanvaard en staan er geen bevestigingen uit issue 21 meer open.
 
 **Savegame v2 in Fase 4-stap 2 (F4-47..F4-48).** Alleen persistence; geen spelregel.
 | # | Plan | Vraag | Besluit |
@@ -257,7 +260,7 @@ Openstaande bevestigingen: GitHub-issue 21.
 | F4-48 | stap 2 | Ongebruikte v1-tellers | `counters.perFloor` en `counters.perRun` (in v1 altijd leeg) gaan naar de ene `TriggerBudget` als `"perFloor|<sleutel>"` / `"perRun|<sleutel>"`; v2 heeft daarnaast `counters.resources` (goud uit triggers en stat-stappen per verdieping, Laatste Wake) en `hero.statGainsMilli`; gear krijgt concrete `lines` in duizendsten (R-2). Elke wijziging staat in `RunMigrations.v1ToV2Changes` (SV-19) |
 
 **StatModifierStack in Fase 4-stap 3 (F4-49..F4-52).** Lezing van TECH §5.3 en BALANCING §2–§4 voor de code; geen
-nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 3.
+nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 3. **Aanvaard** op 2026-12-04 (GitHub-issue 21, zie de bevestigingsstatus hierboven).
 | # | Plan | Vraag | Besluit |
 |---|---|---|---|
 | F4-49 | stap 3 | Wat telt mee in de vastgelegde stats (R-4) | alleen **onvoorwaardelijke `passive`** regels `statAdd` (zonder `perPip`), `statMul` en `critRangeAdd` van `ready` records waarvan de `requires`-vlaggen in de ruleset staan. Voorwaardelijke passives (Rouwkroon onder 50 % HP), `perPip` en getriggerde regels worden in het gevecht uitgerekend (EffectResolver); de breakdown noemt overgeslagen statregels met de reden |
@@ -266,7 +269,7 @@ nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 3.
 | F4-52 | stap 3 | Stats tijdens het gevecht | effectief = `(vastgelegd + Σplat) × (1 + Σpct) × Πmul` van de opgeslagen `TimedModifier`s (lijstvolgorde), daarna opnieuw de grenzen; een relatieve modifier werkt dus op de vastgelegde waarde, niet op de basis |
 
 **EffectResolver in Fase 4-stap 4 (F4-53..F4-57).** Lezing van TECH §6 en BALANCING §11–§12 voor de code; geen
-nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 4.
+nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 4. **Aanvaard** op 2026-12-04 (GitHub-issue 21, zie de bevestigingsstatus hierboven).
 | # | Plan | Vraag | Besluit |
 |---|---|---|---|
 | F4-53 | stap 4 | Volgorde van de luisteraars | held: relics (loadout-volgorde) → gear (slotvolgorde; eerst de basis, dan het benoemde stuk) → zegeningen → Tekens → gezel-passives → stenen van de Slagrij (slotvolgorde; na elke steen zijn gerolde speciale vlak) → vijand: traits → baasrecord → effecten van de huidige baasfase. Alleen `ready` records luisteren. `pet.ability` luistert niet mee: de engine vuurt die via `fireAbility` als de vaardigheid klaar is en houdt de cooldown bij (F4-43) |
@@ -276,7 +279,7 @@ nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 4.
 | F4-57 | stap 4 | Bedragen en grenzen | afronding naar gehele getallen half van nul af; `perPip` (statAdd): × de waarde van de eigen steen; `gainGold.perLastValue`: × de laatste waarde van de eigen steen, `perPip`: idem (buiten een steen: de som van de worp); goud via het plafond van 60/verdieping. `heal`/`healPct` onder het passieve heal-plafond van de ronde (D28, F4-4) en nooit boven max HP. `selfDamage` nooit onder 1 HP (`minHP`, F4-12). `applyStatus` op de tegenstander, stapels tot `maxStacks`, rondes vernieuwd naar het maximum; alleen CORE-statussen (de rest Fase 8). `statUp`: één stat uit `statStep.amounts` in `StatKey`-volgorde die niet aan zijn plafond zit, getrokken uit de stream, max `budgets.statGainPerFloor` per bron per verdieping. `surviveLethal`: naast het effectbudget ook `budgets.lastWakePerRun`. `removeEnemyDie`: bazen immuun, nooit onder `caps.enemyDiceMin`, `when: nextRound` als `ScheduledEffect` |
 
 **StrikeResolver in Fase 4-stap 5 (F4-58..F4-60).** Lezing van TECH §5.5 en BALANCING §3.2–3.4 voor de code; geen
-nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 5.
+nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 5. **Aanvaard** op 2026-12-04 (GitHub-issue 21, zie de bevestigingsstatus hierboven).
 | # | Plan | Vraag | Besluit |
 |---|---|---|---|
 | F4-58 | stap 5 | Slag-effecten en afronding | `modifyStrike.mult` telt altijd in Πmul (Goud ×0,75, Prisma ×0,5, Tolkroon ×2); `modifyStrike.add` en `bonusDamage` zijn platte bonussen ná de crit-factor (niet gecrit), 0 bij een 0-slag; `comboMultAdd` en kroonvlakken tellen in Σadd en alleen voor **scorende** stenen (ze verhogen de rite-mult; F4-10); `echoValueMult` alleen op een Echo, hoogste telt (`highestOnly`); `crit: natural` wint van `force`. De sudden-death-factor vermenigvuldigt de hele schade vóór Def (incl. platte bonussen). Na Def wordt **één keer** afgerond (half van nul af), dan min 1 bij waarde ≥ 1, en daarna neemt het schild **hele punten** op (TECH §5.5 stap 7 en 8 omgedraaid; zelfde uitkomst, maar een volledig opgevangen slag doet 0 aan HP). Accuracy telt in procentpunten (`Units.percentPoints`) |
@@ -284,7 +287,7 @@ nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 5.
 | F4-60 | stap 5 | Trekkingen en bijhouden | elke gewone slag en Echo trekt altijd drie getallen uit `combat` (treffen, crit, counter), ook als de uitkomst al vastligt of de verdediger sterft (dan geen counter); een Counter trekt er twee; Doornsteen en `direct` geen. `counters.strikes` telt gewone slagen en Echo's (ook 0-slagen), geen Counter, `direct` of Doornsteen; `damageTakenThisRound` = HP + schild. `direct` (`dealDamage`): geen min 1 en geen lifesteal. Eventvolgorde: `onStrike`, `onNaturalMax`, `onMiss` \| `onHit`, `onCrit`, `onShieldBroken`, `onDamageTaken`, `onKill`, `onCounter`; de engine vuurt ze (stap 7) |
 
 **EnemyFactory en statussen in Fase 4-stap 6 (F4-61..F4-63).** Lezing van BALANCING §3.7, §7 en CATALOG §3.1 voor de
-code; geen nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 6.
+code; geen nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 6. **Aanvaard** op 2026-12-04 (GitHub-issue 21, zie de bevestigingsstatus hierboven).
 | # | Plan | Vraag | Besluit |
 |---|---|---|---|
 | F4-61 | stap 6 | Schaduwwacht en Kampioen | de catalogusregels als BalanceConfig (`scaling.shadow`, `scaling.champion`); de records blijven stub tot het bord ze plaatst (Fase 5). **Schaduwwacht:** gemiddelde HP/ATK/Def van de `ready` Stage-pool (vlaggen van het profiel) × `statMult`, Def = gem. half van nul af + `defAdd`, daarna gewoon geschaald per verdieping; Eva, Speed en stenen uit de sleutel; geen traits; ID `enemy.shadow_warden`. **Kampioen:** een gegeven Stage-vijand (de trekking doet het bord) × `statMult` op HP en ATK vóór de verdiepingsschaal, Def/Eva/Speed/traits gelijk, `extraDice` kopieën van zijn laatste steen; ID van de basisvijand |
@@ -292,7 +295,7 @@ code; geen nieuwe spelregel. Ter bevestiging voorgelegd in het rapport van stap 
 | F4-63 | stap 6 | Statussen | Schroei tikt aan het rondebegin, held eerst: stapels × `damage` × trait-factor van de verdieping, één keer afgerond, alleen het **vastgehouden** schild vangt op (het rondeschild niet), kan doden. Ketenvloek = een platte Speed-modifier zolang hij loopt. Aan het rondeeinde tellen statussen en `TimedModifier`s (met looptijd) af en verdwijnen op 0; zonder looptijd blijven ze het hele gevecht. Aan het einde van het gevecht vervallen Schroei en Ketenvloek |
 
 **CombatEngine in Fase 4-stap 7 (F4-64..F4-68).** Lezing van GAME_DESIGN §6.1, TECH §5.2/§5.4 en BALANCING §3.4–§3.8 voor
-de code; geen nieuw spelmechaniek. Ter bevestiging voorgelegd in het rapport van stap 7.
+de code; geen nieuw spelmechaniek. Ter bevestiging voorgelegd in het rapport van stap 7. **Aanvaard** op 2026-12-04 (GitHub-issue 21, zie de bevestigingsstatus hierboven).
 | # | Plan | Vraag | Besluit |
 |---|---|---|---|
 | F4-64 | stap 7 (herzien v1.12) | Slagvolgorde, Echo en counter | **Gedragen door de docs:** slagen om en om vanaf de initiatiefkant, de kant met meer slagen slaat de rest achter elkaar [GD §6.1 punt 5–6]; een Tweeling slaat twee keer, de Vuist één keer [F4-40, BAL §3.1]; de Echo volgt na de eigen laatste slag [GD §6.1 punt 7] met de waarde van de hoogste steen, riteMult 1, geen natuurlijke crit [BAL §3.2, D29], max 1 per kant per ronde [BAL §3.4, §12, F4-27]; de Echo vuurt `onStrike`, een counter niet [D29]; counter: kans bij elke ontvangen slag of Echo, nooit op een counter, alleen als de verdediger leeft, waarde = laagste **slaande** steen (Vuist 1) [F4-9]; een steen die niet slaat (Doornsteen) vuurt geen `onStrike` en trekt niets [F4-60]. **Interpretatie** (de Echo-keuze, `onEcho` en `addEcho` zijn bevestigd → F4-82, F4-83): de volgorde binnen een kant is de worpvolgorde; de Echo neemt de hoogste *slaande* steen (gelijk → de eerste in de worp) en `onStrike` hoort bij dat slot; `onEcho` vuurt zonder slot; zonder slaande steen geen Echo (de accumulator blijft staan); `addEcho` geeft een Echo buiten de accumulator, binnen `caps.echoPerRound` |
@@ -416,6 +419,7 @@ Geen van deze besluiten wijzigt een balanswaarde of een content-ID.
 ## 7. Wijzigingshistorie
 | Versie | Datum | Wijziging |
 |---|---|---|
+| v1.42 | 2026-12-04 | GitHub-issue 21 groepen B t/m G: F4-47..F4-68 expliciet aanvaard (met behoud van F4-81..F4-86, F4-88, F4-89); daarmee zijn F4-38..F4-68 alle aanvaard en is issue 21 afgehandeld |
 | v1.41 | 2026-12-04 | F5-27 (CI-versnelling: `Tools/ci_fast.sh` met release-tests, parallel per klasse, inventariscontrole; goedgekeurd als standaard-CI, `Tools/ci.sh` blijft referentie) |
 | v1.40 | 2026-12-04 | F5-18..F5-25 (Zegenschrijn, overslaan, Stille Weg, smelten, Bloedpad-vijand, Poort-goud, stub-vakjes, gevechtsacties; stap 5.3), F5-26 (uitvoering stap 5.3, golden opnieuw gemaakt met uitkomstvergelijking) |
 | v1.39 | 2026-12-04 | F5-14 (v3 groeit additief, bevroren in 5.11), F5-15 (`beginRun`), F5-16 (v2-bord behouden tot `beginRun`), F5-17 (uitvoering stap 5.2: RunManager, v3, v2-kopie, golden opnieuw gemaakt met uitkomstvergelijking) |

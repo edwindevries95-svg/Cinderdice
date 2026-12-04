@@ -425,4 +425,4 @@ Na elke stap: volledige CI.
 - Balansaanpassingen (aparte besluiten na 5.11).
 - Automatisch herstel vanuit de v2-kopie.
 - #12 (gelijktijdig opslaan uit meerdere processen) en #15 (debug-CLI), tenzij de gebruiker anders besluit.
-- De bevestiging van #21, groepen B–G.
+- De bevestiging van #21, groepen B–G (buiten de Fase 5-stappen afgehandeld: aanvaard op 2026-12-04, DECISION_LOG v1.42).
