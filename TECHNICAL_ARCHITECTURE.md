@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.26
+# CINDERDICE — Technische Architectuur v1.27
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -69,8 +69,7 @@ Cinderdice/
 │  └─ Tests/ CinderCoreTests/ · CinderExpansionTests/ · Fixtures/ (saves per schemaversie, golden traces)
 ├─ Tools/
 │  ├─ Simulator/                           # Swift-CLI op de echte CinderCore (T7)
-│  ├─ ci_fast.sh · ci_testcheck.py          # standaard-CI: release-tests parallel per klasse + inventariscontrole (F5-27)
-│  ├─ ci.sh · ci_compare.sh                 # langzame referentie-CI en vergelijking oud/nieuw
+│  ├─ ci_fast.sh · ci_testcheck.py          # de CI: release-tests parallel per klasse + inventariscontrole (F5-27, F5-28)
 │  ├─ catalog_to_packs.py · check_doc_refs.py   # catalogus → packs (stubs) en controles
 │  ├─ check_catalog_ids.py · combo_odds.py · round_ev.py   # analytische hulpmiddelen
 │  (cinder-tool: Swift-CLI in Packages/CinderCore: validate, seed, daily, make-fixtures, make-golden, simulate-combat)
@@ -822,11 +821,11 @@ ander pad muteert `ProfileState` tijdens een run.
   **zonder** netwerk-entitlement (de app kan technisch niet online). Signing: "Sign to Run Locally".
 - CI (T8): `swift test` voor CinderCore + CinderExpansion (macOS en Linux); `xcodebuild test` voor de app
   (alleen macOS); de ContentValidator en het ID-script draaien in elke build.
-- `Tools/ci.sh` draait: documentreferenties, catalogus-ID's = pack-ID's, `swift build`, `swift test` en
-  `cinder-tool validate` voor core, expanded en lab (+ catalogusvergelijking). Het blijft de referentie;
-  **Standaard-CI** is `Tools/ci_fast.sh` (F5-27, goedgekeurd): dezelfde tests in release, parallel per testklasse, met
-  een volledige inventariscontrole, in ongeveer een minuut; `Tools/ci_compare.sh` bewijst dat beide dezelfde
-  uitkomst geven.
+- **CI** is `Tools/ci_fast.sh` (F5-27, goedgekeurd; sinds F5-28 de enige CI): documentreferenties, catalogus-ID's =
+  pack-ID's, één build van de tests in release, alle tests parallel per testklasse met een volledige
+  inventariscontrole, en `cinder-tool validate` voor core, expanded en lab (+ catalogusvergelijking), in ongeveer
+  een minuut. De oude referentie `Tools/ci.sh` en het vergelijkingsscript `Tools/ci_compare.sh` zijn uitgefaseerd
+  en verwijderd (F5-28).
 - **Cloudsessie:** Swift 6.0.3 op Linux (x86_64). **Mac:** Xcode (niet alleen de Command Line Tools: die
   missen XCTest), Swift 6.4.2, macOS 26 arm64; beide groen. Linux controleert geen `@available`: een
   macOS-API die nieuwer is dan macOS 14 wordt alleen op de Mac gevonden, dus elke fase eindigt met een Mac-run.
@@ -858,6 +857,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.27 | F5-28: `ci.sh` en `ci_compare.sh` uitgefaseerd en verwijderd; `ci_fast.sh` is de enige CI |
 | v1.26 | CI-versnelling: `Tools/ci_fast.sh` (release-tests, parallel per klasse, inventariscontrole), `ci_testcheck.py`, `ci_compare.sh` naast de referentie `ci.sh` (F5-27) |
 | v1.25 | Fase 5 stap 5.3: §5.1 vakjes (`TileRules`), fase `choice` met `pendingChoice`, gevechtsacties via `CombatSession` (F5-18..F5-26) |
 | v1.24 | Fase 5 stap 5.2: §5.1 opslagvorm van de fasen (F5-09), `RunManager` met `beginRun`/`rollMovement`/`confirmMovement` (F5-15); §9 savegame v3 en het bewaarde origineel (F5-05, F5-08, F5-14, F5-16, F5-17) |

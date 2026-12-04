@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fast CI for Cinderdice (DECISION_LOG F5-27), on trial next to the reference Tools/ci.sh, which stays unchanged.
+# Standard CI for Cinderdice (DECISION_LOG F5-27; since F5-28 the only CI: the old Tools/ci.sh is retired).
 # The same tests and validations, run faster, with a stricter check that every test really ran and passed:
 #   - tests are built once in release mode (-enable-testing; plain release settings, because Xcode's Swift Build
 #     always plans release as a whole-module build and fails with -no-whole-module-optimization), then run

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed test bookkeeping for Tools/ci_fast.sh (and the proof script Tools/ci_compare.sh).
+"""Fail-closed test bookkeeping for Tools/ci_fast.sh, the standard CI (DECISION_LOG F5-27, F5-28).
 
 Subcommands (run from anywhere; paths are taken literally):
   inventory --list FILE --tests-dir DIR
@@ -10,11 +10,9 @@ Subcommands (run from anywhere; paths are taken literally):
       Checks the test results against the inventory: the text logs of the parallel round (one per test class) plus
       the text log of the serial round together must contain every inventory test exactly once, passed; nothing failed, was skipped,
       started without a result, or ran without being listed; classes named with --serial-class ran only (and
-      completely) in the serial round. Prints the per-target counts in the same format as Tools/ci.sh.
+      completely) in the serial round. Prints the per-target counts.
   extract --log FILE
       Prints `Class/test status` for every finished test case, sorted (used to compare two CI runs).
-  compare --old-out F --old-log F --new-out F --new-results F [--new-out F --new-results F ...]
-      Compares the reference CI (Tools/ci.sh) with one or more runs of Tools/ci_fast.sh.
   selftest
       Runs the parser and checks on synthetic Linux and macOS logs, including the failure cases.
 
@@ -254,68 +252,6 @@ def cmd_extract(args):
     return 0
 
 
-# SwiftPM progress lines that `swift run` (Tools/ci.sh) prints and the direct cinder-tool call (ci_fast.sh) does not.
-BUILD_NOISE = re.compile(r"^(Building for (debugging|production)\.\.\.|\[\d+/\d+\] .*|Build (of product '[^']+' )?complete! \([0-9.]+s\))$")
-
-
-def section(lines, start):
-    """Lines after the `== start` header up to the next `== ` header (exclusive), without SwiftPM progress lines."""
-    out, inside = [], False
-    for line in lines:
-        if line.startswith("== "):
-            inside = line.strip() == f"== {start}"
-            continue
-        if inside and not BUILD_NOISE.match(line.rstrip("\n")):
-            out.append(line.rstrip("\n"))
-    return out
-
-
-def summary_lines(lines):
-    keep = re.compile(r"^(  \S+Tests: \d+ geslaagd|tests: \d+ geslaagd, \d+ gefaald)$")
-    return [l.rstrip("\n") for l in lines if keep.match(l.rstrip("\n"))]
-
-
-def cmd_compare(args):
-    if len(args.new_out) != len(args.new_results) or not args.new_out:
-        return fail(["geef per nieuwe run precies één --new-out en één --new-results"])
-    old_out, errors = read_lines(args.old_out), []
-    try:
-        old_results = extract(read_lines(args.old_log))
-    except CheckError as e:
-        return fail([f"referentielog: {e}"])
-    old_validation = section(old_out, "Content validation per profile")
-    old_summary = summary_lines(old_out)
-    if not old_out or old_out[-1].strip() != "CI groen.":
-        errors.append("de referentie-CI (Tools/ci.sh) eindigde niet met 'CI groen.'")
-    if not old_results or any(not r.endswith(" passed") for r in old_results):
-        errors.append("de referentie-CI heeft geen of niet-geslaagde tests")
-    if not old_validation:
-        errors.append("de referentie-CI heeft geen contentvalidatie-uitvoer")
-    print(f"referentie: {len(old_results)} tests, {len(old_validation)} validatieregels")
-    for i, (out_path, results_path) in enumerate(zip(args.new_out, args.new_results), 1):
-        new_out = read_lines(out_path)
-        new_results = [l.rstrip("\n") for l in read_lines(results_path) if l.strip()]
-        label = f"run {i}"
-        if not new_out or new_out[-1].strip() != "CI groen.":
-            errors.append(f"{label}: Tools/ci_fast.sh eindigde niet met 'CI groen.'")
-        if new_results != old_results:
-            only_old = sorted(set(old_results) - set(new_results))
-            only_new = sorted(set(new_results) - set(old_results))
-            errors.append(f"{label}: testuitkomsten verschillen (alleen oud: {only_old[:5]}, alleen nieuw: {only_new[:5]})")
-        if summary_lines(new_out) != old_summary:
-            errors.append(f"{label}: telling per target verschilt: {summary_lines(new_out)} ≠ {old_summary}")
-        new_validation = section(new_out, "Content validation per profile")
-        if new_validation != old_validation:
-            errors.append(f"{label}: contentvalidatie of contenthash verschilt:\n  oud {old_validation}\n  nieuw {new_validation}")
-        if not any(l.startswith("inventaris: ") and " verwacht = " in l for l in new_out):
-            errors.append(f"{label}: geen geslaagde inventariscontrole in de uitvoer")
-        print(f"{label}: {len(new_results)} tests, {len(new_validation)} validatieregels")
-    if errors:
-        return fail(errors)
-    print("vergelijking: testinventaris, uitkomsten per test, telling per target, contentvalidatie en contenthashes identiek")
-    return 0
-
-
 # ---------------------------------------------------------------- self-test
 
 def cmd_selftest(_args):
@@ -433,12 +369,6 @@ def cmd_selftest(_args):
         m = SOURCE_TEST.match(decl)
         if (m.group(1) if m else None) != expect:
             bad.append(f"broncodepatroon {decl!r}: verwacht {expect}, kreeg {m.group(1) if m else None}")
-    for line, noise in (("Building for debugging...", True), ("[0/2] Write swift-version-6A52383ED409C6A7.txt", True),
-                        ("Build of product 'cinder-tool' complete! (0.29s)", True), ("Build complete! (3.29s)", True),
-                        ("profile core: 164 records · errors 0 · contentHash 47ebd1837755d16e…", False),
-                        ("FOUT: catalogus wijkt af", False)):
-        if bool(BUILD_NOISE.match(line)) != noise:
-            bad.append(f"bouwregelfilter {line!r}: verwacht {'gefilterd' if noise else 'behouden'}")
     if bad:
         return fail(bad)
     print(f"zelftest: {len(cases)} logscenario's (Linux en macOS) en de inventariscontroles gedragen zich zoals verwacht")
@@ -454,13 +384,9 @@ def main(argv):
     p.add_argument("--log", action="append", default=[], help="text log of the serial round (repeatable)")
     p.add_argument("--parallel-log", action="append", default=[], help="text log of one parallel worker run (repeatable)")
     p.add_argument("--serial-class", action="append", default=[], help="class that must run in the serial round only")
-    p.add_argument("--results-out", help="write `Class/test status` rows, sorted, for Tools/ci_compare.sh")
+    p.add_argument("--results-out", help="write `Class/test status` rows, sorted")
     p.set_defaults(func=cmd_results)
     p = sub.add_parser("extract"); p.add_argument("--log", required=True); p.set_defaults(func=cmd_extract)
-    p = sub.add_parser("compare")
-    p.add_argument("--old-out", required=True); p.add_argument("--old-log", required=True)
-    p.add_argument("--new-out", action="append", default=[]); p.add_argument("--new-results", action="append", default=[])
-    p.set_defaults(func=cmd_compare)
     p = sub.add_parser("selftest"); p.set_defaults(func=cmd_selftest)
     args = parser.parse_args(argv)
     return args.func(args)

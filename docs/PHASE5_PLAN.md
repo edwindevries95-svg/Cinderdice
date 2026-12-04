@@ -20,7 +20,7 @@ t/m `ddd4e25` met dezelfde aantallen; dat heeft de gebruiker op 2026-12-04 gemel
 - Geen balanswaarden wijzigen. Geen nieuwe mechanieken. Open ontwerpvragen gaan naar de gebruiker; een lezing wordt
   eerst voorgelegd.
 - Na **elke** stap:
-  - volledige CI op Linux: `Tools/ci_fast.sh` (standaard sinds F5-27; `Tools/ci.sh` blijft de langzame referentie);
+  - volledige CI op Linux: `Tools/ci_fast.sh` (standaard sinds F5-27, de enige CI sinds F5-28);
   - een rapport (wijzigingen, tests, afwijkingen);
   - commit en push alleen bij groen;
   - daarna de macOS-CI door de gebruiker.
