@@ -517,7 +517,7 @@ extension ContentValidator {
             for e in def.allEffects {
                 guard let rule = e.spec.effect["custom"]?["rule"]?.stringValue else { continue }
                 if !BossRules.rules.contains(rule) {
-                    err("\(e.path): unknown boss rule '\(rule)' (\(BossRules.rules.sorted().joined(separator: ", ")); a boss cannot flee, O-14)")
+                    err("\(e.path): unknown boss rule '\(rule)' (\(BossRules.rules.sorted().joined(separator: ", ")); a boss cannot flee, F4-77)")
                 }
             }
             guard let first = b.phases.first else { err("boss.phases needs at least phase 1"); break }

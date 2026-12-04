@@ -108,7 +108,7 @@ final class CombatSchemaTests: XCTestCase {
         XCTAssertEqual(ids(d, "CV-17"), ["boss.a", "boss.b", "boss.c", "boss.d", "boss.e", "boss.f"], dump(d))
     }
 
-    /// O-14: a boss cannot flee. A `custom` boss rule must be a known boss rule (a flee rule is not one), and a boss
+    /// F4-77: a boss cannot flee. A `custom` boss rule must be a known boss rule (a flee rule is not one), and a boss
     /// has no traits (so no `trait.flee`): CV-03.
     func test_CV_17_aBossCannotFlee() throws {
         let fleeRule = ready("boss.a", #","boss":{"stats":{"def":3,"evasion":0.0,"speed":1.0},"dice":["die.enemy.d6"],"phases":[{"effects":[{"trigger":"onRoundEnd","effect":{"custom":{"id":"boss.a","rule":"flee","round":4}}}]}]}"#)

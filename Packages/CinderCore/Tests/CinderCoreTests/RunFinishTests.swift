@@ -138,7 +138,7 @@ final class RunFinishTests: XCTestCase {
             XCTAssertEqual(try RunState.phase(after: .victory, encounter: e), e == .boss ? .victory : .awaitingRoll)
             if e != .boss { XCTAssertEqual(try RunState.phase(after: .fled, encounter: e), .awaitingRoll) }
         }
-        // A boss cannot flee (O-14): content validation forbids it; finishing refuses it as a safety net, nothing changes.
+        // A boss cannot flee (F4-77): content validation forbids it; finishing refuses it as a safety net, nothing changes.
         var run = try harness.uninterrupted(try bossVictory()).final
         run.combat!.cursor = .ended(.fled)
         let before = run
@@ -146,15 +146,15 @@ final class RunFinishTests: XCTestCase {
         XCTAssertEqual(run, before)
     }
 
-    /// O-14 at load: a boss fight in which the boss would flee is never played on (CombatSession refuses it, and
+    /// F4-77 at load: a boss fight in which the boss would flee is never played on (CombatSession refuses it, and
     /// loading it is a content error → `.bak`).
     func test_aSaveWithAFleeingBossIsRefused() throws {
         var run = try bossVictory()
         run.combat!.enemy.traits = ["trait.flee"]
-        XCTAssertTrue(run.contentViolations(database: database, balance: balance).contains("a boss cannot flee (trait.flee, O-14)"))
+        XCTAssertTrue(run.contentViolations(database: database, balance: balance).contains("a boss cannot flee (trait.flee, F4-77)"))
         XCTAssertThrowsError(try harness.session(run)) {
             guard case .invalidState(let v)? = $0 as? CombatSession.Error else { return XCTFail("\($0)") }
-            XCTAssertTrue(v.contains("a boss cannot flee (trait.flee, O-14)"), "\(v)")
+            XCTAssertTrue(v.contains("a boss cannot flee (trait.flee, F4-77)"), "\(v)")
         }
         let good = try bossVictory()
         let m = manager("boss-flee")

@@ -23,7 +23,7 @@ public enum CombatFinishError: Swift.Error, Equatable, CustomStringConvertible {
         switch self {
         case .notEnded(let c): return "the fight has not ended (at \(c))"
         case .inconsistent(let s): return "cannot finish: \(s)"
-        case .bossFled: return "a boss cannot flee (O-14)"
+        case .bossFled: return "a boss cannot flee (F4-77)"
         }
     }
 }

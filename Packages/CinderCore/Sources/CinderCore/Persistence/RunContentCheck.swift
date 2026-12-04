@@ -41,7 +41,7 @@ extension RunState {
             for die in combat.enemy.dice { record(die.defID, "enemy die \(die.iid)", kinds: [.die]) }
             for trait in combat.enemy.traits { record(trait, "trait") }
             // F4-77: a boss never flees (content validation forbids it; a save with a fleeing boss is not played on).
-            if combat.encounter == .boss, combat.enemy.traits.contains("trait.flee") { v.append("a boss cannot flee (trait.flee, O-14)") }
+            if combat.encounter == .boss, combat.enemy.traits.contains("trait.flee") { v.append("a boss cannot flee (trait.flee, F4-77)") }
             if let pet = combat.pet {
                 record(pet.defID, "fight pet")
                 if pet.defID != metaSnapshot.pet?.defID { v.append("fight pet \(pet.defID) is not the run's pet") }
