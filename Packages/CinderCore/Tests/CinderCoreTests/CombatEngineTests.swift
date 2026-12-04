@@ -272,8 +272,7 @@ final class CombatEngineTests: XCTestCase {
         XCTAssertEqual(CombatEngine.suddenDeathFactor(round: 14, boss: false, balance), 1.45, accuracy: 1e-12)
         XCTAssertEqual(CombatEngine.suddenDeathFactor(round: 19, boss: true, balance), 1)
         XCTAssertEqual(CombatEngine.suddenDeathFactor(round: 20, boss: true, balance), 1.15, accuracy: 1e-12)
-        var off = balance!
-        off.suddenDeath.enabled = false
+        let off = try balance.with { $0.suddenDeath.enabled = false }
         XCTAssertEqual(CombatEngine.suddenDeathFactor(round: 30, boss: false, off), 1)
 
         // A long fight: every strike (normal, Echo, Counter) carries the factor of its round; Schroei does not.
@@ -778,7 +777,7 @@ final class CombatEngineTests: XCTestCase {
     /// the attacker) is checked by that damage itself, one level deeper (BALANCING §12), and never again by the strike:
     /// every fall is answered exactly once, fired or (at the recursion limit) suppressed.
     func nestedFalls(recursionDepth: Int) throws -> (crossings: Int, byNested: Int, fired: Int, suppressed: Int) {
-        balance.budgets.recursionDepth = recursionDepth
+        balance = try balance.with { $0.budgets.recursionDepth = recursionDepth }
         let hit = EffectSpec(trigger: "onHit", triggerParam: nil, condition: nil,
                              effect: .object(["dealDamage": .object(["atkMult": .double(60)])]), budget: nil, stacking: nil,
                              fallback: nil, requires: [])
@@ -1046,8 +1045,7 @@ final class CombatEngineTests: XCTestCase {
         XCTAssertEqual(s.run.combat!.hero.healedThisRound, healed)
 
         // 2. Never above max HP (a potion of 90 %).
-        var big = balance!
-        big.combat.potionHealPct = 0.9
+        let big = try balance.with { $0.combat.potionHealPct = 0.9 }
         var b = try ResumeHarness(database: database, balance: big).session(try fight(hp: 50))
         _ = try b.advance(until: .nextDecision, threshold: threshold)
         let before = b.run.hero.hp, maxHP = b.run.combat!.hero.stats.maxHP, left = b.run.hero.potionCharges - 1

@@ -124,13 +124,15 @@ final class DiceContentTests: XCTestCase {
 
     func test_CV_15_structureDice() throws {
         let db = try PackLoader.load(profile: .core).database
-        var balance = try BalanceConfig.load(profile: .core)
+        let balance = try BalanceConfig.load(profile: .core)
         XCTAssertEqual(ContentValidator(db, balance: balance).validateStructureDice(), [])
         XCTAssertEqual(balance.structure.defaultPathDice, ["die.bone", "die.bone"], "F3-4")
 
-        balance.structure.defaultPathDice = ["die.iron", "die.nope"]   // combat-only, unknown
-        balance.structure.startingDice = ["die.enemy.d6", "die.soul"]  // not a hero die, not in core
-        let d = ContentValidator(db, balance: balance).validateStructureDice()
+        let variant = try balance.with {
+            $0.structure.defaultPathDice = ["die.iron", "die.nope"]   // combat-only, unknown
+            $0.structure.startingDice = ["die.enemy.d6", "die.soul"]  // not a hero die, not in core
+        }
+        let d = ContentValidator(db, balance: variant).validateStructureDice()
         XCTAssertEqual(d.count, 4, d.map(\.description).joined(separator: "\n"))
         XCTAssertTrue(d.allSatisfy { $0.rule == "CV-15" && $0.severity == .error })
     }

@@ -55,7 +55,7 @@ final class SimulatorTests: XCTestCase {
         let hashes = try vs.map { try CombatSimulator.configHash(CombatSimulator.balance(balance, $0)) }
         XCTAssertEqual(Set(hashes).count, 4)
         XCTAssertEqual(hashes[2], current, "the current variant is the loaded configuration")
-        XCTAssertFalse(CombatSimulator.balance(balance, vs[0]).suddenDeath.enabled)
+        XCTAssertFalse(try CombatSimulator.balance(balance, vs[0]).suddenDeath.enabled)
         XCTAssertEqual(balance.hash, before)
         XCTAssertEqual(try BalanceConfig.load(profile: CombatSimulator.profile), balance, "nothing written")
     }

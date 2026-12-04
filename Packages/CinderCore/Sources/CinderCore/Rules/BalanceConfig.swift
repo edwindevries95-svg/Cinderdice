@@ -125,24 +125,27 @@ public struct BalanceConfig: Codable, Equatable, Sendable {
         public var risk: [String: Double], dice: [String: Double], element: [String: Double]
     }
 
-    public var hero: Hero
-    public var caps: Caps
-    public var structure: Structure
-    public var combat: Combat
-    public var suddenDeath: SuddenDeath
-    public var enemy: Enemy
-    public var statuses: Statuses
-    public var statStep: StatStep
-    public var gear: Gear
-    public var rarity: RarityTable
-    public var scaling: Scaling
-    public var drops: Drops
-    public var economy: Economy
-    public var tileWeights: TileWeights
-    public var settlement: Settlement
-    public var meta: Meta
-    public var budgets: Budgets
-    public var resonance: Resonance
+    public private(set) var hero: Hero
+    public private(set) var caps: Caps
+    public private(set) var structure: Structure
+    public private(set) var combat: Combat
+    public private(set) var suddenDeath: SuddenDeath
+    public private(set) var enemy: Enemy
+    public private(set) var statuses: Statuses
+    public private(set) var statStep: StatStep
+    public private(set) var gear: Gear
+    public private(set) var rarity: RarityTable
+    public private(set) var scaling: Scaling
+    public private(set) var drops: Drops
+    public private(set) var economy: Economy
+    public private(set) var tileWeights: TileWeights
+    public private(set) var settlement: Settlement
+    public private(set) var meta: Meta
+    public private(set) var budgets: Budgets
+    public private(set) var resonance: Resonance
+
+    // The sections are read-only outside this type (issue 23): a configuration only comes from `decode` (a file) or
+    // `with` (a variant), so its fields, `source` (read by `@`-references in content) and `hash` always agree.
 
     /// SHA-256 of the merged JSON (comments excluded); goes into every simulation report (TECH §8).
     public private(set) var hash: String = ""
@@ -223,6 +226,64 @@ extension BalanceConfig {
         config.source = clean
         config.hash = SHA256.hex(clean.canonicalString())
         return config
+    }
+
+    /// The tunable sections of a configuration, writable, for variants (`with`, issue 23).
+    public struct Sections: Equatable, Sendable {
+        public var hero: Hero
+        public var caps: Caps
+        public var structure: Structure
+        public var combat: Combat
+        public var suddenDeath: SuddenDeath
+        public var enemy: Enemy
+        public var statuses: Statuses
+        public var statStep: StatStep
+        public var gear: Gear
+        public var rarity: RarityTable
+        public var scaling: Scaling
+        public var drops: Drops
+        public var economy: Economy
+        public var tileWeights: TileWeights
+        public var settlement: Settlement
+        public var meta: Meta
+        public var budgets: Budgets
+        public var resonance: Resonance
+    }
+
+    public var sections: Sections { Sections(hero: hero, caps: caps, structure: structure, combat: combat, suddenDeath: suddenDeath, enemy: enemy, statuses: statuses, statStep: statStep, gear: gear, rarity: rarity, scaling: scaling, drops: drops, economy: economy, tileWeights: tileWeights, settlement: settlement, meta: meta, budgets: budgets, resonance: resonance) }
+
+    /// A variant in memory (simulations, tests): `try balance.with { $0.suddenDeath.enabled = false }`. The edit is
+    /// typed (field names are checked by the compiler, no string paths). Every changed section replaces its part of
+    /// the source JSON, and the result goes through `decode` again: strict keys, `checkInvariants()`, a new `source`
+    /// for the `@`-references of the content and a new `hash`. Unchanged sections keep their JSON, so an empty edit
+    /// gives the same configuration and hash. Content is not validated again (that needs the database).
+    public func with(_ edit: (inout Sections) throws -> Void) throws -> BalanceConfig {
+        let before = sections
+        var edited = before
+        try edit(&edited)
+        guard case .object(var json) = source else { throw BalanceConfigError.invalidValue("no source to derive a variant from") }
+        func put<T: Encodable & Equatable>(_ key: String, _ old: T, _ new: T) throws {
+            if old != new { json[key] = try JSONValue.encode(new) }
+        }
+        try put("hero", before.hero, edited.hero)
+        try put("caps", before.caps, edited.caps)
+        try put("structure", before.structure, edited.structure)
+        try put("combat", before.combat, edited.combat)
+        try put("suddenDeath", before.suddenDeath, edited.suddenDeath)
+        try put("enemy", before.enemy, edited.enemy)
+        try put("statuses", before.statuses, edited.statuses)
+        try put("statStep", before.statStep, edited.statStep)
+        try put("gear", before.gear, edited.gear)
+        try put("rarity", before.rarity, edited.rarity)
+        try put("scaling", before.scaling, edited.scaling)
+        try put("drops", before.drops, edited.drops)
+        try put("economy", before.economy, edited.economy)
+        try put("tileWeights", before.tileWeights, edited.tileWeights)
+        try put("settlement", before.settlement, edited.settlement)
+        try put("meta", before.meta, edited.meta)
+        try put("budgets", before.budgets, edited.budgets)
+        try put("resonance", before.resonance, edited.resonance)
+        return try BalanceConfig.decode(.object(json))
     }
 
     /// Value at a dotted key, e.g. `caps.critRate` (BALANCING keys in reports).

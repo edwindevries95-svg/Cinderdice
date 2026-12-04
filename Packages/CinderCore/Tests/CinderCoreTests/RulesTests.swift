@@ -35,6 +35,60 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(core.value(at: "caps.critRate"), .double(0.75))
     }
 
+    // MARK: Variants in memory (issue 23): fields, source and hash always agree
+
+    /// UT-CFG-05: a variant reaches every `@`-reference of the content (they read `source`), and its user: the
+    /// phase-2 threshold of the Tollenaar follows `scaling.boss.phase2AtHPPct`. The old way (assigning a field) does
+    /// not compile any more.
+    func test_UT_CFG_05_variantReachesTheAtReferences() throws {
+        let base = try BalanceConfig.load(profile: .expanded)
+        let v = try base.with {
+            $0.scaling.boss.phase2AtHPPct = 0.6
+            $0.combat.shieldFaceMultiplier = 2.5
+            $0.combat.echoMultiplierEchoDie = 1.75
+            $0.caps.soulMax = 4
+        }
+        // The six references of the content (core/boss.json 3×, core/face.json, expansion/die.json 2×), resolved as
+        // the engine resolves them.
+        for (path, expected) in [("scaling.boss.phase2AtHPPct", 0.6), ("combat.shieldFaceMultiplier", 2.5),
+                                 ("combat.echoMultiplierEchoDie", 1.75), ("caps.soulMax", 4)] {
+            XCTAssertEqual(NumberRef.balance(path).resolve(record: [:], balance: v), expected, path)
+            XCTAssertNotEqual(NumberRef.balance(path).resolve(record: [:], balance: base), expected, path)
+        }
+        let db = try PackLoader.load(profile: .expanded).database
+        let toll = try XCTUnwrap(db["boss.pale_toll"]), data = try XCTUnwrap(toll.bossData)
+        XCTAssertEqual(try BossRules(database: db, balance: base).threshold(2, toll, data), 0.5)
+        XCTAssertEqual(try BossRules(database: db, balance: v).threshold(2, toll, data), 0.6)
+        XCTAssertEqual(v.scaling.boss.phase2AtHPPct, 0.6, "fields and source agree")
+    }
+
+    /// UT-CFG-06: a variant goes through the same checks as a file: an invalid value is rejected.
+    func test_UT_CFG_06_variantIsValidated() throws {
+        let base = try BalanceConfig.load(profile: .core)
+        XCTAssertThrowsError(try base.with { $0.enemy.critRate = $0.caps.critRate + 0.1 }) {
+            guard case BalanceConfigError.invalidValue = $0 else { return XCTFail("\($0)") }
+        }
+        XCTAssertThrowsError(try base.with { $0.scaling.stageFactor = [1, 2] })
+    }
+
+    /// UT-CFG-07: hash and provenance. An empty edit is the same configuration; a variant has its own hash, equal to
+    /// the hash of the same JSON decoded from scratch, and a run started with it records that hash.
+    func test_UT_CFG_07_variantHash() throws {
+        let base = try BalanceConfig.load(profile: .core)
+        let same = try base.with { _ in }
+        XCTAssertEqual(same, base)
+        XCTAssertEqual(same.hash, base.hash)
+        let v = try base.with { $0.suddenDeath.enabled = false }
+        XCTAssertNotEqual(v.hash, base.hash)
+        XCTAssertEqual(v.hash, try BalanceConfig.decode(v.source).hash)
+        XCTAssertEqual(v.value(at: "suddenDeath.enabled"), .bool(false))
+        XCTAssertEqual(try BalanceConfig.load(profile: .core), base, "the loaded file is untouched")
+        let db = try PackLoader.load(profile: .core).database
+        let run = try RunFactory.newRun(runID: SaveSchemaTests.runID, seed: SaveSchemaTests.seed, ruleset: .core,
+                                        stage: "stage.gravefields", meta: .empty, database: db, balance: v)
+        XCTAssertEqual(run.balanceHash, v.hash)
+    }
+
     /// UT-CFG-01: unknown or missing keys and broken invariants are rejected, never defaulted.
     func test_UT_CFG_01_strictLoading() throws {
         let base = try BalanceConfig.read(try BalanceConfig.bundledURL.appendingPathComponent("balance.json"))

@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.28
+# CINDERDICE — Test Strategy v1.29
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -76,7 +76,7 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 |---|---|---|---|
 | RNG | UT-RNG-01..04 | reproduceerbaarheid per seed; onafhankelijke streams (een winkel-reroll verschuift de gevechtsworpen niet); Codable-state; uniformiteit (χ², sanity) | 2 |
 | Basis | UT-JSON-01..05, UT-SHA-01..02 | canonieke JSON (volgorde-onafhankelijk, getallen, strikte parser, Codable-brug); SHA-256 tegen NIST-vectoren en incrementeel; 05: `Double` en fixed point door de save-route, waarde binair gelijk en canonieke tekst vast op Linux en macOS (Fase 4) | 2, 4 |
-| Config | UT-CFG-01..04 | BalanceConfig laadt alle BALANCING-keys; profieloverlay; `Ruleset.validate()`; 04: schaaltabel per Stage/verdieping zonder libm (R-3), golden gehele getallen op beide platforms (Fase 4) | 2, 4 |
+| Config | UT-CFG-01..07 | BalanceConfig laadt alle BALANCING-keys; profieloverlay; `Ruleset.validate()`; 04: schaaltabel per Stage/verdieping zonder libm (R-3), golden gehele getallen op beide platforms (Fase 4); 05–07 varianten via `with` (F4-90): bereiken alle `@`-verwijzingen en de baasdrempel, worden gevalideerd, eigen hash ook in `RunState` | 2, 4 |
 | Dobbelstenen | UT-DIE-01..12 | slots 3→4→5 (D19), reserve 3, Tweeling = 2 slots, gravure ≤ 3 en vlak ≤ 9, herschikken, smelten = 20 goud, Graveertekens max 3, Vuist bij 0 stenen; 11: vloek, tellers en hun plafond; 12: EXP-bewerkingen (beitel, inleg, snoeien) alleen met de flag | 3 |
 | Pipeline | UT-PIPE-01..13 | volgorde van de 7 stappen; Spiegel (ook alleen-spiegels); Tweeling; Zandloper; held- vs vijand-wijzigers; clamp 0–9; ★ kiest max schade (gelijk → laagste); natuurlijk max na gravure, vóór stap 4–5; 10: reroll (`rerollable`); 11: Prismasteen; 12: contextvlakken (Bloedsteen); 13: vijandstenen en Lotsteen | 3 |
 | Combo | UT-COMBO-01..09 | elke Slagrite voor 1–6 stenen (tabelgedreven); 0 telt mee; geen wrap-around; beste rite = max schade, gelijk → hoogste rang; mult alleen op scorende stenen; verdeling vs `combo_odds.py`: exact over alle 6ⁿ worpen, plus Monte Carlo via de pipeline (±0,5 pp bij 10⁵ worpen); 09: Wegrites (EXP) | 3 |
@@ -262,7 +262,7 @@ document zijn nog **ontwerp**.
 | UT-RNG-00..04, DT-05 (in UT-RNG-02), DT-07, golden streamreeks | ✅ geslaagd | `RNGTests` |
 | UT-JSON-01..04, UT-SHA-01..02, ContentID-formaat | ✅ geslaagd | `FoundationTests` |
 | CV-01..12, CV-14, LOAD, alle packs geldig, 387 ID's | ✅ geslaagd | `ContentTests` |
-| UT-CFG-01..03, CapPolicy, merge | ✅ geslaagd | `RulesTests` |
+| UT-CFG-01..03, 05..07 (F4-90), CapPolicy, merge | ✅ geslaagd | `RulesTests` |
 | CV-17, CV-18, UT-CFG-01 (gevechtssleutels `enemy.*`, `suddenDeath.mode`), referentieset en CORE-traits/-bazen `ready` | ✅ geslaagd (Fase 4 stap 1) | `CombatSchemaTests` |
 | SV-01 (+ RunFactory, canonieke encoding) | ✅ geslaagd | `SaveSchemaTests` |
 | SV-02..08, SV-12, invariant = corrupt | ✅ geslaagd | `PersistenceTests` |
@@ -313,6 +313,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
+| v1.29 | 2026-12-04 | F4-90 (issue 23): UT-CFG-05..07 voor varianten van BalanceConfig; vijf bestaande wijzigplekken (simulator, CombatEngineTests ×3, DiceContentTests) via `with` |
 | v1.28 | 2026-12-04 | F4-89 (O-6(e)): Laatste Wake bij effect-, gezel- en baasregelschade, niet bij statusschade (UT-CMB-12, drie tests); INT-05 zonder uitgesloten cellen |
 | v1.27 | 2026-12-04 | F4-88 (O-6(g)): `onKill` van stenen alleen bij de eigen slag; counter-test aangepast, gezel-test nieuw (UT-CMB-12); INT-05 met 420 golden cellen |
 | v1.26 | 2026-12-03 | Stap 10: resultaten SIM-02 (gemeten) en SIM-04 (voorlopig) uit `reports/sim-2026-12-03-5a587fb/` |

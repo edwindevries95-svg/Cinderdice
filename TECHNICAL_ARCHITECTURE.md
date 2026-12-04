@@ -639,6 +639,11 @@ ander pad muteert `ProfileState` tijdens een run.
   `capRaise` in BalanceConfig (in v1.0 niet gebruikt).
 - Afronding: `Double`, per slag één keer afronden met `.toNearestOrAwayFromZero` (T6).
 - `BalanceConfig.hash` komt in elk simulatierapport (TEST_STRATEGY §8) en in elke RunState (`balanceHash`).
+- **Varianten in het geheugen** (F4-90, GitHub-issue 23): de secties van `BalanceConfig` zijn buiten het type alleen-lezen. Een
+  configuratie ontstaat alleen via `decode` (bestand) of `with { $0.sectie.veld = … }` (getypeerd, geen stringpaden). `with`
+  vervangt de gewijzigde secties in de bron-JSON en doet opnieuw `decode`: strikte sleutels, invarianten, een nieuwe `source`
+  (die de `@`-verwijzingen van de content lezen) en een nieuwe `hash`. Een lege wijziging geeft dezelfde configuratie.
+  De content wordt niet opnieuw tegen de variant gevalideerd (daarvoor is de database nodig).
 - Laden is **strikt**: onbekende of ontbrekende keys zijn een fout; keys die met `_` beginnen zijn commentaar.
   Bij het laden controleert `checkInvariants` o.a. dat de slotgroei binnen `caps.combatSlotsMax` blijft, percentages
   binnen 0–1 liggen, zeldzaamheidskansen per verdieping optellen tot 1 en heldbasiswaarden onder de plafonds liggen.

@@ -80,12 +80,12 @@ public enum CombatSimulator {
     }
 
     /// A copy of `balance` with sudden death changed (in memory only).
-    public static func suddenDeath(_ balance: BalanceConfig, enabled: Bool, start: Int? = nil, bossStart: Int? = nil) -> BalanceConfig {
-        var b = balance
-        b.suddenDeath.enabled = enabled
-        if let start { b.suddenDeath.startRound = start }
-        if let bossStart { b.suddenDeath.bossStartRound = bossStart }
-        return b
+    public static func suddenDeath(_ balance: BalanceConfig, enabled: Bool, start: Int? = nil, bossStart: Int? = nil) throws -> BalanceConfig {
+        try balance.with {
+            $0.suddenDeath.enabled = enabled
+            if let start { $0.suddenDeath.startRound = start }
+            if let bossStart { $0.suddenDeath.bossStartRound = bossStart }
+        }
     }
 
     /// SHA-256 of the canonical encoding of a configuration as it is used in memory (for variants of a loaded file).
@@ -211,7 +211,7 @@ public enum CombatSimulator {
     /// The measurement series of one scenario: `n` fights, rounds 1…`measureRounds` each.
     public static func roundDamage(_ index: Int, n: Int, database db: ContentDatabase, balance: BalanceConfig) throws -> RoundDamage {
         let sc = scenarios[index]
-        let measuring = suddenDeath(balance, enabled: false)
+        let measuring = try suddenDeath(balance, enabled: false)
         var out = RoundDamage(scenario: sc)
         for f in 0..<n {
             let run = try start(sc, seed: seed(scenario: index, fight: f), measurement: true, database: db, balance: measuring)
@@ -307,8 +307,8 @@ public enum CombatSimulator {
                 Variant(name: "\(s + 2)/\(b + 2)", enabled: true, start: s + 2, bossStart: b + 2)]
     }
 
-    public static func balance(_ base: BalanceConfig, _ v: Variant) -> BalanceConfig {
-        suddenDeath(base, enabled: v.enabled, start: v.start, bossStart: v.bossStart)
+    public static func balance(_ base: BalanceConfig, _ v: Variant) throws -> BalanceConfig {
+        try suddenDeath(base, enabled: v.enabled, start: v.start, bossStart: v.bossStart)
     }
 
     /// One fight of SIM-04.
@@ -333,7 +333,7 @@ public enum CombatSimulator {
     /// Plays every INT-05 cell of `profile` `reps` times with every variant (same seeds for all variants).
     public static func sim04(profile: RulesetProfile, reps: Int, database db: ContentDatabase, balance: BalanceConfig) throws -> [CellResult] {
         let vs = variants(balance)
-        let configs = vs.map { Self.balance(balance, $0) }
+        let configs = try vs.map { try Self.balance(balance, $0) }
         var out: [CellResult] = []
         for rep in 0..<reps {
             let cells = try GoldenMatrix.cells(profile: profile, database: db, balance: balance, seed: { sim04Seed(rep: rep, cell: $0) })
