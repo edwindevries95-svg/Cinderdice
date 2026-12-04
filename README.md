@@ -15,7 +15,7 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 |---|---|
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency), SwiftUI voor de app (vanaf Fase 5) |
-| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); stap 10 (simulator) afgerond: nulmeting `reports/sim-2026-12-03-5a587fb/` goedgekeurd; open: O-3, O-16 (G4), O-17 (G3); DECISION_LOG-audit verwerkt (v1.28, [rapport](docs/DECISION_LOG_AUDIT.md)); O-16-factoronderzoek afgerond (BALANCING §13.2), voorlopig besluit (c): baasbalans na Fase 5 (v1.30); F4-38..46 aanvaard, G3 per vijand (v1.31); F4-88 `onKill` alleen bij de eigen slag (v1.32); F4-89 Laatste Wake behalve statusschade (v1.33); F4-90 BalanceConfig-varianten via `with` (v1.34); Fase 5-ontwerp akkoord: F5-01..12, plan [docs/PHASE5_PLAN.md](docs/PHASE5_PLAN.md) v2.1 (v1.37); macOS-CI groen t/m `980daab` (gemeld 2026-12-04); Fase 5 stap 5.1 (bord en beweging, F5-13, v1.38) gereed en goedgekeurd (Linux en macOS); Fase 5 stap 5.2 (RunManager, `legalActions()`, savegame v3, het bewaarde v2-origineel; F5-14..F5-17, v1.39) gereed en goedgekeurd (Linux en macOS); **Fase 5 stap 5.3 (Poort, Stille Weg, Zegenschrijn, Bloedpad, Smeltkroes; gevechten via de RunManager; F5-18..F5-26, v1.40) gereed en goedgekeurd (Linux en macOS, 412/412; macOS met `Tools/ci_fast.sh` bij `8527454`)**; F5-27: `Tools/ci_fast.sh` is de standaard-CI (v1.41); issue #21 afgehandeld: F4-47..F4-68 expliciet aanvaard (v1.42) |
+| **Status** | Fase 1–4 gereed (Fase 4 afgerond bij `ddd4e25`; open balansvragen O-3, O-16, O-17 volgen met echte runs in Fase 5) · **Fase 5 (bord en runstructuur) in uitvoering:** plan [docs/PHASE5_PLAN.md](docs/PHASE5_PLAN.md); stap 5.1 (bord en beweging, F5-13), 5.2 (RunManager, `legalActions()`, savegame v3; F5-14..F5-17) en 5.3 (Poort, Stille Weg, Zegenschrijn, Bloedpad, Smeltkroes; gevechten via de RunManager; F5-18..F5-26) gereed en goedgekeurd; 412/412 tests groen op Linux en macOS (macOS gelijk aan Linux bij elke build); standaard-CI `Tools/ci_fast.sh` (F5-27); issue #21 afgehandeld (F4-47..F4-68 aanvaard, DECISION_LOG v1.42); volgende: stap 5.4 (beloningen en drops), na akkoord |
 | **Tests** | `Tools/ci_fast.sh` (standaard-CI, F5-27): **412/412 groen** op Linux (Swift 6.0.3, ~45 s) en macOS arm64 (Swift 6.4.2, 44 s) bij `8527454`: identieke contenthashes; golden bestanden (DT-12, DT-13, INT-05) gelijk |
 | **Content** | 387 content-ID's in packs; 105 `ready` in `expanded` (67 in `core`), de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
@@ -511,8 +511,8 @@ ernaar, en `check_doc_refs.py` controleert dat er geen ongedefinieerde ID's zijn
 | **SV** savegame | schema v1/v2, migraties, corrupte bestanden, inhoudelijke laadcontrole, crashes bij elke schrijfstap, afsluiting, referentiefixture met velddekking, bevroren fixtures (SV-06) en schemavingerafdruk (SV-25) | oude saves blijven laden, niets gaat stil verloren of dubbel |
 | **SIM / PLAY / UX / PF** | simulator, speeltests, UI, performance | volgen in latere fasen |
 
-Huidige stand: **360 tests groen** (359 CinderCore + 1 CinderExpansion) op Linux; macOS 356/356 bij `cff40cc`. De contenthashes
-zijn op beide platforms identiek: core `f125cb6c…`, expanded `b4865cf5…`, lab `9a0230af…`.
+Huidige stand (2026-12-04): **412 tests groen** (411 CinderCore + 1 CinderExpansion) op Linux en macOS (macOS met `Tools/ci_fast.sh` bij `8527454`).
+De contenthashes zijn op beide platforms identiek: core `47ebd1837755d16e…`, expanded `651abe61567e63fa…`, lab `fc9becfd9551b8d7…`.
 
 ---
 
