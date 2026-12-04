@@ -15,9 +15,9 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 |---|---|
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency), SwiftUI voor de app (vanaf Fase 5) |
-| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); stap 10 (simulator) afgerond: nulmeting `reports/sim-2026-12-03-5a587fb/` goedgekeurd; open: O-3, O-16 (G4), O-17 (G3); DECISION_LOG-audit verwerkt (v1.28, [rapport](docs/DECISION_LOG_AUDIT.md)); O-16-factoronderzoek afgerond (BALANCING §13.2), voorlopig besluit (c): baasbalans na Fase 5 (v1.30); F4-38..46 aanvaard, G3 per vijand (v1.31); F4-88 `onKill` alleen bij de eigen slag (v1.32); F4-89 Laatste Wake behalve statusschade (v1.33); F4-90 BalanceConfig-varianten via `with` (v1.34); Fase 5-ontwerp akkoord: F5-01..12, plan [docs/PHASE5_PLAN.md](docs/PHASE5_PLAN.md) v2.1 (v1.37); macOS-CI groen t/m `980daab` (gemeld 2026-12-04); Fase 5 stap 5.1 (bord en beweging, F5-13, v1.38) gereed en goedgekeurd (Linux en macOS); Fase 5 stap 5.2 (RunManager, `legalActions()`, savegame v3, het bewaarde v2-origineel; F5-14..F5-17, v1.39) gereed en goedgekeurd (Linux en macOS); **Fase 5 stap 5.3 (Poort, Stille Weg, Zegenschrijn, Bloedpad, Smeltkroes; gevechten via de RunManager; F5-18..F5-26, v1.40) gereed op Linux; wacht op de macOS-controle** |
-| **Tests** | `Tools/ci.sh`: **360/360 groen** op Linux (Swift 6.0.3), inclusief de simulatortests van stap 10; macOS (arm64) **360/360 groen** bij `46b2dce`: identieke contenthashes, golden bestanden (DT-12, DT-13, INT-05) gelijk |
-| **Content** | 387 content-ID's in packs; 100 `ready` in `expanded` (62 in `core`), de rest `stub` |
+| **Status** | Fase 1–3 gereed · **Fase 4 (gevechten) in uitvoering: stap 0–8 gereed, stap 9 (integratie) afgerond (9.1–9.5b; savegame v2 bevroren); stap 10 (simulator) afgerond: nulmeting `reports/sim-2026-12-03-5a587fb/` goedgekeurd; open: O-3, O-16 (G4), O-17 (G3); DECISION_LOG-audit verwerkt (v1.28, [rapport](docs/DECISION_LOG_AUDIT.md)); O-16-factoronderzoek afgerond (BALANCING §13.2), voorlopig besluit (c): baasbalans na Fase 5 (v1.30); F4-38..46 aanvaard, G3 per vijand (v1.31); F4-88 `onKill` alleen bij de eigen slag (v1.32); F4-89 Laatste Wake behalve statusschade (v1.33); F4-90 BalanceConfig-varianten via `with` (v1.34); Fase 5-ontwerp akkoord: F5-01..12, plan [docs/PHASE5_PLAN.md](docs/PHASE5_PLAN.md) v2.1 (v1.37); macOS-CI groen t/m `980daab` (gemeld 2026-12-04); Fase 5 stap 5.1 (bord en beweging, F5-13, v1.38) gereed en goedgekeurd (Linux en macOS); Fase 5 stap 5.2 (RunManager, `legalActions()`, savegame v3, het bewaarde v2-origineel; F5-14..F5-17, v1.39) gereed en goedgekeurd (Linux en macOS); **Fase 5 stap 5.3 (Poort, Stille Weg, Zegenschrijn, Bloedpad, Smeltkroes; gevechten via de RunManager; F5-18..F5-26, v1.40) gereed op Linux; macOS-run met `Tools/ci_fast.sh` groen (412/412) bij `8527454`, formeel akkoord volgt**; F5-27: `Tools/ci_fast.sh` is de standaard-CI (v1.41) |
+| **Tests** | `Tools/ci_fast.sh` (standaard-CI, F5-27): **412/412 groen** op Linux (Swift 6.0.3, ~45 s) en macOS arm64 (Swift 6.4.2, 44 s) bij `8527454`: identieke contenthashes; golden bestanden (DT-12, DT-13, INT-05) gelijk |
+| **Content** | 387 content-ID's in packs; 105 `ready` in `expanded` (67 in `core`), de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
 
 ---
@@ -412,37 +412,28 @@ De volledige architectuur, het state-model, het savegame-formaat en de effectvoc
 
 ### Alles in één keer (CI)
 ```bash
-Tools/ci.sh
-```
-Dit draait, vanuit de root van de repository:
-1. de documentverwijzingen (`check_doc_refs.py`);
-2. catalogus-ID's = pack-ID's (387);
-3. een toolchain-controle (op de Mac: Xcode actief?);
-4. `swift build`;
-5. `swift test`, met een telling per testtarget;
-6. contentvalidatie per profiel (`core`, `expanded`, `lab`), met de contenthash.
-
-Bij succes eindigt het met `tests: 360 geslaagd, 0 gefaald` en `CI groen.`.
-
-### Snellere CI (in beproeving, F5-27)
-```bash
 Tools/ci_fast.sh
 ```
-Dezelfde tests en validaties als `Tools/ci.sh`, in ongeveer een minuut in plaats van twaalf:
-- de tests worden één keer gebouwd in release (`-c release -Xswiftc -enable-testing`);
-- de testklassen draaien parallel, één werker per CPU-kern, elk met een volledig testlog;
-  `SaveV2FreezeTests` draait daarna apart en serieel;
-- de **testinventaris** (`swift test list`) moet gelijk zijn aan de `func test…()`-declaraties in de broncode,
-  en elke test moet precies één keer geslaagd zijn: een gefaalde, overgeslagen, afgebroken of niet-vermelde
-  test maakt de CI rood;
-- logs komen in een unieke werkmap (`mktemp`); `CINDER_WRITE_GOLDEN` mag niet gezet zijn.
+Dit is de standaard-CI (F5-27). Vanuit de root van de repository draait het in ongeveer een minuut:
+1. een zelftest van de testcontrole, de documentverwijzingen (`check_doc_refs.py`) en catalogus-ID's = pack-ID's (387);
+2. een toolchain-controle (op de Mac: Xcode actief?);
+3. één build van de tests in release (`-c release -Xswiftc -enable-testing`), plus de debug-`cinder-tool` voor DT-10;
+4. de **testinventaris** (`swift test list`), die gelijk moet zijn aan de `func test…()`-declaraties in de broncode;
+5. alle testklassen parallel (één werker per CPU-kern, elk met een volledig testlog), daarna `SaveV2FreezeTests` apart
+   en serieel. Elke test uit de inventaris moet precies één keer geslaagd zijn: een gefaalde, overgeslagen,
+   afgebroken of niet-vermelde test maakt de CI rood;
+6. contentvalidatie per profiel (`core`, `expanded`, `lab`), met de contenthash.
 
-`Tools/ci.sh` blijft de referentie totdat bewezen is dat beide hetzelfde controleren. Het bewijs:
+Logs komen in een unieke werkmap (`mktemp`); `CINDER_WRITE_GOLDEN` mag niet gezet zijn. Bij succes eindigt het met
+`tests: 412 geslaagd, 0 gefaald`, `inventaris: 412 verwacht = 412 uitgevoerd en geslaagd` en `CI groen.`.
+
+### Referentie-CI (langzaam)
 ```bash
-Tools/ci_compare.sh 2
+Tools/ci.sh
 ```
-Dit draait `Tools/ci.sh` één keer en `Tools/ci_fast.sh` twee keer, en vergelijkt de uitkomst per test, de
-telling per target, de contentvalidatie met contenthashes en de werkmap vooraf en achteraf.
+De oorspronkelijke CI: dezelfde controles, maar met `swift test` in debug en één test tegelijk (ongeveer 12 minuten),
+en zonder inventariscontrole. `Tools/ci_compare.sh [N]` draait beide en vergelijkt de uitkomst per test, de telling per
+target, de contentvalidatie met contenthashes en de werkmap vooraf en achteraf.
 
 ### Los bouwen en testen
 ```bash
@@ -586,7 +577,7 @@ Bij een conflict geldt: **DECISION_LOG > GAME_DESIGN > CONTENT_CATALOG/BALANCING
 ## 13. Werkwijze en conventies
 
 - **Kleine, geverifieerde stappen.** Elke fase heeft een plan met genummerde stappen. Een stap is pas klaar
-  als `Tools/ci.sh` groen is op Linux. Daarna draait de eigenaar `Tools/ci.sh` op de Mac, en wordt die
+  als `Tools/ci_fast.sh` groen is op Linux. Daarna draait de eigenaar `Tools/ci_fast.sh` op de Mac, en wordt die
   macOS-run vastgelegd in de roadmap.
 - **Besluiten worden vastgelegd.** Ontwerpkeuzes tijdens het bouwen worden F3-n/F4-n-besluiten in de
   DECISION_LOG, met hun bron in de documenten. Wat de documenten niet dragen, wordt een open beslissing

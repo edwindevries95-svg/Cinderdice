@@ -237,10 +237,10 @@ Protocol: vaste opdracht, notities per run (duur, begrip, momenten van verveling
 
 ## 11. CI en definitie van groen
 - Elke build: CV + UT + PT (kort) + DT + SV + INT + EX (+ REG vanaf Fase 7) op Linux en macOS.
-- `Tools/ci.sh` voert dit nu uit voor wat bestaat (documentreferenties, ID-check, build, `swift test`,
-  `cinder-tool validate` per profiel). Het blijft de **referentie** totdat `Tools/ci_fast.sh` bewezen
-  gelijkwaardig is (F5-27).
-- `Tools/ci_fast.sh` (F5-27, in beproeving) draait dezelfde tests en validaties in ongeveer een minuut:
+- **Standaard-CI: `Tools/ci_fast.sh`** (F5-27, goedgekeurd 2026-12-04; Linux en macOS groen, op de Mac 44 s).
+  `Tools/ci.sh` (documentreferenties, ID-check, build, `swift test` in debug, `cinder-tool validate` per
+  profiel; ~12 minuten) blijft ongewijzigd beschikbaar als langzame **referentie**.
+- `Tools/ci_fast.sh` draait dezelfde tests en validaties in ongeveer een minuut:
   - één build van de tests in release (`-c release -Xswiftc -enable-testing`), daarna geen nieuwe build
     meer;
   - **parallel per testklasse** (één werker per CPU-kern, de testbundel direct aangeroepen, een volledig
@@ -338,7 +338,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
-| v1.33 | 2026-12-04 | §11: `Tools/ci_fast.sh` (F5-27: release-tests, parallel per klasse, inventariscontrole) naast de referentie `Tools/ci.sh`; bewijs via `Tools/ci_compare.sh` |
+| v1.33 | 2026-12-04 | §11: `Tools/ci_fast.sh` (F5-27: release-tests, parallel per klasse, inventariscontrole) is de standaard-CI; `Tools/ci.sh` blijft referentie; bewijs via `Tools/ci_compare.sh` |
 | v1.32 | 2026-12-04 | Fase 5 stap 5.3: UT-TILE-01..05 gedefinieerd en geslaagd; SV-09/10 op het bord; UT-RUN-02 met keuze- en gevechtsacties |
 | v1.31 | 2026-12-04 | Fase 5 stap 5.2: SV-26..SV-29 gedefinieerd en geslaagd; SV-25 met `run_v3_fields.txt`; UT-RUN-01/02, DT-01/04 op het bord; UT-LINT ook over `Run/` |
 | v1.30 | 2026-12-04 | Fase 5 stap 5.1: UT-BRD-01..07 geslaagd; UT-LINT ook over `Board/` |

@@ -69,8 +69,8 @@ Cinderdice/
 │  └─ Tests/ CinderCoreTests/ · CinderExpansionTests/ · Fixtures/ (saves per schemaversie, golden traces)
 ├─ Tools/
 │  ├─ Simulator/                           # Swift-CLI op de echte CinderCore (T7)
-│  ├─ ci.sh                                # CI (referentie): doc-referenties, ID-check, build, tests, contentvalidatie
-│  ├─ ci_fast.sh · ci_testcheck.py · ci_compare.sh   # snellere CI met inventariscontrole + bewijs (F5-27)
+│  ├─ ci_fast.sh · ci_testcheck.py          # standaard-CI: release-tests parallel per klasse + inventariscontrole (F5-27)
+│  ├─ ci.sh · ci_compare.sh                 # langzame referentie-CI en vergelijking oud/nieuw
 │  ├─ catalog_to_packs.py · check_doc_refs.py   # catalogus → packs (stubs) en controles
 │  ├─ check_catalog_ids.py · combo_odds.py · round_ev.py   # analytische hulpmiddelen
 │  (cinder-tool: Swift-CLI in Packages/CinderCore: validate, seed, daily, make-fixtures, make-golden, simulate-combat)
@@ -824,7 +824,7 @@ ander pad muteert `ProfileState` tijdens een run.
   (alleen macOS); de ContentValidator en het ID-script draaien in elke build.
 - `Tools/ci.sh` draait: documentreferenties, catalogus-ID's = pack-ID's, `swift build`, `swift test` en
   `cinder-tool validate` voor core, expanded en lab (+ catalogusvergelijking). Het blijft de referentie;
-  `Tools/ci_fast.sh` (F5-27, in beproeving) draait dezelfde tests in release, parallel per testklasse, met
+  **Standaard-CI** is `Tools/ci_fast.sh` (F5-27, goedgekeurd): dezelfde tests in release, parallel per testklasse, met
   een volledige inventariscontrole, in ongeveer een minuut; `Tools/ci_compare.sh` bewijst dat beide dezelfde
   uitkomst geven.
 - **Cloudsessie:** Swift 6.0.3 op Linux (x86_64). **Mac:** Xcode (niet alleen de Command Line Tools: die
