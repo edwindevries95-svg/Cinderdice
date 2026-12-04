@@ -86,10 +86,12 @@ final class SaveV2Tests: XCTestCase {
         // Pure: the same input gives the same output.
         XCTAssertEqual(try migratedV1(), migrated)
 
-        // The result is a valid v2 RunState.
-        let run = try migrated.decode(RunState.self)
+        // The result is a valid v2 RunState: taken on to the current schema (v2 → v3 adds fields only, SV-26) it passes
+        // every invariant.
+        XCTAssertEqual(migrated["schemaVersion"], 2)
+        let run = try MigrationRegistry.production.migrate(migrated, kind: .run, from: 2, to: RunState.currentSchemaVersion)
+            .decode(RunState.self)
         XCTAssertEqual(run.invariantViolations(), [])
-        XCTAssertEqual(run.schemaVersion, 2)
 
         // No v1 field disappears without being listed in v1ToV2Changes.
         let v1 = try SaveEnvelope.parse(try fixture("run_v1")).payload
@@ -143,10 +145,10 @@ final class SaveV2Tests: XCTestCase {
             XCTAssertThrowsError(try m.save(new, as: "active_run.json"), "\(step)")
             let loaded = try XCTUnwrap(try manager().load(RunState.self, from: "active_run.json"), "\(step)")
             if loaded.document == new {
-                XCTAssertFalse(loaded.notes.contains(.migrated(from: 1, to: 2)), "\(step)")
+                XCTAssertFalse(loaded.notes.contains(.migrated(from: 1, to: RunState.currentSchemaVersion)), "\(step)")
             } else {
                 XCTAssertEqual(loaded.document, old, "\(step): neither the old nor the new state")
-                XCTAssertTrue(loaded.notes.contains(.migrated(from: 1, to: 2)), "\(step)")
+                XCTAssertTrue(loaded.notes.contains(.migrated(from: 1, to: RunState.currentSchemaVersion)), "\(step)")
             }
             XCTAssertEqual(quarantined(), [], "\(step): nothing was broken")
         }
@@ -203,7 +205,7 @@ final class SaveV2Tests: XCTestCase {
         // After the fix (the production chain) the same file loads.
         let fixed = try XCTUnwrap(try manager().load(RunState.self, from: "active_run.json"))
         XCTAssertEqual(fixed.source, .primary)
-        XCTAssertEqual(fixed.notes.first, .migrated(from: 1, to: 2))
+        XCTAssertEqual(fixed.notes.first, .migrated(from: 1, to: RunState.currentSchemaVersion))
     }
 
     // MARK: SV-22
@@ -327,13 +329,13 @@ final class SaveV2Tests: XCTestCase {
             }
             let envelope = SaveEnvelope(kind: .run, schemaVersion: 1, appVersion: "0.2", contentHash: nil, savedAt: "x", payload: v1)
             let (run, _, notes) = try manager().decode(RunState.self, data: envelope.data)
-            XCTAssertEqual(notes, [.migrated(from: 1, to: 2)], "case \(i)")
+            XCTAssertEqual(notes, [.migrated(from: 1, to: RunState.currentSchemaVersion)], "case \(i)")
             XCTAssertEqual(run.invariantViolations(), [], "case \(i)")
             XCTAssertEqual(run.budget.counts, expected.mapValues { $0.intValue! }, "case \(i)")
             XCTAssertEqual(run.counters.resources, .zero)
             XCTAssertTrue(run.hero.gear.values.allSatisfy { $0.lines.isEmpty })
-            // And it saves and reloads as v2 without notes.
-            let resaved = SaveEnvelope(kind: .run, schemaVersion: 2, appVersion: "t", contentHash: nil, savedAt: "x",
+            // And it saves and reloads in the current schema without notes.
+            let resaved = SaveEnvelope(kind: .run, schemaVersion: RunState.currentSchemaVersion, appVersion: "t", contentHash: nil, savedAt: "x",
                                        payload: try JSONValue.encode(run))
             XCTAssertEqual(try manager().decode(RunState.self, data: resaved.data).0, run)
         }

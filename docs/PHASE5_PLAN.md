@@ -2,8 +2,8 @@
 
 Status: **plan v2.1, goedgekeurd** · 2026-12-04 (ontwerp van Fase 5 akkoord; O-20 → F5-12). Plan v1 is als uitgangspunt goedgekeurd. v2 verwerkt O-18 → F5-07 en
 O-19 → F5-08, en legt de technische voorstellen vast (F5-09..F5-11). Daarnaast voegt v2 per stap de acceptatietests en
-foutscenario's toe. **Voortgang:** stap 5.1 (bord en beweging, F5-13) gereed op Linux, wacht op de macOS-controle. Elke volgende stap begint pas na de macOS-controle van de vorige.
-Besluiten: DECISION_LOG §3.3 (F5-01..F5-12).
+foutscenario's toe. **Voortgang:** stap 5.1 (bord en beweging, F5-13) gereed en goedgekeurd (Linux en macOS, 376 tests). Stap 5.2 (RunManager, savegame v3, v2-kopie; F5-14..F5-17) gereed op Linux, wacht op de macOS-controle. Elke volgende stap begint pas na de macOS-controle van de vorige.
+Besluiten: DECISION_LOG §3.3 (F5-01..F5-17).
 Basis: DEVELOPMENT_ROADMAP (Fase 5), GAME_DESIGN §3, §4, §8–§10, CONTENT_CATALOG §1, §2, §11, BALANCING §8, §9,
 TECHNICAL_ARCHITECTURE §5.1, §7.1, §9, TEST_STRATEGY, en de code van Fase 2–4 (`Packages/CinderCore`).
 
@@ -172,6 +172,19 @@ Na elke stap: volledige CI.
      buiten de laadvolgorde en dient alleen als bewaard origineel. De bestaande foutmelding blijft.
 - **Golden (F5-11):** de opnieuw gemaakte golden bestanden worden vergeleken. Uitkomsten, HP, cursors en
   `eventsSHA256` moeten gelijk zijn; alleen de hashvelden mogen verschillen. Dit komt met een DECISION_LOG-vermelding.
+- **Uitvoering (F5-14..F5-17):**
+  - Gerealiseerd: UT-RUN-01/02, DT-01/04 op het bord, SV-25..SV-29 en foutscenario's 1–7 (`RunManagerTests`).
+    Golden opnieuw gemaakt: alleen hashvelden verschillen (F5-17).
+  - **Afwijkingen van dit plan:**
+    - "Het afhandelen van een vakje": er is nog geen aparte fase `resolvingTile`. Alle vakjes zijn neutraal tot 5.3;
+      `confirmMovement` meldt `tileReached` en gaat terug naar `awaitingRoll`. De afhandeling volgt in 5.3.
+    - De laatste Poort heeft tot 5.9 geen legale actie (de preview blijft staan).
+    - De kopie heet `<naam>.v<oude versie>`: ook een run die vanaf v1 migreert, krijgt een kopie (`.v1`).
+    - "Hernoeming die nooit overschrijft" is uitgevoerd als harde link (`link`, faalt bij een bestaand doel) plus het
+      verwijderen van het tijdelijke bestand.
+    - Verwijderen van de kopie volgt in 5.9.
+    - Bestaande v2-tests zijn omgezet naar v3 (DT-13: de gemigreerde fixture terug in v2-vorm geeft de vastgepinde
+      bytes; SV-25: v2-vingerafdruk vastgepind, v3 apart).
 
 ### 5.3 Eenvoudige vakjes en gevechten op het bord
 - **Inhoud:**

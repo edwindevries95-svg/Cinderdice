@@ -9,6 +9,9 @@ import XCTest
 ///   filled) equals `Fixtures/schema/run_v2_fields.txt`. A renamed, removed, retyped or added field changes it; an
 ///   added optional field with a safe default is allowed within v2, but only with a deliberate update of the file and
 ///   a DECISION_LOG entry (user decision 1). Everything is written in temporary directories only.
+/// Since step 5.2 (F5-05, F5-14): `run_v2_fields.txt` itself is pinned and stays as it is; the current schema v3 has its
+/// own fingerprint `run_v3_fields.txt`, which may only grow (additive) until v3 is frozen in step 5.11, and which holds
+/// every line of v2 plus only the fields the migration v2 → v3 lists.
 final class SaveV2FrozenTests: XCTestCase {
     var dir: URL!
 
@@ -47,7 +50,10 @@ final class SaveV2FrozenTests: XCTestCase {
     /// Every fixture is frozen and byte-identical to its pin, in the source tree and in the test bundle; no fixture
     /// exists without a pin.
     func test_SV_06_everyFixtureKeepsItsPinnedBytes() throws {
-        XCTAssertEqual(try hashes(source), SaveFixtures.frozen, "the committed fixtures are exactly the frozen ones")
+        // The frozen ones plus the golden migration v2 → v3 (SV-26; pinned when v3 is frozen in step 5.11, F5-14).
+        var committed = try hashes(source)
+        XCTAssertNotNil(committed.removeValue(forKey: "run_v2_migrated_v3.json"))
+        XCTAssertEqual(committed, SaveFixtures.frozen, "the committed fixtures are exactly the frozen ones")
         for (name, pinned) in SaveFixtures.frozen {
             XCTAssertEqual(SHA256.hex(try bundled("saves/\(name)")), pinned, name)
         }
@@ -113,12 +119,29 @@ final class SaveV2FrozenTests: XCTestCase {
 
     // MARK: SV-25: schema fingerprint
 
-    func committedFingerprint() throws -> [String] {
-        String(decoding: try bundled("schema/run_v2_fields.txt"), as: UTF8.self).split(separator: "\n").map(String.init)
+    func committedFingerprint(_ version: Int) throws -> [String] {
+        String(decoding: try bundled("schema/run_v\(version)_fields.txt"), as: UTF8.self).split(separator: "\n").map(String.init)
             .filter { !$0.hasPrefix("#") && !$0.isEmpty }
     }
 
-    func test_SV_25_theSchemaFingerprintOfRunStateV2IsFrozen() throws {
+    /// The v2 fingerprint is frozen byte for byte (F4-80, F5-05).
+    static let runV2FieldsSHA256 = "c84cbda9fcd7badd511fe40ff8451f926ac56c1661fb41c0b9b5ca61d513ac6d"
+
+    /// The v3 fingerprint holds the whole v2 fingerprint; what it adds belongs to a field the migration v2 → v3 lists.
+    func test_SV_25_theV2FingerprintIsFrozenAndV3OnlyAddsListedFields() throws {
+        XCTAssertEqual(SHA256.hex(try bundled("schema/run_v2_fields.txt")), Self.runV2FieldsSHA256)
+        let v2 = Set(try committedFingerprint(2)), v3 = Set(try committedFingerprint(3))
+        XCTAssertEqual(v2.subtracting(v3).sorted(), [], "v3 removes or retypes nothing of v2")
+        let listed = RunMigrations.v2ToV3Changes.map(\.path)
+        let added = v3.subtracting(v2).sorted()
+        XCTAssertFalse(added.isEmpty)
+        for line in added {
+            let path = String(line.prefix { $0 != ":" })
+            XCTAssertTrue(listed.contains { path == $0 || path.hasPrefix($0 + ".") }, "\(line) is not listed in v2ToV3Changes")
+        }
+    }
+
+    func test_SV_25_theSchemaFingerprintOfRunStateV3IsCommitted() throws {
         // The fixture loaded as after a restart, with every exception filled too (SaveV2FreezeTests.filled).
         try bundled("saves/run_v2.json").write(to: dir.appendingPathComponent("active_run.json"))
         let loaded = try XCTUnwrap(try SaveManager(directory: dir, appVersion: "test").load(
@@ -128,18 +151,18 @@ final class SaveV2FrozenTests: XCTestCase {
         XCTAssertEqual(try FieldCoverage.report(run).unused, [:], "every field is filled")
         // `extensions` is free-form JSON by design (TECH §9): only the field itself belongs to the schema.
         let actual = try FieldCoverage.fingerprint(run, opaque: ["extensions"])
-        let expected = try committedFingerprint()
+        let expected = try committedFingerprint(RunState.currentSchemaVersion)
         let (removed, added) = FieldCoverage.diff(expected: expected, actual: actual)
         if !removed.isEmpty || !added.isEmpty {
-            let out = dir.deletingLastPathComponent().appendingPathComponent("run_v2_fields.actual.txt")
+            let out = dir.deletingLastPathComponent().appendingPathComponent("run_v3_fields.actual.txt")
             try (actual.joined(separator: "\n") + "\n").write(to: out, atomically: true, encoding: .utf8)
             XCTFail("""
-            The RunState v2 schema changed (SV-25, F4-80).
+            The RunState v3 schema changed (SV-25, F5-14).
             Removed or changed: \(removed)
             Added or changed: \(added)
-            Renaming, removing or changing the meaning of a field needs schema v3 with a migration. An added optional field
-            with a safe default may stay in v2: review \(out.path), copy its lines into Fixtures/schema/run_v2_fields.txt
-            and register the change in DECISION_LOG.
+            Until step 5.11 v3 may only grow: an added field with its v2 → v3 migration entry (v2ToV3Changes). Review
+            \(out.path), copy its lines into Fixtures/schema/run_v3_fields.txt and register the change in DECISION_LOG.
+            Removing, renaming or retyping a field is not allowed (run_v2_fields.txt stays frozen).
             """)
         }
         // Every line names a kind: no field is seen without a value.

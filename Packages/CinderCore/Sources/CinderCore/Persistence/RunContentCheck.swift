@@ -60,6 +60,18 @@ extension RunState {
             if let balance { v += BossRules(database: database, balance: balance).invariantViolations(self) }
         }
 
+        // v3 (step 5.2): a generated board keeps the structure of the BoardGenerator (corners, one Smous, size) and holds
+        // tiles only. A board from v2 (`shopIndex` nil, F5-16) is not checked: `beginRun` replaces it.
+        if board.isGenerated {
+            for (i, id) in board.tiles.enumerated() where database[id]?.kind != .tile { v.append("board tile \(i): \(id) is not a tile") }
+            if let balance {
+                do {
+                    try BoardGenerator(database: database, balance: balance, ruleset: ruleset)
+                        .validate(BoardLayout(tiles: board.tiles, shopIndex: board.shopIndex!))
+                } catch { v.append("board: \(error)") }
+            }
+        }
+
         for key in budget.counts.keys.sorted() {
             v += budgetViolations(key, budget.counts[key]!, database)
         }

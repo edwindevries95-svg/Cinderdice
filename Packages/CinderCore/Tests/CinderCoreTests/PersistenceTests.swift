@@ -181,17 +181,18 @@ final class PersistenceTests: XCTestCase {
         let m = manager()
         let run = try makeRun()
         var payload = try JSONValue.encode(run)
-        payload["schemaVersion"] = 3
+        let newer = RunState.currentSchemaVersion + 1
+        payload["schemaVersion"] = .int(Int64(newer))
         payload["futureField"] = "x"
-        let future = SaveEnvelope(kind: .run, schemaVersion: 3, appVersion: "9.0", contentHash: nil, savedAt: "2030-01-01T00:00:00Z", payload: payload)
+        let future = SaveEnvelope(kind: .run, schemaVersion: newer, appVersion: "9.0", contentHash: nil, savedAt: "2030-01-01T00:00:00Z", payload: payload)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try future.data.write(to: m.url("active_run.json"))
 
         XCTAssertThrowsError(try m.load(RunState.self, from: "active_run.json")) {
-            XCTAssertEqual($0 as? SaveManager.Error, .newerSchema(file: "active_run.json", found: 3, supported: 2))
+            XCTAssertEqual($0 as? SaveManager.Error, .newerSchema(file: "active_run.json", found: newer, supported: RunState.currentSchemaVersion))
         }
         XCTAssertThrowsError(try m.save(run, as: "active_run.json")) {
-            XCTAssertEqual($0 as? SaveManager.Error, .newerSchema(file: "active_run.json", found: 3, supported: 2))
+            XCTAssertEqual($0 as? SaveManager.Error, .newerSchema(file: "active_run.json", found: newer, supported: RunState.currentSchemaVersion))
         }
         XCTAssertEqual(try Data(contentsOf: m.url("active_run.json")), future.data, "file untouched")
         XCTAssertEqual(try quarantined(), [], "a newer save is never quarantined")
@@ -244,16 +245,16 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(run.seed, SaveFixtures.seed)
         XCTAssertEqual(run.hero.dice.first?.origin, .heirloom)
         XCTAssertEqual(run.turn, 3)
-        XCTAssertTrue(runNotes.contains(.migrated(from: 1, to: 2)), "\(runNotes)")
+        XCTAssertTrue(runNotes.contains(.migrated(from: 1, to: RunState.currentSchemaVersion)), "\(runNotes)")
         XCTAssertFalse(runNotes.contains { if case .unknownID = $0 { return true }; return false }, "\(runNotes)")
         // v1 → v2 adds empty v2 fields and keeps everything else.
         XCTAssertEqual(run.counters.resources, .zero)
         XCTAssertEqual(run.hero.statGainsMilli, [:])
 
-        // The v2 fixture (in development until Fase 4 step 9) loads without migration.
+        // The frozen v2 fixture migrates to v3 (F5-05, SV-26).
         let (run2, run2Envelope, run2Notes) = try m.decode(RunState.self, data: try fixture("run_v2"), database: db)
         XCTAssertEqual(run2Envelope.schemaVersion, 2)
-        XCTAssertFalse(run2Notes.contains { if case .migrated = $0 { return true }; return false })
+        XCTAssertTrue(run2Notes.contains(.migrated(from: 2, to: 3)), "\(run2Notes)")
         XCTAssertEqual(run2.runID, SaveFixtures.runID)
 
         let (profile, _, _) = try m.decode(ProfileState.self, data: try fixture("profile_v1"), database: db)

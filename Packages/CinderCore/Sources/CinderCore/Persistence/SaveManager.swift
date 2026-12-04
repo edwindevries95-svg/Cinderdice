@@ -14,6 +14,11 @@ public struct SaveManager: Sendable {
     let clock: @Sendable () -> Date
     /// Test hook for SV-04: called after each write step; throwing simulates a crash at that point.
     var faultInjection: (@Sendable (WriteStep) throws -> Void)?
+    /// Test hook for F5-08: called after each step of preserving a migrated original; throwing simulates a crash there.
+    var preservationFault: (@Sendable (PreserveStep) throws -> Void)?
+
+    /// F5-08: the steps of writing the one extra copy of a migrated original (`<name>.v<version>`).
+    public enum PreserveStep: Sendable, Equatable, CaseIterable { case wroteTemporary, linked }
 
     /// P-2: `.tmp` is flushed to disk (fsync) before `wroteTemporary`; the directory after the last rename.
     public enum WriteStep: Sendable, Equatable, CaseIterable {
@@ -36,6 +41,9 @@ public struct SaveManager: Sendable {
         /// P-1: primary and backup are intact but this version cannot read them (migration, decoding, invariants).
         /// The files stay where they are; copies with the reason are in `corrupt/`.
         case incompatible(file: String, reasons: [String], copies: [String])
+        /// F5-08: a run was migrated but the one extra copy of its original could not be written. Nothing was loaded and
+        /// nothing on disk changed except a removed temporary file; loading again retries.
+        case preservationFailed(file: String, reason: String)
 
         public var description: String {
             switch self {
@@ -46,6 +54,7 @@ public struct SaveManager: Sendable {
             case .wrongKind(let f, let e, let found): return "\(f) holds a \(found) save, expected \(e)"
             case .incompatible(let f, let reasons, let c):
                 return "\(f) is intact but cannot be read by this version (\(reasons.joined(separator: "; "))); copies: \(c.joined(separator: ", "))"
+            case .preservationFailed(let f, let r): return "\(f) was not loaded: the copy of its original before migration could not be written (\(r))"
             }
         }
     }
@@ -66,6 +75,10 @@ public struct SaveManager: Sendable {
         case balanceHashChanged(saved: String, current: String)
         case remappedID(old: ContentID, new: ContentID)
         case unknownID(ContentID)
+        /// F5-08: the original bytes of a migrated run were copied to `file` (kept until the run ends for good).
+        case preservedOriginal(file: String)
+        /// F5-08: a copy of an original already existed; it was left exactly as it was.
+        case originalAlreadyPreserved(file: String)
 
         public var description: String {
             switch self {
@@ -79,6 +92,8 @@ public struct SaveManager: Sendable {
             case .balanceHashChanged(let a, let b): return "balance changed since saving (\(a.prefix(8)) → \(b.prefix(8)))"
             case .remappedID(let o, let n): return "deprecated ID \(o) → \(n)"
             case .unknownID(let id): return "unknown content ID \(id) (kept as is)"
+            case .preservedOriginal(let f): return "kept the original before migration as \(f)"
+            case .originalAlreadyPreserved(let f): return "the original before migration is already kept as \(f)"
             }
         }
     }
@@ -213,10 +228,17 @@ public struct SaveManager: Sendable {
             return nil
         }
 
+        // F5-08: a migrated run keeps one extra copy of its original bytes before anything else happens.
+        func preserved(_ e: SaveEnvelope, _ data: Data) throws -> [Note] {
+            guard D.saveKind == .run, e.schemaVersion < D.currentSchemaVersion else { return [] }
+            return [try preserveOriginal(data, of: name, version: e.schemaVersion)]
+        }
+
         // 1. Primary.
         if let data = fm.contents(atPath: primary.path) {
             if let (d, e, n) = try attempt(primary, data) {
-                return Loaded(document: d, source: .primary, envelope: e, notes: notes + n)
+                let p = try preserved(e, data)
+                return Loaded(document: d, source: .primary, envelope: e, notes: notes + n + p)
             }
         }
         let primaryGone = !fm.fileExists(atPath: primary.path)
@@ -230,8 +252,9 @@ public struct SaveManager: Sendable {
                 // Ties count as newer: `.tmp` is always written after the save that is now `.bak`.
                 if backupEnvelope.map({ tmpEnvelope.savedAt >= $0.savedAt }) ?? true {
                     if let (d, e, n) = try attempt(tmp, tmpData) {
+                        let p = try preserved(e, tmpData)
                         try fm.moveItem(at: tmp, to: primary)
-                        return Loaded(document: d, source: .temporary, envelope: e, notes: notes + [.recoveredTemporary] + n)
+                        return Loaded(document: d, source: .temporary, envelope: e, notes: notes + [.recoveredTemporary] + n + p)
                     }
                 }
             } else {
@@ -243,8 +266,9 @@ public struct SaveManager: Sendable {
         // 3. Backup.
         if let data = fm.contents(atPath: backup.path) {
             if let (d, e, n) = try attempt(backup, data) {
+                let p = try preserved(e, data)
                 notes.append(.loadedFromBackup(reason: reasons.last ?? "\(name) is missing"))
-                return Loaded(document: d, source: .backup, envelope: e, notes: notes + n)
+                return Loaded(document: d, source: .backup, envelope: e, notes: notes + n + p)
             }
         }
         if reasons.isEmpty { return nil }
@@ -297,6 +321,40 @@ public struct SaveManager: Sendable {
     public struct ContentError: Swift.Error, CustomStringConvertible {
         public let violations: [String]
         public var description: String { "does not fit the loaded content: \(violations.joined(separator: "; "))" }
+    }
+
+    // MARK: The original of a migrated run (F5-08)
+
+    /// The one extra copy of the original of `name` before migration from `version`.
+    public func preservedOriginalURL(_ name: String, version: Int) -> URL { url("\(name).v\(version)") }
+
+    /// F5-08: writes `data` (exactly the bytes that were loaded) to `<name>.v<version>`, unless that copy exists.
+    /// Durable (`.tmp` with fsync) and never overwriting: the final name is created with `link(2)`, which fails when it
+    /// exists. Saving never touches the copy (it is not in the save order and not in the load order), so a failed or a
+    /// repeated save cannot change or remove it. Throws `preservationFailed` and leaves no partial copy behind.
+    func preserveOriginal(_ data: Data, of name: String, version: Int) throws -> Note {
+        let fm = FileManager.default
+        let target = preservedOriginalURL(name, version: version)
+        let file = target.lastPathComponent
+        if fm.fileExists(atPath: target.path) { return .originalAlreadyPreserved(file: file) }
+        let tmp = target.appendingPathExtension("tmp")
+        do {
+            try? fm.removeItem(at: tmp)   // left by a crash during an earlier attempt
+            try Self.writeDurably(data, to: tmp)
+            try preservationFault?(.wroteTemporary)
+            guard link(tmp.path, target.path) == 0 else {
+                let code = errno
+                if code == EEXIST { try? fm.removeItem(at: tmp); return .originalAlreadyPreserved(file: file) }
+                throw CocoaError(.fileWriteUnknown, userInfo: [NSLocalizedDescriptionKey: "link failed: errno \(code)"])
+            }
+            try preservationFault?(.linked)
+            try fm.removeItem(at: tmp)
+            Self.syncDirectory(directory)
+            return .preservedOriginal(file: file)
+        } catch {
+            try? fm.removeItem(at: tmp)
+            throw Error.preservationFailed(file: name, reason: "\(error)")
+        }
     }
 
     /// Moves a file to `corrupt/<timestamp>-<name>`; never overwrites an earlier quarantined file.

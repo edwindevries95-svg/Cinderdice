@@ -44,7 +44,8 @@ final class SaveV2FreezeTests: XCTestCase {
     func test_theFixtureIsABossRunInProgressAndLoadsCleanly() throws {
         let loaded = try loadFixture()
         let run = loaded.document
-        XCTAssertEqual(loaded.notes, [])
+        // Since step 5.2 the v2 file migrates to v3 and its original bytes are kept next to it (F5-05, F5-08).
+        XCTAssertEqual(loaded.notes, [.migrated(from: 2, to: 3), .preservedOriginal(file: "active_run.json.v2")])
         XCTAssertEqual(loaded.source, .primary)
         XCTAssertEqual(loaded.envelope.schemaVersion, 2)
         XCTAssertEqual(run.schemaVersion, RunState.currentSchemaVersion)
@@ -69,6 +70,8 @@ final class SaveV2FreezeTests: XCTestCase {
     /// Fields the fixture leaves empty, each with the reason. Every other saved field is filled by the fixture; the
     /// format of these is checked by `test_theExceptionsRoundTripWithValues`.
     static let exceptions: [String: String] = [
+        "board.shopIndex": "a v2 run has no generated board; the first board step sets it (F5-10, F5-16, SV-27)",
+        "pendingMove": "a fight in progress has no movement preview; filled in phase movementPreview (UT-RUN-01, SV-29)",
         "combat.enemy.traits": "bosses have no traits (F4-77, CV-03); [ContentID] as in hero.blessings",
         "combat.enemySide.modifiers[].roundsLeft": "a boss only has permanent phase modifiers; the same TimedModifier is timed in combat.hero.modifiers[]",
         "combat.enemySide.modifiers[].source.iid": "the source of a phase modifier is the boss record, not a die; iid is filled in combat.hero.modifiers[]",
@@ -110,14 +113,14 @@ final class SaveV2FreezeTests: XCTestCase {
         let decoded = try json.decode(RunState.self)
         XCTAssertEqual(decoded, run)
         XCTAssertEqual(try JSONValue.encode(decoded).canonicalString(), json.canonicalString())
-        let envelope = SaveEnvelope(kind: .run, schemaVersion: 2, appVersion: "test", contentHash: nil, savedAt: "2026-12-01T12:00:00Z", payload: json)
+        let envelope = SaveEnvelope(kind: .run, schemaVersion: 3, appVersion: "test", contentHash: nil, savedAt: "2026-12-01T12:00:00Z", payload: json)
         let parsed = try SaveEnvelope.parse(envelope.data)
         XCTAssertEqual(parsed.data, envelope.data)
         XCTAssertEqual(try parsed.payload.decode(RunState.self), run)
     }
 
-    /// The fixture with every exception filled too: every field of RunState v2 holds a value (also the base of the
-    /// schema fingerprint, SV-25).
+    /// The fixture with every exception filled too: every field of RunState v3 holds a value (also the base of the
+    /// schema fingerprints, SV-25). Not a playable state: a board and a pending move next to a fight only fill the format.
     static func filled(_ fixture: RunState) -> RunState {
         var run = fixture
         let crown = run.hero.dice.first { $0.defID == "die.crown" }!.iid
@@ -140,18 +143,29 @@ final class SaveV2FreezeTests: XCTestCase {
         run.combat!.lastRolls.enemy!.roll.dice[0].iid = DieIID(1)
         run.combat!.lastRolls.enemy!.roll.dice[0].rule = .twin
         run.combat!.lastRolls.enemy!.roll.dice[0].special = "face.crown"
+        run.board.shopIndex = 3
+        run.pendingMove = PendingMove(roll: run.combat!.lastRolls.hero!.roll)
         return run
     }
 
     // MARK: DT-13
 
+    /// Since step 5.2 (F5-05): the migrated fixture loses nothing (written back in the v2 format it gives the committed
+    /// bytes), and a saved v3 file gives the same bytes again after load → save.
     func test_DT_13_savingTheLoadedFixtureAgainGivesTheSameBytes() throws {
         let committed = try bundled("saves/run_v2.json")
         let loaded = try loadFixture()
+        XCTAssertEqual(try SaveFixtures.runV2Envelope(loaded.document, appVersion: loaded.envelope.appVersion), committed,
+                       "the v2 → v3 migration keeps every byte of the v2 state")
         let manager = SaveManager(directory: dir.appendingPathComponent("resave"), appVersion: loaded.envelope.appVersion,
                                   clock: { SaveFixtures.savedAt })
-        try manager.save(loaded.document, as: "run_v2.json")
-        XCTAssertEqual(try Data(contentsOf: manager.url("run_v2.json")), committed, "load → save must give the committed bytes")
+        try manager.save(loaded.document, as: "a.json")
+        let v3 = try Data(contentsOf: manager.url("a.json"))
+        let again = try XCTUnwrap(try SaveManager(directory: manager.directory, appVersion: "test")
+            .load(RunState.self, from: "a.json", database: database, balance: balance))
+        XCTAssertEqual(again.notes, [])
+        try manager.save(again.document, as: "b.json")
+        XCTAssertEqual(try Data(contentsOf: manager.url("b.json")), v3, "load → save of a v3 file gives the same bytes")
     }
 
     func test_DT_13_theRecipeWritesTheFixtureBytes() throws {
@@ -247,7 +261,8 @@ final class SaveV2FreezeTests: XCTestCase {
         XCTAssertEqual(goldenTemporaries(), temporaries, "temporary golden directories are removed")
         XCTAssertEqual(Set(before.keys), ["saves/run_v1.json", "saves/run_v1_migrated_v2.json", "saves/run_v2.json", "saves/profile_v1.json",
                                           "saves/settings_v1.json", "golden/run_v2_continuation.json", "golden/dt12_fights.json",
-                                          "golden/int05_matrix.json", "schema/run_v2_fields.txt"])
+                                          "golden/int05_matrix.json", "schema/run_v2_fields.txt",
+                                          "saves/run_v2_migrated_v3.json", "schema/run_v3_fields.txt"])
     }
 
     // MARK: PT-09
@@ -284,27 +299,28 @@ final class SaveV2FreezeTests: XCTestCase {
     // MARK: Migration (SV-06)
 
     /// Every committed fixture of every version loads with a new SaveManager and freshly loaded content and balance;
-    /// run_v1 migrates to v2 (and only that), passes every check, and once saved loads as v2 without migration, equal
-    /// to the golden migration of SV-19.
+    /// run_v1 migrates to v3, passes every check, and once saved loads as v3 without migration, equal to the golden
+    /// migrations of SV-19 (v1 → v2) and SV-26 (v2 → v3).
     func test_SV_06_everyFixtureLoadsAndMigratesWithFreshObjects() throws {
         let v1 = try loadFixture("run_v1.json")
-        XCTAssertTrue(v1.notes.contains(.migrated(from: 1, to: 2)), "\(v1.notes)")
+        XCTAssertTrue(v1.notes.contains(.migrated(from: 1, to: 3)), "\(v1.notes)")
         XCTAssertFalse(v1.notes.contains { if case .unknownID = $0 { return true }; if case .incompatible = $0 { return true }; return false }, "\(v1.notes)")
         XCTAssertEqual(v1.envelope.schemaVersion, 1)
         XCTAssertEqual(v1.document.invariantViolations() + v1.document.contentViolations(database: database, balance: balance), [])
-        let golden = try JSONValue.parse(try bundled("saves/run_v1_migrated_v2.json"))
+        let golden = try MigrationRegistry.production.migrate(try JSONValue.parse(try bundled("saves/run_v1_migrated_v2.json")),
+                                                              kind: .run, from: 2, to: 3)
         XCTAssertEqual(try JSONValue.encode(v1.document).canonicalString(), golden.canonicalString(), "SV-19 golden through the SaveManager")
-        // Saved as v2, it loads without migration and unchanged.
+        // Saved as v3, it loads without migration and unchanged.
         let manager = SaveManager(directory: dir.appendingPathComponent("migrated"), appVersion: "test")
         try manager.save(v1.document, as: "active_run.json")
         let again = try XCTUnwrap(try SaveManager(directory: manager.directory, appVersion: "test")
             .load(RunState.self, from: "active_run.json", database: database, balance: balance))
         XCTAssertFalse(again.notes.contains { if case .migrated = $0 { return true }; return false })
         XCTAssertEqual(again.document, v1.document)
-        XCTAssertEqual(again.envelope.schemaVersion, 2)
+        XCTAssertEqual(again.envelope.schemaVersion, 3)
 
-        // The v2 fixture needs no migration; profile and settings (still v1) load as well.
-        XCTAssertEqual(try loadFixture().notes, [])
+        // The v2 fixture migrates to v3 (SV-26); profile and settings (still v1) load as well.
+        XCTAssertEqual(try loadFixture().notes, [.migrated(from: 2, to: 3), .preservedOriginal(file: "active_run.json.v2")])
         for name in ["profile_v1.json", "settings_v1.json"] {
             let sub = dir.appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)

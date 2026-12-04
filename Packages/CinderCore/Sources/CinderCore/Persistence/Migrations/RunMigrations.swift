@@ -2,7 +2,7 @@
 // the JSON payload: it reads nothing else, writes nothing and gives the same output for the same input (SV-19).
 
 public enum RunMigrations {
-    public static let all: [SaveMigration] = [v1ToV2]
+    public static let all: [SaveMigration] = [v1ToV2, v2ToV3]
 
     public struct Unsupported: Error, Equatable, CustomStringConvertible {
         public let reason: String
@@ -63,5 +63,27 @@ public enum RunMigrations {
             out["hero"] = hero
         }
         return out
+    }
+
+    /// What v3 adds to a v2 run (SV-19-style listing; F5-05, F5-16). No v2 field is removed or changed.
+    public static let v2ToV3Changes: [(path: String, change: String)] = [
+        ("board.shopIndex", "new, absent after migration: the v2 board was never generated (F5-16); tiles, position, beacons and shadows are kept unchanged and `beginRun` generates a v3 board when the run is on the board again"),
+        ("pendingMove", "new, absent: a v2 run has no movement preview (phase movementPreview is new in v3)"),
+        ("phase", "unchanged: the v2 phases awaitingRoll, combat, victory and defeat keep their meaning; a fight in progress stays one"),
+    ]
+
+    /// v2 → v3 (Fase 5 step 5.2). Pure; reads no RNG and generates no board (F5-10). It only checks that the payload is a
+    /// v2 run: an object with a board and a v2 phase, and none of the v3 fields.
+    static let v2ToV3 = SaveMigration(kind: .run, from: 2) { v2 in
+        guard v2.objectValue != nil else { throw Unsupported(reason: "payload is not an object") }
+        guard v2["board"]?.objectValue != nil else { throw Unsupported(reason: "board is not an object") }
+        let v2Phases: Set<String> = ["awaitingRoll", "combat", "victory", "defeat"]
+        guard let phase = v2["phase"]?.stringValue, v2Phases.contains(phase) else {
+            throw Unsupported(reason: "phase \(v2["phase"].map { "\($0)" } ?? "missing") is not a v2 phase")
+        }
+        if v2["pendingMove"] != nil || v2["board"]?["shopIndex"] != nil {
+            throw Unsupported(reason: "a v2 run cannot hold the v3 fields pendingMove or board.shopIndex")
+        }
+        return v2
     }
 }

@@ -75,6 +75,19 @@ extension RunState: SaveDocument {
             v.append("negative statistic")
         }
         if let combat { v += combat.invariantViolations(heroHP: hero.hp) }
+        // v3 (step 5.2): the movement preview holds exactly one movement roll, and only on a generated board.
+        if (phase == .movementPreview) != (pendingMove != nil) { v.append("phase \(phase.rawValue) with\(pendingMove == nil ? "out" : "") a pending move") }
+        if let move = pendingMove, move.roll.context != .movement { v.append("pending move is a \(move.roll.context) roll") }
+        if pendingMove != nil && !board.isGenerated { v.append("a pending move without a generated board") }
+        if board.tiles.isEmpty {
+            if board.position != 0 { v.append("board position \(board.position) without tiles") }
+            if board.shopIndex != nil { v.append("a Smous index without tiles") }
+        } else {
+            if !board.tiles.indices.contains(board.position) { v.append("board position \(board.position) outside the board") }
+            if let shop = board.shopIndex, !board.tiles.indices.contains(shop) || board.tiles[shop] != BoardGenerator.shopTile {
+                v.append("the Smous index \(shop) does not hold the Smous")
+            }
+        }
         if budget.counts.values.contains(where: { $0 < 0 }) { v.append("negative budget count") }
         let r = counters.resources
         if r.goldFromTriggersThisFloor < 0 || r.lastWakeUsed < 0 || r.statStepsThisFloor.values.contains(where: { $0 < 0 }) {

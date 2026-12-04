@@ -1,6 +1,7 @@
 import Foundation
 
-// Savegame schema v2 (TECH §7; v1 in Fase 2, v2 in Fase 4 step 2: CombatState v2, TriggerBudget, resource counters,
+// Savegame schema v3 (Fase 5 step 5.2, F5-05: board generation, movement preview; grows until step 5.11, F5-14).
+// Before: schema v2 (TECH §7; v1 in Fase 2, v2 in Fase 4 step 2: CombatState v2, TriggerBudget, resource counters,
 // run-permanent stat gains and concrete gear lines; migration v1 → v2 in Persistence/Migrations). These are data
 // definitions: the systems that change them during play (board, combat, shops) are built in Fase 3–5.
 //
@@ -131,6 +132,22 @@ public struct BoardState: Codable, Equatable, Sendable {
     public var position: Int
     public var beacons: [Int]
     public var shadows: [Int]
+    /// v3: index of the Smous (F5-01). `nil` = no generated board yet: a new run, or a run migrated from v2 whose board
+    /// was never generated (F5-16). The RunManager's `beginRun` generates the board (F5-10, F5-15).
+    public var shopIndex: Int?
+
+    public init(tiles: [ContentID], position: Int, beacons: [Int], shadows: [Int], shopIndex: Int? = nil) {
+        self.tiles = tiles; self.position = position; self.beacons = beacons; self.shadows = shadows; self.shopIndex = shopIndex
+    }
+
+    /// True once the BoardGenerator made this board (v3).
+    public var isGenerated: Bool { shopIndex != nil }
+}
+
+/// v3: a movement roll waiting for confirmation (phase `movementPreview`, GAME_DESIGN §4.2).
+public struct PendingMove: Codable, Equatable, Sendable {
+    public var roll: RollResult
+    public init(roll: RollResult) { self.roll = roll }
 }
 
 public struct HeirloomLoadout: Codable, Equatable, Sendable {
@@ -187,13 +204,14 @@ public struct RunStatistics: Codable, Equatable, Sendable {
     public static let zero = RunStatistics(combatsWon: 0, floorsCleared: 0, goldEarned: 0, highestStrike: 0)
 }
 
-/// Phase of the run state machine. Fase 5 adds the phases of the board loop (a schema migration bumps the version).
-public enum RunPhase: String, Codable, Sendable { case awaitingRoll, combat, victory, defeat }
+/// Phase of the run state machine (F5-09: a string enum; a phase with data has its own optional field, like `combat`).
+/// v3 adds `movementPreview` (with `pendingMove`); later Fase 5 steps add theirs (F5-14: v3 grows until step 5.11).
+public enum RunPhase: String, Codable, Sendable { case awaitingRoll, movementPreview, combat, victory, defeat }
 
 // MARK: RunState
 
 public struct RunState: Codable, Equatable, Sendable {
-    public static let currentSchemaVersion = 2
+    public static let currentSchemaVersion = 3
 
     public var schemaVersion: Int
     public var runID: UUID
@@ -215,6 +233,8 @@ public struct RunState: Codable, Equatable, Sendable {
     public var budget: TriggerBudget
     public var stats: RunStatistics
     public var combat: CombatState?
+    /// v3: the confirmed-but-not-yet-walked movement roll; set exactly in phase `movementPreview`.
+    public var pendingMove: PendingMove?
     public var nextDieIID: Int
     /// EXPANSION module state by extension ID (TECH §3.2); unknown or missing blobs load as defaults.
     public var extensions: [String: JSONValue]

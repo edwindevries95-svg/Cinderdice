@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.23
+# CINDERDICE — Technische Architectuur v1.24
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -218,6 +218,24 @@ public final class RunManager {
 ```
 **Regel:** de UI zet een knop alleen aan als zijn actie in `legalActions()` staat; `apply` controleert
 hetzelfde opnieuw. Property-test: elke actie uit `legalActions()` slaagt; elke andere gooit (UT-RUN-02).
+
+**Opslagvorm van de fasen (F5-09, Fase 5 stap 5.2).** Het blok hierboven is de doelset van fasen en acties. In de code is
+`RunPhase` een **string-enum zonder geassocieerde waarden**; elke fase met eigen state heeft een **eigen optioneel veld**
+in `RunState` met de invariant "fase ⇔ state", zoals `combat` ⇔ `combat` (Fase 4). Zo blijft de save additief uit te
+breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
+- **Fasen:** `awaitingRoll`, `movementPreview` (state: `pendingMove`, de bewegingsworp), `combat`, `victory`, `defeat`.
+  De andere fasen uit het blok komen met hun stap (5.3 e.v.), elk met een eigen optioneel veld.
+- **Acties:** `beginRun` (F5-15: de enige legale actie zolang het bord niet gegenereerd is; maakt het bord uit de
+  stream `board`, F5-10), `rollMovement` (2 Padstenen, stream `movement`) en `confirmMovement` (passeren, Poort, landen;
+  bij een Poort onder de laatste verdieping eindigen de budgetten per verdieping en wordt het bord ververst, F5-13).
+- **`RunManager`** is een `struct` (zoals `CombatSession`): `apply` werkt op een kopie, toetst invarianten en de
+  inhoudelijke controle (F4-74) en legt dan pas vast; een actie buiten `legalActions()` gooit `illegalAction` en wijzigt
+  niets. `apply(_:savingTo:)` slaat na elke stap op via `SaveManager`; een mislukte save gooit `SaveFailed` en houdt de
+  stap in het geheugen (`hasUnsavedState`), `persist` probeert opnieuw zonder de stap te herhalen (F4-75).
+  `RunManager.resume` laadt en voert niets uit. Events: `RunEvent` (`boardGenerated`, `movementRolled`, `movement`,
+  `newFloor`, `tileReached`).
+- **Nog niet:** vakjeseffecten (5.3; `tileReached` heeft nog geen gevolg), gevechten via de RunManager (5.3), en de
+  laatste Poort: een preview die haar bereikt, heeft tot stap 5.9 geen legale actie (F5-03, F5-07, F5-12).
 
 ### 5.2 Gevecht in rondes (Dobbelslag)
 `CombatEngine.advance(_:until:)` speelt hele rondes af volgens GAME_DESIGN §6.1:
@@ -680,6 +698,19 @@ ander pad muteert `ProfileState` tijdens een run.
   een gewijzigd of ontbrekend bevroren bestand als fout. `Fixtures/schema/run_v2_fields.txt` is de schemavingerafdruk
   (SV-25): elk veldpad van `RunState` v2 met zijn JSON-soort. Een optioneel veld met een veilige standaard mag binnen
   v2 (vingerafdruk bewust bijwerken, DECISION_LOG); verwijderen, hernoemen of van betekenis veranderen vraagt v3.
+- **Savegame v3 (Fase 5 stap 5.2, F5-05, F5-14, F5-16, F5-17):** `RunState.currentSchemaVersion` = 3. v3 voegt alleen toe:
+  `board.shopIndex`, `pendingMove` en de fase `movementPreview`. `RunMigrations.v2ToV3` is puur, verbruikt geen RNG en
+  verandert alleen `schemaVersion`; het v2-bord blijft tot `beginRun` (F5-16). v3 groeit tijdens Fase 5 additief
+  (`schema/run_v3_fields.txt`, SV-25) en wordt in stap 5.11 bevroren. `make-fixtures` schrijft `run_v2.json` nog steeds
+  met het v2-recept (`SaveFixtures.runV2Envelope`), zodat de bevroren fixture herstelbaar blijft; een v3-referentiefixture
+  volgt bij het bevriezen. Golden migratie: `saves/run_v2_migrated_v3.json` (SV-26).
+- **Het bewaarde origineel (F5-08, stap 5.2):** slaagt een load van een run **met een migratie**, dan bewaart
+  `SaveManager` exact de gelezen bytes (uit primair, `.tmp` of `.bak`) als `<naam>.v<oude versie>` (voor een v2-save
+  `active_run.json.v2`): `writeDurably` naar `<kopie>.tmp`, dan een harde link die nooit overschrijft, het tijdelijke
+  bestand weg en een fsync van de map. Een bestaande kopie blijft ongemoeid (melding `originalAlreadyPreserved`);
+  mislukt het maken, dan faalt de load met `preservationFailed` zonder halve kopie (test-hook `preservationFault`). De
+  kopie staat buiten de save- en laadvolgorde en wordt nooit automatisch geladen. Verwijderen gebeurt alleen na een
+  definitief opgeslagen eindstaat, met een controle van de `runID` (stap 5.9).
 - **Golden bestanden (`Fixtures/golden/`, F4-78):** `run_v2_continuation.json` (de fixture uitgespeeld met "drink" en
   met "skip") en `dt12_fights.json` (DT-12), gemaakt met `cinder-tool make-golden`. Per bewaarpunt de SHA-256 van de
   opgeslagen bytes en van de events; ze gelden bij de content- en balanshash waarmee ze gemaakt zijn (R-6). Een andere
@@ -815,6 +846,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.24 | Fase 5 stap 5.2: §5.1 opslagvorm van de fasen (F5-09), `RunManager` met `beginRun`/`rollMovement`/`confirmMovement` (F5-15); §9 savegame v3 en het bewaarde origineel (F5-05, F5-08, F5-14, F5-16, F5-17) |
 | v1.23 | §5.2 stap 1: de volledige volgorde van de rondestart (F4-66 bevestigd); F4-84 exacte reikwijdte bevestigd |
 | v1.22 | O-6(a)–(d), (f) bevestigd (F4-82..F4-86): §5.2 Echo, `addEcho`, slagmodifiers uit worp-events, statusdood, gezel-cooldown |
 | v1.21 | O-7 besloten (F4-81): §5.2 en §6.1 `onLowHP(p)` definitief, elke schadebron controleert haar eigen daling |

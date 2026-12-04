@@ -188,6 +188,17 @@ public enum SaveFixtures {
         return out
     }
 
+    /// The schema v2 save of a run that has no v3 field set (no generated board, no pending move): the format of the
+    /// frozen `run_v2.json` (F4-80). Savegame v3 only adds fields to v2 (F5-05, F5-14), so this is the v3 payload with
+    /// version 2. Only for fixtures and tests that need a save as a player from before step 5.2 has it.
+    public static func runV2Envelope(_ run: RunState, appVersion: String = appVersion, savedAt: Date = savedAt) throws -> Data {
+        precondition(run.board.shopIndex == nil && run.pendingMove == nil && run.phase != .movementPreview, "not a v2 run")
+        var payload = try JSONValue.encode(run)
+        payload["schemaVersion"] = 2
+        return SaveEnvelope(kind: .run, schemaVersion: 2, appVersion: appVersion, contentHash: run.envelopeContentHash,
+                            savedAt: SaveManager.timestamp(savedAt), payload: payload).data
+    }
+
     public static func files(appVersion: String = appVersion) throws -> [(name: String, data: Data)] {
         let db = try PackLoader.load(profile: .expanded).database
         let balance = try BalanceConfig.load(profile: .expanded)
@@ -208,7 +219,8 @@ public enum SaveFixtures {
                          contentHash: d.envelopeContentHash, savedAt: SaveManager.timestamp(savedAt),
                          payload: try JSONValue.encode(d)).data
         }
-        return [("run_v\(RunState.currentSchemaVersion).json", try envelope(run)),
+        // run_v2.json stays the v2 recipe (frozen, F4-80); a v3 reference fixture follows when v3 is frozen (step 5.11, F5-14).
+        return [("run_v2.json", try runV2Envelope(run, appVersion: appVersion)),
                 ("profile_v\(ProfileState.currentSchemaVersion).json", try envelope(profile)),
                 ("settings_v\(Settings.currentSchemaVersion).json", try envelope(settings))]
     }
