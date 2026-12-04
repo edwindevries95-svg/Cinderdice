@@ -1,9 +1,9 @@
 # Fase 5 — Bord en runstructuur: implementatieplan
 
-Status: **plan v2, ter controle** · 2026-12-04. Plan v1 is als uitgangspunt goedgekeurd. v2 verwerkt O-18 → F5-07 en
+Status: **plan v2.1, goedgekeurd** · 2026-12-04 (ontwerp van Fase 5 akkoord; O-20 → F5-12). Plan v1 is als uitgangspunt goedgekeurd. v2 verwerkt O-18 → F5-07 en
 O-19 → F5-08, en legt de technische voorstellen vast (F5-09..F5-11). Daarnaast voegt v2 per stap de acceptatietests en
-foutscenario's toe. Fase 5 is **nog niet gestart**: na goedkeuring van dit plan begint uitsluitend stap 5.1.
-Besluiten: DECISION_LOG §3.3 (F5-01..F5-11).
+foutscenario's toe. **Stap 5.1 is vrijgegeven**; elke volgende stap begint pas na de macOS-controle van de vorige.
+Besluiten: DECISION_LOG §3.3 (F5-01..F5-12).
 Basis: DEVELOPMENT_ROADMAP (Fase 5), GAME_DESIGN §3, §4, §8–§10, CONTENT_CATALOG §1, §2, §11, BALANCING §8, §9,
 TECHNICAL_ARCHITECTURE §5.1, §7.1, §9, TEST_STRATEGY, en de code van Fase 2–4 (`Packages/CinderCore`).
 
@@ -78,16 +78,12 @@ t/m `ddd4e25` met dezelfde aantallen; dat heeft de gebruiker op 2026-12-04 gemel
 | F5-09 | Fasearchitectuur; hergebruik van CombatEngine, CombatSession en SaveManager | 5.2 e.v. |
 | F5-10 | Bord in de eerste RunManager-stap, deterministisch en atomisch; migratie en laden verbruiken geen RNG | 5.2 |
 | F5-11 | Golden opnieuw maken met een uitkomstvergelijking; CI-steekproef voorlopig 200 runs | 5.2 e.v., 5.11 |
+| F5-12 | Ook een exacte landing op de laatste Poort: geen goud, dezelfde overgangsregel | 5.1, 5.9 |
 
-**Nog ter bevestiging** (lezingen bij F5-07 en F5-08, zie DECISION_LOG):
-1. De verdieping blijft 10 en `floorsCleared` wordt 10 bij de laatste passage.
-2. "Succesvol beëindigd" betekent: de eindstaat (overwinning, nederlaag **of opgeven**) is zonder fout opgeslagen.
-3. **Nieuwe vraag O-20:**
-   - **De vraag:** wat gebeurt er als de worp op verdieping 10 **precies** op de Poort eindigt? Volgens F5-07 komt het
-     goud er niet bij, "omdat de held niet op de Poort landt". Bij een exacte worp landt de held er wel.
-   - **Voorstel:** ook dan geen goud. De beweging eindigt altijd bij de Poort, dus elke aankomst telt als de passage
-     van F5-07.
-   - **Status:** blokkeert alleen stap 5.9.
+**Bevestigd (2026-12-04):**
+- Bij de laatste passage blijft de verdieping 10 en wordt `floorsCleared` 10; er bestaat geen verdieping 11 (F5-07).
+- Een definitief opgeslagen eindstaat (overwinning, nederlaag, definitief opgeven/vluchten) mag de v2-kopie verwijderen. Tijdelijk afsluiten terwijl de run hervatbaar blijft, telt niet (F5-08).
+- Een exacte landing op de laatste Poort valt onder dezelfde regel, zonder goud (F5-12).
 
 ---
 
@@ -114,6 +110,7 @@ Na elke stap: volledige CI.
 - **Hergebruik:** RNG-streams `board`/`movement`, `RollPipeline`, `BalanceConfig.structure`.
 - **Afhankelijk van:** niets.
 - **Acceptatietests (UT-BRD-01..08):**
+  - op verdieping 10 stopt de beweging bij de Poort, zowel met resterende stappen als bij een exacte landing (F5-12);
   - 2d6-verdeling;
   - wrap-around;
   - passeren vs landen;
@@ -272,7 +269,7 @@ Na elke stap: volledige CI.
   - de afrekening (BALANCING §9.2, alleen naar `pending…`; het profiel volgt in Fase 7);
   - RunScore en RunStatistics;
   - het verwijderen van de v2-kopie (F5-08).
-- **Afhankelijk van:** 5.3, 5.8 en O-20.
+- **Afhankelijk van:** 5.3 en 5.8.
 - **Acceptatietests F5-07** (effecten én volgorde):
   - de held passeert de Poort op verdieping 10 met resterende stappen. Daarna geldt:
     - positie 0; de resterende stappen vervallen;
@@ -283,14 +280,24 @@ Na elke stap: volledige CI.
     - fase `combat` met een baasgevecht op `roundStart(1)`, met de schaduwbonus;
   - de **eventvolgorde** is exact: beweging gestopt → drankjeslading → heal → baasgevecht gestart (incl. `onBossStart`);
   - randgevallen: drankjeslading al op de capaciteit; HP al op max; HP zo laag dat de heal de volgorde zichtbaar maakt;
-  - er is precies één save, en die staat op het startpunt van het baasgevecht.
+  - er is precies één save, en die staat op het startpunt van het baasgevecht;
+  - **exacte landing (F5-12):** een worp die precies op de Poort eindigt, geeft dezelfde toestand en eventvolgorde als
+    een passage met resterende stappen, en ook geen goud;
+  - de verdieping blijft 10 en `floorsCleared` wordt 10.
+- **Invarianten (F5-07, toegevoegd aan de laadcontrole):**
+  - verdieping ≤ `floorsPerStage`;
+  - `floorsCleared` ≤ verdieping;
+  - `floorsCleared` = `floorsPerStage` alleen in het baasgevecht of in een eindstaat.
+
+  Een save die dit schendt, is incompatibel (P-1).
 - **Foutscenario's F5-07:**
   - een crash bij elke `WriteStep` van de overgang: daarna laadt óf de staat vóór de worp óf de staat bij de start van
     het baasgevecht, nooit iets ertussen;
   - opslaan en laden op de overgang geeft een identiek vervolg.
 - **Acceptatietests F5-08:**
-  - na een succesvol opgeslagen eindstaat wordt `<naam>.v2` verwijderd, maar alleen als de `runID` in de kopie gelijk is
-    aan die van de run.
+  - na een definitief opgeslagen eindstaat (overwinning, nederlaag, opgeven/vluchten) wordt `<naam>.v2` verwijderd, maar
+    alleen als de `runID` in de kopie gelijk is aan die van de run;
+  - het spel afsluiten en hervatten midden in een run verwijdert de kopie niet.
 - **Foutscenario's F5-08:**
   - het opslaan van de eindstaat mislukt: de kopie blijft;
   - een andere `runID`: de kopie blijft;
