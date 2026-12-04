@@ -429,8 +429,7 @@ Bij succes eindigt het met `tests: 360 geslaagd, 0 gefaald` en `CI groen.`.
 Tools/ci_fast.sh
 ```
 Dezelfde tests en validaties als `Tools/ci.sh`, in ongeveer een minuut in plaats van twaalf:
-- de tests worden één keer gebouwd in release (`-enable-testing`), zonder whole-module-optimalisatie, zodat een
-  kleine wijziging snel opnieuw bouwt;
+- de tests worden één keer gebouwd in release (`-c release -Xswiftc -enable-testing`);
 - de testklassen draaien parallel, één werker per CPU-kern, elk met een volledig testlog;
   `SaveV2FreezeTests` draait daarna apart en serieel;
 - de **testinventaris** (`swift test list`) moet gelijk zijn aan de `func test…()`-declaraties in de broncode,

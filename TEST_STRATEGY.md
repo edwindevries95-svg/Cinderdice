@@ -241,8 +241,8 @@ Protocol: vaste opdracht, notities per run (duur, begrip, momenten van verveling
   `cinder-tool validate` per profiel). Het blijft de **referentie** totdat `Tools/ci_fast.sh` bewezen
   gelijkwaardig is (F5-27).
 - `Tools/ci_fast.sh` (F5-27, in beproeving) draait dezelfde tests en validaties in ongeveer een minuut:
-  - één build van de tests in release (`-enable-testing`, zonder whole-module-optimalisatie), daarna geen
-    nieuwe build meer;
+  - één build van de tests in release (`-c release -Xswiftc -enable-testing`), daarna geen nieuwe build
+    meer;
   - **parallel per testklasse** (één werker per CPU-kern, de testbundel direct aangeroepen, een volledig
     XCTest-log per klasse); `SaveV2FreezeTests` daarna **serieel**, omdat die test tijdelijke mappen
     systeembreed telt;

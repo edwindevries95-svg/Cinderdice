@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Fast CI for Cinderdice (DECISION_LOG F5-27), on trial next to the reference Tools/ci.sh, which stays unchanged.
 # The same tests and validations, run faster, with a stricter check that every test really ran and passed:
-#   - tests are built once in release mode (-enable-testing, no whole-module optimisation so a small change
-#     rebuilds in seconds), then run with --skip-build; the debug cinder-tool that CombatResumeTests (DT-10)
-#     calls is built too;
+#   - tests are built once in release mode (-enable-testing; plain release settings, because Xcode's Swift Build
+#     always plans release as a whole-module build and fails with -no-whole-module-optimization), then run
+#     without rebuilding; the debug cinder-tool that CombatResumeTests (DT-10) calls is built too;
 #   - all test classes except SaveV2FreezeTests run in parallel: one worker per CPU core, each running one class
 #     at a time through the test bundle directly (`swift test --parallel` is not used: its result file cannot tell
 #     a skipped test from a passed one, and SwiftPM's .build lock would serialise parallel `swift test` calls);
@@ -63,7 +63,7 @@ swift --version
 
 step "Build (release tests, once)"
 cd Packages/CinderCore
-config=(-c release -Xswiftc -enable-testing -Xswiftc -no-whole-module-optimization)
+config=(-c release -Xswiftc -enable-testing)
 swift build "${config[@]}" --build-tests
 bin="$(swift build "${config[@]}" --show-bin-path)"
 tool="$bin/cinder-tool"
