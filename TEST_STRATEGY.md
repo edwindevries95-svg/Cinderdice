@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.32
+# CINDERDICE — Test Strategy v1.33
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -238,7 +238,23 @@ Protocol: vaste opdracht, notities per run (duur, begrip, momenten van verveling
 ## 11. CI en definitie van groen
 - Elke build: CV + UT + PT (kort) + DT + SV + INT + EX (+ REG vanaf Fase 7) op Linux en macOS.
 - `Tools/ci.sh` voert dit nu uit voor wat bestaat (documentreferenties, ID-check, build, `swift test`,
-  `cinder-tool validate` per profiel).
+  `cinder-tool validate` per profiel). Het blijft de **referentie** totdat `Tools/ci_fast.sh` bewezen
+  gelijkwaardig is (F5-27).
+- `Tools/ci_fast.sh` (F5-27, in beproeving) draait dezelfde tests en validaties in ongeveer een minuut:
+  - één build van de tests in release (`-enable-testing`, zonder whole-module-optimalisatie), daarna geen
+    nieuwe build meer;
+  - **parallel per testklasse** (één werker per CPU-kern, de testbundel direct aangeroepen, een volledig
+    XCTest-log per klasse); `SaveV2FreezeTests` daarna **serieel**, omdat die test tijdelijke mappen
+    systeembreed telt;
+  - **inventaris:** `swift test list` moet gelijk zijn aan de `func test…()`-declaraties per testtarget, en
+    elke test uit de inventaris moet precies één keer geslaagd zijn. Een gefaalde, overgeslagen
+    (`XCTSkip`), afgebroken, dubbele of niet-vermelde test maakt de CI rood (`Tools/ci_testcheck.py`, met
+    een zelftest op synthetische Linux- en macOS-logs);
+  - een unieke werkmap via `mktemp`; `CINDER_WRITE_GOLDEN` moet uit staan.
+- **Bewijs van gelijkwaardigheid:** `Tools/ci_compare.sh [N]` (eenmalig, traag: de referentie duurt
+  ~12 minuten) draait `Tools/ci.sh` en N keer `Tools/ci_fast.sh` en vergelijkt de uitkomst per test, de telling per target, de contentvalidatie met
+  contenthashes, en een momentopname van de werkmap vooraf en achteraf (geen golden- of fixturebestand
+  gewijzigd).
 - Nachtelijk: PT (lang) en een SIM-smoke (1.000 runs, geen pass/fail, wel trendbewaking).
 - **Groen** = alle tests geslaagd, geen nieuwe waarschuwingen van de ContentValidator, geen
   gewijzigde REG-uitkomsten zonder beslissing.
@@ -322,6 +338,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
+| v1.33 | 2026-12-04 | §11: `Tools/ci_fast.sh` (F5-27: release-tests, parallel per klasse, inventariscontrole) naast de referentie `Tools/ci.sh`; bewijs via `Tools/ci_compare.sh` |
 | v1.32 | 2026-12-04 | Fase 5 stap 5.3: UT-TILE-01..05 gedefinieerd en geslaagd; SV-09/10 op het bord; UT-RUN-02 met keuze- en gevechtsacties |
 | v1.31 | 2026-12-04 | Fase 5 stap 5.2: SV-26..SV-29 gedefinieerd en geslaagd; SV-25 met `run_v3_fields.txt`; UT-RUN-01/02, DT-01/04 op het bord; UT-LINT ook over `Run/` |
 | v1.30 | 2026-12-04 | Fase 5 stap 5.1: UT-BRD-01..07 geslaagd; UT-LINT ook over `Board/` |

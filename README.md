@@ -424,6 +424,27 @@ Dit draait, vanuit de root van de repository:
 
 Bij succes eindigt het met `tests: 360 geslaagd, 0 gefaald` en `CI groen.`.
 
+### Snellere CI (in beproeving, F5-27)
+```bash
+Tools/ci_fast.sh
+```
+Dezelfde tests en validaties als `Tools/ci.sh`, in ongeveer een minuut in plaats van twaalf:
+- de tests worden één keer gebouwd in release (`-enable-testing`), zonder whole-module-optimalisatie, zodat een
+  kleine wijziging snel opnieuw bouwt;
+- de testklassen draaien parallel, één werker per CPU-kern, elk met een volledig testlog;
+  `SaveV2FreezeTests` draait daarna apart en serieel;
+- de **testinventaris** (`swift test list`) moet gelijk zijn aan de `func test…()`-declaraties in de broncode,
+  en elke test moet precies één keer geslaagd zijn: een gefaalde, overgeslagen, afgebroken of niet-vermelde
+  test maakt de CI rood;
+- logs komen in een unieke werkmap (`mktemp`); `CINDER_WRITE_GOLDEN` mag niet gezet zijn.
+
+`Tools/ci.sh` blijft de referentie totdat bewezen is dat beide hetzelfde controleren. Het bewijs:
+```bash
+Tools/ci_compare.sh 2
+```
+Dit draait `Tools/ci.sh` één keer en `Tools/ci_fast.sh` twee keer, en vergelijkt de uitkomst per test, de
+telling per target, de contentvalidatie met contenthashes en de werkmap vooraf en achteraf.
+
 ### Los bouwen en testen
 ```bash
 cd Packages/CinderCore
