@@ -411,6 +411,36 @@ Rondeschade gemeten in 20 volledige rondes per gevecht (beide kanten ×1000 max 
   Geen waarde gewijzigd; dit is invoer voor V-03 en de balansbeslissingen (O-3 en volgende stappen), niet zelf een besluit.
 - §13 rij 4 (rites aan/uit) is niet gemeten: de engine heeft daar geen schakelaar voor (F4-87).
 
+### 13.2 Factoronderzoek O-16 (baasgevecht, geen waarde gewijzigd)
+Onderzoek voor O-16 (GitHub-issue 18). Methode: een tijdelijke probe-test (niet gecommit) speelt S6/S7 met varianten van
+`balance.json` die alleen in het geheugen bestaan, via `BalanceConfig.decode(JSONValue.encode(variant))` (zie de valkuil
+hieronder). Dezelfde seeds per variant; S6 n = 5000, S7 en "onsterfelijke held" n = 2000. Intervallen 95 % (Wilson).
+
+| Variant (S6, 5 stenen) | winst | rondes (alle) | drankjes | HP-verlies |
+|---|---|---|---|---|
+| basis | 14,4 % [13,4; 15,4] | 5,72 ± 0,04 | 1,64 | 96,7 % |
+| zonder baasfase 2 | 14,6 % [13,6; 15,6] | 5,72 | 1,64 | — |
+| drankje niet gehalveerd (Tollenaar ×1,0) | **33,8 % [32,5; 35,2]** | 6,47 ± 0,05 | 1,67 | 87,7 % |
+| niet gehalveerd + zonder fase 2 | 34,0 % [32,7; 35,3] | 6,48 | 1,70 | — |
+| drinkdrempel 60 % (i.p.v. 40 %) | 11,8 % [11,0; 12,7] | 5,86 | 1,91 | — |
+| drinkdrempel 25 % | 13,1 % [12,2; 14,1] | 5,55 | 1,26 | — |
+| onsterfelijke held (pure schaderace) | 100 % | **7,91 ± 0,05** | — | — |
+| S7 (4 stenen) basis / onsterfelijk | 0,9 % [0,5; 1,4] / 100 % | 5,85 / **10,87 ± 0,07** | — | — |
+
+- **De schaderace zelf valt binnen G4** (7,91 rondes met 5 stenen, 10,87 met 4). Het probleem is overleven: de held sterft na ±5,7 rondes.
+- **Grootste factor: de Tollenaar-halvering van drankjes** (F4-70): +19 procentpunt winst als die wegvalt. Zelfs dan duurt het
+  gevecht gemiddeld 6,5 rondes en wint de held 34 %.
+- **Baasfase 2 is per saldo verwaarloosbaar.** Fase 2 doet twee dingen: Speed +0,5 voor de baas (slechter voor de held) en het einde
+  van de drankjeshalvering, want die hoort alleen bij fase 1 (`boss.json`: `onPotionUsed` staat in fase 1). Dat beide elkaar ongeveer
+  opheffen is een interpretatie, niet apart gemeten.
+- **Een hogere drinkdrempel helpt niet, maar schaadt** (60 %: 11,8 % winst ondanks meer drankjes). Verklaring, bevestigd met een
+  gekoppeld gevecht (S6, gevecht 25, zelfde seed): met drempel 60 % drinkt de held beide drankjes in fase 1 (2 × 26 HP, gehalveerd);
+  met 40 % drinkt hij het tweede pas in fase 2 (51 HP, niet gehalveerd). Het verschil van 25 HP beslist het gevecht in ronde 6.
+  Over 2000 seeds: basis wint en 60 % verliest in 56 gevechten, omgekeerd in 13.
+- **Valkuil in de meetmethode:** `@`-verwijzingen in content (bv. `@scaling.boss.phase2AtHPPct`) lezen de geladen JSON (`source`), niet de
+  structvelden van `BalanceConfig`. Een variant die alleen een structveld wijzigt, verandert die verwijzingen dus niet (de eerste poging
+  "zonder fase 2" was daardoor gelijk aan de basis). De SIM-04-varianten van §13.1 lezen structvelden en zijn wel effectief.
+
 ---
 
 ## 14. Asniveaus (exp), cumulatief, per Stage
@@ -455,3 +485,4 @@ reroll. **A**, validatie V-07.
 | 2026-12-03 | §3.8: voorlopig besluit O-3 vastgelegd (huidige sudden-death-waarden behouden tot SIM-04); geen waarde gewijzigd | — | SIM-04 |
 | 2026-12-03 | Fase 4 stap 10: §13.1 meting SIM-02 (rondeschade 7/7 binnen ±2 % van `round_ev.py`); G5 → S; G3 deels (Asgeest 1,74 rondes), G4 niet gehaald (baas 5,71 rondes, 14,5 % winst); SIM-04 voorlopig zonder uitkomstverschil bij bazen; geen waarde gewijzigd | simulator (F4-87) | `reports/sim-2026-12-03-5a587fb/` |
 | 2026-12-03 | §5 rite-verdeling B → U (geen waarde gewijzigd); `combo_odds.py` kiest bij gelijke schade de hoogste rang (F3-7) | Fase 3 | `ComboDetectorTests` (exact + Monte Carlo) |
+| 2026-12-04 | §13.2 factoronderzoek O-16 (drankjeshalvering grootste factor, schaderace binnen G4, drinkdrempel 60 % schaadt); geen waarde gewijzigd | O-16 onderzoek | probe in het geheugen, §13.2 |
