@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.34
+# CINDERDICE — Test Strategy v1.35
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -125,7 +125,7 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | DT-07 | Dagelijkse seed: dezelfde datum ⇒ dezelfde Stage, modifiers en seed |
 | DT-08 | Dobbelstenen: dezelfde seed + state ⇒ dezelfde worpen; opslaan/laden ertussen verandert niets; golden worpen (Linux = macOS) |
 | DT-09 | Hervatten = onafgebroken op elk bewaarpunt, via echte SaveManager-bytes en een nieuwe ContentDatabase: identieke events na het bewaarpunt, eind-`RunState`, alle 7 RNG-streams en budgetten; aantal events per trigger gelijk |
-| DT-10 | Twee aparte processen (`cinder-tool simulate-combat --seed …`) geven byte-identieke uitvoer en eind-save |
+| DT-10 | Twee aparte processen (`cinder-tool simulate-combat --seed …`) geven byte-identieke uitvoer en eind-save. De `cinder-tool` komt uit dezelfde build als de tests (map van de testbundel, of `CINDER_TOOL`); ontbreekt hij, dan faalt de test (F5-29) |
 | DT-11 | `advance(until: .end)` = herhaald `.nextDecision` met de automatische regel (F4-33) |
 | DT-12 | Golden gevechten (normaal, schaduw, baas met fasen, verdieping 1/5/10, Stage 1–3) gelijk op Linux en macOS. Stap 9.5a: Stage 1 met vijf gevechten (besluit C); Stage 2–3, elites en het schaduwgevecht volgen zodra ze `ready` zijn (O-15 besloten met (a): het schaduwgevecht komt erbij zodra `enemy.shadow_warden` ready is, Fase 5). macOS-run stap 9.5b: DT-12, DT-13 en INT-05 gelijk aan de committed golden bestanden |
 | DT-13 | Golden save-bytes van een vast gevecht, byte-identiek op Linux en macOS (stap 9.5a: `run_v2.json` laden → opslaan geeft dezelfde bytes, het recept schrijft dezelfde bytes, en het golden vervolg met SHA-256 per bewaarpunt) |
@@ -242,7 +242,7 @@ Protocol: vaste opdracht, notities per run (duur, begrip, momenten van verveling
   ~12 minuten, telde overgeslagen tests als geslaagd) is uitgefaseerd en verwijderd.
 - `Tools/ci_fast.sh` draait dezelfde tests en validaties in ongeveer een minuut:
   - één build van de tests in release (`-c release -Xswiftc -enable-testing`), daarna geen nieuwe build
-    meer;
+    meer; DT-10 gebruikt de `cinder-tool` uit diezelfde build (F5-29);
   - **parallel per testklasse** (één werker per CPU-kern, de testbundel direct aangeroepen, een volledig
     XCTest-log per klasse); `SaveV2FreezeTests` daarna **serieel**, omdat die test tijdelijke mappen
     systeembreed telt;
@@ -338,6 +338,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
+| v1.35 | 2026-12-04 | DT-10 en §11: `cinder-tool` uit de build van de tests, falen in plaats van overslaan (F5-29) |
 | v1.34 | 2026-12-04 | §11: F5-28, `Tools/ci.sh` en `Tools/ci_compare.sh` uitgefaseerd; `Tools/ci_fast.sh` is de enige CI |
 | v1.33 | 2026-12-04 | §11: `Tools/ci_fast.sh` (F5-27: release-tests, parallel per klasse, inventariscontrole) is de standaard-CI; `Tools/ci.sh` blijft referentie; bewijs via `Tools/ci_compare.sh` |
 | v1.32 | 2026-12-04 | Fase 5 stap 5.3: UT-TILE-01..05 gedefinieerd en geslaagd; SV-09/10 op het bord; UT-RUN-02 met keuze- en gevechtsacties |

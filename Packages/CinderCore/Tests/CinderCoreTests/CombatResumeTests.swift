@@ -89,14 +89,31 @@ final class CombatResumeTests: XCTestCase {
 
     // MARK: DT-10
 
-    /// The cinder-tool next to the test bundle (built together with the tests).
+    /// The cinder-tool of the build that runs these tests (F5-29): the build directory holding the test bundle, where
+    /// `swift build --build-tests` also puts the cinder-tool. `CINDER_TOOL` overrides the path on purpose. A missing
+    /// tool fails the test instead of skipping it.
     func cinderTool() throws -> URL {
-        let packageRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let tool = packageRoot.appendingPathComponent(".build/debug/cinder-tool")
+        let tool: URL
+        if let path = ProcessInfo.processInfo.environment["CINDER_TOOL"], !path.isEmpty {
+            tool = URL(fileURLWithPath: path)
+        } else {
+            tool = Self.testBundleDirectory().appendingPathComponent("cinder-tool")
+        }
         guard FileManager.default.isExecutableFile(atPath: tool.path) else {
-            throw XCTSkip("cinder-tool not built at \(tool.path); run `swift build` first")
+            XCTFail("cinder-tool not found at \(tool.path); build it together with the tests (swift build --build-tests) or set CINDER_TOOL")
+            throw CocoaError(.fileNoSuchFile)
         }
         return tool
+    }
+
+    /// The directory that contains the running test bundle: on macOS the parent of the .xctest bundle, on Linux the
+    /// parent of the .xctest executable.
+    static func testBundleDirectory() -> URL {
+        #if os(macOS)
+        return Bundle(for: CombatResumeTests.self).bundleURL.deletingLastPathComponent()
+        #else
+        return URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath().deletingLastPathComponent()
+        #endif
     }
 
     func runTool(_ tool: URL, _ arguments: [String], cwd: URL) throws -> String {

@@ -15,7 +15,7 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 |---|---|
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency), SwiftUI voor de app (vanaf Fase 5) |
-| **Status** | Fase 1–4 gereed (Fase 4 afgerond bij `ddd4e25`; open balansvragen O-3, O-16, O-17 volgen met echte runs in Fase 5) · **Fase 5 (bord en runstructuur) in uitvoering:** plan [docs/PHASE5_PLAN.md](docs/PHASE5_PLAN.md); stap 5.1 (bord en beweging, F5-13), 5.2 (RunManager, `legalActions()`, savegame v3; F5-14..F5-17) en 5.3 (Poort, Stille Weg, Zegenschrijn, Bloedpad, Smeltkroes; gevechten via de RunManager; F5-18..F5-26) gereed en goedgekeurd; 412/412 tests groen op Linux en macOS (macOS gelijk aan Linux bij elke build); enige CI `Tools/ci_fast.sh` (F5-27; `Tools/ci.sh` uitgefaseerd, F5-28, `5ee57c6`: Linux groen, **macOS-controle volgt later**); issue #21 afgehandeld (F4-47..F4-68 aanvaard, DECISION_LOG v1.42); volgende: stap 5.4 (beloningen en drops), na akkoord |
+| **Status** | Fase 1–4 gereed (Fase 4 afgerond bij `ddd4e25`; open balansvragen O-3, O-16, O-17 volgen met echte runs in Fase 5) · **Fase 5 (bord en runstructuur) in uitvoering:** plan [docs/PHASE5_PLAN.md](docs/PHASE5_PLAN.md); stap 5.1 (bord en beweging, F5-13), 5.2 (RunManager, `legalActions()`, savegame v3; F5-14..F5-17) en 5.3 (Poort, Stille Weg, Zegenschrijn, Bloedpad, Smeltkroes; gevechten via de RunManager; F5-18..F5-26) gereed en goedgekeurd; 412/412 tests groen op Linux en macOS (macOS gelijk aan Linux bij elke build); enige CI `Tools/ci_fast.sh` (F5-27; `Tools/ci.sh` uitgefaseerd, F5-28, `5ee57c6`: Linux groen, **macOS-controle volgt later**); DT-10 zonder vast bouwpad (F5-29, issue #24; macOS-controle volgt); issue #21 afgehandeld (F4-47..F4-68 aanvaard, DECISION_LOG v1.42); volgende: stap 5.4 (beloningen en drops), na akkoord |
 | **Tests** | `Tools/ci_fast.sh` (standaard-CI, F5-27): **412/412 groen** op Linux (Swift 6.0.3, ~45 s) en macOS arm64 (Swift 6.4.2, 44 s) bij `8527454`: identieke contenthashes; golden bestanden (DT-12, DT-13, INT-05) gelijk |
 | **Content** | 387 content-ID's in packs; 105 `ready` in `expanded` (67 in `core`), de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
@@ -417,7 +417,7 @@ Tools/ci_fast.sh
 Dit is de standaard-CI (F5-27). Vanuit de root van de repository draait het in ongeveer een minuut:
 1. een zelftest van de testcontrole, de documentverwijzingen (`check_doc_refs.py`) en catalogus-ID's = pack-ID's (387);
 2. een toolchain-controle (op de Mac: Xcode actief?);
-3. één build van de tests in release (`-c release -Xswiftc -enable-testing`), plus de debug-`cinder-tool` voor DT-10;
+3. één build van de tests in release (`-c release -Xswiftc -enable-testing`); DT-10 gebruikt de `cinder-tool` uit diezelfde build (F5-29);
 4. de **testinventaris** (`swift test list`), die gelijk moet zijn aan de `func test…()`-declaraties in de broncode;
 5. alle testklassen parallel (één werker per CPU-kern, elk met een volledig testlog), daarna `SaveV2FreezeTests` apart
    en serieel. Elke test uit de inventaris moet precies één keer geslaagd zijn: een gefaalde, overgeslagen,
