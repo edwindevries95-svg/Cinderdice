@@ -244,11 +244,29 @@ fase 2 bij ≤ 50% HP; Asniveau ≥ 6: fase 3 bij ≤ 20% HP (+20% ATK)         
 ### 8.1 Drops
 | Bron | Goud | Gear | Steen | Overig | Status |
 |---|---|---|---|---|---|
-| Normaal gevecht | 8 + 2f (× √stageFactor) | 30% | 10% (1 uit 2) | — | A |
+| Normaal gevecht | (8 + 2f) × √stageFactor (F5-36) | 30% | 10% (1 uit 2) | — | A |
 | Schaduwwacht | × 1,5 | 60% | 25% | +1 scherf | A |
 | Kampioen (duel) | — | reeks | reeks | — | A |
 | Elite (exp) | × 2 | 100% zeldzaam+ (1 uit 2) | of 1 steen | — | A |
 | Baas | 100 × s | 100% legendarisch (1 uit 3) | 100% zeldzaam+ (1 uit 3) | Teken (1 uit 3, exp) | A |
+
+**Gevechtsgoud (F5-36):** `gold = roundHalfAwayFromZero((8 + 2f) × √stageFactor)`, met f = de verdieping van het
+gevecht en `stageFactor` uit `scaling.stageFactor` (Stage = volgorde van de Stage). De wortel wordt zonder libm berekend
+(`Numerics.rationalPower(x, 0,5)`, F4-62). Verwachte waarden, onafhankelijk berekend (decimaal, 50 cijfers):
+
+| Stage (`stageFactor`) | f=1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 (1,0) | 10 | 12 | 14 | 16 | 18 | 20 | 22 | 24 | 26 | 28 |
+| 2 (1,9) | 14 | 17 | 19 | 22 | 25 | 28 | 30 | 33 | 36 | 39 |
+| 3 (3,4) | 18 | 22 | 26 | 30 | 33 | 37 | 41 | 44 | 48 | 52 |
+| 4 (4,6) | 21 | 26 | 30 | 34 | 39 | 43 | 47 | 51 | 56 | 60 |
+
+Stage 3, f=4 ligt dicht bij een halve: 16 × √3,4 = 29,5025… → 30.
+
+**Drops (F5-35..F5-38):** gear- en steendrop zijn onafhankelijk en kunnen in hetzelfde gevecht vallen. Trekvolgorde in
+de stream `rewards`: gear-kans, steenkans, dan alleen bij een drop de gear-details en de steendetails. Gevechtsgoud telt
+niet mee voor het triggerbudget (§9.1). In stap 5.4 geeft alleen een gewonnen normaal gevecht een beloning; de andere
+rijen volgen in hun eigen stap (Schaduwwacht 5.8, baas 5.9, elite en kampioen Fase 8).
 
 | Verdieping | Gewoon | Ongewoon | Zeldzaam | Legendarisch | Status |
 |---|---|---|---|---|---|
@@ -290,6 +308,9 @@ Vast: 1 Smous. Schaduwen: vanaf f5, +1 per verdieping op een Bloedpad, max 4 op 
 | Doel restgoud aan het einde | 10–20% | A (SIM-06) |
 **Triggerbudget goud:** max 60 per verdieping (Gouden Steen, Zevenster, Raaf, Gelukspad, bakens tellen
 **niet** mee). **A**
+Verduidelijking (F5-23, F5-35): het budget geldt alleen voor goud uit **triggers** (effect `gainGold`). Gevechtsgoud
+(§8.1), het Poort-goud bij landen en het goud van smelten tellen **niet** mee; ze tellen wel in `stats.goldEarned`. Ook
+als het budget vol is, wordt een gevechtsbeloning volledig toegekend.
 
 ### 9.2 Afrekening (meta)
 | Bron | Sintels | Scherven | Status |
@@ -352,7 +373,7 @@ Zie GAME_DESIGN §7.1 (kern, zwakte, baas). Balansregels:
 | Recursiediepte | 1 (een getriggerd effect triggert niets) | A | eindeloze ketens |
 | Counter | geen counter op een counter; plafond 40% | A | OP-06 |
 | Stat-winst-triggers | 3 per verdieping per bron | A | OP-03 |
-| Goud uit triggers | 60 per verdieping | A | OP-04 |
+| Goud uit triggers | 60 per verdieping (alleen triggers; gevechtsgoud, Poort en smelten niet, F5-23, F5-35) | A | OP-04 |
 | Asgloed-winst | 3 per verdieping | A | V-07 |
 | Graveertekens | max 3 tegelijk | A | — |
 | Passieve heal | 15% max HP per ronde | A | OP-02 |
@@ -487,3 +508,4 @@ reroll. **A**, validatie V-07.
 | 2026-12-03 | §5 rite-verdeling B → U (geen waarde gewijzigd); `combo_odds.py` kiest bij gelijke schade de hoogste rang (F3-7) | Fase 3 | `ComboDetectorTests` (exact + Monte Carlo) |
 | 2026-12-04 | §13.2 factoronderzoek O-16 (drankjeshalvering grootste factor, schaderace binnen G4, drinkdrempel 60 % schaadt); geen waarde gewijzigd | O-16 onderzoek | probe in het geheugen, §13.2 |
 | 2026-12-04 | G3 geldt per vijand (O-17, optie a); geen waarde gewijzigd, balansaanpassing wacht tot Fase 5 | gebruikersbesluit | DECISION_LOG O-17 |
+| 2026-12-07 | §8.1 goudformule verduidelijkt: (8 + 2f) × √stageFactor, half-away-from-zero, zonder libm, met tabel; drops onafhankelijk, trekvolgorde; §9.1 en §12: gevechtsgoud, Poort en smelten buiten het triggerbudget; geen waarde gewijzigd | stap 5.4-voorbereiding | DECISION_LOG F5-35..F5-38 |

@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.37
+# CINDERDICE — Test Strategy v1.38
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -90,6 +90,7 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | Bord | UT-BRD-01..08 | 2d6-verdeling; wrap-around; passeren vs landen; Poort = verdieping voltooid; verversing 50%; bakens ≤ 10, schaduwen ≤ 4/5 (D30) | 5 |
 | Vakjes | UT-TILE-01..05 | 01 Poort: passeren vs landen (+15 goud alleen bij landen, geen triggergoud), drankjeslading tot de capaciteit, heal tot max HP, Slagrij +1 op verdieping 4/8; 02 Stille Weg en nog niet gebouwde vakjes doen niets; 03 Zegenschrijn 1 uit 3 (ready, niet in bezit, nooit een stub; minder als er minder zijn); 04 Smeltkroes (gratis gravure, herschikken, smelten, overslaan, limieten); 05 Bloedpad (Stage-vijand uniform uit stream `board`, gevecht via `CombatSession`, `finishCombat`) | 5 |
 | Encounters | UT-ENC-01..08 | Eenentwintig (bust/stand/gelijk); Bouwveld; Fortuinrad; winkelinflatie +10%; Nachtmarkt ×1,5; events (keuzegraaf, kosten) | 5 |
+| Beloningen | UT-RWD-01..06 | **gepland voor stap 5.4, nog niet geïmplementeerd:** 01 goudformule: vaste tabel Stage 1–4 × verdieping 1–10 uit BALANCING §8.1, identiek op Linux en macOS (F5-36); 02 gevechtsgoud buiten het triggerbudget: `goldFromTriggersThisFloor` ongewijzigd, volledige beloning ook bij een vol budget, wel in `stats.goldEarned` (F5-35, regressie); 03 kansen gear 30 % en steen 10 % afzonderlijk en onafhankelijk (vaste seeds, χ²); 04 vaste trekvolgorde, geen detailtrekking zonder drop, alleen stream `rewards` verandert (F5-38); 05 reproduceerbaar: dezelfde state geeft dezelfde beloning; 06 `shadow`, `champion`, `elite` en `boss` geven niets en trekken niets (F5-37) | 5 |
 | Run | UT-RUN-01..08 | state machine; **UT-RUN-02: elke actie ∈ `legalActions()` slaagt, elke andere gooit**; afrekening; Runscore; statistieken | 5 |
 | Meta | UT-PROG-01..08 | **UT-PROG-01: alleen Settlement muteert ProfileState**; trainingskosten 20×1,22ⁿ; Erfstenen; Taxateur-duplicaten → ster; gezelniveaus; Zuivere Run | 7 |
 | Expansion | UT-EXP-xx | per module (X1–X9): flag uit = geen effect; fallback; budgetten; Wegrite-ladingen ≤ 3 | 8 |
@@ -338,6 +339,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
+| v1.38 | 2026-12-07 | UT-RWD-01..06 gedefinieerd (gepland voor stap 5.4, F5-35..F5-38; nog niet geïmplementeerd) |
 | v1.37 | 2026-12-07 | UT-LINT-03 gedefinieerd (gepland voor stap 5.4, F5-33; nog niet geïmplementeerd) |
 | v1.36 | 2026-12-04 | §11: `SaveV2FreezeTests` controleert alleen zijn eigen tijdelijke map (F5-30); seriële ronde blijft |
 | v1.35 | 2026-12-04 | DT-10 en §11: `cinder-tool` uit de build van de tests, falen in plaats van overslaan (F5-29) |
