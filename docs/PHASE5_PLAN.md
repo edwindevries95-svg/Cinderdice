@@ -309,6 +309,9 @@ Na elke stap: volledige CI.
   niveau, invarianten en contentcontrole (gedeeld met de beloning), geen herberekening; migratie weigert `pendingShop` en
   fase `shop` in v2; `run_v3_fields.txt` +33 regels, golden migratie byte-identiek; SV-31 (15 tests), SV-25, SV-26.
   Afwijking: `legalActions()` geeft in fase `shop` voorlopig `[]` (acties in 5.5-6). Content, balans, hashes en RNG ongewijzigd.
+- **5.5-4a gereed (Linux, F5-72, issue #28 optie A):** de laadcontrole van een Zegenschrijn-keuze gebruikt de huidige
+  `blessingChoiceCount` niet meer; alle overige controles blijven. Onderzoek: de bordcontrole leest `boardSize` uit de
+  huidige balans (issue #35, alleen geregistreerd). 5.5-5 pas na beoordeling en akkoord.
 - **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. 5.5-1 gestart na expliciete
   toestemming (2026-12-07); elke volgende substap pas na een afzonderlijk rapport en akkoord.
 

@@ -431,4 +431,49 @@ final class BoardTileTests: XCTestCase {
         XCTAssertFalse(wrongTile.contentViolations(database: db, balance: balance).isEmpty)
         XCTAssertThrowsError(try runManager(stub))
     }
+
+    /// Issue #28 (step 5.5-4a, F5-72): a saved blessing choice is never refused because the current BalanceConfig has a
+    /// lower `blessingChoiceCount`: loading recomputes nothing (as F5-34, F5-63). The limit still holds when a choice is
+    /// drawn, and every check that does not depend on the balance still refuses.
+    func test_SV_29_aBalanceChangeNeverRefusesASavedBlessingChoice() throws {
+        var m = try landingOn(TileRules.blessingShrine)
+        _ = try m.apply(.confirmMovement)
+        let ok = m.run
+        XCTAssertEqual(ok.pendingChoice?.options.count, 3)
+        let save = manager()
+        try save.save(ok, as: "active_run.json")
+        for count in [2, 1] {
+            let lower = try balance.with { $0.structure.blessingChoiceCount = count }
+            XCTAssertEqual(ok.invariantViolations() + ok.contentViolations(database: db, balance: lower), [], "\(count)")
+            let loaded = try XCTUnwrap(try save.load(RunState.self, from: "active_run.json", database: db, balance: lower), "\(count)")
+            XCTAssertEqual(loaded.document, ok, "\(count): the choice is kept as saved")
+            XCTAssertEqual(loaded.source, .primary, "\(count)")
+            XCTAssertEqual(loaded.notes, [.balanceHashChanged(saved: balance.hash, current: lower.hash)], "\(count)")
+            let (resumed, _) = try XCTUnwrap(try RunManager.resume(from: save, database: db, balance: lower))
+            XCTAssertEqual(resumed.legalActions(), m.legalActions(), "\(count): the same three options can be chosen")
+
+            // The checks that do not depend on the balance still refuse.
+            var empty = ok; empty.pendingChoice!.options = []
+            var twice = ok; twice.pendingChoice!.options = ["bless.sun", "bless.sun"]
+            var stub = ok; stub.pendingChoice!.options = ["bless.hare"]
+            var owned = ok; owned.hero.blessings = [ok.pendingChoice!.options[0]]
+            var wrongTile = ok; wrongTile.pendingChoice!.kind = .crucible; wrongTile.pendingChoice!.options = []
+            var outside = ok; outside.phase = .awaitingRoll
+            for (label, bad) in [("empty", empty), ("twice", twice), ("stub", stub), ("owned", owned), ("wrong tile", wrongTile), ("outside", outside)] {
+                XCTAssertFalse((bad.invariantViolations() + bad.contentViolations(database: db, balance: lower)).isEmpty, "\(count) \(label)")
+            }
+
+            // A new choice is still drawn with the limit of the BalanceConfig.
+            var landing = try landingOn(TileRules.blessingShrine)
+            landing = try RunManager(run: landing.run, database: db, balance: lower)
+            _ = try landing.apply(.confirmMovement)
+            XCTAssertEqual(landing.run.pendingChoice?.options.count, count, "\(count)")
+        }
+        // A save with more options than the BalanceConfig would ever draw, but otherwise valid, loads as saved too.
+        var four = ok
+        let extra = try XCTUnwrap(db.all(.bless).filter { $0.isReady && $0.requires.isSubset(of: ok.ruleset.flags) }
+            .map(\.id).sorted { $0.rawValue < $1.rawValue }.first { !ok.pendingChoice!.options.contains($0) && !ok.hero.blessings.contains($0) })
+        four.pendingChoice!.options.append(extra)
+        XCTAssertEqual(four.invariantViolations() + four.contentViolations(database: db, balance: balance), [])
+    }
 }
