@@ -40,19 +40,20 @@ struct DieDropFactory {
     }
 
     /// The options of a die drop on `floor` (F5-42, F5-50), every draw from `stream` (F5-62).
-    func options(floor: Int, _ run: inout RunState, stream: RNGStream = .rewards) throws -> [ContentID] {
-        try options(floor: floor, pool: pool(run.ruleset), &run, stream: stream)
+    func options(floor: Int, _ run: inout RunState, rarity: Rarity? = nil, stream: RNGStream = .rewards) throws -> [ContentID] {
+        try options(floor: floor, pool: pool(run.ruleset), &run, rarity: rarity, stream: stream)
     }
 
     /// The same with a given pool (in ContentID order), so the search over empty rarities can be tested directly.
     /// `count` options (the two of a drop by default; the shop asks 2 or 3, F5-59); a stone in `exclude` is never
     /// offered, like a stone already offered (the shop excludes its sold stones on a reroll, F5-70). The defaults give
-    /// the combat reward unchanged (F5-69).
+    /// the combat reward unchanged (F5-69). A given `rarity` replaces the rarity draw of every option (the rare stone of
+    /// Vergeten Graf, F5-80 E9); the search of F5-50 starts from it as usual. Nil, the default, draws as before (F5-89).
     func options(floor: Int, pool: [Candidate], _ run: inout RunState, count: Int = Self.optionCount,
-                 exclude: Set<ContentID> = [], stream: RNGStream = .rewards) throws -> [ContentID] {
+                 exclude: Set<ContentID> = [], rarity fixed: Rarity? = nil, stream: RNGStream = .rewards) throws -> [ContentID] {
         var offered: [ContentID] = []
         for _ in 0..<count {
-            var rarity = try RewardRules.drawRarity(floor: floor, &run, balance: balance, stream: stream)
+            var rarity = try fixed ?? RewardRules.drawRarity(floor: floor, &run, balance: balance, stream: stream)
             if rarity == .legendary { rarity = .rare }   // dice have no legendary rarity (F5-42 b)
             for candidate in Self.searchOrder(from: rarity) {
                 let stones = pool.filter { $0.rarity == candidate && !offered.contains($0.id) && !exclude.contains($0.id) }

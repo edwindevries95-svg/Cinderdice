@@ -522,8 +522,18 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
   oude ID's in `used` worden niet opgeschoond, niet meer toegestane events genegeerd (F5-88).
 - **5.6-1 gereed (Linux, F5-88):** `Events/EventCycle` (intern, puur, transactioneel; alleen stream `events`);
   UT-EVT-01..05 (`EventCycleTests`, 16 tests); UT-LINT-01/02 ook over `Events/`; zes mutaties gevangen. RunManager,
-  `RunState`, savegame, content, balans, hashes, fixtures en golden ongewijzigd; 567 tests groen. 5.6-2 pas na
-  afzonderlijke toestemming.
+  `RunState`, savegame, content, balans, hashes, fixtures en golden ongewijzigd; 567 tests groen; macOS groen bij `eb1a158`
+  (567/567).
+- **Toestemming voor 5.6-2** (2026-12-07) met de besluiten P1–P4 (F5-89; P4 = alternatief B: een event zonder legale
+  optie wordt niet getrokken en verandert de cyclus niet).
+- **Issue #43** (E7 tegenover voorwaarde 4 bij De Scheve Teerling) besloten (F5-90): legaliteit in beide pools; A alleen
+  met een Slagrij-steen die de vloek echt met 1 verlaagt, uniform over alleen die stenen; B alleen met minstens 40 goud;
+  De Oude Smid B alle 15 vlakparen; E7 ongewijzigd.
+- **5.6-2 gereed (Linux, F5-89, F5-90):** `Events/EventRules` (intern, puur, transactioneel; alleen stream `events`);
+  `blessingOptions(count:stream:)` en `DieDropFactory.options(rarity:)` met standaardwaarden; `rewards` bit-identiek
+  (vingerafdruk vóór de wijziging); UT-EVT-06..15 op uitkomstniveau (`EventRulesTests`, `EventStreamTests`); elf mutaties
+  gevangen. RunManager, `RunState`, savegame, content, balans, hashes, fixtures en golden ongewijzigd; 596 tests groen.
+  5.6-3 pas na afzonderlijke toestemming.
 
 #### 5.6.1 Afbakening
 - **Erin:** selectie volgens F5-04 (twee cycli, stream `events`); twaalf CORE-events als keuzegraaf (goed: Pelgrim,

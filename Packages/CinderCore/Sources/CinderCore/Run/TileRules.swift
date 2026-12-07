@@ -60,15 +60,18 @@ public enum TileRules {
         return gold
     }
 
-    /// The blessings a Zegenschrijn offers (F5-18).
-    static func blessingOptions(_ run: inout RunState, database: ContentDatabase, balance: BalanceConfig) -> [ContentID] {
+    /// The blessings a Zegenschrijn offers (F5-18). `count` (default `structure.blessingChoiceCount`) and `stream`
+    /// (default `rewards`) let an event ask for a different number from its own stream (Kaars in het Raam: 1 uit 2 from
+    /// `events`, F5-80 E8); the defaults give the Zegenschrijn unchanged (F5-89).
+    static func blessingOptions(_ run: inout RunState, database: ContentDatabase, balance: BalanceConfig,
+                                count wanted: Int? = nil, stream: RNGStream = .rewards) -> [ContentID] {
         let owned = Set(run.hero.blessings)
         var pool = database.all(.bless)
             .filter { $0.isReady && $0.requires.isSubset(of: run.ruleset.flags) && !owned.contains($0.id) }
             .map(\.id)
-        let count = min(pool.count, balance.structure.blessingChoiceCount)
+        let count = min(pool.count, wanted ?? balance.structure.blessingChoiceCount)
         guard count > 0 else { return [] }
-        run.rng.with(.rewards) { rng in
+        run.rng.with(stream) { rng in
             for i in 0..<count { pool.swapAt(i, i + rng.nextInt(upperBound: pool.count - i)) }
         }
         return Array(pool.prefix(count))
