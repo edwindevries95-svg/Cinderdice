@@ -190,5 +190,21 @@
   "tile.blood_path.name": "Blood Path",
   "tile.blood_path.desc": "Fight a normal enemy from the Stage pool.",
   "tile.crucible.name": "Crucible",
-  "tile.crucible.desc": "Choose 1: Engraving (free) · Rearrange · Melt (→ 20 gold) · (EXP) Sign (choose 1 of 3)."
+  "tile.crucible.desc": "Choose 1: Engraving (free) · Rearrange · Melt (→ 20 gold) · (EXP) Sign (choose 1 of 3).",
+  "gearBase.spear.name": "Spear",
+  "gearBase.spear.desc": "Weapon. Primary: Speed. Speed ×1.2, ATK ×0.8.",
+  "gearBase.buckler.name": "Buckler",
+  "gearBase.buckler.desc": "Shield. Primary: Evasion. Evasion ×1.1, Def ×0.8.",
+  "gearBase.iron_gloves.name": "Iron Gloves",
+  "gearBase.iron_gloves.desc": "Gloves. Primary: ATK.",
+  "gearBase.silk_gloves.name": "Silk Gloves",
+  "gearBase.silk_gloves.desc": "Gloves. Primary: Speed.",
+  "gearBase.blood_gloves.name": "Blood Gloves",
+  "gearBase.blood_gloves.desc": "Gloves. Primary: Lifesteal.",
+  "gearBase.mourning_boots.name": "Mourning Boots",
+  "gearBase.mourning_boots.desc": "Boots. Primary: Kill Recovery.",
+  "gearBase.moss_treads.name": "Moss Treads",
+  "gearBase.moss_treads.desc": "Boots. Primary: Regen.",
+  "gearBase.shadow_steps.name": "Shadow Steps",
+  "gearBase.shadow_steps.desc": "Boots. Primary: Evasion."
 }

@@ -156,4 +156,196 @@ final class RewardTests: XCTestCase {
         XCTAssertEqual(try sequence(0x54_0005), try sequence(0x54_0005))
         XCTAssertNotEqual(try sequence(0x54_0005), try sequence(0x54_0006))
     }
+
+    // MARK: UT-RWD-07 — gear generation (F5-39, F5-47)
+
+    var gear: GearFactory { GearFactory(database: db, balance: balance) }
+
+    /// Replays the draws of `GearFactory.make` on a copy of the stream (F5-39 c): rarity, slot, base, bonus lines.
+    func expectedGear(floor: Int, stage: Int, _ rng: inout SeededRNG, ruleset: Ruleset) throws -> GearInstance {
+        let row = try RewardRules.rarityRow(floor: floor, balance: balance)
+        var rarity = RewardRules.rarityOrder[rng.weightedIndex([row.common, row.uncommon, row.rare, row.legendary])]
+        if rarity == .legendary { rarity = .rare }
+        let slot = GearSlot.allCases[rng.nextInt(upperBound: GearSlot.allCases.count)]
+        let bases = db.ready(.gearBase).filter { $0.gearBaseData?.slot == slot && $0.requires.isSubset(of: ruleset.flags) }
+        let base = bases[rng.nextInt(upperBound: bases.count)]
+        let primary = base.gearBaseData?.primary
+        var lines: [GearLine] = []
+        if let primary { lines.append(GearLine(stat: primary, amountMilli: try gear.amountMilli(primary, rarity: rarity, floor: floor, stage: stage))) }
+        var pool = StatKey.allCases.map(\.rawValue).filter { balance.gear.base[$0] != nil && $0 != primary }
+        let count = balance.rarity.bonusLines[rarity.rawValue]!
+        for i in 0..<count { pool.swapAt(i, i + rng.nextInt(upperBound: pool.count - i)) }
+        for stat in pool.prefix(count) {
+            lines.append(GearLine(stat: stat, amountMilli: try gear.amountMilli(stat, rarity: rarity, floor: floor, stage: stage)))
+        }
+        return GearInstance(defID: base.id, rarity: rarity, lines: lines)
+    }
+
+    func test_UT_RWD_07_gearDrawOrderAndOnlyRewards() throws {
+        var run = try newRun(seed: 0x54_0007)
+        var slotsSeen = Set<String>()
+        for i in 0..<400 {
+            let floor = i % 10 + 1, stage = i % 4 + 1
+            var copy = run.rng.state(of: .rewards)
+            let expected = try expectedGear(floor: floor, stage: stage, &copy, ruleset: run.ruleset)
+            let before = others(run.rng, except: .rewards)
+            let item = try gear.make(floor: floor, stage: stage, &run)
+            XCTAssertEqual(item, expected, "draw \(i)")
+            XCTAssertEqual(run.rng.state(of: .rewards), copy, "same number of draws, draw \(i)")
+            XCTAssertEqual(others(run.rng, except: .rewards), before, "only stream rewards draws")
+            slotsSeen.insert(db[item.defID]!.gearBaseData!.slot.rawValue)
+        }
+        // The shield slot has one ready base (the Beukelaar): it still draws (F5-47), which the replay above checks.
+        XCTAssertEqual(slotsSeen, ["boots", "gloves", "shield", "weapon"])
+        XCTAssertEqual(db.ready(.gearBase).filter { $0.gearBaseData?.slot == .shield }.map(\.id), ["gearBase.buckler"])
+    }
+
+    func test_UT_RWD_07_slotThenBaseIsUniform() throws {
+        var run = try newRun(seed: 0x54_0070)
+        let n = 40_000
+        var slots: [GearSlot: Int] = [:]
+        var bases: [ContentID: Int] = [:]
+        for _ in 0..<n {
+            let item = try gear.make(floor: 1, stage: 1, &run)
+            let def = try XCTUnwrap(db[item.defID])
+            XCTAssertTrue(def.isReady && def.kind == .gearBase, "\(item.defID)")
+            slots[def.gearBaseData!.slot, default: 0] += 1
+            bases[item.defID, default: 0] += 1
+        }
+        XCTAssertNil(bases["gearBase.tower"]); XCTAssertNil(bases["gearBase.cleaver_shield"])
+        let slotCounts = GearSlot.allCases.map { slots[$0] ?? 0 }
+        let chi = chiSquare(slotCounts, Array(repeating: Double(n) / 4, count: 4))
+        XCTAssertLessThan(chi, 16.27, "slots each 25 %: χ² \(chi) (df 3, p = 0.001), \(slotCounts)")
+        for slot in GearSlot.allCases {
+            let ids = db.ready(.gearBase).filter { $0.gearBaseData?.slot == slot }.map(\.id)
+            let counts = ids.map { bases[$0] ?? 0 }
+            let total = counts.reduce(0, +)
+            guard ids.count > 1 else { XCTAssertEqual(total, slots[slot]); continue }
+            let chi = chiSquare(counts, Array(repeating: Double(total) / Double(ids.count), count: ids.count))
+            let limit = [2: 10.83, 3: 13.82, 4: 16.27, 5: 18.47][ids.count]!   // df 1…4, p = 0.001
+            XCTAssertLessThan(chi, limit, "bases of \(slot) uniform: χ² \(chi), \(zip(ids, counts).map { "\($0)=\($1)" })")
+        }
+        XCTAssertEqual(db.ready(.gearBase).count, 12, "4 weapons from Fase 4 + 8 bases of step 5.4-2 (F5-39)")
+    }
+
+    // MARK: UT-RWD-08 — gear lines (F5-40)
+
+    /// Expected thousandths per stat, computed independently (decimal, 60 digits, half away from zero), in the order
+    /// rarity (common, uncommon, rare, legendary) → Stage 1–4 → floor 1, 5, 9, 10.
+    static let lineTable: [String: [Int]] = [
+        "atk": [3000, 4440, 5880, 6240, 4409, 6526, 8642, 9171, 6252, 9253, 12254, 13004, 7495, 11093, 14690, 15590, 4050, 5994, 7938, 8424, 5953, 8810, 11667, 12381, 8440, 12491, 16542, 17555, 10118, 14975, 19832, 21046, 5400, 7992, 10584, 11232, 7937, 11746, 15556, 16509, 11253, 16655, 22057, 23407, 13491, 19967, 26443, 28062, 7200, 10656, 14112, 14976, 10582, 15662, 20742, 22011, 15004, 22207, 29409, 31209, 17988, 26623, 35257, 37415],
+        "def": [1000, 1480, 1960, 2080, 1470, 2175, 2881, 3057, 2084, 3084, 4085, 4335, 2498, 3698, 4897, 5197, 1350, 1998, 2646, 2808, 1984, 2937, 3889, 4127, 2813, 4164, 5514, 5852, 3373, 4992, 6611, 7015, 1800, 2664, 3528, 3744, 2646, 3915, 5185, 5503, 3751, 5552, 7352, 7802, 4497, 6656, 8814, 9354, 2400, 3552, 4704, 4992, 3527, 5221, 6914, 7337, 5001, 7402, 9803, 10403, 5996, 8874, 11752, 12472],
+        "speed": [100, 148, 196, 208, 147, 218, 288, 306, 208, 308, 408, 433, 250, 370, 490, 520, 135, 200, 265, 281, 198, 294, 389, 413, 281, 416, 551, 585, 337, 499, 661, 702, 180, 266, 353, 374, 265, 392, 519, 550, 375, 555, 735, 780, 450, 666, 881, 935, 240, 355, 470, 499, 353, 522, 691, 734, 500, 740, 980, 1040, 600, 887, 1175, 1247],
+        "critRate": [30, 44, 59, 62, 44, 65, 86, 92, 63, 93, 123, 130, 75, 111, 147, 156, 41, 60, 79, 84, 60, 88, 117, 124, 84, 125, 165, 176, 101, 150, 198, 210, 54, 80, 106, 112, 79, 117, 156, 165, 113, 167, 221, 234, 135, 200, 264, 281, 72, 107, 141, 150, 106, 157, 207, 220, 150, 222, 294, 312, 180, 266, 353, 374],
+        "evasion": [30, 44, 59, 62, 44, 65, 86, 92, 63, 93, 123, 130, 75, 111, 147, 156, 41, 60, 79, 84, 60, 88, 117, 124, 84, 125, 165, 176, 101, 150, 198, 210, 54, 80, 106, 112, 79, 117, 156, 165, 113, 167, 221, 234, 135, 200, 264, 281, 72, 107, 141, 150, 106, 157, 207, 220, 150, 222, 294, 312, 180, 266, 353, 374],
+        "lifesteal": [20, 30, 39, 42, 29, 44, 58, 61, 42, 62, 82, 87, 50, 74, 98, 104, 27, 40, 53, 56, 40, 59, 78, 83, 56, 83, 110, 117, 67, 100, 132, 140, 36, 53, 71, 75, 53, 78, 104, 110, 75, 111, 147, 156, 90, 133, 176, 187, 48, 71, 94, 100, 71, 104, 138, 147, 100, 148, 196, 208, 120, 177, 235, 249],
+        "regen": [2000, 2960, 3920, 4160, 2940, 4351, 5762, 6114, 4168, 6168, 8169, 8669, 4997, 7395, 9794, 10393, 2700, 3996, 5292, 5616, 3968, 5873, 7778, 8254, 5627, 8327, 11028, 11703, 6746, 9983, 13221, 14031, 3600, 5328, 7056, 7488, 5291, 7831, 10371, 11006, 7502, 11103, 14704, 15605, 8994, 13311, 17628, 18708, 4800, 7104, 9408, 9984, 7055, 10441, 13828, 14674, 10003, 14804, 19606, 20806, 11992, 17748, 23505, 24944],
+        "counter": [50, 74, 98, 104, 73, 109, 144, 153, 104, 154, 204, 217, 125, 185, 245, 260, 68, 100, 132, 140, 99, 147, 194, 206, 141, 208, 276, 293, 169, 250, 331, 351, 90, 133, 176, 187, 132, 196, 259, 275, 188, 278, 368, 390, 225, 333, 441, 468, 120, 178, 235, 250, 176, 261, 346, 367, 250, 370, 490, 520, 300, 444, 588, 624],
+        "killRecovery": [30, 44, 59, 62, 44, 65, 86, 92, 63, 93, 123, 130, 75, 111, 147, 156, 41, 60, 79, 84, 60, 88, 117, 124, 84, 125, 165, 176, 101, 150, 198, 210, 54, 80, 106, 112, 79, 117, 156, 165, 113, 167, 221, 234, 135, 200, 264, 281, 72, 107, 141, 150, 106, 157, 207, 220, 150, 222, 294, 312, 180, 266, 353, 374],
+    ]
+
+    func test_UT_RWD_08_lineValues() throws {
+        let rarities: [Rarity] = [.common, .uncommon, .rare, .legendary]
+        for (stat, expected) in Self.lineTable.sorted(by: { $0.key < $1.key }) {
+            var got: [Int] = []
+            for rarity in rarities { for stage in 1...4 { for floor in [1, 5, 9, 10] {
+                got.append(try gear.amountMilli(stat, rarity: rarity, floor: floor, stage: stage))
+            } } }
+            XCTAssertEqual(got, expected, stat)
+        }
+        XCTAssertEqual(Self.lineTable.count, 9, "the nine stats of gear.base")
+        // Exact half thousandths round away from zero: 0,03 × 1,35 = 0,0405 → 41; 0,05 × 1,35 = 0,0675 → 68.
+        for stat in ["critRate", "evasion", "killRecovery"] {
+            XCTAssertEqual(try gear.amountMilli(stat, rarity: .uncommon, floor: 1, stage: 1), 41, stat)
+        }
+        XCTAssertEqual(try gear.amountMilli("counter", rarity: .uncommon, floor: 1, stage: 1), 68)
+        XCTAssertThrowsError(try gear.amountMilli("maxHP", rarity: .common, floor: 1, stage: 1), "not a gear stat")
+        XCTAssertThrowsError(try gear.amountMilli("atk", rarity: .common, floor: 0, stage: 1))
+        XCTAssertThrowsError(try gear.amountMilli("atk", rarity: .mythic, floor: 1, stage: 1))
+    }
+
+    func test_UT_RWD_08_primaryAndBonusLines() throws {
+        var run = try newRun(seed: 0x54_0008)
+        let nine = StatKey.allCases.map(\.rawValue).filter { balance.gear.base[$0] != nil }
+        XCTAssertEqual(nine.count, 9)
+        var bonusCounts: [Rarity: Set<Int>] = [:]
+        for i in 0..<3000 {
+            let item = try gear.make(floor: i % 10 + 1, stage: i % 4 + 1, &run)
+            let primary = db[item.defID]!.gearBaseData!.primary
+            let stats = item.lines.map(\.stat)
+            XCTAssertEqual(Set(stats).count, stats.count, "no stat twice: \(stats)")
+            for stat in stats { XCTAssertTrue(nine.contains(stat), stat) }
+            if let primary {
+                XCTAssertEqual(stats.first, primary, "the primary line comes first")
+                XCTAssertFalse(stats.dropFirst().contains(primary), "the primary stat is never a bonus line")
+            }
+            bonusCounts[item.rarity, default: []].insert(stats.count - (primary == nil ? 0 : 1))
+            for line in item.lines {
+                XCTAssertEqual(line.amountMilli, try gear.amountMilli(line.stat, rarity: item.rarity, floor: i % 10 + 1, stage: i % 4 + 1))
+            }
+        }
+        XCTAssertEqual(bonusCounts, [.common: [0], .uncommon: [1], .rare: [2]], "rarity.bonusLines; legendary never (F5-41)")
+
+        // The Dolk has no primary line; all nine stats can be a bonus line.
+        var seen = Set<String>()
+        for _ in 0..<400 {
+            let lines = try gear.lines(primary: nil, rarity: .rare, floor: 1, stage: 1, &run)
+            XCTAssertEqual(lines.count, 2)
+            seen.formUnion(lines.map(\.stat))
+        }
+        XCTAssertEqual(seen, Set(nine))
+        XCTAssertNil(db["gearBase.dagger"]?.gearBaseData?.primary)
+    }
+
+    /// The archetype factor is not in the line and the stack applies it exactly once (F5-40 iv, F4-50).
+    func test_UT_RWD_08_archetypeOnlyInTheStack() throws {
+        var run = try newRun()
+        let line = try gear.amountMilli("speed", rarity: .rare, floor: 5, stage: 1)
+        XCTAssertEqual(line, Self.lineTable["speed"]![32 + 1], "rare, Stage 1, floor 5: no ×1,2 in the line")
+        run.hero.gear = ["weapon": GearInstance(defID: "gearBase.spear", rarity: .rare, lines: [GearLine(stat: "speed", amountMilli: line)])]
+        let stack = StatModifierStack(database: db, balance: balance).hero(run)
+        let speed = stack.line(.speed)
+        XCTAssertEqual(speed.contributions.filter { $0.layer == .archetype }.map(\.amount), [balance.gear.archetypeStrong])
+        XCTAssertEqual(speed.contributions.filter { $0.layer == .gear && $0.kind == .flat }.map(\.amount), [Milli.toDouble(line)])
+        XCTAssertEqual(stack.line(.atk).contributions.filter { $0.layer == .archetype }.map(\.amount), [balance.gear.archetypeWeak])
+        XCTAssertEqual(speed.raw, (speed.base + Milli.toDouble(line)) * (1 + speed.pct) * balance.gear.archetypeStrong, accuracy: 1e-12)
+
+        run.hero.gear = ["shield": GearInstance(defID: "gearBase.buckler", rarity: .common,
+                                                lines: [GearLine(stat: "evasion", amountMilli: try gear.amountMilli("evasion", rarity: .common, floor: 1, stage: 1))])]
+        let buckler = StatModifierStack(database: db, balance: balance).hero(run)
+        XCTAssertEqual(buckler.line(.evasion).contributions.filter { $0.layer == .archetype }.map(\.amount), [balance.gear.archetypeHPEvaStrong])
+        XCTAssertEqual(buckler.line(.def).contributions.filter { $0.layer == .archetype }.map(\.amount), [balance.gear.archetypeWeak])
+    }
+
+    // MARK: UT-RWD-09 — legendary becomes rare until Fase 7 (F5-41)
+
+    func test_UT_RWD_09_legendaryBecomesRare() throws {
+        var run = try newRun(seed: 0x54_0009)
+        XCTAssertEqual(gear.availableUniques(run), [])
+        XCTAssertEqual(db["gear.weapon.toll_crown_sword"]?.isReady, true, "the only ready unique, locked behind ach.first_boss")
+        let n = 30_000
+        var counts: [Rarity: Int] = [:]
+        for _ in 0..<n {
+            let item = try gear.make(floor: 10, stage: 1, &run)
+            XCTAssertEqual(db[item.defID]?.kind, .gearBase, "never a unique item")
+            counts[item.rarity, default: 0] += 1
+        }
+        XCTAssertNil(counts[.legendary])
+        let row = try RewardRules.rarityRow(floor: 10, balance: balance)
+        let expected = [row.common, row.uncommon, row.rare + row.legendary].map { $0 * Double(n) }   // 10 / 35 / 55 %
+        let observed = [counts[.common] ?? 0, counts[.uncommon] ?? 0, counts[.rare] ?? 0]
+        let chi = chiSquare(observed, expected)
+        XCTAssertLessThan(chi, 13.82, "effective distribution 10/35/55: χ² \(chi) (df 2, p = 0.001), \(observed)")
+    }
+
+    // MARK: UT-RWD-05 — reproducible gear
+
+    func test_UT_RWD_05_sameStateSameGear() throws {
+        func items(_ seed: UInt64) throws -> [GearInstance] {
+            var run = try newRun(seed: seed)
+            return try (0..<200).map { try gear.make(floor: $0 % 10 + 1, stage: $0 % 4 + 1, &run) }
+        }
+        XCTAssertEqual(try items(0x54_0050), try items(0x54_0050))
+        XCTAssertNotEqual(try items(0x54_0050), try items(0x54_0051))
+    }
 }

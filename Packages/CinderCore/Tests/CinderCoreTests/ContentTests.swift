@@ -68,7 +68,7 @@ final class ContentPackTests: XCTestCase {
         XCTAssertEqual(db["enemy.chain_knight"]?.enemyData?.stats.def, 4)
         XCTAssertEqual(db.ready(.stage).map(\.id), ["stage.gravefields"])
         XCTAssertEqual(db.ready(.relic).count, 5, "the five relics of the Fase 4 reference set (F4-5)")
-        XCTAssertEqual(db.counts.ready, 67, "10 from Fase 2 + 23 core dice, faces and Slagrites (Fase 3) + 29 (Fase 4 step 1) + 5 tiles (Fase 5 step 5.3)")
+        XCTAssertEqual(db.counts.ready, 75, "10 from Fase 2 + 23 core dice, faces and Slagrites (Fase 3) + 29 (Fase 4 step 1) + 5 tiles (Fase 5 step 5.3) + 8 gear bases (step 5.4-2)")
         XCTAssertEqual(db.ready(.tile).map(\.id), ["tile.blessing_shrine", "tile.blood_path", "tile.crucible", "tile.gate", "tile.quiet_road"])
     }
 
@@ -130,7 +130,7 @@ final class ContentValidatorRuleTests: XCTestCase {
 
     func test_baselineFixtureIsValid() throws {
         let d = try run(["core/die.json": "[\(Self.bone)]"])
-        XCTAssertEqual(d.errors, [])
+        XCTAssertEqual(d.errorsBesidesCV19, [])
     }
 
     func test_CV_01_duplicateMalformedAndWrongFile() throws {

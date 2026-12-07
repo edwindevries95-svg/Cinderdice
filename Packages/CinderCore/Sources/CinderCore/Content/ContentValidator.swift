@@ -3,7 +3,8 @@ import Foundation
 /// Validates a loaded content database (CONTENT_CATALOG §0.4, TEST_STRATEGY §3).
 ///
 /// Implemented in Fase 2: CV-01..CV-12 and CV-14; Fase 3: CV-15 (die mechanics) and CV-16 (combinations); Fase 4:
-/// CV-17 (enemies, bosses, gear, pets) and CV-18 (arguments of combat effects and conditions). CV-13 (defence
+/// CV-17 (enemies, bosses, gear, pets) and CV-18 (arguments of combat effects and conditions); Fase 5: CV-19 (a ready
+/// gear base per slot). CV-13 (defence
 /// warning) needs the strike formula and follows in Fase 4 step 5. `ready` records are checked strictly; `stub` records only for identity, pack, tags and a Dutch name.
 public struct ContentValidator: Sendable {
     public let database: ContentDatabase
@@ -30,7 +31,17 @@ public struct ContentValidator: Sendable {
         out += validateDeprecated()
         out += validateComboTables()
         out += validateStructureDice()
+        out += validateGearSlots()
         return out
+    }
+
+    /// CV-19 (F5-48): every gear slot has at least one ready `gearBase` in this profile, so a gear drop can always
+    /// draw a base (F5-39). An invalid configuration is rejected here; there is no fallback during play.
+    func validateGearSlots() -> [ContentDiagnostic] {
+        let ready = database.ready(.gearBase).compactMap(\.gearBaseData)
+        return GearSlot.allCases.filter { slot in !ready.contains { $0.slot == slot } }.map {
+            ContentDiagnostic(.error, "CV-19", "profile \(database.profile.rawValue) has no ready gearBase for slot '\($0.rawValue)'")
+        }
     }
 
     /// Compares the loaded IDs with an expected ID list (the catalog fixture; CV-12, D36).

@@ -45,33 +45,35 @@
   {
     "id": "gearBase.blood_gloves",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gearBase.blood_gloves.name",
     "description": "loc:gearBase.blood_gloves.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.1",
-      "Slot": "Handschoenen",
-      "Naam": "Bloedhandschoenen",
-      "Primair": "Lifesteal",
-      "Afweging": "—",
-      "Dobbelsteenkoppeling": "—"
+    "origin": "X",
+    "tags": [
+      "sustain"
+    ],
+    "gearBase": {
+      "slot": "gloves",
+      "primary": "lifesteal"
     }
   },
   {
     "id": "gearBase.buckler",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gearBase.buckler.name",
     "description": "loc:gearBase.buckler.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.1",
-      "Slot": "Schild",
-      "Naam": "Beukelaar",
-      "Primair": "Evasion ×1,1",
-      "Afweging": "Def ×0,8",
-      "Dobbelsteenkoppeling": "—"
+    "origin": "X",
+    "tags": [
+      "evasion"
+    ],
+    "gearBase": {
+      "slot": "shield",
+      "primary": "evasion",
+      "archetype": {
+        "strong": "evasion",
+        "weak": "def"
+      }
     }
   },
   {
@@ -174,97 +176,95 @@
   {
     "id": "gearBase.iron_gloves",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gearBase.iron_gloves.name",
     "description": "loc:gearBase.iron_gloves.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.1",
-      "Slot": "Handschoenen",
-      "Naam": "IJzeren",
-      "Primair": "ATK",
-      "Afweging": "—",
-      "Dobbelsteenkoppeling": "—"
+    "origin": "X",
+    "tags": [
+      "atk"
+    ],
+    "gearBase": {
+      "slot": "gloves",
+      "primary": "atk"
     }
   },
   {
     "id": "gearBase.moss_treads",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gearBase.moss_treads.name",
     "description": "loc:gearBase.moss_treads.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.1",
-      "Slot": "Beenstukken",
-      "Naam": "Mosstappers",
-      "Primair": "Regen",
-      "Afweging": "—",
-      "Dobbelsteenkoppeling": "—"
+    "origin": "X",
+    "tags": [
+      "sustain"
+    ],
+    "gearBase": {
+      "slot": "boots",
+      "primary": "regen"
     }
   },
   {
     "id": "gearBase.mourning_boots",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gearBase.mourning_boots.name",
     "description": "loc:gearBase.mourning_boots.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.1",
-      "Slot": "Beenstukken",
-      "Naam": "Rouwlaarzen",
-      "Primair": "Kill Recovery",
-      "Afweging": "—",
-      "Dobbelsteenkoppeling": "—"
+    "origin": "X",
+    "tags": [
+      "sustain"
+    ],
+    "gearBase": {
+      "slot": "boots",
+      "primary": "killRecovery"
     }
   },
   {
     "id": "gearBase.shadow_steps",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gearBase.shadow_steps.name",
     "description": "loc:gearBase.shadow_steps.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.1",
-      "Slot": "Beenstukken",
-      "Naam": "Schaduwtreden",
-      "Primair": "Evasion",
-      "Afweging": "—",
-      "Dobbelsteenkoppeling": "—"
+    "origin": "X",
+    "tags": [
+      "evasion"
+    ],
+    "gearBase": {
+      "slot": "boots",
+      "primary": "evasion"
     }
   },
   {
     "id": "gearBase.silk_gloves",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gearBase.silk_gloves.name",
     "description": "loc:gearBase.silk_gloves.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.1",
-      "Slot": "Handschoenen",
-      "Naam": "Zijden",
-      "Primair": "Speed",
-      "Afweging": "—",
-      "Dobbelsteenkoppeling": "—"
+    "origin": "X",
+    "tags": [
+      "speed"
+    ],
+    "gearBase": {
+      "slot": "gloves",
+      "primary": "speed"
     }
   },
   {
     "id": "gearBase.spear",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gearBase.spear.name",
     "description": "loc:gearBase.spear.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.1",
-      "Slot": "Wapen",
-      "Naam": "Speer",
-      "Primair": "Speed ×1,2",
-      "Afweging": "ATK ×0,8",
-      "Dobbelsteenkoppeling": "—"
+    "origin": "X",
+    "tags": [
+      "speed"
+    ],
+    "gearBase": {
+      "slot": "weapon",
+      "primary": "speed",
+      "archetype": {
+        "strong": "speed",
+        "weak": "atk"
+      }
     }
   },
   {

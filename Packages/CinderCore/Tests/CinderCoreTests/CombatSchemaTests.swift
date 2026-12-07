@@ -67,7 +67,7 @@ final class CombatSchemaTests: XCTestCase {
         let d = try run(["core/enemy.json": "[\(enemy)]", "core/trait.json": "[\(trait)]", "core/stage.json": "[\(stage)]",
                          "core/boss.json": "[\(ready("boss.b", Self.validBoss))]", "core/gearBase.json": "[\(base)]",
                          "core/gear.json": "[\(gear)]", "core/pet.json": "[\(pet)]", "core/relic.json": "[\(relic)]"])
-        XCTAssertEqual(d.errors, [], dump(d))
+        XCTAssertEqual(d.errorsBesidesCV19, [], dump(d))
         let db = try PackLoader.load(packs: [.core], profile: .core, from: root).database
         let boss = try XCTUnwrap(db["boss.b"]?.bossData)
         XCTAssertEqual(boss.phases.count, 3)
@@ -78,6 +78,27 @@ final class CombatSchemaTests: XCTestCase {
         XCTAssertEqual(db["pet.p"]?.allEffects.map(\.path), ["pet.ability"])
         XCTAssertEqual(db["gear.weapon.w"]?.gearData?.base, "gearBase.g")
         XCTAssertEqual(db["gearBase.g"]?.gearBaseData?.archetype, GearArchetype(strong: "atk", weak: "speed"))
+    }
+
+    // MARK: CV-19 (step 5.4-2, F5-48)
+
+    /// Every gear slot needs a ready base in the profile; a stub base does not count, and there is no fallback.
+    func test_CV_19_everyGearSlotHasAReadyBase() throws {
+        func base(_ name: String, _ slot: String, status: String = "ready") -> String {
+            status == "ready" ? ready("gearBase.\(name)", #","gearBase":{"slot":"\#(slot)","primary":"atk"}"#)
+                : #"{"id":"gearBase.\#(name)","pack":"core","status":"stub","name":"loc:gearBase.\#(name).name","tags":[]}"#
+        }
+        let some = try run(["core/gearBase.json": "[\(base("a", "weapon")),\(base("b", "gloves")),\(base("c", "boots", status: "stub"))]"])
+        XCTAssertEqual(errors(some, "CV-19").map(\.message), ["profile core has no ready gearBase for slot 'shield'",
+                                                             "profile core has no ready gearBase for slot 'boots'"])
+        let none = try run(["core/gearBase.json": "[]"])
+        XCTAssertEqual(errors(none, "CV-19").count, 4, "a profile without gear bases is rejected too")
+        let all = try run(["core/gearBase.json": "[\(base("a", "weapon")),\(base("b", "shield")),\(base("c", "gloves")),\(base("d", "boots"))]"])
+        XCTAssertEqual(errors(all, "CV-19"), [], dump(all))
+        for profile in RulesetProfile.allCases {
+            let db = try PackLoader.load(profile: profile).database
+            XCTAssertEqual(ContentValidator(db).validateGearSlots(), [], "\(profile)")
+        }
     }
 
     // MARK: CV-17
@@ -192,7 +213,7 @@ final class CombatSchemaTests: XCTestCase {
                       #"{"statAdd":{"stat":"counter","amount":0.05,"perPip":true}}"#, #"{"applyStatus":"scorch"}"#, #"{"heal":2}"#]
         let records = shapes.enumerated().map { ready("bless.s\($0)", #","rarity":"common","effects":[{"trigger":"onStrike","effect":\#($1)}]"#) }
         let d = try run(["core/bless.json": "[\(records.joined(separator: ","))]"])
-        XCTAssertEqual(d.errors, [], dump(d))
+        XCTAssertEqual(d.errorsBesidesCV19, [], dump(d))
     }
 
     // MARK: Real content (Fase 4 step 1)
@@ -218,7 +239,7 @@ final class CombatSchemaTests: XCTestCase {
         XCTAssertEqual(star.phases[1].addDice, ["die.enemy.d6"])
         XCTAssertEqual(db["pet.grave_hound"]?.balance["cooldown"]?.intValue, 3)
         XCTAssertEqual(db["trait.potion_leech"]?.effects.first?.subject, .opponent)
-        XCTAssertEqual(db.counts.ready, 67, "33 from Fase 2–3 + 29 in Fase 4 step 1 + 5 tiles (Fase 5 step 5.3)")
+        XCTAssertEqual(db.counts.ready, 75, "33 from Fase 2–3 + 29 in Fase 4 step 1 + 5 tiles (Fase 5 step 5.3) + 8 gear bases (step 5.4-2, F5-39)")
     }
 
     func test_UT_CFG_01_combatBalanceKeys() throws {
@@ -232,4 +253,10 @@ final class CombatSchemaTests: XCTestCase {
         let badMode = BalanceConfig.merge(core.source, try JSONValue.parse(#"{"suddenDeath":{"mode":"exponential"}}"#))
         XCTAssertThrowsError(try BalanceConfig.decode(badMode), "only the linear mode exists (F4-11)")
     }
+}
+
+extension Array where Element == ContentDiagnostic {
+    /// The errors besides CV-19. CV-19 (F5-48) is a rule on a whole profile; the synthetic packs of the record tests
+    /// are not complete profiles and carry no gear bases, so those tests look at every other rule.
+    var errorsBesidesCV19: [ContentDiagnostic] { errors.filter { $0.rule != "CV-19" } }
 }

@@ -30,7 +30,7 @@ extension ContentValidatorRuleTests {
                 faces: "0,4,5,6,7,8", contexts: "both"), // not dominating die.bone: no drawback effect needed here
         ]
         let d = try run(["core/die.json": "[\(dice.joined(separator: ","))]"])
-        XCTAssertEqual(d.errors, [], d.map(\.description).joined(separator: "\n"))
+        XCTAssertEqual(d.errorsBesidesCV19, [], d.map(\.description).joined(separator: "\n"))
         XCTAssertFalse(d.warnings.contains { $0.message.contains("growthMax") || $0.message.contains("roundPivot") }, "used balance keys are not 'unused'")
     }
 
@@ -75,7 +75,7 @@ extension ContentValidatorRuleTests {
         let rites = [combo("rite.snake", pattern: #"{"type":"contains","values":[1,1]}"#, rank: 7, minDice: 2, mult: "",
                            context: "movement", kind: "rite", pack: "expansion")]
         let d = try run(["core/combo.json": "[\(combos.joined(separator: ","))]", "expansion/rite.json": "[\(rites.joined(separator: ","))]"])
-        XCTAssertEqual(d.errors, [], d.map(\.description).joined(separator: "\n"))
+        XCTAssertEqual(d.errorsBesidesCV19, [], d.map(\.description).joined(separator: "\n"))
     }
 
     func test_CV_16_brokenCombinations() throws {

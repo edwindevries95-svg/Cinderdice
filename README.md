@@ -15,7 +15,7 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 |---|---|
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency), SwiftUI voor de app (vanaf Fase 5) |
-| **Status** | Fase 1–4 gereed (Fase 4 afgerond bij `ddd4e25`; open balansvragen O-3, O-16, O-17 volgen met echte runs in Fase 5) · **Fase 5 (bord en runstructuur) in uitvoering:** plan [docs/PHASE5_PLAN.md](docs/PHASE5_PLAN.md); stap 5.1 (bord en beweging, F5-13), 5.2 (RunManager, `legalActions()`, savegame v3; F5-14..F5-17) en 5.3 (Poort, Stille Weg, Zegenschrijn, Bloedpad, Smeltkroes; gevechten via de RunManager; F5-18..F5-26) gereed en goedgekeurd; 412/412 tests groen op Linux en macOS (macOS gelijk aan Linux bij elke build); enige CI `Tools/ci_fast.sh` (F5-27; `Tools/ci.sh` uitgefaseerd, F5-28, F5-28); DT-10 zonder vast bouwpad (F5-29, issue #24); `SaveV2FreezeTests` los van de gedeelde tijdelijke map (F5-30, issue #25); Linux en macOS groen bij `eefb8b3` (412/412, identieke contenthashes); issue #21 afgehandeld (F4-47..F4-68 aanvaard, DECISION_LOG v1.42); stap 5.4 (beloningen en drops) in uitvoering: F5-31..F5-50 besloten (V1–V14, P1–P4: fase `reward`, beloning bij `finishCombat`, goud, drops, gear-generatie, legendarisch tijdelijk zeldzaam, steenpool, keuzeacties, Mac-controle); implementatieplan akkoord; 5.4-1 (goud en helpers, `Rewards/RewardRules`) gereed en goedgekeurd: 418/418 op Linux en macOS bij `5e3e4ba` |
+| **Status** | Fase 1–4 gereed (Fase 4 afgerond bij `ddd4e25`; open balansvragen O-3, O-16, O-17 volgen met echte runs in Fase 5) · **Fase 5 (bord en runstructuur) in uitvoering:** plan [docs/PHASE5_PLAN.md](docs/PHASE5_PLAN.md); stap 5.1 (bord en beweging, F5-13), 5.2 (RunManager, `legalActions()`, savegame v3; F5-14..F5-17) en 5.3 (Poort, Stille Weg, Zegenschrijn, Bloedpad, Smeltkroes; gevechten via de RunManager; F5-18..F5-26) gereed en goedgekeurd; 412/412 tests groen op Linux en macOS (macOS gelijk aan Linux bij elke build); enige CI `Tools/ci_fast.sh` (F5-27; `Tools/ci.sh` uitgefaseerd, F5-28, F5-28); DT-10 zonder vast bouwpad (F5-29, issue #24); `SaveV2FreezeTests` los van de gedeelde tijdelijke map (F5-30, issue #25); Linux en macOS groen bij `eefb8b3` (412/412, identieke contenthashes); issue #21 afgehandeld (F4-47..F4-68 aanvaard, DECISION_LOG v1.42); stap 5.4 (beloningen en drops) in uitvoering: F5-31..F5-50 besloten (V1–V14, P1–P4: fase `reward`, beloning bij `finishCombat`, goud, drops, gear-generatie, legendarisch tijdelijk zeldzaam, steenpool, keuzeacties, Mac-controle); implementatieplan akkoord; 5.4-1 (goud en helpers, `Rewards/RewardRules`) gereed en goedgekeurd: 418/418 op Linux en macOS bij `5e3e4ba`; 5.4-2 (acht gear-bases ready, CV-19, `Rewards/GearFactory`, golden opnieuw; F5-51) gereed op Linux, 426/426 tests, Mac-controle volgt |
 | **Tests** | `Tools/ci_fast.sh` (standaard-CI, F5-27): **412/412 groen** op Linux (Swift 6.0.3, ~45 s) en macOS arm64 (Swift 6.4.2, 44 s) bij `8527454`: identieke contenthashes; golden bestanden (DT-12, DT-13, INT-05) gelijk |
 | **Content** | 387 content-ID's in packs; 105 `ready` in `expanded` (67 in `core`), de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
@@ -273,7 +273,7 @@ Alles hieronder zit in het Swift-package `Packages/CinderCore`. Er is nog geen a
 - **Seeds** als leesbare code (`7ZK3-M9QW-1XHT-R`) plus een dagelijkse seed per datum.
 - **Content als data**: JSON-packs `core`, `expansion` en `lab` met NL/EN-lokalisatie, tags en een
   `deprecated`-map. De `ContentDatabase` heeft een SHA-256-contenthash.
-- **ContentValidator** (CV-01..18): schema, verwijzingen, placeholders, vocabulaire, dobbelsteen- en
+- **ContentValidator** (CV-01..19): schema, verwijzingen, placeholders, vocabulaire, dobbelsteen- en
   gevechtsregels, catalogus = packs.
 - **Ruleset** (profielen en flags) en **BalanceConfig** (alle getallen uit `balance.json`, met hash).
 - **SaveManager** met envelope, checksum, atomisch schrijven, back-up en migraties (schema v1 → v2).
@@ -497,7 +497,7 @@ ernaar, en `check_doc_refs.py` controleert dat er geen ongedefinieerde ID's zijn
 
 | Soort | Voorbeelden | Wat het borgt |
 |---|---|---|
-| **CV** content-validatie | CV-01..18 | packs kloppen met schema, vocabulaire en catalogus |
+| **CV** content-validatie | CV-01..19 | packs kloppen met schema, vocabulaire en catalogus |
 | **UT** unit/golden | UT-RNG, UT-DIE, UT-STR-01..14, UT-CMB-01..10, UT-LINT-01..02 | elke formule en regel exact, golden worpen en slagen |
 | **PT** property | PT-07 (80 willekeurige gevechten eindigen), PT-08 (invarianten na elk event), PT-09 (willekeurig bewaarpunt → identiek vervolg) | geen illegale toestand, ook niet in vreemde combinaties |
 | **DT** determinisme | DT-09 (onafgebroken = opslaan/laden op elk bewaarpunt), DT-10, DT-11, DT-12 (golden gevechten), DT-13 (byte-identieke saves) | identiek vervolg op Linux én macOS |
@@ -507,7 +507,7 @@ ernaar, en `check_doc_refs.py` controleert dat er geen ongedefinieerde ID's zijn
 | **SIM / PLAY / UX / PF** | simulator, speeltests, UI, performance | volgen in latere fasen |
 
 Huidige stand (2026-12-07): **412 tests groen** (411 CinderCore + 1 CinderExpansion) op Linux en macOS (macOS met `Tools/ci_fast.sh` bij `eefb8b3`, gemeld 2026-12-07).
-De contenthashes zijn op beide platforms identiek: core `47ebd1837755d16e…`, expanded `651abe61567e63fa…`, lab `fc9becfd9551b8d7…`.
+De contenthashes zijn op beide platforms identiek: core `47ebd1837755d16e…`, expanded `651abe61567e63fa…`, lab `fc9becfd9551b8d7…`. Sinds stap 5.4-2 (F5-51, Linux; macOS volgt): core `a1a022fb66d42fc8…`, expanded `ed8aa5cf93b9c272…`, lab `25bfdc67f82fe0ad…`; 426 tests.
 
 ---
 
