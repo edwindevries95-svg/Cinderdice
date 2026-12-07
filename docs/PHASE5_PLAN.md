@@ -532,8 +532,15 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
 - **5.6-2 gereed (Linux, F5-89, F5-90):** `Events/EventRules` (intern, puur, transactioneel; alleen stream `events`);
   `blessingOptions(count:stream:)` en `DieDropFactory.options(rarity:)` met standaardwaarden; `rewards` bit-identiek
   (vingerafdruk vóór de wijziging); UT-EVT-06..15 op uitkomstniveau (`EventRulesTests`, `EventStreamTests`); elf mutaties
-  gevangen. RunManager, `RunState`, savegame, content, balans, hashes, fixtures en golden ongewijzigd; 596 tests groen.
-  5.6-3 pas na afzonderlijke toestemming.
+  gevangen. RunManager, `RunState`, savegame, content, balans, hashes, fixtures en golden ongewijzigd; 596 tests groen;
+  macOS groen bij `6b6e6d2` (596/596). Issue #43 gesloten.
+- **Toestemming voor 5.6-3** (2026-12-07) met de besluiten V1–V5 (F5-91): node `options`/`engrave(die:)`, strikt en alleen
+  bij De Oude Smid; geen opties of kosten in `pendingEvent`, een event zonder uitvoerbare optie maakt de save incompatibel;
+  `thief` en `stolenGold` al nu, de `EnemyFactory` weigert `thief` tot 5.6-6; strikte sleutels; docs van 5.6-2 mee.
+- **5.6-3 gereed (Linux, F5-91):** fase `event`, `pendingEvent`, `eventCycles`, `curses`, `thief` en `stolenGold` in v3
+  (additief, optioneel); invarianten, contentcontrole en migratieweigeringen; SV-32 (`EventSaveTests`, 13 tests), SV-25
+  (21 regels erbij), SV-26; mutaties gevangen. Content, balans, hashes, fixtures en golden ongewijzigd; 609 tests groen.
+  5.6-4 pas na afzonderlijke toestemming.
 
 #### 5.6.1 Afbakening
 - **Erin:** selectie volgens F5-04 (twee cycli, stream `events`); twaalf CORE-events als keuzegraaf (goed: Pelgrim,

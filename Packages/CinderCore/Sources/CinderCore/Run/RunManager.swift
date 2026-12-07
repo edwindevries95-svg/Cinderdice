@@ -193,6 +193,10 @@ public struct RunManager: Sendable {
             case .crucible: return crucibleActions() + [.skipChoice]
             }
         case .combat:
+            // Step 5.6-3 (F5-91): the Thief fight is built in step 5.6-6 (`stolenGold` paid back in `finishCombat`,
+            // F5-85). Until then a saved Thief fight has no legal action, so it is never played or finished without
+            // its payout. Temporary; replaced in 5.6-6.
+            if run.combat?.encounter == .thief { return [] }
             guard let session = try? combatSession(run) else { return [] }
             if session.isEnded { return [.finishCombat] }
             if let decision = session.pendingDecision { return decision.options.map { .combatDecide(option: $0) } }
@@ -201,6 +205,10 @@ public struct RunManager: Sendable {
             return rewardActions()
         case .shop:
             return shopActions()
+        case .event:
+            // Step 5.6-3 (F5-91): the event actions follow in step 5.6-5; until then phase `event` has no legal action
+            // (the precedent of `shop` in step 5.5-4). Temporary; replaced in 5.6-5.
+            return []
         case .victory, .defeat:
             return []
         }

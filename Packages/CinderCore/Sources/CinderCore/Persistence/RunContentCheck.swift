@@ -148,6 +148,9 @@ extension RunState {
             for slot in shop.gear { offeredGear(slot.gear, "shop gear") }
         }
 
+        // v3 (step 5.6-3, F5-91): the saved events and curses.
+        v += eventContentViolations(database: database, balance: balance) { EventRules.contentSpec($0, in: database) }
+
         for key in budget.counts.keys.sorted() {
             v += budgetViolations(key, budget.counts[key]!, database)
         }
@@ -158,6 +161,59 @@ extension RunState {
                 v.append("stat steps of \(key) \(r.statStepsThisFloor[key]!) > \(caps.budgets.statGainPerFloor) per floor")
             }
             if r.lastWakeUsed > caps.budgets.lastWakePerRun { v.append("Laatste Wake used \(r.lastWakeUsed) > \(caps.budgets.lastWakePerRun)") }
+        }
+        return v
+    }
+
+    /// The content checks of the event fields (step 5.6-3, F5-91). `spec` gives the event spec of a record (from the
+    /// content; a test passes its own).
+    /// - `pendingEvent` (V2): a ready event record with a handler and a spec of the saved pool, that can still be
+    ///   executed: at least one legal option (node `options`) or one engraving choice (node `engrave`), judged on the
+    ///   current content and BalanceConfig without changing the run. Otherwise the save is incompatible (P-1): the run
+    ///   never gets stuck and never gets another choice silently. The options and costs are not saved (V2).
+    /// - `eventCycles`: every ID is an existing event record (F5-83: an existing event that is no longer allowed is
+    ///   skipped when drawing, so it need not be ready); with a spec, the record belongs to the pool.
+    /// - `curses`: every modifier is an existing modifier record (it need not be ready, F5-81).
+    func eventContentViolations(database: ContentDatabase, balance: BalanceConfig?,
+                                spec: (ContentID) -> EventSpec?) -> [String] {
+        var v: [String] = []
+        if let event = pendingEvent {
+            if let def = database[event.event] {
+                if def.kind != .event { v.append("pending event: \(event.event) is a \(def.kind.rawValue)") }
+                if !def.isReady { v.append("pending event: \(event.event) is not ready (\(def.status.rawValue))") }
+            } else {
+                v.append("pending event: unknown content ID \(event.event)")
+            }
+            if EventRules.handlers[event.event] == nil { v.append("pending event: \(event.event) has no handler") }
+            if let spec = spec(event.event) {
+                if spec.pool != event.pool { v.append("pending event: \(event.event) is a \(spec.pool.rawValue) event, saved as \(event.pool.rawValue)") }
+                if let balance {
+                    let rules = EventRules(database: database, balance: balance)
+                    do {
+                        let choices: [EventChoice]
+                        switch event.node {
+                        case .options: choices = try rules.legalChoices(spec, in: self)
+                        case .engrave(let die): choices = try rules.engraveChoices(die: die, in: self)
+                        }
+                        if choices.isEmpty { v.append("pending event: \(event.event) has no legal option with the current content (F5-91)") }
+                    } catch {
+                        v.append("pending event: \(event.event) cannot be executed with the current content: \(error) (F5-91)")
+                    }
+                }
+            } else {
+                v.append("pending event: \(event.event) has no event spec in the content, so no option can be executed (F5-91)")
+            }
+        }
+        for (pool, state) in eventCycles?.saved ?? [] {
+            for id in Array(state.used) + (state.last.map { state.used.contains($0) ? [] : [$0] } ?? []) {
+                guard let def = database[id] else { v.append("eventCycles.\(pool.rawValue): unknown content ID \(id)"); continue }
+                if def.kind != .event { v.append("eventCycles.\(pool.rawValue): \(id) is a \(def.kind.rawValue)") }
+                if let spec = spec(id), spec.pool != pool { v.append("eventCycles.\(pool.rawValue): \(id) is a \(spec.pool.rawValue) event") }
+            }
+        }
+        for curse in curses ?? [] {
+            guard let def = database[curse.modifier] else { v.append("curse: unknown content ID \(curse.modifier)"); continue }
+            if def.kind != .modifier { v.append("curse: \(curse.modifier) is a \(def.kind.rawValue)") }
         }
         return v
     }

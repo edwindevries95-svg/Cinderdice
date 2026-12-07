@@ -15,19 +15,37 @@ import Foundation
 // - No allowed event: the result is nil, nothing is drawn and nothing changes.
 // The function works on copies of the cycle and the streams and writes both back only at the end.
 
-/// The two event pools (F5-04): the Voorteken draws from the good events, the Onheil from the bad ones.
-enum EventPool: String, Codable, CaseIterable, Sendable {
+/// The two event pools (F5-04): the Voorteken draws from the good events, the Onheil from the bad ones. Public since
+/// step 5.6-3: it is saved in `RunState.pendingEvent` and `RunState.eventCycles`.
+public enum EventPool: String, Codable, CaseIterable, Sendable {
     case good, bad
 }
 
-/// The selection state of one pool (F5-04): the events used in the current cycle and the last event drawn.
-struct EventCycleState: Codable, Equatable, Sendable {
-    var used: SortedSet<ContentID>
-    var last: ContentID?
+/// The selection state of one pool (F5-04): the events used in the current cycle and the last event drawn. Public and
+/// saved since step 5.6-3 (`RunState.eventCycles`, F5-91); only `EventCycle.draw` changes it.
+public struct EventCycleState: Codable, Equatable, Sendable {
+    public internal(set) var used: SortedSet<ContentID>
+    public internal(set) var last: ContentID?
 
     init(used: SortedSet<ContentID> = [], last: ContentID? = nil) {
         self.used = used
         self.last = last
+    }
+
+    /// A pool with nothing drawn in this cycle; it is not saved (F5-91).
+    var isEmpty: Bool { used.storage.isEmpty && last == nil }
+
+    /// The keys a saved pool may hold (F5-91, V4).
+    static let keys: Set<String> = ["used", "last"]
+
+    private struct Stored: Decodable { var used: SortedSet<ContentID>; var last: ContentID? }
+
+    /// Decoding refuses unknown keys (F5-91, V4): the error makes the save incompatible (P-1).
+    public init(from decoder: Decoder) throws {
+        let raw = try JSONValue(from: decoder)
+        try SavedKeys.check(raw, Self.keys, "eventCycles.\(decoder.codingPath.last?.stringValue ?? "pool")", decoder)
+        let s = try raw.decode(Stored.self)
+        used = s.used; last = s.last
     }
 }
 

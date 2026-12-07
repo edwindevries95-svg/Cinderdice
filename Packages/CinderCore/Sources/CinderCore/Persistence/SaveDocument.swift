@@ -115,6 +115,30 @@ extension RunState: SaveDocument {
         // as sold items. Nothing is recomputed from content or BalanceConfig (F5-63).
         if (phase == .shop) != (pendingShop != nil) { v.append("phase \(phase.rawValue) with\(pendingShop == nil ? "out" : "") a pending shop") }
         if let shop = pendingShop { v += shopViolations(shop) }
+        // v3 (step 5.6-3, F5-78 E2, F5-81, F5-91): an event is pending exactly in phase `event`; the cycles and curses
+        // keep their canonical form (no empty pool, no empty list, no curse at 0 floors).
+        if (phase == .event) != (pendingEvent != nil) { v.append("phase \(phase.rawValue) with\(pendingEvent == nil ? "out" : "") a pending event") }
+        if let event = pendingEvent { v += eventViolations(event) }
+        if let cycles = eventCycles {
+            if cycles.saved.isEmpty { v.append("eventCycles without a pool") }
+            for (pool, state) in cycles.saved {
+                if state.used.storage.isEmpty { v.append("eventCycles.\(pool.rawValue) with an empty cycle") }
+                if let last = state.last {
+                    if !state.used.contains(last) { v.append("eventCycles.\(pool.rawValue).last \(last) is not in used") }
+                } else {
+                    v.append("eventCycles.\(pool.rawValue) without last")
+                }
+            }
+        }
+        if let curses = curses {
+            if curses.isEmpty { v.append("an empty list of curses") }
+            for curse in curses where !(1...RunCurse.floors).contains(curse.floorsLeft) {
+                v.append("curse \(curse.modifier) with \(curse.floorsLeft) floors left (1...\(RunCurse.floors))")
+            }
+            let modifiers = curses.map(\.modifier)
+            if Set(modifiers).count != modifiers.count { v.append("a curse twice") }
+            if modifiers != modifiers.sorted() { v.append("curses not in modifier order") }
+        }
         if board.tiles.isEmpty {
             if board.position != 0 { v.append("board position \(board.position) without tiles") }
             if board.shopIndex != nil { v.append("a Smous index without tiles") }
@@ -128,6 +152,23 @@ extension RunState: SaveDocument {
         let r = counters.resources
         if r.goldFromTriggersThisFloor < 0 || r.lastWakeUsed < 0 || r.statStepsThisFloor.values.contains(where: { $0 < 0 }) {
             v.append("negative resource counter")
+        }
+        return v
+    }
+
+    /// The invariants of a pending event (step 5.6-3, F5-91): on a generated board, on a Voorteken (good) or Onheil (bad)
+    /// tile; an engraving node only for De Oude Smid, for a die in the Slagrij.
+    func eventViolations(_ event: PendingEvent) -> [String] {
+        var v: [String] = []
+        if !board.isGenerated { v.append("a pending event without a generated board") }
+        if !board.tiles.indices.contains(event.tile) {
+            v.append("pending event on tile \(event.tile) outside the board")
+        } else if board.tiles[event.tile] != PendingEvent.tile(of: event.pool) {
+            v.append("pending \(event.pool.rawValue) event on tile \(event.tile), which holds \(board.tiles[event.tile]) and not \(PendingEvent.tile(of: event.pool))")
+        }
+        if case .engrave(let iid) = event.node {
+            if event.event != PendingEvent.engravingEvent { v.append("an engraving node in \(event.event)") }
+            if hero.dice.first(where: { $0.iid == iid })?.location.area != .row { v.append("an engraving node for \(iid), which is not a die in the Slagrij") }
         }
         return v
     }

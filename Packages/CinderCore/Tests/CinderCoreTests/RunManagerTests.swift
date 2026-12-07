@@ -260,7 +260,8 @@ final class RunManagerTests: XCTestCase {
         var withoutVersion = migrated, v2WithoutVersion = v2
         withoutVersion["schemaVersion"] = nil; v2WithoutVersion["schemaVersion"] = nil
         XCTAssertEqual(withoutVersion, v2WithoutVersion)
-        XCTAssertEqual(Set(RunMigrations.v2ToV3Changes.map(\.path)), ["board.shopIndex", "pendingMove", "pendingChoice", "pendingReward", "pendingShop", "phase"])
+        XCTAssertEqual(Set(RunMigrations.v2ToV3Changes.map(\.path)), ["board.shopIndex", "pendingMove", "pendingChoice", "pendingReward", "pendingShop",
+                                                                         "pendingEvent", "eventCycles", "curses", "combat.stolenGold", "phase"])
 
         // The whole chain v1 → v3 works too.
         let v1 = try SaveEnvelope.parse(try bundled("saves/run_v1.json")).payload
@@ -279,6 +280,12 @@ final class RunManagerTests: XCTestCase {
                                ("pendingShop", { (p: inout JSONValue) in p["pendingShop"] = ["kind": "peddler"] }),
                                ("shop", { (p: inout JSONValue) in p["phase"] = "shop" }),
                                ("shopIndex", { (p: inout JSONValue) in p["board"]?["shopIndex"] = 3 }),
+                               ("pendingEvent", { (p: inout JSONValue) in p["pendingEvent"] = ["event": "event.ash_rain"] }),
+                               ("event", { (p: inout JSONValue) in p["phase"] = "event" }),
+                               ("eventCycles", { (p: inout JSONValue) in p["eventCycles"] = ["bad": ["used": ["event.ash_rain"]]] }),
+                               ("curses", { (p: inout JSONValue) in p["curses"] = [["modifier": "modifier.curse_slow", "floorsLeft": 2]] }),
+                               ("stolenGold", { (p: inout JSONValue) in p["combat"] = ["encounter": "normal", "stolenGold": 3] }),
+                               ("thief", { (p: inout JSONValue) in p["combat"] = ["encounter": "thief"] }),
                                ("board", { (p: inout JSONValue) in p["board"] = "x" })] {
             var bad = v2
             mutate(&bad)

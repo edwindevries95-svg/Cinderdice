@@ -122,6 +122,10 @@ public struct EnemyFactory: Sendable {
             dice = data.dice
         case .elite:
             throw Error.notYet("elite encounters", phase: "Fase 8")
+        case .thief:
+            // Step 5.6-3 (F5-91): the encounter is saved from 5.6-3, its stats (`scaling.thief`, F5-82) follow in
+            // 5.6-4 and the fight in 5.6-6. Temporary; replaced in 5.6-6.
+            throw Error.notYet("the Thief fight", phase: "step 5.6-6")
         }
 
         guard !dice.isEmpty else { throw Error.noDice(id) }

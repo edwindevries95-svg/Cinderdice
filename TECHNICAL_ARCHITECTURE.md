@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.56
+# CINDERDICE — Technische Architectuur v1.57
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -324,12 +324,18 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   pool (`EventPool` `good`/`bad`, `EventCycleState` `used`/`last`), één uniforme trekking uit stream `events` (ook bij één
   kandidaat), transactioneel; oude ID's worden genegeerd, niet opgeschoond. `RunState` en de savegame ongewijzigd (de cyclus
   komt in 5.6-3 in `RunState.eventCycles`).
-- **Stap 5.6-2 (gereed, Linux, F5-89, F5-90):** `Events/EventRules` (intern, puur, nog niet aangesloten): `EventSpec` (P1),
+- **Stap 5.6-2 (gereed, Linux en macOS bij `6b6e6d2`, F5-89, F5-90):** `Events/EventRules` (intern, puur, nog niet aangesloten): `EventSpec` (P1),
   `EventOutcome` (P2), `EventChoice`; `legalChoices`, `allowed` (alleen events met een legale optie, F5-89 P4 en F5-90),
   `apply` (legaliteit eerst, transactioneel op een kopie) en `applyEngraving`, voor twaalf CORE-events; alle effecttrekkingen
   uit stream `events`. De Scheve Teerling A raakt alleen stenen waarvan de vloek het hoogste vlak echt verlaagt (de
   Smeltkroes beslist, op een kopie). `TileRules.blessingOptions(count:stream:)` en `DieDropFactory.options(rarity:)`
   hebben standaardwaarden die het oude gedrag houden; `rewards` bit-identiek.
+- **Stap 5.6-3 (gereed, Linux, F5-91):** savegame v3 additief: fase `event` met `pendingEvent` (`event`, `tile`, `pool`,
+  `node` `options`/`engrave(die)`), `eventCycles` (per pool `used`/`last`, lege pools weggelaten), `curses`
+  (`modifier`, `floorsLeft` 1…2) en `CombatState.Encounter.thief` met `stolenGold`; strikte sleutels; invarianten in
+  `SaveDocument`, contentcontrole in `RunContentCheck` (een opgeslagen event zonder uitvoerbare optie met de actuele
+  content is incompatibel; tot de parser in 5.6-4 heeft geen record een spec); `legalActions()` geeft in fase `event` en
+  in een Dief-gevecht tijdelijk `[]`; de `EnemyFactory` weigert `thief` tot 5.6-6.
 - **Nog niet:** de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
 
@@ -947,6 +953,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.57 | §5.1 stap 5.6-3: savegame voor events (F5-91) |
 | v1.56 | §5.1 stap 5.6-2: `Events/EventRules` (F5-89, F5-90) |
 | v1.55 | §5.1 stap 5.6-1: `Events/EventCycle` (F5-88) |
 | v1.54 | §5.1 stap 5.5-7: macOS groen bij `75266f5`; stap 5.5 afgerond |

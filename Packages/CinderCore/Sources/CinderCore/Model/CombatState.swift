@@ -228,7 +228,8 @@ public struct CombatRolls: Codable, Equatable, Sendable {
 
 /// Combat in progress (TECH §7.3), schema v2.
 public struct CombatState: Codable, Equatable, Sendable {
-    public enum Encounter: String, Codable, Sendable { case normal, shadow, champion, elite, boss }
+    /// `thief` (step 5.6-3, F5-85): the fight of De Dief, option B; built in step 5.6-6.
+    public enum Encounter: String, Codable, Sendable { case normal, shadow, champion, elite, boss, thief }
 
     public var encounter: Encounter
     public var cursor: CombatCursor
@@ -242,19 +243,26 @@ public struct CombatState: Codable, Equatable, Sendable {
     public var lastRolls: CombatRolls
     /// Set exactly when the cursor is a decision point (same kind).
     public var pendingDecision: DecisionPoint?
+    /// Step 5.6-3 (F5-85): the gold De Dief took before the fight; set exactly at encounter `thief`, absent otherwise.
+    public var stolenGold: Int?
 
     public init(encounter: Encounter, cursor: CombatCursor, round: Int, enemy: EnemyCombatant, hero: CombatSide,
                 enemySide: CombatSide, scheduled: [ScheduledEffect] = [], pet: PetCombatState? = nil,
-                lastRolls: CombatRolls = .none, pendingDecision: DecisionPoint? = nil) {
+                lastRolls: CombatRolls = .none, pendingDecision: DecisionPoint? = nil, stolenGold: Int? = nil) {
         self.encounter = encounter; self.cursor = cursor; self.round = round; self.enemy = enemy; self.hero = hero
         self.enemySide = enemySide; self.scheduled = scheduled; self.pet = pet; self.lastRolls = lastRolls
-        self.pendingDecision = pendingDecision
+        self.pendingDecision = pendingDecision; self.stolenGold = stolenGold
     }
 
     /// Domain invariants (SV-22). `heroHP` comes from `HeroState`.
     public func invariantViolations(heroHP: Int) -> [String] {
         var v: [String] = []
         if round < 0 { v.append("combat.round < 0") }
+        // Step 5.6-3 (F5-85): `stolenGold` belongs to the Thief fight, and that fight always holds it (0 without gold).
+        if (encounter == .thief) != (stolenGold != nil) {
+            v.append(encounter == .thief ? "a thief fight without stolenGold" : "stolenGold in a \(encounter.rawValue) fight")
+        }
+        if let gold = stolenGold, gold < 0 { v.append("stolenGold \(gold) < 0") }
         switch cursor {
         case .roundStart(let n):
             if n < 1 { v.append("cursor roundStart(\(n)) < 1") }

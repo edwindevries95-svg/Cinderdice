@@ -103,6 +103,13 @@ struct EventRules {
         "event.crooked_dice": ["a", "b"],
     ]
 
+    /// The spec of an event record as the content gives it (F5-89 P1). The parser of the `event` payload follows in step
+    /// 5.6-4; until then no record has a spec, so no saved event can be executed and a pending event makes the save
+    /// incompatible (F5-91, V2).
+    static func contentSpec(_ id: ContentID, in database: ContentDatabase) -> EventSpec? {
+        nil
+    }
+
     /// The modifier of the Ketenvloek (F5-81).
     static let chainCurseModifier: ContentID = "modifier.curse_slow"
 

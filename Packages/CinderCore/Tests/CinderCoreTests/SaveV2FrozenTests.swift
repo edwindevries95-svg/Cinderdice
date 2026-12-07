@@ -139,7 +139,8 @@ final class SaveV2FrozenTests: XCTestCase {
         XCTAssertFalse(added.isEmpty)
         for line in added {
             let path = String(line.prefix { $0 != ":" })
-            XCTAssertTrue(listed.contains { path == $0 || path.hasPrefix($0 + ".") }, "\(line) is not listed in v2ToV3Changes")
+            XCTAssertTrue(listed.contains { path == $0 || path.hasPrefix($0 + ".") || path.hasPrefix($0 + "[") },   // `curses[]` (5.6-3)
+                          "\(line) is not listed in v2ToV3Changes")
         }
     }
 

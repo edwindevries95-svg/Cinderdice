@@ -75,6 +75,10 @@ final class SaveV2FreezeTests: XCTestCase {
         "pendingMove": "a fight in progress has no movement preview; filled in phase movementPreview (UT-RUN-01, SV-29)",
         "pendingReward": "a fight in progress has no reward waiting for a choice; filled in phase reward (step 5.4-5, RewardSaveTests)",
         "pendingShop": "a fight in progress has no shop visit; filled in phase shop (step 5.5-4, ShopSaveTests)",
+        "pendingEvent": "a fight in progress has no event; filled in phase event (step 5.6-3, EventSaveTests)",
+        "eventCycles": "a v2 run has drawn no event; filled once a Voorteken or Onheil is drawn (step 5.6-3, EventSaveTests)",
+        "curses": "a v2 run has no Ketenvloek; filled by its option A (step 5.6-3, EventSaveTests)",
+        "combat.stolenGold": "the fixture fights a boss; only a Thief fight holds stolen gold (step 5.6-3, F5-85, EventSaveTests)",
         "combat.enemy.traits": "bosses have no traits (F4-77, CV-03); [ContentID] as in hero.blessings",
         "combat.enemySide.modifiers[].roundsLeft": "a boss only has permanent phase modifiers; the same TimedModifier is timed in combat.hero.modifiers[]",
         "combat.enemySide.modifiers[].source.iid": "the source of a phase modifier is the boss record, not a die; iid is filled in combat.hero.modifiers[]",
@@ -165,6 +169,11 @@ final class SaveV2FreezeTests: XCTestCase {
         run.pendingShop!.potionSold = true
         run.pendingShop!.purchases = 2
         run.pendingShop!.rerolls = 1
+        run.pendingEvent = PendingEvent(event: "event.old_smith", tile: 6, pool: .good, node: .engrave(die: crown))
+        run.eventCycles = EventCycles(good: EventCycleState(used: ["event.lost_pilgrim", "event.old_smith"], last: "event.old_smith"),
+                                      bad: EventCycleState(used: ["event.ash_rain"], last: "event.ash_rain"))
+        run.curses = [RunCurse(modifier: "modifier.curse_slow", floorsLeft: 2)]
+        run.combat!.stolenGold = 17
         return run
     }
 
