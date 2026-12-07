@@ -324,6 +324,9 @@ Na elke stap: volledige CI.
   gesloten. De bekende waarschuwing over een ongebruikte variabele in `CrucibleTests.swift` blokkeert niet. #36:
   richting 1, laag a goedgekeurd als substap 5.5-4c; richting 2 uitgesteld tot het ontwerpbesluit vóór de release over
   de Stage-structuur per run (`boardSize` en `floorsPerStage`). 5.5-5 nog niet toegestaan.
+- **5.5-4c gereed (Linux, F5-74, issue #36 richting 1, laag a):** een run met `floor > floorsPerStage` is bij het laden
+  incompatibel met een eigen melding; `floor == floorsPerStage` speelbaar, verhoging toegestaan; save en back-up
+  blijven; SV-29 (7 tests). Mac-controle en beoordeling volgen; 5.5-5 pas na afzonderlijke toestemming.
 - **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. 5.5-1 gestart na expliciete
   toestemming (2026-12-07); elke volgende substap pas na een afzonderlijk rapport en akkoord.
 

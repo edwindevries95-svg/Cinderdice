@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.46
+# CINDERDICE — Technische Architectuur v1.47
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -305,7 +305,10 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   de huidige `blessingChoiceCount` (de grens geldt bij het trekken).
 - **Stap 5.5-4b (gereed, Linux en macOS, F5-73, issue #35 gesloten):** een gewijzigde `boardSize` maakt een lopende run met een
   gegenereerd bord bewust incompatibel: de laadcontrole toetst de grootte vóór `BoardGenerator.validate`, met een eigen
-  melding; beweging, verversen en generatie ongewijzigd. Open: `floorsPerStage` (issue #36, alleen onderzocht).
+  melding; beweging, verversen en generatie ongewijzigd.
+- **Stap 5.5-4c (gereed op Linux, F5-74, issue #36):** een run met `floor > floorsPerStage` is bij het laden incompatibel,
+  met een eigen melding, zodat hij nooit een worp zonder legale actie bereikt; de laatste verdieping blijft speelbaar en
+  een verhoging is toegestaan. De Stage-structuur per run (`boardSize`, `floorsPerStage`) is een beslispunt vóór de release.
 - **Nog niet:** de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
 
@@ -923,6 +926,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.47 | §5.1 stap 5.5-4c: `floor > floorsPerStage` incompatibel bij het laden (F5-74, issue #36) |
 | v1.46 | §5.1 stap 5.5-4b: macOS groen bij `f6c2ad5`; issue #35 gesloten |
 | v1.45 | §5.1 stap 5.5-4b: gewijzigde `boardSize` bewust incompatibel (F5-73, issue #35) |
 | v1.44 | §5.1 stap 5.5-4 en 5.5-4a: macOS groen bij `4d86305`; issue #28 gesloten |

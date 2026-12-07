@@ -60,6 +60,14 @@ extension RunState {
             if let balance { v += BossRules(database: database, balance: balance).invariantViolations(self) }
         }
 
+        // Step 5.5-4c (F5-74, issue #36): a run on a floor above the current `structure.floorsPerStage` cannot move any
+        // more (the MovementResolver reads the last floor from the BalanceConfig), so it is incompatible, with its own
+        // message. A run on the last floor stays playable and a raise is allowed.
+        if let balance, floor > balance.structure.floorsPerStage {
+            v.append("floor: saved on floor \(floor), but floorsPerStage is now \(balance.structure.floorsPerStage); "
+                     + "a run cannot continue beyond the last floor of its Stage (F5-74)")
+        }
+
         // v3 (step 5.2): a generated board keeps the structure of the BoardGenerator (corners, one Smous, size) and holds
         // tiles only. A board from v2 (`shopIndex` nil, F5-16) is not checked: `beginRun` replaces it.
         if board.isGenerated {
