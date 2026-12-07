@@ -359,9 +359,9 @@ final class RewardTests: XCTestCase {
         XCTAssertEqual(dice.pool(.core).map(\.rarity), [.uncommon, .uncommon, .common, .common, .uncommon, .common, .rare])
         let expanded = try PackLoader.load(profile: .expanded).database
         let pool = DieDropFactory(database: expanded, balance: balance).pool(.expanded)
-        XCTAssertEqual(pool.map(\.id), ["die.ash", "die.blessed", "die.blood", "die.bone", "die.broken", "die.ember", "die.frost",
-                                        "die.gold", "die.iron", "die.lead", "die.mirror", "die.pilgrim", "die.storm", "die.thorn",
-                                        "die.windrunner"])
+        // F5-56 (issue #31): Sintel, Vorst and Storm stay out until Fase 8 builds `elements`; 15 → 12 stones.
+        XCTAssertEqual(pool.map(\.id), ["die.ash", "die.blessed", "die.blood", "die.bone", "die.broken", "die.gold", "die.iron",
+                                        "die.lead", "die.mirror", "die.pilgrim", "die.thorn", "die.windrunner"])
         for c in pool {
             let def = try XCTUnwrap(expanded[c.id])
             XCTAssertTrue(def.isReady && def.isHeroDie, "\(c.id)")
@@ -373,12 +373,63 @@ final class RewardTests: XCTestCase {
         }
         // Path dice are allowed (F5-42 d).
         XCTAssertTrue(pool.contains { $0.id == "die.pilgrim" } && pool.contains { $0.id == "die.windrunner" })
-        // The ruleset decides: without `elements` no Sintel, Vorst or Storm.
+        // The ruleset still decides for the rest: without `elements` the pool is the same 12 (F5-56).
         var noElements = Ruleset.expanded
         noElements.flags.remove(.elements)
-        let reduced = DieDropFactory(database: expanded, balance: balance).pool(noElements).map(\.id)
-        XCTAssertFalse(reduced.contains("die.ember") || reduced.contains("die.frost") || reduced.contains("die.storm"))
-        XCTAssertEqual(reduced.count, pool.count - 3)
+        XCTAssertTrue(Ruleset.expanded.flags.contains(.elements), "the test runs with the real expanded ruleset")
+        XCTAssertEqual(DieDropFactory(database: expanded, balance: balance).pool(noElements), pool)
+    }
+
+    /// F5-56 (issue #31): no stone of the drop pool, in either profile with its real ruleset, needs an element system
+    /// that is not built yet (Fase 8). Checked on the content itself, not only on the flag: no effect line of the stone
+    /// or of its special faces has a Fase 8 handling, an `applyStatus` with a status that is not built, or an
+    /// `elementOn`/`emberGte` condition; and no stone or face requires a flag of `systemsNotBuilt`. The element stones
+    /// themselves are ready and allowed by `expanded`, so they would be offered without the rule. Board effects of
+    /// a later Fase 5 step (Bloedsteen's `teleport` on `onMovementRoll`) are not part of this check: that trigger has
+    /// no step yet and never fires (F5-44), so it cannot stop a fight.
+    func test_UT_RWD_10_noOfferedStoneNeedsAnUnbuiltSystem() throws {
+        XCTAssertEqual(DieDropFactory.systemsNotBuilt, [.elements])
+        func unbuilt(_ spec: EffectSpec) -> String? {
+            for value in [spec.effect, spec.fallback ?? .null] {
+                guard let (name, args) = value.objectValue?.first else { continue }
+                guard let handling = EffectResolver.handling[name] else { return "unknown effect \(name)" }
+                if case .later(let phase) = handling, phase.hasPrefix("Fase 8") { return "\(name) (\(phase))" }
+                if name == "applyStatus" {
+                    let status = args.stringValue ?? args["status"]?.stringValue ?? ""
+                    if !Vocabulary.coreStatuses.contains(status) { return "status \(status)" }
+                }
+            }
+            if let names = spec.condition?.objectValue?.keys,
+               let bad = names.first(where: { ["elementOn", "emberGte"].contains($0) }) { return "condition \(bad)" }
+            return nil
+        }
+        for (profile, ruleset) in [(RulesetProfile.core, Ruleset.core), (.expanded, .expanded)] {
+            let database = try PackLoader.load(profile: profile).database
+            let pool = DieDropFactory(database: database, balance: balance).pool(ruleset)
+            XCTAssertFalse(pool.isEmpty)
+            for candidate in pool {
+                let def = try XCTUnwrap(database[candidate.id])
+                var records = [def]
+                for face in def.dieData?.faces ?? [] {
+                    if let special = face.special { records.append(try XCTUnwrap(database[special], "\(special)")) }
+                }
+                for record in records {
+                    XCTAssertTrue(record.requires.isDisjoint(with: DieDropFactory.systemsNotBuilt), "\(candidate.id): \(record.id)")
+                    for (path, spec) in record.allEffects {
+                        XCTAssertNil(unbuilt(spec), "\(profile) \(candidate.id): \(record.id) \(path)")
+                    }
+                }
+            }
+            // Without the rule they would be offered: ready, default unlock, allowed by the ruleset.
+            if profile == .expanded {
+                for id: ContentID in ["die.ember", "die.frost", "die.storm"] {
+                    let def = try XCTUnwrap(database[id])
+                    XCTAssertTrue(def.isReady && def.isHeroDie && def.unlock?.type == .default
+                                  && def.requires.isSubset(of: ruleset.flags), "\(id)")
+                    XCTAssertFalse(pool.contains { $0.id == id }, "\(id)")
+                }
+            }
+        }
     }
 
     func test_UT_RWD_10_searchOrder() {

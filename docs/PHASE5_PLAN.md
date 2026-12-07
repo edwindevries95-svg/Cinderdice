@@ -249,6 +249,11 @@ Na elke stap: volledige CI.
   herberekening, P-1, manipulatie); SV-25/26/30; `run_v2_migrated_v3.json` byte-identiek; 449 tests groen. macOS groen bij
   `f6d0dbf` (449/449). Beoordeling (F5-55): onbekende sleutels in `pendingReward` → incompatibel, geen legendarisch
   aanbod; 452 tests groen op Linux en macOS (`f37d21b`).
+- **5.4-6 gereed (Linux, F5-57):** de beloning in de RunManager-stap `finishCombat` (alleen een gewonnen `normal`-gevecht;
+  goud buiten het triggerbudget), de acties in fase `reward` (eerst gear, dan steen; elke keuze apart opgeslagen),
+  `finishCombat()`/`finish(savingTo:)` `internal` met UT-LINT-03; UT-RWD-05/06/11/12, EX-04 deels. Issue #31 (F5-56):
+  Sintel, Vorst en Storm blijven tot en met Fase 8 buiten de steendrop-pool (expanded 15 → 12). Contenthashes en
+  golden ongewijzigd; Mac-controle volgt.
 - **Inhoud:** `RewardGenerator`:
   - goud volgens BALANCING §8.1;
   - gear- en steenkansen;

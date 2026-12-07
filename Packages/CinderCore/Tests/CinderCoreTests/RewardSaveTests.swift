@@ -64,10 +64,10 @@ final class RewardSaveTests: XCTestCase {
             XCTAssertEqual(loaded.notes, [], "same content and balance: no note")
             try m.save(loaded.document, as: saveName)
             XCTAssertEqual(try Data(contentsOf: m.url(saveName)), bytes, "load → save gives the same bytes")
-            // Taking it into a RunManager changes nothing either; the reward actions follow in step 5.4-6.
+            // Taking it into a RunManager changes nothing either; the gear choice comes first (5.4-6, F5-43).
             let (resumed, _) = try XCTUnwrap(try RunManager.resume(from: m, database: db, balance: balance))
             XCTAssertEqual(resumed.run, run)
-            XCTAssertEqual(resumed.legalActions(), [])
+            XCTAssertEqual(resumed.legalActions(), [.equipGear, .discardGear])
         }
     }
 

@@ -42,8 +42,10 @@ extension RunState {
     /// Ends the fight: removes `combat` and sets the next phase in one change. Returns the outcome, or nil when there
     /// is no fight to finish (already finished: nothing changes, so calling it again is harmless). Throws, changing
     /// nothing, when the fight has not ended. Touches no statistic (they were counted in the rule steps).
+    /// Internal (F5-33): a run fight is ended by the RunManager step `finishCombat`, which also rewards it; UT-LINT-03
+    /// allows calls only in CombatFinish, RunManager and GoldenRecords.
     @discardableResult
-    public mutating func finishCombat() throws -> CombatOutcome? {
+    mutating func finishCombat() throws -> CombatOutcome? {
         guard let combat else {
             if phase == .combat { throw CombatFinishError.inconsistent("phase combat without combat state") }
             return nil
@@ -62,7 +64,7 @@ extension CombatSession {
     /// does not change (it keeps the ended fight), so a failed save (`SaveFailed`, never a success) can simply be
     /// retried; a crash leaves either the ended fight or the finished run on disk, and finishing either again gives
     /// the same run. The session is not used after a successful finish.
-    public func finish(savingTo manager: SaveManager, as name: String = "active_run.json") throws -> RunState {
+    func finish(savingTo manager: SaveManager, as name: String = "active_run.json") throws -> RunState {
         var finished = run
         try finished.finishCombat()
         do {

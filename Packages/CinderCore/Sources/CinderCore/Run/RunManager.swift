@@ -12,8 +12,16 @@ import Foundation
 // Step 5.3 adds the simple tiles and the fights on the board (TileRules): De Poort, Stille Weg, Zegenschrijn and
 // Smeltkroes (phase `choice`, skipping always allowed, F5-19), Bloedpad (phase `combat`). A fight is played with the
 // existing CombatSession, CombatEngine and CombatContext, one save point per action, and ended with its own step
-// `finishCombat` (F4-76, F5-25). Rewards follow in step 5.4. The last floor's Poort is not playable yet: a preview that
-// would reach it has no legal action until the boss transition is built (step 5.9, F5-03, F5-07).
+// `finishCombat` (F4-76, F5-25). The last floor's Poort is not playable yet: a preview that would reach it has no legal
+// action until the boss transition is built (step 5.9, F5-03, F5-07).
+//
+// Step 5.4-6 adds the combat reward (F5-32, F5-43). The step `finishCombat` ends the fight with the unchanged base
+// function and, only for a **won `normal` fight**, grants the gold (outside the trigger budget, F5-35) and draws the
+// drops with the RewardGenerator (stream `rewards`, F5-38) in the same step and the same save. A drop that offers a
+// choice goes to phase `reward` with `pendingReward` (F5-31); otherwise the run is back on the board at once. In phase
+// `reward` the gear comes first (equip or discard), then the die (take one option or skip); every choice is its own
+// committed and saved step, so a choice that was saved is never offered or applied again (F5-43). Defeat, fleeing and
+// every other encounter type give nothing and draw nothing (F5-32, F5-37).
 
 /// What the player (or a bot) can do on the board (TECH §5.1). Later Fase 5 steps add their actions.
 public enum GameAction: Codable, Equatable, Hashable, Sendable {
@@ -37,8 +45,17 @@ public enum GameAction: Codable, Equatable, Hashable, Sendable {
     case combatStep
     /// Answers the fight's pending decision.
     case combatDecide(option: String)
-    /// Ends the ended fight: the fight is removed and the run goes on (or is lost) (F4-76).
+    /// Ends the ended fight: the fight is removed and the run goes on (or is lost) (F4-76); a won `normal` fight is
+    /// rewarded in the same step (F5-32).
     case finishCombat
+    /// Phase `reward`: equips the offered gear in its slot; an item already there is gone for good (F5-43).
+    case equipGear
+    /// Phase `reward`: leaves the offered gear (always legal, F5-43).
+    case discardGear
+    /// Phase `reward`, after the gear: takes die option `index`, placed by `DiceLoadout.acquire` (F5-43).
+    case takeDie(index: Int)
+    /// Phase `reward`, after the gear: takes none of the die options (always legal, F5-43).
+    case skipDie
 }
 
 /// What a committed step did, in order (for the UI, logs and the determinism tests).
@@ -63,6 +80,15 @@ public enum RunEvent: Codable, Equatable, Sendable {
     case combatStarted(enemy: ContentID)
     case combat(CombatEvent)
     case combatFinished(CombatOutcome)
+    /// The gold of a won `normal` fight, granted in `finishCombat` (F5-32, F5-35).
+    case combatGold(Int)
+    /// The drops that wait for a choice (phase `reward`, F5-31).
+    case rewardOffered(PendingReward)
+    /// The offered gear was equipped in `slot`; `replaced` is the item that was there and is gone now (F5-43).
+    case gearEquipped(slot: GearSlot, gear: GearInstance, replaced: GearInstance?)
+    case gearDiscarded(ContentID)
+    case dieTaken(ContentID, iid: DieIID)
+    case dieSkipped
 }
 
 public struct RunManager: Sendable {
@@ -142,10 +168,24 @@ public struct RunManager: Sendable {
             if let decision = session.pendingDecision { return decision.options.map { .combatDecide(option: $0) } }
             return [.combatStep]
         case .reward:
-            return []   // the reward actions follow in step 5.4-6 (F5-43)
+            return rewardActions()
         case .victory, .defeat:
             return []
         }
+    }
+
+    /// Phase `reward` (F5-43): the gear first (equip or discard, both always legal); then the die: every option that
+    /// `DiceLoadout.acquire` can place (at `noRoom` none) and skipping, which is always legal.
+    func rewardActions() -> [GameAction] {
+        guard let reward = run.pendingReward else { return [] }
+        if reward.gear != nil { return [.equipGear, .discardGear] }
+        let loadout = DiceLoadout(database: database, balance: balance)
+        let options = reward.dieOptions ?? []
+        let takeable = options.indices.filter { i in
+            var copy = run
+            return (try? loadout.acquire(options[i], in: &copy)) != nil
+        }
+        return takeable.map { .takeDie(index: $0) } + [.skipDie]
     }
 
     /// Every Smeltkroes operation the Crucible accepts that changes a die (dice in IID order, faces ascending).
@@ -187,6 +227,7 @@ public struct RunManager: Sendable {
         case .confirmMovement: events = try confirmMovement(&next)
         case .choose, .skipChoice, .engrave, .rearrange, .melt: events = try resolveChoice(action, &next)
         case .combatStep, .combatDecide, .finishCombat: events = try playCombat(action, &next)
+        case .equipGear, .discardGear, .takeDie, .skipDie: events = try resolveReward(action, &next)
         }
         let problems = next.invariantViolations() + next.contentViolations(database: database, balance: balance)
         guard problems.isEmpty else { throw Error.contractViolated(action, reason: problems.joined(separator: "; ")) }
@@ -321,11 +362,72 @@ public struct RunManager: Sendable {
         return [event]
     }
 
+    /// The reward of a won normal fight, in the step `finishCombat` (F5-32): the gold is granted, the drops are drawn and
+    /// fixed (F5-34); a choice goes to phase `reward`. The run has just been set to the board phase by `finishCombat`.
+    func reward(_ encounter: CombatState.Encounter, _ run: inout RunState) throws -> [RunEvent] {
+        precondition(encounter == .normal && run.phase == .awaitingRoll, "only a won normal fight is rewarded")
+        guard let reward = try RewardGenerator(database: database, balance: balance).generate(encounter: encounter, &run) else {
+            return []
+        }
+        RewardRules.grantCombatGold(reward.gold, to: &run)
+        var events: [RunEvent] = [.combatGold(reward.gold)]
+        let pending = PendingReward(gear: reward.gear, dieOptions: reward.dieOptions.isEmpty ? nil : reward.dieOptions)
+        if pending.gear != nil || pending.dieOptions != nil {
+            run.pendingReward = pending
+            run.phase = .reward
+            events.append(.rewardOffered(pending))
+        }
+        return events
+    }
+
+    /// One choice in phase `reward` (F5-43). The gear choice keeps the die options waiting; the die choice (or a reward
+    /// without die options after the gear) ends the phase.
+    func resolveReward(_ action: GameAction, _ run: inout RunState) throws -> [RunEvent] {
+        var reward = run.pendingReward!
+        let event: RunEvent
+        switch action {
+        case .equipGear:
+            let gear = reward.gear!
+            guard let slot = database[gear.defID]?.gearBaseData?.slot else {
+                throw Error.contractViolated(action, reason: "\(gear.defID) has no gear slot")
+            }
+            let replaced = run.hero.gear[slot.rawValue]
+            run.hero.gear[slot.rawValue] = gear
+            reward.gear = nil
+            event = .gearEquipped(slot: slot, gear: gear, replaced: replaced)
+        case .discardGear:
+            event = .gearDiscarded(reward.gear!.defID)
+            reward.gear = nil
+        case .takeDie(let index):
+            let id = reward.dieOptions![index]
+            let iid = try DiceLoadout(database: database, balance: balance).acquire(id, in: &run)
+            reward.dieOptions = nil
+            event = .dieTaken(id, iid: iid)
+        case .skipDie:
+            reward.dieOptions = nil
+            event = .dieSkipped
+        default:
+            preconditionFailure("not a reward action: \(action)")
+        }
+        if reward.gear == nil && reward.dieOptions == nil {
+            run.pendingReward = nil
+            run.phase = .awaitingRoll
+        } else {
+            run.pendingReward = reward
+        }
+        return [event]
+    }
+
     /// A fight on the board: the existing CombatSession plays one save point; `finishCombat` ends it (F4-76).
     func playCombat(_ action: GameAction, _ run: inout RunState) throws -> [RunEvent] {
         if action == .finishCombat {
-            guard let outcome = try run.finishCombat() else { throw Error.contractViolated(action, reason: "no fight to finish") }
-            return [.combatFinished(outcome)]
+            guard let encounter = run.combat?.encounter, let outcome = try run.finishCombat() else {
+                throw Error.contractViolated(action, reason: "no fight to finish")
+            }
+            var events: [RunEvent] = [.combatFinished(outcome)]
+            // F5-32, F5-37: only a won normal fight is rewarded; nothing else reaches the generator, nothing else draws.
+            if outcome == .victory && encounter == .normal { events += try reward(encounter, &run) }
+            return events
         }
         var session = try combatSession(run)
         let events: [CombatEvent]

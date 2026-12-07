@@ -23,12 +23,18 @@ struct DieDropFactory {
         let rarity: Rarity
     }
 
-    /// The drop pool (F5-42 a, d): ready hero dice with `unlock: default` that the ruleset allows, in ContentID order.
-    /// Enemy and system dice are never hero dice; path dice (Pelgrimsteen, Windloper) are included.
+    /// Ruleset systems whose effects are not built yet (F5-56, issue #31): a stone that requires one of them never
+    /// drops, also when the ruleset has the flag. `elements` (Sintel, Vorst, Storm: burn, frozen, chain) is built in
+    /// Fase 8; until then those stones would stop a fight with `notYet`. Empty this set when Fase 8 builds them.
+    static let systemsNotBuilt: Set<RulesetFlag> = [.elements]
+
+    /// The drop pool (F5-42 a, d, F5-56): ready hero dice with `unlock: default` that the ruleset allows and that need
+    /// no system that is not built yet, in ContentID order. Enemy and system dice are never hero dice; path dice
+    /// (Pelgrimsteen, Windloper) are included.
     func pool(_ ruleset: Ruleset) -> [Candidate] {
         database.ready(.die).compactMap { def in
             guard def.isHeroDie, def.unlock?.type == .default, def.requires.isSubset(of: ruleset.flags),
-                  let rarity = def.rarity else { return nil }
+                  def.requires.isDisjoint(with: Self.systemsNotBuilt), let rarity = def.rarity else { return nil }
             return Candidate(id: def.id, rarity: rarity)
         }
     }

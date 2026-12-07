@@ -280,17 +280,30 @@ final class BoardTileTests: XCTestCase {
 
         let wonBefore = m.run.stats.combatsWon
         let fight = try playFight(&m)
-        let outcome = try XCTUnwrap(fight.last.flatMap { if case .combatFinished(let o) = $0 { return o }; return nil })
+        // 5.4-6: after `combatFinished` a won normal fight adds its gold and, with a drop, the offered choice (F5-32).
+        let finished = try XCTUnwrap(fight.lastIndex { if case .combatFinished = $0 { return true }; return false })
+        let outcome = try XCTUnwrap({ if case .combatFinished(let o) = fight[finished] { return o }; return nil }())
         XCTAssertNil(m.run.combat)
         switch outcome {
         case .victory:
-            XCTAssertEqual(m.run.phase, .awaitingRoll)
+            let after = Array(fight[(finished + 1)...])
+            XCTAssertEqual(after.first.flatMap { if case .combatGold(let g) = $0 { return g }; return nil },
+                           try RewardRules.normalCombatGold(floor: m.run.floor, stage: 1, balance: balance))
+            if m.run.phase == .reward {
+                XCTAssertEqual(after.count, 2)
+                XCTAssertEqual(after.last, .rewardOffered(try XCTUnwrap(m.run.pendingReward)))
+            } else {
+                XCTAssertEqual(after.count, 1)
+                XCTAssertEqual(m.run.phase, .awaitingRoll)
+                XCTAssertEqual(m.legalActions(), [.rollMovement])
+            }
             XCTAssertEqual(m.run.stats.combatsWon, wonBefore + 1)
-            XCTAssertEqual(m.legalActions(), [.rollMovement])
         case .defeat:
+            XCTAssertEqual(finished, fight.count - 1, "a defeat gives no reward")
             XCTAssertEqual(m.run.phase, .defeat)
             XCTAssertEqual(m.legalActions(), [])
         case .fled:
+            XCTAssertEqual(finished, fight.count - 1, "fleeing gives no reward")
             XCTAssertEqual(m.run.phase, .awaitingRoll)
         }
     }
@@ -350,9 +363,14 @@ final class BoardTileTests: XCTestCase {
             var copy = m
             var failing = manager()
             failing.faultInjection = { if $0 == step { throw CocoaError(.fileWriteUnknown) } }
+            // The step's events: `combatFinished`, then for this won normal fight its gold and the offered reward (5.4-6).
+            var reference = m
+            let expected = try reference.apply(.finishCombat)
+            XCTAssertEqual(expected.count, 3, "combatFinished, combatGold, rewardOffered")
             XCTAssertThrowsError(try copy.apply(.finishCombat, savingTo: failing)) {
-                XCTAssertEqual(($0 as? RunManager.SaveFailed)?.events.count, 1, "\(step)")
+                XCTAssertEqual(($0 as? RunManager.SaveFailed)?.events, expected, "\(step)")
             }
+            XCTAssertEqual(copy.run, reference.run, "\(step): the same reward, drawn once")
             XCTAssertNil(copy.run.combat, "\(step): committed in memory")
             XCTAssertTrue(copy.hasUnsavedState)
             XCTAssertFalse(copy.legalActions().contains(.finishCombat), "\(step): not repeated")
