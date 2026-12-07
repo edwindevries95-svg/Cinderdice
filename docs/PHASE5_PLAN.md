@@ -327,6 +327,9 @@ Na elke stap: volledige CI.
 - **5.5-4c gereed (Linux, F5-74, issue #36 richting 1, laag a):** een run met `floor > floorsPerStage` is bij het laden
   incompatibel met een eigen melding; `floor == floorsPerStage` speelbaar, verhoging toegestaan; save en back-up
   blijven; SV-29 (7 tests). Mac-controle en beoordeling volgen; 5.5-5 pas na afzonderlijke toestemming.
+- **5.5-4c definitief goedgekeurd** (2026-12-07): macOS 524/524 bij `d2864f5`, testinventaris 524 = 524,
+  documentreferenties 0 fouten, catalogus-ID's 387/387, contenthashes identiek aan Linux; issue #36 gesloten.
+  **Substap 5.5-4 (met 4a, 4b en 4c) afgerond.** Toestemming voor 5.5-5 gegeven (2026-12-07).
 - **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. 5.5-1 gestart na expliciete
   toestemming (2026-12-07); elke volgende substap pas na een afzonderlijk rapport en akkoord.
 
