@@ -283,23 +283,98 @@ final class RewardSaveTests: XCTestCase {
         }
     }
 
-    /// Current behaviour, recorded and not decided here: like every other part of the save, `pendingReward` is decoded
-    /// without a check on unknown keys, so a `gold` key added to it by hand is ignored on load and is gone after the
-    /// next save. It never reaches the run (no gold is stored in the reward, F5-31). Whether unknown keys should make a
-    /// save incompatible is an open question for the user (5.4-5 report).
-    func test_SV_30_anUnknownKeyInTheRewardIsIgnoredAndNotKept() throws {
+    /// F5-55 (1): an unknown key anywhere in `pendingReward` makes the save incompatible (P-1); it is never ignored
+    /// or dropped. The good backup is loaded, the bad primary is kept and copied to `corrupt/` with the reason.
+    func test_SV_30_anUnknownKeyInTheRewardIsIncompatible() throws {
         let run = try rewardRun()
+        let cases: [(String, (inout JSONValue) -> Void)] = [
+            ("gold", { $0["pendingReward"]?["gold"] = 999 }),
+            ("gear.bonus", { $0["pendingReward"]?["gear"]?["bonus"] = true }),
+            ("gear.lines[0].crit", { p in
+                guard case .array(var lines)? = p["pendingReward"]?["gear"]?["lines"] else { return }
+                lines[0]["crit"] = 1
+                p["pendingReward"]?["gear"]?["lines"] = .array(lines)
+            }),
+        ]
+        for (path, change) in cases {
+            var payload = try JSONValue.encode(run)
+            change(&payload)
+            XCTAssertThrowsError(try payload.decode(RunState.self), path) { XCTAssertTrue("\($0)".contains("unknown keys in pendingReward: \(path)"), "\($0)") }
+            let m = manager(path.replacingOccurrences(of: "[", with: "_").replacingOccurrences(of: "]", with: "_"))
+            try m.save(run, as: saveName)
+            try m.save(run, as: saveName)   // primary and backup
+            let bad = SaveEnvelope(kind: .run, schemaVersion: RunState.currentSchemaVersion, appVersion: "test", contentHash: run.contentHash,
+                                   savedAt: SaveManager.timestamp(SaveFixtures.savedAt), payload: payload)
+            try bad.data.write(to: m.url(saveName))
+            let loaded = try XCTUnwrap(try m.load(RunState.self, from: saveName, database: db, balance: balance), path)
+            XCTAssertEqual(loaded.source, .backup, path)
+            XCTAssertEqual(loaded.document, run, path)
+            let incompatible = loaded.notes.compactMap { n -> String? in if case .incompatible(_, let r, _) = n { return r }; return nil }
+            XCTAssertTrue(incompatible.contains { $0.contains("unknown keys in pendingReward: \(path)") }, "\(path): \(incompatible)")
+            XCTAssertEqual(try Data(contentsOf: m.url(saveName)), bad.data, "\(path): the bad primary is kept as it was")
+            XCTAssertFalse(try FileManager.default.contentsOfDirectory(atPath: m.quarantineDirectory.path).isEmpty, path)
+        }
+    }
+
+    /// The allowed keys are exactly the keys a full reward is saved with (so a new field cannot be refused by mistake),
+    /// and `null` stays absent as with the synthesized decoding.
+    func test_SV_30_theAllowedKeysAreTheSavedKeys() throws {
+        let run = try rewardRun()
+        let reward = try JSONValue.encode(run.pendingReward!)
+        XCTAssertEqual(Set(try XCTUnwrap(reward.objectValue).keys), PendingReward.keys)
+        XCTAssertEqual(Set(try XCTUnwrap(reward["gear"]?.objectValue).keys), PendingReward.gearKeys)
+        XCTAssertEqual(Set(try XCTUnwrap(reward["gear"]?["lines"]?.arrayValue?.first?.objectValue).keys), PendingReward.lineKeys)
         var payload = try JSONValue.encode(run)
-        payload["pendingReward"]?["gold"] = 999
-        let m = manager()
-        try FileManager.default.createDirectory(at: m.directory, withIntermediateDirectories: true)
-        try SaveEnvelope(kind: .run, schemaVersion: RunState.currentSchemaVersion, appVersion: "test", contentHash: run.contentHash,
-                         savedAt: SaveManager.timestamp(SaveFixtures.savedAt), payload: payload).data.write(to: m.url(saveName))
+        payload["pendingReward"]?["dieOptions"] = .null
+        var gearOnly = run
+        gearOnly.pendingReward!.dieOptions = nil
+        XCTAssertEqual(try payload.decode(RunState.self), gearOnly)
+        var notAnObject = try JSONValue.encode(run)
+        notAnObject["pendingReward"] = ["die.bone"]
+        XCTAssertThrowsError(try notAnObject.decode(RunState.self))
+    }
+
+    /// F5-55 (1) holds for `pendingReward` only: the other load rules are unchanged, so an unknown key elsewhere in the
+    /// save (the run itself, a hero gear piece) is still decoded as before.
+    func test_SV_30_unknownKeysOutsideTheRewardKeepTheirRules() throws {
+        var run = try rewardRun()
+        run.hero.gear["weapon"] = GearInstance(defID: "gearBase.spear", rarity: .common, lines: [GearLine(stat: "speed", amountMilli: 1000)])
+        var payload = try JSONValue.encode(run)
+        payload["somethingNew"] = 1
+        payload["hero"]?["gear"]?["weapon"]?["bonus"] = true
+        XCTAssertEqual(try payload.decode(RunState.self), run)
+    }
+
+    // MARK: F5-55 (2) — no legendary gear before Fase 7
+
+    func test_SV_30_legendaryGearIsRefused() throws {
+        let ok = try rewardRun()
+        for rarity in [Rarity.common, .uncommon, .rare] {
+            var r = ok
+            r.pendingReward!.gear!.rarity = rarity
+            XCTAssertEqual(violations(r), [], "\(rarity)")
+        }
+        var legendary = ok
+        legendary.pendingReward!.gear!.rarity = .legendary
+        let expected = "reward gear rarity legendary cannot be offered before Fase 7 (F5-41)"
+        XCTAssertEqual(legendary.invariantViolations(), [])
+        XCTAssertTrue(legendary.contentViolations(database: db, balance: balance).contains(expected))
+        XCTAssertTrue(legendary.contentViolations(database: db, balance: nil).contains(expected), "no BalanceConfig needed")
+        // Through the save: the backup is loaded, the legendary primary is kept (P-1).
+        let m = manager("legendary")
+        try m.save(ok, as: saveName)
+        try m.save(ok, as: saveName)
+        let bad = SaveEnvelope(kind: .run, schemaVersion: RunState.currentSchemaVersion, appVersion: "test", contentHash: ok.contentHash,
+                               savedAt: SaveManager.timestamp(SaveFixtures.savedAt), payload: try JSONValue.encode(legendary))
+        try bad.data.write(to: m.url(saveName))
         let loaded = try XCTUnwrap(try m.load(RunState.self, from: saveName, database: db, balance: balance))
-        XCTAssertEqual(loaded.document, run)
-        XCTAssertEqual(loaded.document.hero.gold, run.hero.gold)
-        try m.save(loaded.document, as: saveName)
-        XCTAssertFalse(String(decoding: try Data(contentsOf: m.url(saveName)), as: UTF8.self).contains("\"gold\":999"))
+        XCTAssertEqual(loaded.source, .backup)
+        XCTAssertEqual(loaded.document, ok)
+        XCTAssertTrue(loaded.notes.contains { if case .incompatible(_, let r, _) = $0 { return r.contains(expected) }; return false })
+        // A legendary piece the hero already wears is not part of the reward and keeps its rules.
+        var worn = ok
+        worn.hero.gear["weapon"] = GearInstance(defID: "gearBase.spear", rarity: .legendary, lines: [GearLine(stat: "speed", amountMilli: 1000)])
+        XCTAssertFalse(worn.contentViolations(database: db, balance: balance).contains { $0.contains("legendary") })
     }
 
     // MARK: SV-26 — the golden migration stays byte-identical

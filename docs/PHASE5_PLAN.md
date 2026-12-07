@@ -246,7 +246,9 @@ Na elke stap: volledige CI.
   **Goedgekeurd** (2026-12-07); de RunManager moet in 5.4-6 strikt bewaken dat alleen een gewonnen `normal`-gevecht
   de generator aanroept; generatortest op Stage 2–4 zodra die ready zijn.
 - **5.4-5 gereed (Linux, F5-54):** fase `reward` met `pendingReward` in savegame v3 (invarianten, laadcontrole zonder
-  herberekening, P-1, manipulatie); SV-25/26/30; `run_v2_migrated_v3.json` byte-identiek; 449 tests groen. Mac-controle volgt.
+  herberekening, P-1, manipulatie); SV-25/26/30; `run_v2_migrated_v3.json` byte-identiek; 449 tests groen. macOS groen bij
+  `f6d0dbf` (449/449). Beoordeling (F5-55): onbekende sleutels in `pendingReward` → incompatibel, geen legendarisch
+  aanbod; 452 tests groen (Linux).
 - **Inhoud:** `RewardGenerator`:
   - goud volgens BALANCING §8.1;
   - gear- en steenkansen;

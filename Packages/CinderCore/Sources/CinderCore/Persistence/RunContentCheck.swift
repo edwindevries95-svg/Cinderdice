@@ -89,9 +89,10 @@ extension RunState {
         }
 
         // v3 (step 5.4-5, F5-34): an offered reward refers to ready content the ruleset allows. The gear is a ready gear
-        // base with a slot, a rarity a drop can have (`RewardRules.rarityOrder`), known stats and, when the base has a
-        // primary stat, that stat as its first line (F5-40). Die options are ready hero dice. The values are kept as
-        // saved: nothing is recomputed from the current BalanceConfig, so a balance change never refuses the reward.
+        // base with a slot, a rarity a drop can have (`RewardRules.rarityOrder`, but not legendary: F5-41, F5-55), known
+        // stats and, when the base has a primary stat, that stat as its first line (F5-40). Die options are ready hero
+        // dice. The values are kept as saved: nothing is recomputed from the current BalanceConfig, so a balance change
+        // never refuses the reward.
         // A record that is no longer ready makes the save incompatible (P-1, F5-34 K2).
         if let reward = pendingReward {
             if let gear = reward.gear {
@@ -104,6 +105,9 @@ extension RunState {
                     }
                 }
                 if !RewardRules.rarityOrder.contains(gear.rarity) { v.append("reward gear rarity \(gear.rarity.rawValue) cannot drop") }
+                // F5-41, F5-55: legendary needs a unique item, and none can be offered before Fase 7; a gear base is
+                // never legendary. Checked on the saved value alone, without the BalanceConfig.
+                if gear.rarity == .legendary { v.append("reward gear rarity legendary cannot be offered before Fase 7 (F5-41)") }
                 for line in gear.lines where StatKey(rawValue: line.stat) == nil { v.append("reward gear line of unknown stat '\(line.stat)'") }
                 for affix in gear.affixes { record(affix, "reward gear affix") }
             }

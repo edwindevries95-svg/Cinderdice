@@ -174,6 +174,50 @@ public struct PendingReward: Codable, Equatable, Sendable {
     /// The die options in draw order; nil without a die drop with options.
     public var dieOptions: [ContentID]?
     public init(gear: GearInstance? = nil, dieOptions: [ContentID]? = nil) { self.gear = gear; self.dieOptions = dieOptions }
+
+    /// The keys a saved reward may hold, at every level (F5-55). Only for `pendingReward`: the rest of the save keeps
+    /// its own load rules, and `GearInstance` in `hero.gear` is decoded as before.
+    static let keys: Set<String> = ["gear", "dieOptions"]
+    static let gearKeys: Set<String> = ["defID", "rarity", "affixes", "lines"]
+    static let lineKeys: Set<String> = ["stat", "amountMilli"]
+
+    struct UnknownKeys: Swift.Error, CustomStringConvertible {
+        let paths: [String]
+        var description: String { "unknown keys in pendingReward: \(paths.joined(separator: ", ")) (F5-55)" }
+    }
+
+    /// The keys of `raw` that a saved reward may not hold, as paths below `pendingReward`.
+    static func unknownKeys(_ raw: JSONValue) -> [String] {
+        var out: [String] = []
+        func check(_ value: JSONValue?, _ allowed: Set<String>, _ path: String) {
+            guard let object = value?.objectValue else { return }   // a wrong type fails in the decoding itself
+            for key in object.keys.sorted() where !allowed.contains(key) { out.append(path.isEmpty ? key : "\(path).\(key)") }
+        }
+        check(raw, keys, "")
+        check(raw["gear"], gearKeys, "gear")
+        for (i, line) in (raw["gear"]?["lines"]?.arrayValue ?? []).enumerated() { check(line, lineKeys, "gear.lines[\(i)]") }
+        return out
+    }
+
+    /// Decoding refuses unknown keys (F5-55): a reward is only loaded as it was drawn, never with a key that is then
+    /// dropped silently. The error makes the save incompatible (P-1).
+    public init(from decoder: Decoder) throws {
+        let raw = try JSONValue(from: decoder)
+        guard raw.objectValue != nil else {
+            throw DecodingError.typeMismatch(PendingReward.self, .init(codingPath: decoder.codingPath, debugDescription: "pendingReward is not an object"))
+        }
+        let unknown = Self.unknownKeys(raw)
+        guard unknown.isEmpty else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "\(UnknownKeys(paths: unknown))"))
+        }
+        // As the synthesized decoding: a missing key or `null` is absent.
+        func present(_ key: String) -> JSONValue? {
+            guard let value = raw[key], value != .null else { return Optional<JSONValue>.none }
+            return value
+        }
+        gear = try present("gear").map { try $0.decode(GearInstance.self) }
+        dieOptions = try present("dieOptions").map { try $0.decode([ContentID].self) }
+    }
 }
 
 public struct HeirloomLoadout: Codable, Equatable, Sendable {
