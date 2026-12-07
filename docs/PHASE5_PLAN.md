@@ -284,13 +284,153 @@ Na elke stap: volledige CI.
   - gravure 30 × 1,5^n.
 - **Afhankelijk van:** 5.4.
 - **Acceptatietests:**
-  - UT-ENC (inflatie, Nachtmarkt);
+  - UT-ENC (inflatie, Nachtmarkt), uitgewerkt als UT-SHOP-01..12;
   - de Smous is actief op precies 3, 6, 9;
   - DT-05: een reroll verandert de volgende gevechtsworp niet.
 - **Foutscenario's:**
   - onvoldoende goud: `buy` staat niet in `legalActions()`;
   - een reroll in de Nachtmarkt is nooit legaal;
   - de inflatie begint opnieuw bij een nieuw bezoek.
+- **Status:** plan op hoofdlijnen akkoord (2026-12-07); besluiten F5-59..F5-66. **Nog niet geïmplementeerd**; de
+  implementatie (5.5-1) begint pas na expliciete toestemming, na beoordeling van deze documentatie en de Engelse teksten.
+
+#### 5.5.1 Bronnen
+| Bron | Wat het zegt over 5.5 |
+|---|---|
+| CATALOG §2 | `tile.shop` (Smous): zijde, elke 3e verdieping actief (anders Stille Weg); 2 stenen, 3 gear, 1 drankje, 1 dienst (gravure); reroll 10 goud (+5). `tile.night_market`: hoek 12; 3 stenen + 3 gear (ongewoon+), 1 dienst; prijzen ×1,5; geen reroll |
+| CATALOG §5 | prijs = basisprijs bij de Smous (per steen `balance.price`); `die.soul` prijs 0, nooit in een winkel |
+| BALANCING §8.2 | gear 30/50/90/160; drankjeslading 35; gravure 30 × 1,5^n; reroll 10, +5; inflatie +10 % per aankoop per bezoek; Nachtmarkt ×1,5 |
+| `balance.json` `economy` | alle benodigde sleutels bestaan al; **geen nieuwe balanssleutel, geen balanswijziging** |
+| GAME_DESIGN §4.1, §5.6, §5.7 | Nachtmarkt = hoek 12; Smous 2 / Nachtmarkt 3 stenen; gravure +1 (max 3 per steen, vlak max 9) |
+| F5-01, F5-02, F5-13 | positie van de Smous één keer per run (`board.shopIndex`), actief op 3/6/9, buiten de verversing |
+| F5-09, F5-14, F5-34, F5-55 | nieuwe fase + eigen optioneel v3-veld; getrokken waarden vast; strenge sleutels |
+| F5-39..F5-43, F5-50, F5-56 | gear-generatie, steenpool en zoekvolgorde, uitrusten vervangt, geen element-stenen |
+| TECH §5.1, §7.1 | winkelacties; stream `shop`; DT-05 |
+
+#### 5.5.2 Afhankelijkheden
+- 5.1: `board.shopIndex`; hoek 12 = `tile.night_market`.
+- 5.2: RunManager, `legalActions()`, v3-save, één save per stap, `SaveFailed`/`persist`.
+- 5.3: `land(on:)` (Smous en Nachtmarkt vallen nu in `default: break`, F5-24); `Crucible.engrave` (nu alleen in fase
+  `awaitingRoll`/`choice`, bron `free`/`token`).
+- 5.4: `GearFactory`, `DieDropFactory` (pool met F5-56), `RewardRules.drawRarity` (nu vast op `rewards`); het patroon
+  fase + optioneel veld + invarianten + laadcontrole; `RewardIntegrationTests` (de audit gaat uit van "geen uitgaven
+  vóór 5.5" en wordt in 5.5-6 aangepast).
+- Content: `tile.shop` en `tile.night_market` zijn stub; de Engelse teksten ontbreken.
+
+#### 5.5.3 Besluiten W1–W17 (DECISION_LOG F5-59..F5-64)
+| # | Besluit | F5 |
+|---|---|---|
+| W1 | alleen landen opent de winkel; elke landing is een nieuw bezoek met een nieuw aanbod; `leaveShop` altijd legaal | F5-59 |
+| W2 | Smous: 2 stenen, 3 gear, 1 drankjeslading, 1 gravure-dienst; Nachtmarkt: 3 stenen, 3 gear, 1 gravure-dienst, geen drankje | F5-59 |
+| W3 | steenpool en zeldzaamheid als bij drops (F5-42, F5-50, F5-56); geen dubbele steen per aanbod; "ongewoon+" alleen voor gear | F5-59 |
+| W4 | steenprijs = catalogusprijs; Benen 25 en IJzer 40 bewust | F5-61 |
+| W5 | Nachtmarkt: gewoon gear wordt ongewoon, zonder extra trekking | F5-59 |
+| W6 | gekochte gear direct uitgerust; het oude stuk in dat slot verdwijnt | F5-60 |
+| W7 | steen via `DiceLoadout.acquire`, herkomst `run`; bij `noRoom` niet legaal | F5-60 |
+| W8 | hoogstens 1 drankjeslading per bezoek; niet bij volle capaciteit | F5-60 |
+| W9 | gravures onbeperkt per bezoek, elk een aankoop; n = bestaande gravures; limieten van `Crucible`; prijsverloop en overloop gecontroleerd | F5-60, F5-61 |
+| W10 | additieve inflatie, één afronding (half weg van nul), exacte gehele rekenkunde, Nachtmarkt ×1,5 op alles | F5-61 |
+| W11 | reroll alleen Smous, 10 + 5 × r, geen aankoop; alleen niet-verkochte plaatsen; drankje en dienst blijven | F5-61, F5-62 |
+| W12 | alleen stream `shop`, vaste trekvolgorde; stream-parameter met standaard `rewards` | F5-62 |
+| W13 | basisprijzen en factoren vastgelegd in `pendingShop`, nooit herberekend | F5-63 |
+| W14 | onbekende sleutel in `pendingShop` → incompatibel | F5-63 |
+| W15 | geen statistiek "goud uitgegeven" tot Fase 7 | F5-64 |
+| W16 | tegels pas ready na goedkeuring van de Engelse teksten | F5-64 |
+| W17 | buiten 5.5: `sell`, `modifyPrice`, `onShopEnter`, Asniveau 4, Zwervende Handelaar, Graveertekens buiten de winkel | F5-64 |
+
+Technische voorwaarden: F5-65. Plan: F5-66.
+
+#### 5.5.4 Prijzen (F5-61)
+prijs = afronding(basis × marktfactor × (10 + k) / 10), k = aankopen in dit bezoek; marktfactor Smous 1, Nachtmarkt
+3/2; afronding één keer, half weg van nul; alles als exacte breuk (geen `Double`). Rerollprijs 10 + 5 × r (geen
+marktfactor, geen inflatie). Gravurebasis 30 × (3/2)^n, n ∈ {0, 1, 2}. Voorbeelden (k = 0..5):
+
+| Item (basis) | Smous | Nachtmarkt |
+|---|---|---|
+| gravure n = 0 (30) | 30, 33, 36, 39, 42, 45 | 45, 50, 54, 59, 63, 68 |
+| gravure n = 1 (45) | 45, 50, 54, 59, 63, 68 | 68, 74, 81, 88, 95, 101 |
+| gravure n = 2 (67,5) | 68, 74, 81, 88, 95, 101 | 101, 111, 122, 132, 142, 152 |
+| gear gewoon (30) | 30, 33, 36, 39, 42, 45 | — (wordt ongewoon) |
+| gear ongewoon (50) | 50, 55, 60, 65, 70, 75 | 75, 83, 90, 98, 105, 113 |
+| gear zeldzaam (90) | 90, 99, 108, 117, 126, 135 | 135, 149, 162, 176, 189, 203 |
+| drankjeslading (35) | 35, 39, 42, 46, 49, 53 | — |
+| Benen (25) | 25, 28, 30, 33, 35, 38 | 38, 41, 45, 49, 53, 56 |
+| Spiegel (110) | 110, 121, 132, 143, 154, 165 | 165, 182, 198, 215, 231, 248 |
+
+De volledige tabel wordt in UT-SHOP-01..03 vastgelegd. Overloop: de prijs groeit lineair in k en r, n is begrensd;
+alle stappen met gecontroleerde gehele rekenkunde (geen stille wrap-around). Voorstel ter bevestiging: een prijs
+die overloopt, telt als onbetaalbaar (actie niet legaal).
+
+#### 5.5.5 Engelse teksten (W16, **ter goedkeuring**; nog niet in `en.json`)
+De Nederlandse teksten blijven ongewijzigd. Voorstel, in de stijl van de bestaande Engelse vakteksten ("The Gate",
+"Quiet Road", "Crucible"):
+
+| Sleutel | Nederlands (bestaand) | Engels (voorstel) |
+|---|---|---|
+| `tile.shop.name` | Smous | Peddler |
+| `tile.shop.desc` | Elke 3e verdieping actief (anders Stille Weg). 2 stenen, 3 gear, 1 drankje, 1 dienst (gravure). Reroll 10 goud (+5 per keer). | Active every 3rd floor (otherwise Quiet Road). 2 dice, 3 gear, 1 potion charge, 1 service (engraving). Reroll 10 gold (+5 each time). |
+| `tile.night_market.name` | De Nachtmarkt | The Night Market |
+| `tile.night_market.desc` | Winkel: 3 stenen + 3 gear (ongewoon+), 1 dienst; prijzen ×1,5; geen reroll. | Shop: 3 dice + 3 gear (uncommon+), 1 service (engraving); prices ×1.5; no reroll. |
+
+Opmerking: de Engelse Smous-tekst zegt "1 potion charge" waar het Nederlands "1 drankje" zegt (W2: het is een
+drankjeslading); de Engelse Nachtmarkt-tekst noemt de dienst expliciet "(engraving)". De NL-teksten worden niet
+aangepast zonder afzonderlijk besluit.
+
+#### 5.5.6 Substappen
+Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap zonder akkoord.
+
+**5.5-1 Prijsregels (puur)**
+- Bestanden: nieuw `Sources/CinderCore/Shop/ShopPricing.swift`; `Tests/CinderCoreTests/ShopTests.swift`; LintTests: `Shop/` in UT-LINT-01/02.
+- Inhoud: basisprijs steen (W4), gear, drankje, gravure; marktfactor; inflatie (W10); rerollprijs (W11); exacte rekenkunde, één afronding, overloopbewaking.
+- Tests: UT-SHOP-01, UT-SHOP-02, UT-SHOP-03.
+- Risico's: afronding van halve waarden (67,5; 101,25; 74,25) — afgedekt door de vaste tabel.
+- Savegame, RNG, hashes: geen. Acceptatie: tabel exact; lint en CI groen.
+
+**5.5-2 Stream-parameter voor de generatoren (refactor zonder gedragswijziging)**
+- Bestanden: `Rewards/GearFactory.swift`, `Rewards/DieDropFactory.swift`, `Rewards/RewardRules.swift` (parameter `stream` met standaard `rewards`); tests.
+- Tests: alle UT-RWD-replays, INT-RWD-01..05 en de golden-bestanden ongewijzigd groen; nieuw: met `shop` verandert alleen `shop`, en dezelfde streamstand geeft hetzelfde resultaat (UT-SHOP-05, deel).
+- Risico's: ongemerkt een andere trekvolgorde in de beloning — afgedekt door UT-RWD-04/07/10 en INT-RWD.
+- Savegame, hashes: geen. RNG: `rewards` bit-identiek. Acceptatie: geen bestaande test of golden gewijzigd; CI groen.
+
+**5.5-3 ShopGenerator: aanbod en reroll (puur)**
+- Bestanden: nieuw `Shop/ShopGenerator.swift` (`ShopOffer`); tests.
+- Inhoud: aanbod van Smous en Nachtmarkt (W2, W3, W5), trekvolgorde W12, alleen `shop`; reroll van de niet-verkochte plaatsen (W11); transactioneel op een kopie.
+- Tests: UT-SHOP-04, UT-SHOP-05, UT-SHOP-06, DT-05 (op generatorniveau).
+- Risico's: een kleine pool (core 7 stenen, ruim genoeg voor 3); stub-slots (F5-48).
+- Savegame, hashes: geen. Acceptatie: tests groen; geen andere stream geraakt.
+
+**5.5-4 Savegame v3: fase `shop` en `pendingShop` (Mac-controle)**
+- Bestanden: `Model/RunState.swift`, `Persistence/SaveDocument.swift` (invarianten), `Persistence/RunContentCheck.swift` (laadcontrole zonder herberekening), `Persistence/Migrations/RunMigrations.swift` (v2 weigert `pendingShop`/fase `shop`), `SaveFixtures.swift`, `Fixtures/schema/run_v3_fields.txt` (regels erbij, niets weg); tests.
+- Inhoud: W13, W14.
+- Tests: SV-25, SV-26 (`run_v2_migrated_v3.json` byte-identiek, SHA ongewijzigd), SV-31 (nieuw).
+- Risico's: v2-fixtures en gepinde SHA's; bestaande saves zonder `pendingShop` blijven laadbaar.
+- Hashes: geen contentwijziging. Acceptatie: alle saves laadbaar; fixtures byte-identiek; Mac groen.
+
+**5.5-5 Content: Smous en Nachtmarkt ready (Mac-controle)**
+- Voorwaarde: de Engelse teksten van §5.5.5 zijn goedgekeurd.
+- Bestanden: `Packs/core/tile.json` (status ready), `Packs/core/loc/en.json` (twee namen en beschrijvingen); golden-bestanden opnieuw na uitkomstvergelijking (F5-11); tests.
+- Gevolgen: **contenthashes van core, expanded en lab veranderen** (alleen in deze substap); golden-bestanden met `contentHash` (`dt12_fights.json`, `int05_matrix.json`, `run_v2_continuation.json`) opnieuw, alleen als alle uitkomsten gelijk zijn. Balanshash en v2-fixtures ongewijzigd.
+- Tests: CV-validatie voor alle profielen; contenttests; golden uitkomst gelijk.
+- Risico's: tot 5.5-6 doet landen nog niets (zoals nu). Acceptatie: 0 validatiefouten; nieuwe hashes identiek op Linux en macOS.
+
+**5.5-6 RunManager: landen, kopen, reroll, gravure, vertrekken (Mac-controle)**
+- Bestanden: `Run/RunManager.swift` (acties, events), `Run/TileRules.swift` (Smous actief op 3/6/9), `Dice/Crucible.swift` (gravure in fase `shop`, betaald met goud); tests; `RewardIntegrationTests` (audit: uitgaven alleen in fase `shop`).
+- Acties (werknamen): `buyDie(index)`, `buyGear(index)`, `buyPotion`, `buyEngraving(die, face)`, `rerollShop` (alleen Smous), `leaveShop` (altijd legaal). Elke actie is één vastgelegde en opgeslagen stap.
+- Events (werknamen): `shopOpened`, `diePurchased`, `gearPurchased`, `potionPurchased`, `engravingPurchased`, `shopRerolled`, `shopLeft`.
+- Tests: UT-SHOP-07..12, UT-RUN-02 met de winkelacties, DT-05 in de run.
+- Risico's: de audit van 5.4-7 (geen uitgaven) moet worden aangepast; `Crucible.requireBoard` krijgt een extra fase.
+- Acceptatie: alles groen; Mac groen.
+
+**5.5-7 Integratie, regressie en documentatie (definitieve Mac-controle)**
+- Bestanden: tests (hele runs met winkelstrategieën), documentatie.
+- Tests: INT-SHOP-01..05; EX-04 en INT-RWD-01..05 blijven groen.
+- Acceptatie: alles groen op Linux en macOS; documentatie, inventaris en DECISION_LOG kloppen.
+
+#### 5.5.7 Gevolgen
+- **Savegame:** v3 additief (fase `shop`, `pendingShop`); geen nieuwe schemaversie; bestaande saves blijven laadbaar; `run_v2_migrated_v3.json` en de gepinde SHA's blijven gelijk.
+- **RNG:** alleen `shop` voor het aanbod en de reroll; aankopen trekken niets; `rewards` blijft bit-identiek (DT-05).
+- **Contenthashes:** veranderen alleen in 5.5-5; de balanshash nergens.
+- **Linux/macOS:** exacte gehele rekenkunde, één afronding; Mac-controle na 5.5-4, 5.5-5, 5.5-6 en 5.5-7.
 
 ### 5.6 Events
 - **Inhoud:**
