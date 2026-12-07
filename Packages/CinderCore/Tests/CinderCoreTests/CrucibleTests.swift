@@ -52,7 +52,6 @@ final class CrucibleTests: XCTestCase {
 
     func test_effectiveFacesFromDefinition() throws {
         var f = try fixture(.core)
-        let c = f.crucible
         let blessed = f.give("die.blessed"), crown = f.give("die.crown")
         let faces = try f.die(blessed).faces(caps: f.caps)
         XCTAssertEqual(faces.map(\.value), [1, 1, 2, 3, 4, 5])
