@@ -10,6 +10,8 @@ public enum CrucibleError: Error, Equatable, CustomStringConvertible {
     case unknownDefinition(ContentID)
     /// Die edits happen on the board, never during a combat or after the run ended.
     case notOnBoard(RunPhase)
+    /// The paid engraving service is only open in phase `shop` (step 5.5-6, F5-76).
+    case notInShop(RunPhase)
     case invalidFace(Int)
     case sameFace(Int)
     case notEngravable(ContentID)
@@ -30,6 +32,7 @@ public enum CrucibleError: Error, Equatable, CustomStringConvertible {
         case .dieNotFound(let iid): return "the hero has no die \(iid)"
         case .unknownDefinition(let id): return "die \(id) is missing from the content"
         case .notOnBoard(let phase): return "dice can only be changed on the board (phase: \(phase.rawValue))"
+        case .notInShop(let phase): return "the engraving service is only open in a shop (phase: \(phase.rawValue))"
         case .invalidFace(let i): return "face \(i) is not a face index 0–5"
         case .sameFace(let i): return "rearranging needs two different faces (got \(i) twice)"
         case .notEngravable(let id): return "\(id) cannot be engraved"
@@ -54,8 +57,10 @@ public struct Crucible: Sendable {
 
     public init(database: ContentDatabase, balance: BalanceConfig) { self.database = database; self.balance = balance }
 
-    /// Where an engraving comes from: free (Smeltkroes, events) or paid with a Graveerteken.
-    public enum EngravingSource: String, Sendable { case free, token }
+    /// Where an engraving comes from: free (Smeltkroes, events), paid with a Graveerteken, or the engraving service
+    /// of a shop (step 5.5-6, F5-60, F5-76). The shop's price and gold are the RunManager's; `shop` works only in
+    /// phase `shop`, and only for `engrave`: every other operation stays refused there.
+    public enum EngravingSource: String, Sendable { case free, token, shop }
 
     /// Face roles a face chisel may add (CATALOG §11 upgrade.face_chisel: 🛡/👑, not ★).
     public static let chiselRoles: Set<FaceRole> = [.shield, .crown]
@@ -86,7 +91,11 @@ public struct Crucible: Sendable {
 
     /// +1 on one face. At most `caps.engravingsPerDie` per die and a face value of at most `caps.faceValueMax`.
     public func engrave(_ iid: DieIID, face: Int, source: EngravingSource, in run: inout RunState) throws {
-        try requireBoard(run)
+        if source == .shop {
+            guard run.phase == .shop else { throw CrucibleError.notInShop(run.phase) }
+        } else {
+            try requireBoard(run)
+        }
         try requireFace(face)
         let (i, die) = try resolve(run, iid)
         guard die.data.isEngravable else { throw CrucibleError.notEngravable(die.instance.defID) }

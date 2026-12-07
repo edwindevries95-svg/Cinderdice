@@ -3,8 +3,9 @@ import XCTest
 @testable import CinderCore
 
 /// Fase 5 step 5.5-5 (F5-64 W16, F5-67, F5-75): `tile.shop` (Smous / Peddler) and `tile.night_market` (De Nachtmarkt /
-/// The Night Market) are ready with the approved English texts; the Dutch texts are unchanged. Until step 5.5-6 landing
-/// on them still does nothing (F5-24): the shop actions are not built yet. CV-11 and UT-TILE-02.
+/// The Night Market) are ready with the approved English texts; the Dutch texts are unchanged. CV-11 and UT-TILE-02.
+/// Since step 5.5-6 landing on the active Smous or the Night Market opens the shop (`ShopRunTests`); the Smous on any
+/// other floor still works as the Stille Weg (F5-02).
 final class ShopContentTests: XCTestCase {
     static let profiles: [(RulesetProfile, ContentDatabase)] = [RulesetProfile.core, .expanded, .lab].map {
         ($0, try! PackLoader.load(profile: $0).database)
@@ -42,13 +43,13 @@ final class ShopContentTests: XCTestCase {
         }
     }
 
-    /// Landing on the Smous (on an active and an inactive floor) or the Night Market changes nothing but the move
-    /// itself, exactly like the Quiet Road; no stream is drawn from, no shop is opened. The shop actions follow in 5.5-6.
-    func test_UT_TILE_02_theShopTilesDoNothingYet() throws {
+    /// Landing on the Smous on a floor where it is not active (not a multiple of `shopEveryNFloors`) changes nothing
+    /// but the move itself, exactly like the Quiet Road; no stream is drawn from, no shop is opened (F5-02, step 5.5-6).
+    func test_UT_TILE_02_theInactiveSmousIsAQuietRoad() throws {
         let (db, balance) = Self.world
         var checked = 0
-        for kind in ShopKind.allCases {
-            for floor in [1, 3] {
+        for kind in [ShopKind.peddler] {
+            for floor in [1, 2, 4, 5] {
                 var found = false
                 for seed: UInt64 in 0x55_0501..<0x55_0541 {
                     var m = try RunManager(run: try RunFactory.newRun(runID: SaveSchemaTests.runID, seed: RunSeed(seed), ruleset: .expanded,
@@ -80,5 +81,6 @@ final class ShopContentTests: XCTestCase {
             }
         }
         XCTAssertEqual(checked, 4)
+        XCTAssertFalse([1, 2, 4, 5, 7, 8, 10].contains { TileRules.peddlerIsActive(floor: $0, balance: balance) })
     }
 }

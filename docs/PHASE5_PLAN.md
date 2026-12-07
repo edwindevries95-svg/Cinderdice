@@ -338,6 +338,15 @@ Na elke stap: volledige CI.
   526 = 526, documentreferenties 0 fouten, catalogus 387 records zonder problemen, 0 validatiefouten (de bekende 8
   waarschuwingen), contenthashes identiek aan Linux; de bekende waarschuwing in `CrucibleTests.swift:55` blokkeert niet.
   5.5-6 (landen opent de winkel) is een afzonderlijke stap en wacht op expliciete toestemming.
+- **Toestemming voor 5.5-6** (2026-12-07). Vooraf besloten (F5-76): `rerollShop` is niet legaal als alle steen- en
+  gearplaatsen verkocht zijn; de gravure-dienst gebruikt een smalle `Crucible`-bron `shop` (alleen `engrave`, alleen in
+  fase `shop`).
+- **5.5-6 gereed (Linux, F5-76):** landen op de actieve Smous (3/6/9) of de Nachtmarkt (elke verdieping) opent een nieuw
+  bezoek (alleen stream `shop`); de zes winkelacties en zeven events van F5-67, elke actie één opgeslagen stap; prijzen
+  uit het opgeslagen bezoek; goud eraf, `goldEarned` ongewijzigd. UT-SHOP-07..12, DT-05 in de run, SV-31, UT-RUN-02
+  (`ShopRunTests`, 20 tests); de audit van `RewardIntegrationTests` aangepast (uitgaven alleen in fase `shop`).
+  Savegame-schema, golden, fixtures, content, balans, hashes en de beloning ongewijzigd. Mac-controle volgt; 5.5-7 pas na
+  afzonderlijke toestemming.
 - **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. 5.5-1 gestart na expliciete
   toestemming (2026-12-07); elke volgende substap pas na een afzonderlijk rapport en akkoord.
 

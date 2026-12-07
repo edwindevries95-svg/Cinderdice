@@ -22,6 +22,14 @@ import Foundation
 // `reward` the gear comes first (equip or discard), then the die (take one option or skip); every choice is its own
 // committed and saved step, so a choice that was saved is never offered or applied again (F5-43). Defeat, fleeing and
 // every other encounter type give nothing and draw nothing (F5-32, F5-37).
+//
+// Step 5.5-6 opens the shops (F5-59..F5-63, F5-67, F5-76). Landing on the active Smous (floor 3, 6, 9) or on the Night
+// Market (every floor) opens a new visit in the same step as the move: the ShopGenerator draws the offer from stream
+// `shop` only, and the visit goes to phase `shop` with `pendingShop`. In phase `shop` every purchase, the Peddler's
+// reroll and leaving is its own committed and saved step, so a purchase is never applied twice (F5-65). Prices come
+// from the saved factors of the visit (ShopPricing, never from a newer BalanceConfig); a price that does not fit is
+// unpayable. A purchase, an engraving and leaving draw nothing; a reroll draws only from `shop`. Spent gold is not
+// counted anywhere (`stats.goldEarned` stays earned gold only, F5-64).
 
 /// What the player (or a bot) can do on the board (TECH §5.1). Later Fase 5 steps add their actions.
 public enum GameAction: Codable, Equatable, Hashable, Sendable {
@@ -56,6 +64,18 @@ public enum GameAction: Codable, Equatable, Hashable, Sendable {
     case takeDie(index: Int)
     /// Phase `reward`, after the gear: takes none of the die options (always legal, F5-43).
     case skipDie
+    /// Phase `shop`: buys die slot `index`, placed by `DiceLoadout.acquire` (F5-60, W7).
+    case buyDie(index: Int)
+    /// Phase `shop`: buys gear slot `index` and equips it at once; an item in that slot is gone for good (F5-60, W6).
+    case buyGear(index: Int)
+    /// Phase `shop`, Peddler: buys the one potion charge of the visit (F5-60, W8).
+    case buyPotion
+    /// Phase `shop`: the engraving service, +1 on one face of any die of the hero (F5-60, W9).
+    case buyEngraving(die: DieIID, face: Int)
+    /// Phase `shop`, Peddler: draws every slot that is not sold again (F5-62, W11, F5-76).
+    case rerollShop
+    /// Phase `shop`: ends the visit (always legal, F5-59).
+    case leaveShop
 }
 
 /// What a committed step did, in order (for the UI, logs and the determinism tests).
@@ -89,6 +109,16 @@ public enum RunEvent: Codable, Equatable, Sendable {
     case gearDiscarded(ContentID)
     case dieTaken(ContentID, iid: DieIID)
     case dieSkipped
+    /// A landing opened a new shop visit with this offer (F5-59).
+    case shopOpened(PendingShop)
+    case diePurchased(ContentID, iid: DieIID, price: Int)
+    /// The bought gear was equipped in `slot`; `replaced` is the item that was there and is gone now (F5-60).
+    case gearPurchased(slot: GearSlot, gear: GearInstance, replaced: GearInstance?, price: Int)
+    case potionPurchased(price: Int)
+    case engravingPurchased(die: DieIID, face: Int, price: Int)
+    /// The Peddler's reroll: the price paid and the visit after the reroll (F5-62).
+    case shopRerolled(price: Int, shop: PendingShop)
+    case shopLeft
 }
 
 public struct RunManager: Sendable {
@@ -170,7 +200,7 @@ public struct RunManager: Sendable {
         case .reward:
             return rewardActions()
         case .shop:
-            return []   // the shop actions follow in step 5.5-6 (F5-66); the saved visit is kept as it is
+            return shopActions()
         case .victory, .defeat:
             return []
         }
@@ -188,6 +218,61 @@ public struct RunManager: Sendable {
             return (try? loadout.acquire(options[i], in: &copy)) != nil
         }
         return takeable.map { .takeDie(index: $0) } + [.skipDie]
+    }
+
+    // MARK: Shop (step 5.5-6)
+
+    /// The price of an item with base price `base` in this visit; nil when unpayable (F5-61, F5-67).
+    func shopPrice(base: Int, _ shop: PendingShop) -> Int? {
+        ShopPricing.price(base: base, purchases: shop.purchases, factors: shop.factors)
+    }
+
+    /// The price of the engraving service on die `iid` in this visit: n = the engravings the die already has (F5-60,
+    /// W9); nil when the die is unknown or the price unpayable.
+    func engravingPrice(_ iid: DieIID, _ run: RunState, _ shop: PendingShop) -> Int? {
+        guard let die = try? crucible.resolve(run, iid).die else { return nil }
+        return ShopPricing.engravingPrice(existing: die.totalEngravings, purchases: shop.purchases, factors: shop.factors)
+    }
+
+    /// The Peddler's reroll price in this visit, or nil when there is no reroll (Night Market) or nothing to reroll
+    /// (every die and gear slot sold, F5-76) or the price is unpayable.
+    func rerollPrice(_ shop: PendingShop) -> Int? {
+        guard shop.kind == .peddler, shop.dice.contains(where: { !$0.sold }) || shop.gear.contains(where: { !$0.sold }) else {
+            return nil
+        }
+        return ShopPricing.rerollPrice(rerolls: shop.rerolls, factors: shop.factors)
+    }
+
+    /// Phase `shop` (F5-60): every purchase the hero can pay and make (dice and gear in slot order, the potion, the
+    /// engravings with dice in IID order and faces ascending), the reroll, and leaving, which is always legal.
+    func shopActions() -> [GameAction] {
+        guard let shop = run.pendingShop else { return [] }
+        let gold = run.hero.gold
+        func affordable(_ price: Int?) -> Bool { price.map { $0 <= gold } ?? false }
+        var out: [GameAction] = []
+        let loadout = DiceLoadout(database: database, balance: balance)
+        for (i, slot) in shop.dice.enumerated() {
+            guard let id = slot.die, !slot.sold, affordable(shopPrice(base: slot.basePrice, shop)) else { continue }
+            var copy = run
+            if (try? loadout.acquire(id, in: &copy)) != nil { out.append(.buyDie(index: i)) }
+        }
+        for (i, slot) in shop.gear.enumerated() where !slot.sold && affordable(shopPrice(base: slot.basePrice, shop)) {
+            out.append(.buyGear(index: i))
+        }
+        if shop.potion, !shop.potionSold, run.hero.potionCharges < run.hero.potionCapacity,
+           affordable(shopPrice(base: shop.factors.potionPrice, shop)) {
+            out.append(.buyPotion)
+        }
+        for die in run.hero.dice.sorted(by: { $0.iid < $1.iid }) where affordable(engravingPrice(die.iid, run, shop)) {
+            for face in 0..<ResolvedDie.faceCount {
+                var copy = run
+                if (try? crucible.engrave(die.iid, face: face, source: .shop, in: &copy)) != nil {
+                    out.append(.buyEngraving(die: die.iid, face: face))
+                }
+            }
+        }
+        if affordable(rerollPrice(shop)) { out.append(.rerollShop) }
+        return out + [.leaveShop]
     }
 
     /// Every Smeltkroes operation the Crucible accepts that changes a die (dice in IID order, faces ascending).
@@ -230,6 +315,7 @@ public struct RunManager: Sendable {
         case .choose, .skipChoice, .engrave, .rearrange, .melt: events = try resolveChoice(action, &next)
         case .combatStep, .combatDecide, .finishCombat: events = try playCombat(action, &next)
         case .equipGear, .discardGear, .takeDie, .skipDie: events = try resolveReward(action, &next)
+        case .buyDie, .buyGear, .buyPotion, .buyEngraving, .rerollShop, .leaveShop: events = try resolveShop(action, &next)
         }
         let problems = next.invariantViolations() + next.contentViolations(database: database, balance: balance)
         guard problems.isEmpty else { throw Error.contractViolated(action, reason: problems.joined(separator: "; ")) }
@@ -325,7 +411,15 @@ public struct RunManager: Sendable {
             try EnemyFactory(database: database, balance: balance).start(&run, enemy: enemy, encounter: .normal)
             events.append(.combatStarted(enemy: enemy))
         default:
-            break   // Stille Weg, and every tile that is not built yet (F5-20, F5-24)
+            // The active Smous and the Night Market open a new visit (F5-59, F5-67); the Smous on another floor, the
+            // Stille Weg and every tile that is not built yet do nothing (F5-02, F5-20, F5-24).
+            if let kind = TileRules.shop(on: tile, floor: run.floor, balance: balance) {
+                let offer = try ShopGenerator(database: database, balance: balance).open(kind, &run)
+                let shop = PendingShop(offer: offer, tile: index)
+                run.pendingShop = shop
+                run.phase = .shop
+                events.append(.shopOpened(shop))
+            }
         }
         return events
     }
@@ -417,6 +511,65 @@ public struct RunManager: Sendable {
         } else {
             run.pendingReward = reward
         }
+        return [event]
+    }
+
+    /// One step in phase `shop` (F5-60..F5-62, F5-76). Only legal actions reach this, so every purchase is payable; the
+    /// gold is taken, the item is marked sold and the purchase counts for the inflation (k + 1). The reroll is no
+    /// purchase: it costs the reroll price and counts r + 1. Leaving ends the visit.
+    func resolveShop(_ action: GameAction, _ run: inout RunState) throws -> [RunEvent] {
+        var shop = run.pendingShop!
+        func pay(_ price: Int?) throws -> Int {
+            guard let price, price <= run.hero.gold else { throw Error.contractViolated(action, reason: "the price cannot be paid") }
+            run.hero.gold -= price
+            return price
+        }
+        let event: RunEvent
+        switch action {
+        case .buyDie(let index):
+            let slot = shop.dice[index]
+            let price = try pay(shopPrice(base: slot.basePrice, shop))
+            let iid = try DiceLoadout(database: database, balance: balance).acquire(slot.die!, in: &run)
+            shop.dice[index].sold = true
+            shop.purchases += 1
+            event = .diePurchased(slot.die!, iid: iid, price: price)
+        case .buyGear(let index):
+            let slot = shop.gear[index]
+            guard let gearSlot = database[slot.gear.defID]?.gearBaseData?.slot else {
+                throw Error.contractViolated(action, reason: "\(slot.gear.defID) has no gear slot")
+            }
+            let price = try pay(shopPrice(base: slot.basePrice, shop))
+            let replaced = run.hero.gear[gearSlot.rawValue]
+            run.hero.gear[gearSlot.rawValue] = slot.gear
+            shop.gear[index].sold = true
+            shop.purchases += 1
+            event = .gearPurchased(slot: gearSlot, gear: slot.gear, replaced: replaced, price: price)
+        case .buyPotion:
+            let price = try pay(shopPrice(base: shop.factors.potionPrice, shop))
+            run.hero.potionCharges += 1
+            shop.potionSold = true
+            shop.purchases += 1
+            event = .potionPurchased(price: price)
+        case .buyEngraving(let die, let face):
+            let price = try pay(engravingPrice(die, run, shop))
+            try crucible.engrave(die, face: face, source: .shop, in: &run)
+            shop.purchases += 1
+            event = .engravingPurchased(die: die, face: face, price: price)
+        case .rerollShop:
+            let price = try pay(rerollPrice(shop))
+            let offer = try ShopGenerator(database: database, balance: balance).reroll(shop.offer, &run)
+            shop.dice = offer.dice
+            shop.gear = offer.gear
+            shop.rerolls += 1
+            event = .shopRerolled(price: price, shop: shop)
+        case .leaveShop:
+            run.pendingShop = nil
+            run.phase = .awaitingRoll
+            return [.shopLeft]
+        default:
+            preconditionFailure("not a shop action: \(action)")
+        }
+        run.pendingShop = shop
         return [event]
     }
 

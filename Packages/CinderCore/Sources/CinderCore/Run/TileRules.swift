@@ -12,6 +12,9 @@ import Foundation
 //   replacement from stream `rewards` (F5-18); none left → nothing happens.
 // - Bloedpad: a normal enemy drawn uniformly from the ready Stage pool (ID order) from stream `board` (F5-22).
 // - Smeltkroes: a choice of one die operation (`Crucible`, free engraving, rearranging, melting any die; F5-21).
+// - Smous (`tile.shop`): active on the floors that are a multiple of `structure.shopEveryNFloors` (3, 6, 9; F5-02);
+//   landing there opens the Peddler (step 5.5-6, F5-59, F5-76). On every other floor it works as the Stille Weg.
+// - De Nachtmarkt (`tile.night_market`): landing opens the Night Market on every floor (F5-67).
 // - Every other tile does nothing until its step (F5-24).
 public enum TileRules {
     public static let gate: ContentID = "tile.gate"
@@ -19,6 +22,22 @@ public enum TileRules {
     public static let blessingShrine: ContentID = "tile.blessing_shrine"
     public static let bloodPath: ContentID = "tile.blood_path"
     public static let crucible: ContentID = "tile.crucible"
+
+    /// The shop a landing on `tile` opens on `floor`, or nil (F5-02, F5-59, F5-67): the Smous only when active, the
+    /// Night Market always. Passing a shop tile never opens it.
+    static func shop(on tile: ContentID, floor: Int, balance: BalanceConfig) -> ShopKind? {
+        switch tile {
+        case ShopKind.peddler.tile: return peddlerIsActive(floor: floor, balance: balance) ? .peddler : nil
+        case ShopKind.nightMarket.tile: return .nightMarket
+        default: return nil
+        }
+    }
+
+    /// The Smous is active on every `structure.shopEveryNFloors`-th floor (F5-02).
+    static func peddlerIsActive(floor: Int, balance: BalanceConfig) -> Bool {
+        let every = balance.structure.shopEveryNFloors
+        return every > 0 && floor % every == 0
+    }
 
     /// The gains of De Poort: the effects of passing (D19, CATALOG §2). Returns what was gained.
     static func passGate(_ run: inout RunState, database: ContentDatabase, balance: BalanceConfig)

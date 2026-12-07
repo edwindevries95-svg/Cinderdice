@@ -30,8 +30,8 @@ final class RewardIntegrationTests: XCTestCase {
     enum Policy: CaseIterable {
         /// Always the first legal action (equip, then the first die option that can be placed).
         case first
-        /// Declines every reward choice (discard, skip) and every tile choice (`skipChoice`, F5-19); the first legal
-        /// action otherwise.
+        /// Declines every reward choice (discard, skip), every tile choice (`skipChoice`, F5-19) and every shop (leaves at
+        /// once, step 5.5-6); the first legal action otherwise.
         case decline
         /// A fixed spread over the legal actions, from the step number.
         case mixed
@@ -44,6 +44,7 @@ final class RewardIntegrationTests: XCTestCase {
                 if legal.contains(.discardGear) { return .discardGear }
                 if legal.contains(.skipDie) { return .skipDie }
                 if legal.contains(.skipChoice) { return .skipChoice }
+                if legal.contains(.leaveShop) { return .leaveShop }
                 return legal[0]
             case .mixed: return legal[(step &* 7 &+ step / 3) % legal.count]
             }
@@ -75,14 +76,32 @@ final class RewardIntegrationTests: XCTestCase {
         var newFloors = 0
         var otherGold = 0
         var blessingDraws = 0
+        /// Gold spent in phase `shop` (step 5.5-6), and the shop steps by kind.
+        var spentGold = 0
+        var shopSteps: [String: Int] = [:]
+    }
+
+    /// The gold a step spent: the prices of its shop events (step 5.5-6, F5-60..F5-62).
+    static func spent(_ events: [RunEvent]) -> Int {
+        events.compactMap { e -> Int? in
+            switch e {
+            case .diePurchased(_, _, let price), .potionPurchased(let price), .engravingPurchased(_, _, let price),
+                 .shopRerolled(let price, _): return price
+            case .gearPurchased(_, _, _, let price): return price
+            default: return nil
+            }
+        }.reduce(0, +)
     }
 
     /// Plays a whole run with `policy` and audits every step (F5-32, F5-35, F5-38, F5-43, F5-44, F5-49):
     /// - `finishCombat` draws from `rewards` only for a won `normal` fight and changes no other stream; the only other
     ///   step that draws from `rewards` is a Zegenschrijn offer (F5-18);
     /// - a reward choice draws from no stream and changes no gold;
-    /// - gold: every gold change is counted in `goldEarned` (no spending before 5.5) and is trigger gold, combat gold, or
-    ///   the gold of de Poort or the Smeltkroes (5.3); combat gold is outside the trigger budget; trigger gold stays ≤ the cap per floor and the budget is 0 after a new floor;
+    /// - gold: every gold gain is counted in `goldEarned` and is trigger gold, combat gold, or the gold of de Poort or the
+    ///   Smeltkroes (5.3); gold is spent only in phase `shop`, by the prices of the shop events, and never counted in
+    ///   `goldEarned` (step 5.5-6, F5-64); combat gold is outside the trigger budget; trigger gold stays ≤ the cap per
+    ///   floor and the budget is 0 after a new floor;
+    /// - a shop step draws nothing, except the Peddler's reroll, which draws from `shop` only (F5-62);
     /// - phase `reward` ⇔ `pendingReward`, and the run is valid after every step (the RunManager checks that too).
     func play(_ m: inout RunManager, _ policy: Policy, saving: SaveManager? = nil, maxSteps: Int = 4000) throws -> Played {
         let cap = balance.economy.goldFromTriggersPerFloor
@@ -116,6 +135,17 @@ final class RewardIntegrationTests: XCTestCase {
                 XCTAssertEqual(after.rng, before.rng, "step \(step): a reward choice draws nothing")
                 XCTAssertEqual(after.hero.gold, before.hero.gold)
                 p.choices["\(action)".components(separatedBy: "(").first!, default: 0] += 1
+            case .buyDie, .buyGear, .buyPotion, .buyEngraving, .rerollShop, .leaveShop:
+                XCTAssertEqual(before.phase, .shop, "step \(step)")
+                if action == .rerollShop {
+                    XCTAssertNotEqual(after.rng.state(of: .shop), before.rng.state(of: .shop), "step \(step): a reroll draws from shop")
+                } else {
+                    XCTAssertEqual(after.rng, before.rng, "step \(step): \(action) draws nothing")
+                }
+                for stream in RNGStream.allCases where stream != .shop {
+                    XCTAssertEqual(after.rng.state(of: stream), before.rng.state(of: stream), "step \(step): \(action) draws no \(stream)")
+                }
+                p.shopSteps["\(action)".components(separatedBy: "(").first!, default: 0] += 1
             default:
                 // The only other user of `rewards` is the Zegenschrijn's blessing draw (F5-18), when it offers a choice.
                 let blessingOffer = events.contains { if case .choiceOffered(let c) = $0 { return c.kind == .blessing }; return false }
@@ -131,8 +161,13 @@ final class RewardIntegrationTests: XCTestCase {
                 }
             }
 
-            // Gold: every change is earned (nothing is spent before 5.5); trigger gold is what the budget counted.
-            XCTAssertEqual(after.hero.gold - before.hero.gold, after.stats.goldEarned - before.stats.goldEarned, "step \(step)")
+            // Gold: every gain is earned; gold is spent only in phase `shop` (step 5.5-6) and not counted as earned;
+            // trigger gold is what the budget counted.
+            let spent = Self.spent(events)
+            if before.phase != .shop { XCTAssertEqual(spent, 0, "step \(step): gold is spent only in a shop") }
+            XCTAssertGreaterThanOrEqual(spent, 0)
+            p.spentGold += spent
+            XCTAssertEqual(after.hero.gold - before.hero.gold + spent, after.stats.goldEarned - before.stats.goldEarned, "step \(step)")
             let budgetBefore = newFloor ? 0 : before.counters.resources.goldFromTriggersThisFloor
             let trigger = after.counters.resources.goldFromTriggersThisFloor - budgetBefore
             XCTAssertGreaterThanOrEqual(trigger, 0, "step \(step)")
@@ -144,8 +179,8 @@ final class RewardIntegrationTests: XCTestCase {
                 default: return nil
                 }
             }.reduce(0, +)
-            XCTAssertEqual(after.hero.gold - before.hero.gold, trigger + combatGold + otherGold,
-                           "step \(step): gold = trigger + combat + Poort/Smeltkroes gold")
+            XCTAssertEqual(after.hero.gold - before.hero.gold, trigger + combatGold + otherGold - spent,
+                           "step \(step): gold = trigger + combat + Poort/Smeltkroes gold − shop prices")
             p.otherGold += otherGold
             XCTAssertLessThanOrEqual(after.counters.resources.goldFromTriggersThisFloor, cap, "step \(step): ≤ \(cap) per floor")
             if newFloor {
@@ -156,6 +191,7 @@ final class RewardIntegrationTests: XCTestCase {
             p.combatGold += combatGold
 
             XCTAssertEqual(after.phase == .reward, after.pendingReward != nil, "step \(step)")
+            XCTAssertEqual(after.phase == .shop, after.pendingShop != nil, "step \(step)")
             XCTAssertEqual(after.invariantViolations() + after.contentViolations(database: db, balance: balance), [])
             p.events += events
             p.actions.append(action)
@@ -190,6 +226,10 @@ final class RewardIntegrationTests: XCTestCase {
                 total.gearOffers += p.gearOffers
                 total.dieOffers += p.dieOffers
                 total.choices.merge(p.choices, uniquingKeysWith: +)
+                total.shopSteps.merge(p.shopSteps, uniquingKeysWith: +)
+                total.spentGold += p.spentGold
+                XCTAssertEqual(p.run.stats.goldEarned - p.spentGold, p.run.hero.gold - (try newRun(seed: seed).run.hero.gold),
+                               "\(policy) seed \(seed): gold = start + earned − spent")
                 if policy == .decline {
                     XCTAssertEqual(p.choices["equipGear"] ?? 0, 0)
                     XCTAssertEqual(p.choices["takeDie"] ?? 0, 0)
@@ -199,7 +239,11 @@ final class RewardIntegrationTests: XCTestCase {
             }
         }
         print("INT-RWD-01: 36 runs, \(lastPoort) at the last Poort; \(total.wonNormalFights) won normal fights, "
-              + "\(total.gearOffers) gear and \(total.dieOffers) die offers; choices \(total.choices.sorted { $0.key < $1.key })")
+              + "\(total.gearOffers) gear and \(total.dieOffers) die offers; choices \(total.choices.sorted { $0.key < $1.key }); "
+              + "shop steps \(total.shopSteps.sorted { $0.key < $1.key }), \(total.spentGold) gold spent")
+        // Since step 5.5-6 the runs visit shops: the audit saw purchases and leaving (spending only in phase `shop`).
+        XCTAssertGreaterThan(total.spentGold, 0)
+        for step in ["buyGear", "leaveShop"] { XCTAssertGreaterThan(total.shopSteps[step] ?? 0, 0, "\(step) was audited") }
         XCTAssertGreaterThan(lastPoort, 0)
         XCTAssertGreaterThan(total.wonNormalFights, 100)
         for choice in ["equipGear", "discardGear", "takeDie", "skipDie"] {

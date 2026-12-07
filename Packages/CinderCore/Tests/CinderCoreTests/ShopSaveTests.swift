@@ -101,8 +101,8 @@ final class ShopSaveTests: XCTestCase {
     // MARK: Round trip and canonical JSON
 
     /// A visit survives saving and loading exactly; load → save gives the same bytes; loading draws and computes
-    /// nothing (every RNG stream and every value as saved, F5-63). Resumed, phase `shop` offers no action yet: the
-    /// shop actions follow in step 5.5-6, and the saved visit is kept as it is.
+    /// nothing (every RNG stream and every value as saved, F5-63). Resumed, phase `shop` offers the actions of the
+    /// saved visit (step 5.5-6), with leaving last.
     func test_SV_31_aPendingShopRoundTripsByteForByte() throws {
         var runs = [try busyShopRun()]
         for seed: UInt64 in [0x55_0401, 0x55_0402] { for kind in ShopKind.allCases { runs.append(try shopRun(kind, seed: seed)) } }
@@ -118,7 +118,9 @@ final class ShopSaveTests: XCTestCase {
             XCTAssertEqual(try Data(contentsOf: m.url(saveName)), bytes, "\(i): load → save gives the same bytes")
             let (resumed, _) = try XCTUnwrap(try RunManager.resume(from: m, database: db, balance: balance))
             XCTAssertEqual(resumed.run, run, "\(i)")
-            XCTAssertEqual(resumed.legalActions(), [], "\(i): the shop actions follow in 5.5-6")
+            // Since step 5.5-6 the resumed visit offers exactly the actions of the saved visit, leaving last.
+            XCTAssertEqual(resumed.legalActions(), try RunManager(run: run, database: db, balance: balance).legalActions(), "\(i)")
+            XCTAssertEqual(resumed.legalActions().last, .leaveShop, "\(i)")
         }
     }
 

@@ -160,7 +160,8 @@ final class RunManagerTests: XCTestCase {
                                          .engrave(die: die, face: 0), .rearrange(die: die, faceA: 0, faceB: 5), .melt(die: die),
                                          .combatStep, .combatDecide(option: "drink"), .combatDecide(option: "skip"), .finishCombat,
                                          .equipGear, .discardGear, .takeDie(index: 0), .takeDie(index: 1), .takeDie(index: 2),
-                                         .skipDie]
+                                         .skipDie, .buyDie(index: 0), .buyDie(index: 2), .buyGear(index: 0), .buyGear(index: 2),
+                                         .buyPotion, .buyEngraving(die: die, face: 0), .rerollShop, .leaveShop]
                 for action in all where !legal.contains(action) {
                     var copy = m
                     let before = copy.run
