@@ -254,6 +254,10 @@ Na elke stap: volledige CI.
   `finishCombat()`/`finish(savingTo:)` `internal` met UT-LINT-03; UT-RWD-05/06/11/12, EX-04 deels. Issue #31 (F5-56):
   Sintel, Vorst en Storm blijven tot en met Fase 8 buiten de steendrop-pool (expanded 15 → 12). Contenthashes en
   golden ongewijzigd; 466 tests groen op Linux en macOS (`005885c`, identieke contenthashes). **Goedgekeurd** (2026-12-07): geen extra laadregel voor element-stenen in een aangepaste save, Bloedsteen buiten 5.4-6 (F5-44), baasdekking voldoende tot 5.9.
+- **5.4-7 gereed (Linux, F5-58):** integratie, regressie en documentatie: hele runs met een audit na elke stap
+  (INT-RWD-01..05), EX-04 deels over hele runs, onafgebroken = opgeslagen en hervat, crashes op elke schrijfstap,
+  RNG-reproduceerbaarheid en onafhankelijkheid van `rewards`; geen broncode gewijzigd; 473 tests groen op Linux.
+  Definitieve Mac-controle van 5.4 volgt.
 - **Inhoud:** `RewardGenerator`:
   - goud volgens BALANCING §8.1;
   - gear- en steenkansen;

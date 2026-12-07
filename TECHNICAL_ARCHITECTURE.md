@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.36
+# CINDERDICE — Technische Architectuur v1.37
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -242,7 +242,7 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   landing (inclusief de start van een gevecht of een keuze) hoort bij dezelfde stap als de beweging. Events: ook
   `gatePassed`, `gateGold`, `choiceOffered`, `blessingChosen`, `choiceSkipped`, `dieEngraved`, `dieRearranged`,
   `dieMelted`, `combatStarted`, `combat(CombatEvent)` en `combatFinished`.
-- **Stap 5.4 (besloten, nog niet geïmplementeerd; F5-31..F5-38):** een gewonnen `normal`-gevecht wordt in de stap
+- **Stap 5.4 (besloten F5-31..F5-38; uitgevoerd in 5.4-1..5.4-7, F5-51..F5-58):** een gewonnen `normal`-gevecht wordt in de stap
   `finishCombat` van de RunManager afgesloten en beloond (F5-32); `RunState.finishCombat()` en
   `CombatSession.finish(savingTo:)` worden `internal` (F5-33). `Rewards/RewardGenerator` krijgt het encountertype als
   invoer; andere types geven niets en trekken niets (F5-37). Goud = round((8 + 2f) × √stageFactor) via `ScalingTable`
@@ -281,7 +281,8 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   `combatGold`, `rewardOffered`, `gearEquipped`, `gearDiscarded`, `dieTaken`, `dieSkipped`. `RunState.finishCombat()` en
   `CombatSession.finish(savingTo:)` zijn `internal` (F5-33, UT-LINT-03). De steendrop-pool sluit tot en met Fase 8
   stenen uit die `elements` vereisen (`DieDropFactory.systemsNotBuilt`, F5-56, issue #31).
-- **Nog niet:** de integratie en regressie van 5.4 (5.4-7) en de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
+- **Stap 5.4-7 (gereed, F5-58):** integratie en regressie over hele runs (`RewardIntegrationTests`); geen broncode gewijzigd.
+- **Nog niet:** de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
 
 ### 5.2 Gevecht in rondes (Dobbelslag)
@@ -897,6 +898,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.37 | §5.1 stap 5.4 als uitgevoerd gemarkeerd; stap 5.4-7 (integratie en regressie) |
 | v1.36 | §5.1 stap 5.4-6: gevechtsbeloning in de RunManager, acties in fase `reward`; F5-56 steendrop-pool zonder element-stenen |
 | v1.35 | §5.1 F5-55: strenge decodering van `pendingReward`, geen legendarisch aanbod |
 | v1.34 | §5.1 stap 5.4-5, §9 savegame v3: fase `reward` en `pendingReward` |

@@ -158,7 +158,9 @@ final class RunManagerTests: XCTestCase {
                 let die = m.run.hero.dice.first?.iid ?? DieIID(1)
                 let all: [GameAction] = [.beginRun, .rollMovement, .confirmMovement, .choose(index: 0), .choose(index: 3), .skipChoice,
                                          .engrave(die: die, face: 0), .rearrange(die: die, faceA: 0, faceB: 5), .melt(die: die),
-                                         .combatStep, .combatDecide(option: "drink"), .combatDecide(option: "skip"), .finishCombat]
+                                         .combatStep, .combatDecide(option: "drink"), .combatDecide(option: "skip"), .finishCombat,
+                                         .equipGear, .discardGear, .takeDie(index: 0), .takeDie(index: 1), .takeDie(index: 2),
+                                         .skipDie]
                 for action in all where !legal.contains(action) {
                     var copy = m
                     let before = copy.run
@@ -171,7 +173,8 @@ final class RunManagerTests: XCTestCase {
                 XCTAssertNoThrow(try m.apply(action), "\(action), seed \(seed)")
                 steps += 1
             }
-            // Every run ends at the last Poort (step 5.9 continues from there) or with a lost fight (no rewards before 5.4).
+            // Every run ends at the last Poort (step 5.9 continues from there) or with a lost fight; the reward phases on the way
+            // are passed with their legal actions (5.4-6).
             XCTAssertEqual(m.legalActions(), [], "seed \(seed)")
             if m.run.phase == .defeat {
                 XCTAssertLessThanOrEqual(m.run.floor, balance.structure.floorsPerStage)
