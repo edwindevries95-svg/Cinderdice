@@ -239,7 +239,7 @@ final class CombatSchemaTests: XCTestCase {
         XCTAssertEqual(star.phases[1].addDice, ["die.enemy.d6"])
         XCTAssertEqual(db["pet.grave_hound"]?.balance["cooldown"]?.intValue, 3)
         XCTAssertEqual(db["trait.potion_leech"]?.effects.first?.subject, .opponent)
-        XCTAssertEqual(db.counts.ready, 75, "33 from Fase 2–3 + 29 in Fase 4 step 1 + 5 tiles (Fase 5 step 5.3) + 8 gear bases (step 5.4-2, F5-39)")
+        XCTAssertEqual(db.counts.ready, 77, "33 from Fase 2–3 + 29 in Fase 4 step 1 + 5 tiles (Fase 5 step 5.3) + 8 gear bases (step 5.4-2, F5-39) + 2 shop tiles (step 5.5-5)")
     }
 
     func test_UT_CFG_01_combatBalanceKeys() throws {

@@ -330,6 +330,10 @@ Na elke stap: volledige CI.
 - **5.5-4c definitief goedgekeurd** (2026-12-07): macOS 524/524 bij `d2864f5`, testinventaris 524 = 524,
   documentreferenties 0 fouten, catalogus-ID's 387/387, contenthashes identiek aan Linux; issue #36 gesloten.
   **Substap 5.5-4 (met 4a, 4b en 4c) afgerond.** Toestemming voor 5.5-5 gegeven (2026-12-07).
+- **5.5-5 gereed (Linux, F5-75):** `tile.shop` en `tile.night_market` ready met de goedgekeurde Engelse teksten (NL
+  ongewijzigd); contenthashes core `004b2023f6e57d10…`, expanded `174eaec631bd4296…`, lab `1a13ba4fba56d61b…`; golden
+  bestanden opnieuw na uitkomstvergelijking (alleen hashvelden verschillen); landen doet nog niets tot 5.5-6; balans,
+  RNG, savegame en beloning ongewijzigd. Mac-controle volgt; 5.5-6 pas na afzonderlijke toestemming.
 - **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. 5.5-1 gestart na expliciete
   toestemming (2026-12-07); elke volgende substap pas na een afzonderlijk rapport en akkoord.
 

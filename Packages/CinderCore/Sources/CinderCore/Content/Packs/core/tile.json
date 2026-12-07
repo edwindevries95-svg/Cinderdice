@@ -140,19 +140,11 @@
   {
     "id": "tile.night_market",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:tile.night_market.name",
     "description": "loc:tile.night_market.desc",
     "origin": "H",
-    "tags": [],
-    "design": {
-      "catalogSection": "2",
-      "Naam": "De Nachtmarkt",
-      "Pack": "core",
-      "Herkomst": "[H]",
-      "Plaats": "hoek 12",
-      "Effect (exact)": "Winkel: 3 stenen + 3 gear (ongewoon+), 1 dienst; prijzen ×1,5; geen reroll."
-    }
+    "tags": []
   },
   {
     "id": "tile.omen",
@@ -183,18 +175,10 @@
   {
     "id": "tile.shop",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:tile.shop.name",
     "description": "loc:tile.shop.desc",
     "origin": "H",
-    "tags": [],
-    "design": {
-      "catalogSection": "2",
-      "Naam": "Smous",
-      "Pack": "core",
-      "Herkomst": "[H]",
-      "Plaats": "zijde (vast)",
-      "Effect (exact)": "Elke 3e verdieping actief (anders Stille Weg). 2 stenen, 3 gear, 1 drankje, 1 dienst (gravure). Reroll 10 goud (+5 per keer)."
-    }
+    "tags": []
   }
 ]
