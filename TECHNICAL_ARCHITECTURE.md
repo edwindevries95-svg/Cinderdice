@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.51
+# CINDERDICE — Technische Architectuur v1.52
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -311,7 +311,7 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   een verhoging is toegestaan. De Stage-structuur per run (`boardSize`, `floorsPerStage`) is een beslispunt vóór de release.
 - **Stap 5.5-5 (gereed, Linux en macOS, F5-75):** `tile.shop` en `tile.night_market` zijn ready met de goedgekeurde Engelse
   teksten; nieuwe contenthashes, golden bestanden opnieuw (alleen hashverschillen).
-- **Stap 5.5-6 (gereed op Linux, F5-76; macOS volgt):** landen op de actieve Smous (verdieping 3, 6, 9;
+- **Stap 5.5-6 (gereed, Linux en macOS, F5-76):** landen op de actieve Smous (verdieping 3, 6, 9;
   `TileRules.shop(on:floor:balance:)`) of de Nachtmarkt (elke verdieping) opent in dezelfde stap een nieuw bezoek
   (`ShopGenerator.open`, alleen stream `shop`, fase `shop`, event `shopOpened`). Acties `buyDie`, `buyGear`, `buyPotion`,
   `buyEngraving`, `rerollShop` (alleen de Smous, niet als alles verkocht is) en `leaveShop` (altijd legaal, als laatste);
@@ -935,6 +935,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.52 | §5.1 stap 5.5-6: macOS groen bij `e1b5c36`; issue #27 opgelost bij `a00a610` |
 | v1.51 | §5.1 stap 5.5-6: landen opent de winkel, winkelacties en gravurebron `shop` (F5-76) |
 | v1.50 | §5.1 stap 5.5-5: macOS groen bij `2df623c` |
 | v1.49 | §5.1 stap 5.5-5: winkelvakjes ready (F5-75) |

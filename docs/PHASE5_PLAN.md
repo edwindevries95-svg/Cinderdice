@@ -345,8 +345,9 @@ Na elke stap: volledige CI.
   bezoek (alleen stream `shop`); de zes winkelacties en zeven events van F5-67, elke actie één opgeslagen stap; prijzen
   uit het opgeslagen bezoek; goud eraf, `goldEarned` ongewijzigd. UT-SHOP-07..12, DT-05 in de run, SV-31, UT-RUN-02
   (`ShopRunTests`, 20 tests); de audit van `RewardIntegrationTests` aangepast (uitgaven alleen in fase `shop`).
-  Savegame-schema, golden, fixtures, content, balans, hashes en de beloning ongewijzigd. Mac-controle volgt; 5.5-7 pas na
-  afzonderlijke toestemming.
+  Savegame-schema, golden, fixtures, content, balans, hashes en de beloning ongewijzigd.
+- **5.5-6 afgerond** (2026-12-07): macOS bij `e1b5c36`: 546/546 (545 CinderCore + 1 CinderExpansion), testinventaris 546 = 546, documentreferenties 0 fouten, catalogus 387 records zonder problemen, contenthashes identiek aan Linux. Daarna, op verzoek vóór de afronding, issue #27 (ongebruikte variabele in `CrucibleTests.swift:55`) opgelost in de afzonderlijke commit `a00a610` (één regel verwijderd, geen andere wijziging); Linux en macOS daarna groen, 546/546, zonder compilerwaarschuwing.
+  5.5-7 (integratie, regressie en documentatie) pas na afzonderlijke toestemming.
 - **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. 5.5-1 gestart na expliciete
   toestemming (2026-12-07); elke volgende substap pas na een afzonderlijk rapport en akkoord.
 
