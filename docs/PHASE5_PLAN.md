@@ -319,6 +319,11 @@ Na elke stap: volledige CI.
   incompatibel, met een eigen melding vóór `BoardGenerator.validate`; save en back-up blijven; SV-29 (6 tests).
   Mac-controle en definitieve beoordeling volgen; #35 daarna pas gesloten. Issue #36 (`floorsPerStage`) alleen
   onderzocht; aanvullend ontwerpvoorstel gevraagd.
+- **5.5-4b definitief goedgekeurd** (2026-12-07): macOS 517/517 bij `f6c2ad5`, testinventaris 517 = 517,
+  documentreferenties 0 fouten, catalogus-ID's 387/387 zonder problemen, contenthashes identiek aan Linux; issue #35
+  gesloten. De bekende waarschuwing over een ongebruikte variabele in `CrucibleTests.swift` blokkeert niet. #36:
+  richting 1, laag a goedgekeurd als substap 5.5-4c; richting 2 uitgesteld tot het ontwerpbesluit vóór de release over
+  de Stage-structuur per run (`boardSize` en `floorsPerStage`). 5.5-5 nog niet toegestaan.
 - **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. 5.5-1 gestart na expliciete
   toestemming (2026-12-07); elke volgende substap pas na een afzonderlijk rapport en akkoord.
 
