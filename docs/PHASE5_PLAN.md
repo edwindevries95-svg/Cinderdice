@@ -291,7 +291,7 @@ Na elke stap: volledige CI.
   - onvoldoende goud: `buy` staat niet in `legalActions()`;
   - een reroll in de Nachtmarkt is nooit legaal;
   - de inflatie begint opnieuw bij een nieuw bezoek.
-- **Status:** plan op hoofdlijnen akkoord (2026-12-07); besluiten F5-59..F5-66. **Nog niet geïmplementeerd**; de
+- **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. **Nog niet geïmplementeerd**; de
   implementatie (5.5-1) begint pas na expliciete toestemming, na beoordeling van deze documentatie en de Engelse teksten.
 
 #### 5.5.1 Bronnen
@@ -320,7 +320,7 @@ Na elke stap: volledige CI.
 #### 5.5.3 Besluiten W1–W17 (DECISION_LOG F5-59..F5-64)
 | # | Besluit | F5 |
 |---|---|---|
-| W1 | alleen landen opent de winkel; elke landing is een nieuw bezoek met een nieuw aanbod; `leaveShop` altijd legaal | F5-59 |
+| W1 | alleen landen opent de winkel; elke landing is een nieuw bezoek met een nieuw aanbod; `leaveShop` altijd legaal; de Nachtmarkt is op iedere verdieping actief, de Smous alleen op 3, 6 en 9 | F5-59, F5-67 |
 | W2 | Smous: 2 stenen, 3 gear, 1 drankjeslading, 1 gravure-dienst; Nachtmarkt: 3 stenen, 3 gear, 1 gravure-dienst, geen drankje | F5-59 |
 | W3 | steenpool en zeldzaamheid als bij drops (F5-42, F5-50, F5-56); geen dubbele steen per aanbod; "ongewoon+" alleen voor gear | F5-59 |
 | W4 | steenprijs = catalogusprijs; Benen 25 en IJzer 40 bewust | F5-61 |
@@ -338,7 +338,7 @@ Na elke stap: volledige CI.
 | W16 | tegels pas ready na goedkeuring van de Engelse teksten | F5-64 |
 | W17 | buiten 5.5: `sell`, `modifyPrice`, `onShopEnter`, Asniveau 4, Zwervende Handelaar, Graveertekens buiten de winkel | F5-64 |
 
-Technische voorwaarden: F5-65. Plan: F5-66.
+Technische voorwaarden: F5-65. Plan: F5-66. Aanvullende bevestigingen (overloop, Nachtmarkt, namen, Engelse teksten): F5-67.
 
 #### 5.5.4 Prijzen (F5-61)
 prijs = afronding(basis × marktfactor × (10 + k) / 10), k = aankopen in dit bezoek; marktfactor Smous 1, Nachtmarkt
@@ -358,10 +358,10 @@ marktfactor, geen inflatie). Gravurebasis 30 × (3/2)^n, n ∈ {0, 1, 2}. Voorbe
 | Spiegel (110) | 110, 121, 132, 143, 154, 165 | 165, 182, 198, 215, 231, 248 |
 
 De volledige tabel wordt in UT-SHOP-01..03 vastgelegd. Overloop: de prijs groeit lineair in k en r, n is begrensd;
-alle stappen met gecontroleerde gehele rekenkunde (geen stille wrap-around). Voorstel ter bevestiging: een prijs
-die overloopt, telt als onbetaalbaar (actie niet legaal).
+alle stappen met gecontroleerde gehele rekenkunde (geen stille wrap-around). Bevestigd (F5-67): een prijs die
+overloopt, telt als onbetaalbaar (actie niet legaal); dat geldt voor elke tussenstap, ook bij de rerollprijs.
 
-#### 5.5.5 Engelse teksten (W16, **ter goedkeuring**; nog niet in `en.json`)
+#### 5.5.5 Engelse teksten (W16, **goedgekeurd** 2026-12-07, F5-67; in `en.json` in 5.5-5)
 De Nederlandse teksten blijven ongewijzigd. Voorstel, in de stijl van de bestaande Engelse vakteksten ("The Gate",
 "Quiet Road", "Crucible"):
 
@@ -370,10 +370,10 @@ De Nederlandse teksten blijven ongewijzigd. Voorstel, in de stijl van de bestaan
 | `tile.shop.name` | Smous | Peddler |
 | `tile.shop.desc` | Elke 3e verdieping actief (anders Stille Weg). 2 stenen, 3 gear, 1 drankje, 1 dienst (gravure). Reroll 10 goud (+5 per keer). | Active every 3rd floor (otherwise Quiet Road). 2 dice, 3 gear, 1 potion charge, 1 service (engraving). Reroll 10 gold (+5 each time). |
 | `tile.night_market.name` | De Nachtmarkt | The Night Market |
-| `tile.night_market.desc` | Winkel: 3 stenen + 3 gear (ongewoon+), 1 dienst; prijzen ×1,5; geen reroll. | Shop: 3 dice + 3 gear (uncommon+), 1 service (engraving); prices ×1.5; no reroll. |
+| `tile.night_market.desc` | Winkel: 3 stenen + 3 gear (ongewoon+), 1 dienst; prijzen ×1,5; geen reroll. | Shop: 3 dice + 3 gear (uncommon+), 1 engraving service; prices ×1.5; no reroll. |
 
 Opmerking: de Engelse Smous-tekst zegt "1 potion charge" waar het Nederlands "1 drankje" zegt (W2: het is een
-drankjeslading); de Engelse Nachtmarkt-tekst noemt de dienst expliciet "(engraving)". De NL-teksten worden niet
+drankjeslading); de Engelse Nachtmarkt-tekst noemt de dienst expliciet "1 engraving service" (voorkeur van de gebruiker, F5-67). De NL-teksten worden niet
 aangepast zonder afzonderlijk besluit.
 
 #### 5.5.6 Substappen
@@ -407,7 +407,7 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
 - Hashes: geen contentwijziging. Acceptatie: alle saves laadbaar; fixtures byte-identiek; Mac groen.
 
 **5.5-5 Content: Smous en Nachtmarkt ready (Mac-controle)**
-- Voorwaarde: de Engelse teksten van §5.5.5 zijn goedgekeurd.
+- Voorwaarde: de Engelse teksten van §5.5.5 zijn goedgekeurd (F5-67).
 - Bestanden: `Packs/core/tile.json` (status ready), `Packs/core/loc/en.json` (twee namen en beschrijvingen); golden-bestanden opnieuw na uitkomstvergelijking (F5-11); tests.
 - Gevolgen: **contenthashes van core, expanded en lab veranderen** (alleen in deze substap); golden-bestanden met `contentHash` (`dt12_fights.json`, `int05_matrix.json`, `run_v2_continuation.json`) opnieuw, alleen als alle uitkomsten gelijk zijn. Balanshash en v2-fixtures ongewijzigd.
 - Tests: CV-validatie voor alle profielen; contenttests; golden uitkomst gelijk.
@@ -415,8 +415,8 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
 
 **5.5-6 RunManager: landen, kopen, reroll, gravure, vertrekken (Mac-controle)**
 - Bestanden: `Run/RunManager.swift` (acties, events), `Run/TileRules.swift` (Smous actief op 3/6/9), `Dice/Crucible.swift` (gravure in fase `shop`, betaald met goud); tests; `RewardIntegrationTests` (audit: uitgaven alleen in fase `shop`).
-- Acties (werknamen): `buyDie(index)`, `buyGear(index)`, `buyPotion`, `buyEngraving(die, face)`, `rerollShop` (alleen Smous), `leaveShop` (altijd legaal). Elke actie is één vastgelegde en opgeslagen stap.
-- Events (werknamen): `shopOpened`, `diePurchased`, `gearPurchased`, `potionPurchased`, `engravingPurchased`, `shopRerolled`, `shopLeft`.
+- Acties (vastgesteld, F5-67): `buyDie(index)`, `buyGear(index)`, `buyPotion`, `buyEngraving(die, face)`, `rerollShop` (alleen Smous), `leaveShop` (altijd legaal). Elke actie is één vastgelegde en opgeslagen stap.
+- Events (vastgesteld, F5-67): `shopOpened`, `diePurchased`, `gearPurchased`, `potionPurchased`, `engravingPurchased`, `shopRerolled`, `shopLeft`.
 - Tests: UT-SHOP-07..12, UT-RUN-02 met de winkelacties, DT-05 in de run.
 - Risico's: de audit van 5.4-7 (geen uitgaven) moet worden aangepast; `Crucible.requireBoard` krijgt een extra fase.
 - Acceptatie: alles groen; Mac groen.
