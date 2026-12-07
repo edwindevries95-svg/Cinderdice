@@ -253,7 +253,7 @@ Na elke stap: volledige CI.
   goud buiten het triggerbudget), de acties in fase `reward` (eerst gear, dan steen; elke keuze apart opgeslagen),
   `finishCombat()`/`finish(savingTo:)` `internal` met UT-LINT-03; UT-RWD-05/06/11/12, EX-04 deels. Issue #31 (F5-56):
   Sintel, Vorst en Storm blijven tot en met Fase 8 buiten de steendrop-pool (expanded 15 → 12). Contenthashes en
-  golden ongewijzigd; Mac-controle volgt.
+  golden ongewijzigd; 466 tests groen op Linux en macOS (`005885c`, identieke contenthashes).
 - **Inhoud:** `RewardGenerator`:
   - goud volgens BALANCING §8.1;
   - gear- en steenkansen;
