@@ -162,12 +162,13 @@ final class RewardTests: XCTestCase {
     var gear: GearFactory { GearFactory(database: db, balance: balance) }
 
     /// Replays the draws of `GearFactory.make` on a copy of the stream (F5-39 c): rarity, slot, base, bonus lines.
-    func expectedGear(floor: Int, stage: Int, _ rng: inout SeededRNG, ruleset: Ruleset) throws -> GearInstance {
+    func expectedGear(floor: Int, stage: Int, _ rng: inout SeededRNG, ruleset: Ruleset,
+                      database: ContentDatabase? = nil) throws -> GearInstance {
         let row = try RewardRules.rarityRow(floor: floor, balance: balance)
         var rarity = RewardRules.rarityOrder[rng.weightedIndex([row.common, row.uncommon, row.rare, row.legendary])]
         if rarity == .legendary { rarity = .rare }
         let slot = GearSlot.allCases[rng.nextInt(upperBound: GearSlot.allCases.count)]
-        let bases = db.ready(.gearBase).filter { $0.gearBaseData?.slot == slot && $0.requires.isSubset(of: ruleset.flags) }
+        let bases = (database ?? db).ready(.gearBase).filter { $0.gearBaseData?.slot == slot && $0.requires.isSubset(of: ruleset.flags) }
         let base = bases[rng.nextInt(upperBound: bases.count)]
         let primary = base.gearBaseData?.primary
         var lines: [GearLine] = []
@@ -515,5 +516,183 @@ final class RewardTests: XCTestCase {
         }
         XCTAssertEqual(try options(0x54_0105), try options(0x54_0105))
         XCTAssertNotEqual(try options(0x54_0105), try options(0x54_0106))
+    }
+
+    // MARK: 5.4-4 — the RewardGenerator: the combined draw order (F5-37, F5-38)
+
+    var generator: RewardGenerator { RewardGenerator(database: db, balance: balance) }
+
+    /// Replays `RewardGenerator.generate` for `normal` on a copy of the stream: gear chance, die chance, gear details
+    /// only after a gear drop, die options only after a die drop (F5-38).
+    func expectedReward(floor: Int, stage: Int, pool: [DieDropFactory.Candidate], gearDB: ContentDatabase? = nil,
+                        _ rng: inout SeededRNG, ruleset: Ruleset) throws -> RewardGenerator.CombatReward {
+        let gearDrop = rng.chance(balance.drops.normalGearChance)
+        let dieDrop = rng.chance(balance.drops.normalDieChance)
+        let item = gearDrop ? try expectedGear(floor: floor, stage: stage, &rng, ruleset: ruleset, database: gearDB ?? db) : nil
+        let options = dieDrop ? try expectedOptions(floor: floor, pool: pool, &rng) : []
+        return RewardGenerator.CombatReward(gold: Self.goldTable[stage - 1][floor - 1], gear: item, dieOptions: options)
+    }
+
+    /// The whole run apart from the stream `rewards`.
+    func everythingBut(_ run: RunState, rewards: SeededRNG) -> RunState {
+        var copy = run
+        copy.rng.with(.rewards) { $0 = rewards }
+        return copy
+    }
+
+    /// The full draw order of a normal reward, replayed on a copy of the stream, for both profiles: gold from the
+    /// table, then the two chances, then the details only after a drop; only `rewards` changes and nothing else in
+    /// the run (no gold granted, F5-32).
+    func test_UT_RWD_04_combinedDrawOrderOfTheGenerator() throws {
+        for profile in [RulesetProfile.core, .expanded] {
+            let database = try PackLoader.load(profile: profile).database
+            let gen = RewardGenerator(database: database, balance: balance)
+            let pool = DieDropFactory(database: database, balance: balance).pool(profile == .core ? .core : .expanded)
+            var run = try RunFactory.newRun(runID: SaveSchemaTests.runID, seed: RunSeed(0x54_0041),
+                                            ruleset: profile == .core ? .core : .expanded, stage: "stage.gravefields",
+                                            meta: .empty, database: database, balance: balance)
+            var combos = Set<[Bool]>()
+            for i in 0..<3000 {
+                run.floor = i % 10 + 1
+                let before = run
+                var copy = run.rng.state(of: .rewards)
+                let expected = try expectedReward(floor: run.floor, stage: 1, pool: pool, gearDB: database, &copy,
+                                                  ruleset: run.ruleset)
+                let reward = try XCTUnwrap(try gen.generate(encounter: .normal, &run))
+                XCTAssertEqual(reward, expected, "\(profile) draw \(i)")
+                XCTAssertEqual(run.rng.state(of: .rewards), copy, "\(profile): same number of draws, draw \(i)")
+                XCTAssertEqual(others(run.rng, except: .rewards), others(before.rng, except: .rewards),
+                               "only stream rewards draws")
+                XCTAssertEqual(everythingBut(run, rewards: before.rng.state(of: .rewards)), before,
+                               "nothing but the stream rewards changes (gold is not granted here)")
+                XCTAssertEqual(reward.gold, Self.goldTable[0][run.floor - 1])
+                if !reward.dieOptions.isEmpty { XCTAssertEqual(reward.dieOptions.count, 2) }
+                combos.insert([reward.gear != nil, !reward.dieOptions.isEmpty])
+            }
+            XCTAssertEqual(combos.count, 4, "\(profile): nothing, only gear, only die, both")
+        }
+    }
+
+    // MARK: UT-RWD-06 — only `normal` gives a reward (F5-37)
+
+    func test_UT_RWD_06_encounterTypes() throws {
+        for seed: UInt64 in [1, 2, 3] {
+            let run = try newRun(seed: seed)
+            for encounter in [CombatState.Encounter.shadow, .champion, .elite, .boss] {
+                var copy = run
+                XCTAssertNil(try generator.generate(encounter: encounter, &copy), "\(encounter)")
+                XCTAssertEqual(copy, run, "\(encounter): no reward and no draw from any stream")
+                // Also without a valid Stage: a type without a reward does not look at the run at all.
+                var bad = run
+                bad.stageID = "stage.star_crater"
+                let badBefore = bad
+                XCTAssertNil(try generator.generate(encounter: encounter, &bad))
+                XCTAssertEqual(bad, badBefore)
+            }
+            var normal = run
+            let reward = try XCTUnwrap(try generator.generate(encounter: .normal, &normal))
+            XCTAssertEqual(reward.gold, Self.goldTable[0][run.floor - 1])
+            XCTAssertNotEqual(normal.rng.state(of: .rewards), run.rng.state(of: .rewards), "normal draws the chances")
+        }
+        // Every case of the enum is covered: four without a reward, plus normal.
+        XCTAssertEqual(Set([CombatState.Encounter.shadow, .champion, .elite, .boss, .normal].map(\.rawValue)),
+                       Set(["normal", "shadow", "champion", "elite", "boss"]))
+    }
+
+    /// A Stage that is not ready (or unknown) is an error before any draw; the run is unchanged.
+    func test_UT_RWD_06_unknownStageIsAnErrorWithoutDraws() throws {
+        for id: ContentID in ["stage.star_crater", "stage.nowhere"] {
+            var run = try newRun()
+            run.stageID = id
+            let before = run
+            XCTAssertThrowsError(try generator.generate(encounter: .normal, &run)) {
+                XCTAssertEqual($0 as? RewardGenerator.Error, .unknownStage(id))
+            }
+            XCTAssertEqual(run, before)
+        }
+    }
+
+    // MARK: UT-RWD-03 — gear and die drops are independent (F5-38)
+
+    func test_UT_RWD_03_gearAndDieDropsAreIndependentInTheGenerator() throws {
+        var run = try newRun(seed: 0x54_0043)
+        let n = 40_000
+        var cells = [0, 0, 0, 0]   // (no gear, no die), (gear only), (die only), (both)
+        for _ in 0..<n {
+            let reward = try XCTUnwrap(try generator.generate(encounter: .normal, &run))
+            cells[(reward.gear != nil ? 1 : 0) + (reward.dieOptions.isEmpty ? 0 : 2)] += 1
+        }
+        let g = balance.drops.normalGearChance, d = balance.drops.normalDieChance
+        let expected = [(1 - g) * (1 - d), g * (1 - d), (1 - g) * d, g * d].map { $0 * Double(n) }
+        let chi = chiSquare(cells, expected)
+        XCTAssertLessThan(chi, 16.27, "χ² \(chi) (df 3, p = 0.001), \(cells)")
+        XCTAssertGreaterThan(cells[3], 0, "both drops can fall in the same fight")
+    }
+
+    // MARK: UT-RWD-05 — the same state gives the same reward
+
+    func test_UT_RWD_05_sameStateSameReward() throws {
+        func rewards(_ seed: UInt64) throws -> ([RewardGenerator.CombatReward], RNGStreams) {
+            var run = try newRun(seed: seed)
+            let list = try (0..<500).map { i -> RewardGenerator.CombatReward in
+                run.floor = i % 10 + 1
+                return try XCTUnwrap(try generator.generate(encounter: .normal, &run))
+            }
+            return (list, run.rng)
+        }
+        let (a, rngA) = try rewards(0x54_0045)
+        let (b, rngB) = try rewards(0x54_0045)
+        XCTAssertEqual(a, b)
+        XCTAssertEqual(rngA, rngB)
+        XCTAssertNotEqual(a, try rewards(0x54_0046).0)
+        // A copy of the state gives the same reward as the original.
+        var original = try newRun(seed: 0x54_0047)
+        for _ in 0..<50 { _ = try generator.generate(encounter: .normal, &original) }
+        var copy = original
+        XCTAssertEqual(try generator.generate(encounter: .normal, &original), try generator.generate(encounter: .normal, &copy))
+        XCTAssertEqual(original, copy)
+    }
+
+    // MARK: UT-RWD-10 — empty pools and lapsed options through the whole order (F5-42 c, F5-50)
+
+    func test_UT_RWD_10_emptyPoolsAndLapsedOptionsInTheGenerator() throws {
+        typealias C = DieDropFactory.Candidate
+        let pools: [[C]] = [[], [C(id: "die.only", rarity: .uncommon)], [C(id: "die.r", rarity: .rare)]]
+        for (k, pool) in pools.enumerated() {
+            var run = try newRun(seed: 0x54_0048 + UInt64(k))
+            var dieDrops = 0
+            for i in 0..<400 {
+                run.floor = i % 10 + 1
+                var copy = run.rng.state(of: .rewards)
+                let expected = try expectedReward(floor: run.floor, stage: 1, pool: pool, &copy, ruleset: run.ruleset)
+                // The die chance on its own, to know whether this fight had a die drop.
+                var probe = run.rng.state(of: .rewards)
+                _ = probe.chance(balance.drops.normalGearChance)
+                let dieDrop = probe.chance(balance.drops.normalDieChance)
+                let reward = try XCTUnwrap(try generator.generate(encounter: .normal, diePool: pool, &run))
+                XCTAssertEqual(reward, expected, "pool \(k), draw \(i)")
+                XCTAssertEqual(run.rng.state(of: .rewards), copy, "pool \(k): every option draws its rarity, only the index draw lapses")
+                XCTAssertEqual(reward.dieOptions, dieDrop ? pool.map(\.id) : [], "a smaller pool gives fewer options")
+                if dieDrop { dieDrops += 1 }
+            }
+            XCTAssertGreaterThan(dieDrops, 0)
+        }
+        // Exact count: a die drop on an empty pool draws two rarities and nothing else after the chances (and the
+        // gear details when gear dropped too).
+        var seed: UInt64 = 0
+        var run = try newRun()
+        repeat {
+            seed += 1
+            run = try newRun(seed: seed)
+            var probe = run.rng.state(of: .rewards)
+            let g = probe.chance(balance.drops.normalGearChance)
+            if !g && probe.chance(balance.drops.normalDieChance) { break }
+        } while seed < 10_000
+        var rng = run.rng.state(of: .rewards)
+        _ = rng.chance(balance.drops.normalGearChance); _ = rng.chance(balance.drops.normalDieChance)
+        _ = rng.nextDouble(); _ = rng.nextDouble()
+        let reward = try XCTUnwrap(try generator.generate(encounter: .normal, diePool: [], &run))
+        XCTAssertEqual(reward, RewardGenerator.CombatReward(gold: Self.goldTable[0][run.floor - 1], gear: nil, dieOptions: []))
+        XCTAssertEqual(run.rng.state(of: .rewards), rng, "two rarity draws, no index draw")
     }
 }

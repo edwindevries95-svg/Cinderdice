@@ -241,6 +241,8 @@ Na elke stap: volledige CI.
 - **5.4-3 gereed (Linux, F5-52):** `Rewards/DieDropFactory` (steenpool en steenopties volgens F5-42/F5-50);
   UT-RWD-05/10; contenthashes en golden ongewijzigd; 433 tests groen. **Goedgekeurd** (2026-12-07): `optionCount`
   als constante, mythisch buiten de zoekvolgorde, per optie altijd eerst de zeldzaamheidstrekking (F5-52).
+- **5.4-4 gereed (Linux, F5-53):** `Rewards/RewardGenerator` (encountertype als invoer, alleen `normal` beloont;
+  volledige trekvolgorde in `rewards`); UT-RWD-03/04/05/06/10; contenthashes en golden ongewijzigd; 439 tests groen.
 - **Inhoud:** `RewardGenerator`:
   - goud volgens BALANCING §8.1;
   - gear- en steenkansen;

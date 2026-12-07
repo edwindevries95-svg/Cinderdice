@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.32
+# CINDERDICE — Technische Architectuur v1.33
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -263,6 +263,11 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
 - **Stap 5.4-3 (gereed):** `Rewards/DieDropFactory` (intern, puur): `pool` (ready held-stenen, `unlock: default`,
   ruleset, ContentID-volgorde) en `options` (hoogstens twee: per optie `drawRarity`, legendarisch → zeldzaam, zoeken
   omlaag en dan omhoog zonder trekking, één `nextInt` per gevonden steen, F5-42/F5-50).
+- **Stap 5.4-4 (gereed):** `Rewards/RewardGenerator` (intern, puur, F5-53): `generate(encounter:_:)` geeft voor `normal`
+  een `CombatReward` (`gold`, `gear`, `dieOptions`) en voor elk ander type `nil` zonder trekking (F5-37). Volgorde in
+  `rewards`: gear-kans, steenkans, gear-details na een gear-drop, steenopties na een steendrop (F5-38). Verdieping en
+  Stage uit de run (`run.floor`, `stageData.order`). Kent geen goud toe (dat doet `finishCombat` in 5.4-6); trekt op een
+  kopie die pas bij succes de run vervangt.
 - **Nog niet:** de implementatie van de beloningen (5.4) en de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
 
@@ -878,6 +883,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.33 | §5.1 stap 5.4-4: `Rewards/RewardGenerator` |
 | v1.32 | §5.1 stap 5.4-3: `Rewards/DieDropFactory` |
 | v1.31 | §5.1 stap 5.4-2: `Rewards/GearFactory`, CV-19 |
 | v1.30 | §5.1 stap 5.4-1: `Rewards/RewardRules` |
