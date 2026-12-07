@@ -236,7 +236,8 @@ Na elke stap: volledige CI.
   macOS groen bij `5e3e4ba` (418/418, identieke contenthashes). P2 vastgelegd als F5-50.
 - **5.4-2 gereed (Linux, F5-51):** acht gear-bases ready, CV-19, `Rewards/GearFactory`; golden opnieuw met
   uitkomstvergelijking (alleen hashvelden anders); nieuwe contenthashes, balanshashes gelijk; 426 tests groen.
-  Mac-controle volgt (F5-49).
+  **Goedgekeurd** (2026-12-07): macOS groen bij `47f7d37` (426/426, identieke contenthashes, golden-tests groen;
+  simulatie met `sim_compare.py` 7 van 7 binnen ±2 %).
 - **Inhoud:** `RewardGenerator`:
   - goud volgens BALANCING §8.1;
   - gear- en steenkansen;
