@@ -64,7 +64,12 @@ extension RunState {
         // tiles only. A board from v2 (`shopIndex` nil, F5-16) is not checked: `beginRun` replaces it.
         if board.isGenerated {
             for (i, id) in board.tiles.enumerated() where database[id]?.kind != .tile { v.append("board tile \(i): \(id) is not a tile") }
-            if let balance {
+            // Step 5.5-4b (F5-73, issue #35): a change of `structure.boardSize` makes a running run incompatible on
+            // purpose (movement and refresh read the size from the BalanceConfig); checked first, with its own message.
+            if let balance, board.tiles.count != balance.structure.boardSize {
+                v.append("board: saved with \(board.tiles.count) tiles, but boardSize is now \(balance.structure.boardSize); "
+                         + "a run cannot continue after a change of boardSize (F5-73)")
+            } else if let balance {
                 do {
                     try BoardGenerator(database: database, balance: balance, ruleset: ruleset)
                         .validate(BoardLayout(tiles: board.tiles, shopIndex: board.shopIndex!))

@@ -315,6 +315,10 @@ Na elke stap: volledige CI.
 - **5.5-4 en 5.5-4a: Mac-controle akkoord** (2026-12-07): macOS 511/511 bij `4d86305`, testinventaris 511 = 511,
   documentreferenties 0 fouten, catalogus-ID's 0 problemen, contenthashes identiek aan Linux. Issue #28 gesloten; #35
   open (ontwerpvoorstel volgt, niet oplossen zonder toestemming). 5.5-5 nog niet toegestaan.
+- **5.5-4b gereed (Linux, F5-73, issue #35 richting 1):** een gewijzigde `boardSize` maakt een lopende run bewust
+  incompatibel, met een eigen melding vóór `BoardGenerator.validate`; save en back-up blijven; SV-29 (6 tests).
+  Mac-controle en definitieve beoordeling volgen; #35 daarna pas gesloten. Issue #36 (`floorsPerStage`) alleen
+  onderzocht; aanvullend ontwerpvoorstel gevraagd.
 - **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. 5.5-1 gestart na expliciete
   toestemming (2026-12-07); elke volgende substap pas na een afzonderlijk rapport en akkoord.
 
