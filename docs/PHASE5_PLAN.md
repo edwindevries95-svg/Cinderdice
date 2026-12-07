@@ -348,6 +348,11 @@ Na elke stap: volledige CI.
   Savegame-schema, golden, fixtures, content, balans, hashes en de beloning ongewijzigd.
 - **5.5-6 afgerond** (2026-12-07): macOS bij `e1b5c36`: 546/546 (545 CinderCore + 1 CinderExpansion), testinventaris 546 = 546, documentreferenties 0 fouten, catalogus 387 records zonder problemen, contenthashes identiek aan Linux. Daarna, op verzoek vóór de afronding, issue #27 (ongebruikte variabele in `CrucibleTests.swift:55`) opgelost in de afzonderlijke commit `a00a610` (één regel verwijderd, geen andere wijziging); Linux en macOS daarna groen, 546/546, zonder compilerwaarschuwing.
   5.5-7 (integratie, regressie en documentatie) pas na afzonderlijke toestemming.
+- **Toestemming voor 5.5-7** (2026-12-07), met de besluiten B1–B4 (F5-77).
+- **5.5-7 gereed (Linux, F5-77):** INT-SHOP-01..05 in `ShopIntegrationTests` (5 tests): strategieën `leave`, `buyer`,
+  `reroller`, `mixed`, een eigen onafhankelijke audit na elke stap, opslaan en hervatten, crashes bij elke winkelstap,
+  reproduceerbaarheid en streamonafhankelijkheid na elke stap. Alleen tests en documentatie. Definitieve Mac-controle
+  van stap 5.5 volgt; daarna de afronding van stap 5.5.
 - **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. 5.5-1 gestart na expliciete
   toestemming (2026-12-07); elke volgende substap pas na een afzonderlijk rapport en akkoord.
 
