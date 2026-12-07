@@ -205,6 +205,20 @@ Lood 5,00 · Zandloper 3,5 + (ronde − 3). **B**
 ```
 gearStat(f, s) = basis × rariteitMult × (1 + 0,12 × (f − 1)) × stageFactor[s]^0,6                              A
 ```
+**Gear-regels (F5-39..F5-41):**
+- **Primaire regel:** `gearStat` met de primaire stat van de basis. Een basis zonder primaire stat (de dolk) krijgt geen
+  primaire regel.
+- **Bonusregels:** het aantal uit de tabel hierboven; de stats uniform zonder teruglegging uit de negen stats van §4.2,
+  zonder de primaire stat en zonder dubbele (zonder primaire stat: alle negen). Waarde: dezelfde formule `gearStat`.
+- **Opslag:** `amountMilli = roundHalfAwayFromZero(gearStat × 1000)`; `stageFactor^0,6` zonder libm
+  (`Numerics.rationalPower`). Exact halve duizendsten komen voor, bijv. Crit/Evasion/Kill Recovery ongewoon f=1:
+  0,03 × 1,35 = 0,0405 → 41; Counter ongewoon f=1: 0,05 × 1,35 = 0,0675 → 68.
+- De **archetypefactor** (§4.3) zit niet in de regel; die geldt alleen in de stat-stack (F4-50).
+- **Trekvolgorde** (stream `rewards`): zeldzaamheid → slot (uniform, elk 25 %) → basis (uniform binnen het slot) of uniek
+  item → bonusregels.
+- **Legendarisch (tijdelijk, F5-41):** zonder ready én ontgrendeld uniek item (CATALOG §14: `ach.first_boss`) wordt een
+  legendarische trekking zeldzaam. Tot het ontgrendelingssysteem (Fase 7) is de effectieve verdeling van §8.1:
+  1–3: 70/25/5/0 · 4–6: 45/38/17/0 · 7–9: 25/40/35/0 · 10: 10/35/55/0 (gewoon/ongewoon/zeldzaam/legendarisch, %).
 
 ---
 
@@ -267,6 +281,10 @@ Stage 3, f=4 ligt dicht bij een halve: 16 × √3,4 = 29,5025… → 30.
 de stream `rewards`: gear-kans, steenkans, dan alleen bij een drop de gear-details en de steendetails. Gevechtsgoud telt
 niet mee voor het triggerbudget (§9.1). In stap 5.4 geeft alleen een gewonnen normaal gevecht een beloning; de andere
 rijen volgen in hun eigen stap (Schaduwwacht 5.8, baas 5.9, elite en kampioen Fase 8).
+
+**Zeldzaamheid van gear en stenen:** de tabel hieronder geldt voor gear (regels in §6; legendarisch voorlopig zeldzaam,
+F5-41) en voor stenen (F5-42): per aangeboden steen een zeldzaamheid; legendarisch wordt zeldzaam; is die zeldzaamheid
+leeg, dan de eerstvolgende lagere. De steenpool: ready held-stenen met `unlock: default` die het ruleset toestaat.
 
 | Verdieping | Gewoon | Ongewoon | Zeldzaam | Legendarisch | Status |
 |---|---|---|---|---|---|
@@ -508,4 +526,5 @@ reroll. **A**, validatie V-07.
 | 2026-12-03 | §5 rite-verdeling B → U (geen waarde gewijzigd); `combo_odds.py` kiest bij gelijke schade de hoogste rang (F3-7) | Fase 3 | `ComboDetectorTests` (exact + Monte Carlo) |
 | 2026-12-04 | §13.2 factoronderzoek O-16 (drankjeshalvering grootste factor, schaderace binnen G4, drinkdrempel 60 % schaadt); geen waarde gewijzigd | O-16 onderzoek | probe in het geheugen, §13.2 |
 | 2026-12-04 | G3 geldt per vijand (O-17, optie a); geen waarde gewijzigd, balansaanpassing wacht tot Fase 5 | gebruikersbesluit | DECISION_LOG O-17 |
+| 2026-12-07 | §6 gear-regels (primair, bonusregels, afronding, archetype buiten de regel, trekvolgorde), legendarisch tijdelijk zeldzaam met effectieve verdeling; §8.1 zeldzaamheid voor stenen; geen waarde gewijzigd | stap 5.4-voorbereiding | DECISION_LOG F5-39..F5-42 |
 | 2026-12-07 | §8.1 goudformule verduidelijkt: (8 + 2f) × √stageFactor, half-away-from-zero, zonder libm, met tabel; drops onafhankelijk, trekvolgorde; §9.1 en §12: gevechtsgoud, Poort en smelten buiten het triggerbudget; geen waarde gewijzigd | stap 5.4-voorbereiding | DECISION_LOG F5-35..F5-38 |

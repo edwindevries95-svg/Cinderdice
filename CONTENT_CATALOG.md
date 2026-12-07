@@ -387,7 +387,10 @@ Slangenogen > Dubbel > Heilige Zeven > Opgang > Hoge/Lage Worp > Even/Oneven Pad
 | gearBase.shadow_steps | Beenstukken | Schaduwtreden | Evasion | — | — |
 
 Zeldzaamheid: het aantal bonusregels (0/1/2/2+uniek) en de stat-schaal (BALANCING §6). Bonusregels
-worden gekozen uit de tags van de basis.
+worden uniform gekozen uit de negen gear-stats (BALANCING §4.2), zonder de primaire stat en zonder dubbele (F5-40);
+een tag- of gewogen selectie kan later. Stap 5.4 maakt speer, beukelaar, de drie handschoenen en de drie beenstukken
+ready (F5-39); Torenschild en Kliefschild blijven stub (steenkoppeling nog niet getoetst). Een drop kiest eerst
+uniform een slot, dan uniform een basis binnen dat slot.
 
 ### 8.2 Legendarische unieken (core)
 | ID | Naam | Basis | Uniek effect |
@@ -571,9 +574,9 @@ vlakindexen.
 | stage.ashrose_garden | ascension(3) op een willekeurige Stage |
 | Baasvarianten (sixless_king, countess_mirrorsea, the_unrolled, withered_gardener) | ach.boss_slayer_1 / _2 / _3 / _4 (win de Stage-baas 3×) |
 | Relic-pool tier 1 / 2 / 3 / 4 (common / uncommon / rare+legendary / mythic) | default / ach.first_win / winStage(stage.drowned_abbey) / ascension(3) |
-| Legendarische gear in de drop-pool | versla een baas (ach.first_boss) |
+| Legendarische gear in de drop-pool | versla een baas (ach.first_boss); tot Fase 7 wordt een legendarische drop zeldzaam (F5-41) |
 | Gezellen | §10 |
-| Dobbelstenen | §5.2 `unlock` |
+| Dobbelstenen | §5.2 `unlock`; tot Fase 7 droppen alleen stenen met `unlock: default` (F5-42) |
 | Erfsteen-types | §13 |
 | Startopties | §15 |
 | Asniveau n+1 voor Stage s | win Stage s op Asniveau n |

@@ -265,13 +265,17 @@ hebben geen natuurlijk maximum (D29).
 | Bron | Wat | Scope |
 |---|---|---|
 | Startrij | 3 × Benen Steen, of je Erfstenen | CORE |
-| Normaal gevecht | 10%: kies 1 uit 2 | CORE |
+| Normaal gevecht | 10%: kies 1 uit 2 (zeldzaamheid per verdieping, BALANCING §8.1; F5-42) | CORE |
 | Schaduwwacht | 25%: kies 1 uit 2 | CORE |
 | Smous / Nachtmarkt | 2 / 3 stenen in het aanbod | CORE |
 | Duelkring | reeks 3+: zeldzame steen | CORE |
 | Baas | kies 1 uit 3 (zeldzaam+) | CORE |
 | Events | o.a. Vergeten Graf | CORE |
 | Elitekamp, Zwervende Handelaar, eventketens | — | EXP |
+
+Bij een beloning na een gevecht (F5-43): eerst de gear (uitrusten, ook in plaats van het huidige item, dat verdwijnt; of
+weggooien), dan de steen (één kiezen of overslaan; automatisch geplaatst; is er geen plek, dan alleen overslaan). Een
+steen vervangen hoort bij de Slagrij-editor, niet bij de beloning.
 
 ### 5.7 Dobbelstenen verbeteren en aanpassen
 | Bewerking | Effect | Bron | Plafond |
