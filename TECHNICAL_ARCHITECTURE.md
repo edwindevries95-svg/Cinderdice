@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.29
+# CINDERDICE — Technische Architectuur v1.30
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -253,6 +253,9 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   legendarisch voorlopig zeldzaam. Stenen (F5-42): per optie zeldzaamheid → steen uit de `default`-pool. Kandidaten
   altijd in een vaste volgorde (ID-volgorde, stats in `StatKey`-volgorde), nooit in de volgorde van een `Dictionary`.
   Acties (F5-43): eerst gear, dan steen; elke keuze een eigen vastgelegde en opgeslagen stap.
+- **Stap 5.4-1 (gereed):** `Rewards/RewardRules` (intern, puur): `normalCombatGold` (F5-36), `grantCombatGold`
+  (F5-35, buiten `ResourceBudget`), `normalDropChances` (gear-kans, dan steenkans, F5-38), `rarityRow`/`drawRarity`
+  (één `weightedIndex` over gewoon/ongewoon/zeldzaam/legendarisch). Alleen de stream `rewards`; nog nergens aangesloten.
 - **Nog niet:** de implementatie van de beloningen (5.4) en de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
 
@@ -868,6 +871,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.30 | §5.1 stap 5.4-1: `Rewards/RewardRules` |
 | v1.29 | §5.1 stap 5.4: gear-, steen- en keuzeregels (F5-39..F5-43), vaste kandidaatvolgorde |
 | v1.28 | §5.1 stap 5.4: besloten ontwerp van de beloningen (F5-31..F5-38), nog niet geïmplementeerd |
 | v1.27 | F5-28: `ci.sh` en `ci_compare.sh` uitgefaseerd en verwijderd; `ci_fast.sh` is de enige CI |

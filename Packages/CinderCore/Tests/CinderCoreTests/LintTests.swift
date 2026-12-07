@@ -4,7 +4,7 @@ import XCTest
 /// UT-LINT-01..02 (TR-7, TR-8, R-5): source rules for the combat and effect code. Heuristic, on the source text.
 /// A line can opt out with a trailing `// lint: allow <reason>`; every opt-out is listed in the test output.
 final class LintTests: XCTestCase {
-    static let directories = ["Combat", "Effects", "Board", "Run"]
+    static let directories = ["Combat", "Effects", "Board", "Run", "Rewards"]
 
     struct SourceLine { let file: String; let number: Int; let code: String; let allowed: Bool }
 

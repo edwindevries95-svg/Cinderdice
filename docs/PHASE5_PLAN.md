@@ -231,6 +231,8 @@ Na elke stap: volledige CI.
   gear-generatie (Mac-controle) → 5.4-3 steenpool en -opties → 5.4-4 RewardGenerator → 5.4-5 v3 `pendingReward`
   (Mac-controle) → 5.4-6 RunManager en keuzeacties (Mac-controle) → 5.4-7 integratie, regressie en documentatie
   (definitieve Mac-controle). Elke substap een eigen commit. Ook bij één kandidaat wordt getrokken (F5-47).
+- **5.4-1 gereed (Linux):** `Rewards/RewardRules` met goud, toekenning buiten het triggerbudget, dropkansen en de
+  zeldzaamheidstrekking; UT-RWD-01..05 op regelniveau (`RewardTests`); 418 tests groen.
 - **Inhoud:** `RewardGenerator`:
   - goud volgens BALANCING §8.1;
   - gear- en steenkansen;
