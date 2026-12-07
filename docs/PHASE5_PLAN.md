@@ -239,7 +239,8 @@ Na elke stap: volledige CI.
   **Goedgekeurd** (2026-12-07): macOS groen bij `47f7d37` (426/426, identieke contenthashes, golden-tests groen;
   simulatie met `sim_compare.py` 7 van 7 binnen ±2 %).
 - **5.4-3 gereed (Linux, F5-52):** `Rewards/DieDropFactory` (steenpool en steenopties volgens F5-42/F5-50);
-  UT-RWD-05/10; contenthashes en golden ongewijzigd; 433 tests groen.
+  UT-RWD-05/10; contenthashes en golden ongewijzigd; 433 tests groen. **Goedgekeurd** (2026-12-07): `optionCount`
+  als constante, mythisch buiten de zoekvolgorde, per optie altijd eerst de zeldzaamheidstrekking (F5-52).
 - **Inhoud:** `RewardGenerator`:
   - goud volgens BALANCING §8.1;
   - gear- en steenkansen;
