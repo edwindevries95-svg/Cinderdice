@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.39
+# CINDERDICE — Test Strategy v1.40
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -67,6 +67,7 @@ uitgevoerd".
 | CV-16 | Combinaties: context past bij de kind (`combo` = combat, `rite` = movement), geldig patroon, rang, getallen aanwezig; per profiel precies één terugval-rite en geen dubbele rangen | 3 |
 | CV-17 | Gevechtsrecords: vijand (stats binnen de plafonds, ≥ `caps.enemyDiceMin` vijandstenen, traits/stages), baas (fase 1 zonder drempel, dalende `atHPPct`, `addDice`/`addStats`), `gearBase`/`gear` (slot, stats, archetype, ready basis, uniek effect), gezel (`balance.cooldown` ≥ 1, vaardigheid zonder budget) (F4-43..45); een baas vlucht nooit: `custom`-regel op een baas ∈ `BossRules.rules`, geen baas-`traits` (F4-77) | 4 |
 | CV-18 | Argumenten van gevechtseffecten en -condities (gesloten sleutels, bereik, `{sleutel}`/`@pad` oplosbaar, ook in `fallback`); `custom` alleen boss/event/trait met de eigen ID; `subject: "opponent"` alleen bij triggers met één handelende kant (TECH §6.3, F4-21, F4-38..46) | 4 |
+| CV-19 | **Gepland voor stap 5.4-2 (F5-48), nog niet geïmplementeerd:** in elk profiel heeft elk gear-slot (wapen, schild, handschoenen, beenstukken) minstens één ready `gearBase`; anders weigert de validatie de content | 5 |
 
 ---
 
@@ -339,6 +340,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
+| v1.40 | 2026-12-07 | CV-19 gedefinieerd (gepland, F5-48) |
 | v1.39 | 2026-12-07 | UT-RWD-07..12 gedefinieerd (gepland, F5-39..F5-43); EX-04 deels voor 5.4 omschreven (F5-44) |
 | v1.38 | 2026-12-07 | UT-RWD-01..06 gedefinieerd (gepland voor stap 5.4, F5-35..F5-38; nog niet geïmplementeerd) |
 | v1.37 | 2026-12-07 | UT-LINT-03 gedefinieerd (gepland voor stap 5.4, F5-33; nog niet geïmplementeerd) |
