@@ -248,7 +248,7 @@ Na elke stap: volledige CI.
 - **5.4-5 gereed (Linux, F5-54):** fase `reward` met `pendingReward` in savegame v3 (invarianten, laadcontrole zonder
   herberekening, P-1, manipulatie); SV-25/26/30; `run_v2_migrated_v3.json` byte-identiek; 449 tests groen. macOS groen bij
   `f6d0dbf` (449/449). Beoordeling (F5-55): onbekende sleutels in `pendingReward` → incompatibel, geen legendarisch
-  aanbod; 452 tests groen (Linux).
+  aanbod; 452 tests groen op Linux en macOS (`f37d21b`).
 - **Inhoud:** `RewardGenerator`:
   - goud volgens BALANCING §8.1;
   - gear- en steenkansen;
