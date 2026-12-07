@@ -169,6 +169,8 @@ public struct RunManager: Sendable {
             return [.combatStep]
         case .reward:
             return rewardActions()
+        case .shop:
+            return []   // the shop actions follow in step 5.5-6 (F5-66); the saved visit is kept as it is
         case .victory, .defeat:
             return []
         }

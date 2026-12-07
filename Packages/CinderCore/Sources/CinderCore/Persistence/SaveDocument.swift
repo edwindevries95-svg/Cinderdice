@@ -108,6 +108,13 @@ extension RunState: SaveDocument {
                 if Set(gear.affixes).count != gear.affixes.count { v.append("reward gear with a repeated affix") }
             }
         }
+        // v3 (step 5.5-4, F5-63): a shop visit is pending exactly in phase `shop`, on a generated board, for a shop tile
+        // of its kind. The shape follows the design rules (F5-59..F5-61, F5-70): the slot counts of the kind, no stone
+        // twice, an empty slot neither priced nor sold, a potion only at the Peddler and bought at most once, no reroll
+        // and only uncommon+ gear at the Night Market, the Peddler's market factor 1, and at least as many purchases
+        // as sold items. Nothing is recomputed from content or BalanceConfig (F5-63).
+        if (phase == .shop) != (pendingShop != nil) { v.append("phase \(phase.rawValue) with\(pendingShop == nil ? "out" : "") a pending shop") }
+        if let shop = pendingShop { v += shopViolations(shop) }
         if board.tiles.isEmpty {
             if board.position != 0 { v.append("board position \(board.position) without tiles") }
             if board.shopIndex != nil { v.append("a Smous index without tiles") }
@@ -121,6 +128,50 @@ extension RunState: SaveDocument {
         let r = counters.resources
         if r.goldFromTriggersThisFloor < 0 || r.lastWakeUsed < 0 || r.statStepsThisFloor.values.contains(where: { $0 < 0 }) {
             v.append("negative resource counter")
+        }
+        return v
+    }
+
+    /// The invariants of a pending shop visit (step 5.5-4, F5-63).
+    func shopViolations(_ shop: PendingShop) -> [String] {
+        var v: [String] = []
+        if !board.isGenerated { v.append("a pending shop without a generated board") }
+        if !board.tiles.indices.contains(shop.tile) {
+            v.append("pending shop for tile \(shop.tile) outside the board")
+        } else if board.tiles[shop.tile] != shop.kind.tile {
+            v.append("pending shop \(shop.kind.rawValue) on tile \(shop.tile), which holds \(board.tiles[shop.tile]) and not \(shop.kind.tile)")
+        }
+        if shop.dice.count != ShopGenerator.dieSlots(shop.kind) {
+            v.append("\(shop.dice.count) die slots ≠ \(ShopGenerator.dieSlots(shop.kind)) for \(shop.kind.rawValue)")
+        }
+        if shop.gear.count != ShopGenerator.gearSlots { v.append("\(shop.gear.count) gear slots ≠ \(ShopGenerator.gearSlots)") }
+        let dice = shop.dice.compactMap(\.die)
+        if Set(dice).count != dice.count { v.append("a pending shop offers a stone twice") }
+        for (i, slot) in shop.dice.enumerated() {
+            if slot.basePrice < 0 { v.append("shop die slot \(i) has a negative price") }
+            if slot.die == nil && (slot.basePrice != 0 || slot.sold) { v.append("empty shop die slot \(i) is priced or sold") }
+        }
+        for (i, slot) in shop.gear.enumerated() {
+            if slot.basePrice < 0 { v.append("shop gear slot \(i) has a negative price") }
+            let stats = slot.gear.lines.map(\.stat)
+            if Set(stats).count != stats.count { v.append("shop gear slot \(i) names a stat twice") }
+            for line in slot.gear.lines where line.amountMilli <= 0 { v.append("shop gear slot \(i) line \(line.stat) is not positive") }
+            if Set(slot.gear.affixes).count != slot.gear.affixes.count { v.append("shop gear slot \(i) has a repeated affix") }
+            if let minimum = ShopGenerator.minimumGearRarity(shop.kind), slot.gear.rarity < minimum {
+                v.append("shop gear slot \(i) is \(slot.gear.rarity.rawValue) at the \(shop.kind.rawValue) (\(minimum.rawValue)+)")
+            }
+        }
+        if shop.potion != (shop.kind == .peddler) { v.append("a potion offer at the \(shop.kind.rawValue) must be \(shop.kind == .peddler)") }
+        if shop.potionSold && !shop.potion { v.append("a potion sold without a potion offer") }
+        if shop.purchases < 0 || shop.rerolls < 0 { v.append("negative shop purchases or rerolls") }
+        if shop.kind == .nightMarket && shop.rerolls != 0 { v.append("\(shop.rerolls) rerolls at the Night Market") }
+        let sold = shop.dice.filter(\.sold).count + shop.gear.filter(\.sold).count + (shop.potionSold ? 1 : 0)
+        if shop.purchases < sold { v.append("\(shop.purchases) shop purchases < \(sold) sold items") }
+        let f = shop.factors
+        if f.marketMilli <= 0 { v.append("shop market factor \(f.marketMilli) is not positive") }
+        if shop.kind == .peddler && f.marketMilli != Milli.scale { v.append("the Peddler's market factor \(f.marketMilli) ≠ \(Milli.scale)") }
+        if [f.inflationMilli, f.engravingBase, f.engravingGrowthMilli, f.potionPrice, f.rerollBase, f.rerollStep].contains(where: { $0 < 0 }) {
+            v.append("a negative shop factor")
         }
         return v
     }

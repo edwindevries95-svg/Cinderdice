@@ -220,6 +220,95 @@ public struct PendingReward: Codable, Equatable, Sendable {
     }
 }
 
+/// v3 (step 5.5-4, F5-63): a shop visit in progress (phase `shop`). It holds everything the visit prices and offers
+/// with, as it was drawn and read when the shop opened (W13): the offer with a base price per item, which slots are
+/// sold, the purchases k and rerolls r of this visit, and the factors of the visit. Prices are always computed from
+/// these values (`ShopPricing`), never from a newer BalanceConfig; loading draws and computes nothing.
+public struct PendingShop: Codable, Equatable, Sendable {
+    public var kind: ShopKind
+    /// The board index of the shop tile the hero landed on.
+    public var tile: Int
+    /// The factors of the visit, read once when the shop opened (F5-63).
+    public var factors: ShopPriceFactors
+    /// The die slots in slot order: Peddler 2, Night Market 3 (F5-59); an empty slot has no `die` (F5-70).
+    public var dice: [ShopDieSlot]
+    /// The gear slots in slot order (3, F5-59).
+    public var gear: [ShopGearSlot]
+    /// One potion charge is offered: only at the Peddler (F5-59, W2).
+    public var potion: Bool
+    /// The potion charge of this visit is bought (at most one per visit, F5-60, W8).
+    public var potionSold: Bool
+    /// Purchases in this visit (k of the inflation, F5-61): dice, gear, the potion and every engraving.
+    public var purchases: Int
+    /// Rerolls in this visit (r of the reroll price, F5-61); always 0 at the Night Market.
+    public var rerolls: Int
+
+    /// A new visit with a fresh offer: nothing sold, no purchase, no reroll.
+    init(offer: ShopOffer, tile: Int) {
+        kind = offer.kind; self.tile = tile; factors = offer.factors; dice = offer.dice; gear = offer.gear
+        potion = offer.potion; potionSold = false; purchases = 0; rerolls = 0
+    }
+
+    /// The offer as the ShopGenerator works with it (a reroll, 5.5-6).
+    var offer: ShopOffer { ShopOffer(kind: kind, factors: factors, dice: dice, gear: gear, potion: potion) }
+
+    /// The keys a saved visit may hold, at every level (F5-63, W14; the same rule as F5-55 for `pendingReward`). Only
+    /// for `pendingShop`: the rest of the save keeps its own load rules.
+    static let keys: Set<String> = ["kind", "tile", "factors", "dice", "gear", "potion", "potionSold", "purchases", "rerolls"]
+    static let factorKeys: Set<String> = ["marketMilli", "inflationMilli", "engravingBase", "engravingGrowthMilli",
+                                          "potionPrice", "rerollBase", "rerollStep"]
+    static let dieSlotKeys: Set<String> = ["die", "basePrice", "sold"]
+    static let gearSlotKeys: Set<String> = ["gear", "basePrice", "sold"]
+
+    struct UnknownKeys: Swift.Error, CustomStringConvertible {
+        let paths: [String]
+        var description: String { "unknown keys in pendingShop: \(paths.joined(separator: ", ")) (F5-63)" }
+    }
+
+    /// The keys of `raw` that a saved visit may not hold, as paths below `pendingShop`.
+    static func unknownKeys(_ raw: JSONValue) -> [String] {
+        var out: [String] = []
+        func check(_ value: JSONValue?, _ allowed: Set<String>, _ path: String) {
+            guard let object = value?.objectValue else { return }   // a wrong type fails in the decoding itself
+            for key in object.keys.sorted() where !allowed.contains(key) { out.append(path.isEmpty ? key : "\(path).\(key)") }
+        }
+        check(raw, keys, "")
+        check(raw["factors"], factorKeys, "factors")
+        for (i, slot) in (raw["dice"]?.arrayValue ?? []).enumerated() { check(slot, dieSlotKeys, "dice[\(i)]") }
+        for (i, slot) in (raw["gear"]?.arrayValue ?? []).enumerated() {
+            check(slot, gearSlotKeys, "gear[\(i)]")
+            check(slot["gear"], PendingReward.gearKeys, "gear[\(i)].gear")
+            for (j, line) in (slot["gear"]?["lines"]?.arrayValue ?? []).enumerated() {
+                check(line, PendingReward.lineKeys, "gear[\(i)].gear.lines[\(j)]")
+            }
+        }
+        return out
+    }
+
+    /// The synthesized decoding of the same fields, used once the keys are checked: a missing required key is an error,
+    /// a missing or `null` optional (`die` of an empty slot) is absent.
+    private struct Stored: Decodable {
+        var kind: ShopKind, tile: Int, factors: ShopPriceFactors, dice: [ShopDieSlot], gear: [ShopGearSlot]
+        var potion: Bool, potionSold: Bool, purchases: Int, rerolls: Int
+    }
+
+    /// Decoding refuses unknown keys (F5-63, W14): a visit is only loaded as it was saved, never with a key that is
+    /// then dropped silently. The error makes the save incompatible (P-1).
+    public init(from decoder: Decoder) throws {
+        let raw = try JSONValue(from: decoder)
+        guard raw.objectValue != nil else {
+            throw DecodingError.typeMismatch(PendingShop.self, .init(codingPath: decoder.codingPath, debugDescription: "pendingShop is not an object"))
+        }
+        let unknown = Self.unknownKeys(raw)
+        guard unknown.isEmpty else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "\(UnknownKeys(paths: unknown))"))
+        }
+        let s = try raw.decode(Stored.self)
+        kind = s.kind; tile = s.tile; factors = s.factors; dice = s.dice; gear = s.gear
+        potion = s.potion; potionSold = s.potionSold; purchases = s.purchases; rerolls = s.rerolls
+    }
+}
+
 public struct HeirloomLoadout: Codable, Equatable, Sendable {
     public var slot: Int
     public var defID: ContentID
@@ -275,9 +364,10 @@ public struct RunStatistics: Codable, Equatable, Sendable {
 }
 
 /// Phase of the run state machine (F5-09: a string enum; a phase with data has its own optional field, like `combat`).
-/// v3 adds `movementPreview` (with `pendingMove`, step 5.2), `choice` (with `pendingChoice`, step 5.3) and `reward` (with
-/// `pendingReward`, step 5.4-5); later Fase 5 steps add theirs (F5-14: v3 grows until step 5.11).
-public enum RunPhase: String, Codable, Sendable { case awaitingRoll, movementPreview, choice, reward, combat, victory, defeat }
+/// v3 adds `movementPreview` (with `pendingMove`, step 5.2), `choice` (with `pendingChoice`, step 5.3), `reward` (with
+/// `pendingReward`, step 5.4-5) and `shop` (with `pendingShop`, step 5.5-4); later Fase 5 steps add theirs (F5-14: v3
+/// grows until step 5.11).
+public enum RunPhase: String, Codable, Sendable { case awaitingRoll, movementPreview, choice, reward, shop, combat, victory, defeat }
 
 // MARK: RunState
 
@@ -310,6 +400,8 @@ public struct RunState: Codable, Equatable, Sendable {
     public var pendingChoice: PendingChoice?
     /// v3 (step 5.4-5): the combat reward waiting for a choice; set exactly in phase `reward` (F5-31).
     public var pendingReward: PendingReward?
+    /// v3 (step 5.5-4): the shop visit in progress; set exactly in phase `shop` (F5-63).
+    public var pendingShop: PendingShop?
     public var nextDieIID: Int
     /// EXPANSION module state by extension ID (TECH §3.2); unknown or missing blobs load as defaults.
     public var extensions: [String: JSONValue]

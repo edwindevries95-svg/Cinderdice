@@ -303,6 +303,12 @@ Na elke stap: volledige CI.
   besloten: verkochte stenen uitgesloten bij een reroll, lege plaatsen opnieuw getrokken, parameters `count`/`exclude`
   en `minimumRarity` in de bestaande generatoren; UT-SHOP-04/05/06 en DT-05 op generatorniveau; RunManager, savegame,
   content, balans, hashes en golden ongewijzigd.
+- **5.5-3 goedgekeurd** (2026-12-07): W5-uitleg bevestigd (zeldzaamheid één keer getrokken en dan opgehoogd, regels
+  volgen de eindzeldzaamheid, de extra regeltrekking is in orde).
+- **5.5-4 gereed (Linux, F5-71):** fase `shop` en `pendingShop` in savegame v3 (additief), strikte sleutels op elk
+  niveau, invarianten en contentcontrole (gedeeld met de beloning), geen herberekening; migratie weigert `pendingShop` en
+  fase `shop` in v2; `run_v3_fields.txt` +33 regels, golden migratie byte-identiek; SV-31 (15 tests), SV-25, SV-26.
+  Afwijking: `legalActions()` geeft in fase `shop` voorlopig `[]` (acties in 5.5-6). Content, balans, hashes en RNG ongewijzigd.
 - **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. 5.5-1 gestart na expliciete
   toestemming (2026-12-07); elke volgende substap pas na een afzonderlijk rapport en akkoord.
 

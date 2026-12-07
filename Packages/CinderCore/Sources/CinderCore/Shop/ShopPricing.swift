@@ -11,29 +11,38 @@ import Foundation
 // that does not fit in `Int` is unpayable (`nil`), never a silent wrap-around (F5-67).
 
 /// The two kinds of shop (F5-59).
-enum ShopKind: String, Codable, Sendable, Equatable, CaseIterable {
+public enum ShopKind: String, Codable, Sendable, Equatable, CaseIterable {
     /// The Peddler (Smous): active on floor 3, 6 and 9 only (F5-02); market factor 1; reroll allowed.
     case peddler
     /// The Night Market (Nachtmarkt): active on every floor (F5-67); market factor `nightMarketMult`; no reroll.
     case nightMarket
+
+    /// The board tile of the shop: the Smous on its side (`BoardGenerator.shopTile`, F5-01), the Night Market on the
+    /// corner of `BoardGenerator.cornerTiles` that holds it (GAME_DESIGN §4.1).
+    public var tile: ContentID {
+        switch self {
+        case .peddler: return BoardGenerator.shopTile
+        case .nightMarket: return "tile.night_market"
+        }
+    }
 }
 
 /// The factors and base values a visit prices with (F5-63, W13). They are taken from the BalanceConfig when the shop
-/// opens and are kept with the visit; prices are always computed from these values, never from a newer BalanceConfig.
-struct ShopPriceFactors: Equatable, Sendable {
+/// opens and are saved with the visit (`PendingShop.factors`, step 5.5-4); prices are always computed from these values, never from a newer BalanceConfig.
+public struct ShopPriceFactors: Codable, Equatable, Sendable {
     /// Market factor in thousandths: 1000 for the Peddler, `nightMarketMult` for the Night Market.
-    var marketMilli: Int
+    public var marketMilli: Int
     /// Inflation per purchase in thousandths (`inflationPerPurchase`).
-    var inflationMilli: Int
+    public var inflationMilli: Int
     /// The engraving price before growth (`engravingBase`).
-    var engravingBase: Int
+    public var engravingBase: Int
     /// The engraving growth per existing engraving in thousandths (`engravingGrowth`).
-    var engravingGrowthMilli: Int
+    public var engravingGrowthMilli: Int
     /// The base price of one potion charge (`potionChargePrice`).
-    var potionPrice: Int
+    public var potionPrice: Int
     /// The first reroll (`shopRerollBase`) and the step per earlier reroll in the visit (`shopRerollStep`).
-    var rerollBase: Int
-    var rerollStep: Int
+    public var rerollBase: Int
+    public var rerollStep: Int
 }
 
 /// An exact fraction with a positive denominator, always reduced. Every operation is

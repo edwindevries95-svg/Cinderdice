@@ -71,6 +71,7 @@ public enum RunMigrations {
         ("pendingMove", "new, absent: a v2 run has no movement preview (phase movementPreview is new in v3)"),
         ("pendingChoice", "new, absent: a v2 run has no tile choice (phase choice is new in v3, step 5.3)"),
         ("pendingReward", "new, absent: a v2 run has no combat reward waiting for a choice (phase reward is new in v3, step 5.4-5, F5-31)"),
+        ("pendingShop", "new, absent: a v2 run has no shop visit in progress (phase shop is new in v3, step 5.5-4, F5-63)"),
         ("phase", "unchanged: the v2 phases awaitingRoll, combat, victory and defeat keep their meaning; a fight in progress stays one"),
     ]
 
@@ -83,8 +84,9 @@ public enum RunMigrations {
         guard let phase = v2["phase"]?.stringValue, v2Phases.contains(phase) else {
             throw Unsupported(reason: "phase \(v2["phase"].map { "\($0)" } ?? "missing") is not a v2 phase")
         }
-        if v2["pendingMove"] != nil || v2["pendingChoice"] != nil || v2["pendingReward"] != nil || v2["board"]?["shopIndex"] != nil {
-            throw Unsupported(reason: "a v2 run cannot hold the v3 fields pendingMove, pendingChoice, pendingReward or board.shopIndex")
+        if v2["pendingMove"] != nil || v2["pendingChoice"] != nil || v2["pendingReward"] != nil || v2["pendingShop"] != nil
+            || v2["board"]?["shopIndex"] != nil {
+            throw Unsupported(reason: "a v2 run cannot hold the v3 fields pendingMove, pendingChoice, pendingReward, pendingShop or board.shopIndex")
         }
         return v2
     }

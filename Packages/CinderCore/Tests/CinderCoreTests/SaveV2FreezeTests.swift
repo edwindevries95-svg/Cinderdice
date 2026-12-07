@@ -74,6 +74,7 @@ final class SaveV2FreezeTests: XCTestCase {
         "pendingChoice": "a fight in progress has no tile choice; filled in phase choice (step 5.3, BoardTileTests)",
         "pendingMove": "a fight in progress has no movement preview; filled in phase movementPreview (UT-RUN-01, SV-29)",
         "pendingReward": "a fight in progress has no reward waiting for a choice; filled in phase reward (step 5.4-5, RewardSaveTests)",
+        "pendingShop": "a fight in progress has no shop visit; filled in phase shop (step 5.5-4, ShopSaveTests)",
         "combat.enemy.traits": "bosses have no traits (F4-77, CV-03); [ContentID] as in hero.blessings",
         "combat.enemySide.modifiers[].roundsLeft": "a boss only has permanent phase modifiers; the same TimedModifier is timed in combat.hero.modifiers[]",
         "combat.enemySide.modifiers[].source.iid": "the source of a phase modifier is the boss record, not a die; iid is filled in combat.hero.modifiers[]",
@@ -151,6 +152,19 @@ final class SaveV2FreezeTests: XCTestCase {
         run.pendingReward = PendingReward(gear: GearInstance(defID: "gearBase.spear", rarity: .uncommon, affixes: ["affix.any"],
                                                              lines: [GearLine(stat: "speed", amountMilli: 1200)]),
                                           dieOptions: ["die.bone", "die.mirror"])
+        run.pendingShop = PendingShop(
+            offer: ShopOffer(kind: .peddler,
+                             factors: ShopPriceFactors(marketMilli: 1000, inflationMilli: 100, engravingBase: 30, engravingGrowthMilli: 1500,
+                                                       potionPrice: 35, rerollBase: 10, rerollStep: 5),
+                             dice: [ShopDieSlot(die: "die.bone", basePrice: 25, sold: true), ShopDieSlot(die: nil, basePrice: 0, sold: false)],
+                             gear: [ShopGearSlot(gear: GearInstance(defID: "gearBase.spear", rarity: .uncommon, affixes: ["affix.any"],
+                                                                    lines: [GearLine(stat: "speed", amountMilli: 1200)]),
+                                                 basePrice: 50, sold: false)],
+                             potion: true),
+            tile: 5)
+        run.pendingShop!.potionSold = true
+        run.pendingShop!.purchases = 2
+        run.pendingShop!.rerolls = 1
         return run
     }
 

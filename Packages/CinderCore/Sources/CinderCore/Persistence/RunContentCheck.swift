@@ -93,31 +93,47 @@ extension RunState {
         // stats and, when the base has a primary stat, that stat as its first line (F5-40). Die options are ready hero
         // dice. The values are kept as saved: nothing is recomputed from the current BalanceConfig, so a balance change
         // never refuses the reward.
-        // A record that is no longer ready makes the save incompatible (P-1, F5-34 K2).
+        // A record that is no longer ready makes the save incompatible (P-1, F5-34 K2). (The two checks are shared with
+        // the shop since step 5.5-4; the messages of the reward are unchanged.)
+        // An offered gear piece (reward or shop): a ready gear base with a slot that the ruleset allows, a rarity a drop
+        // can have but not legendary (F5-41, F5-55), known stats, the primary stat first (F5-40), ready affixes.
+        func offeredGear(_ gear: GearInstance, _ what: String) {
+            record(gear.defID, what, kinds: [.gearBase])
+            if let def = database[gear.defID] {
+                if !def.requires.isSubset(of: ruleset.flags) { v.append("\(what) \(gear.defID) is not allowed by the ruleset") }
+                if def.gearBaseData?.slot == nil { v.append("\(what) \(gear.defID) has no gear slot") }
+                if let primary = def.gearBaseData?.primary, gear.lines.first?.stat != primary {
+                    v.append("\(what) \(gear.defID) does not start with its primary stat \(primary)")
+                }
+            }
+            if !RewardRules.rarityOrder.contains(gear.rarity) { v.append("\(what) rarity \(gear.rarity.rawValue) cannot drop") }
+            // F5-41, F5-55: legendary needs a unique item, and none can be offered before Fase 7; a gear base is never
+            // legendary. Checked on the saved value alone, without the BalanceConfig.
+            if gear.rarity == .legendary { v.append("\(what) rarity legendary cannot be offered before Fase 7 (F5-41)") }
+            for line in gear.lines where StatKey(rawValue: line.stat) == nil { v.append("\(what) line of unknown stat '\(line.stat)'") }
+            for affix in gear.affixes { record(affix, "\(what) affix") }
+        }
+        // An offered die (reward or shop): a ready hero die that the ruleset allows.
+        func offeredDie(_ id: ContentID, _ what: String) {
+            record(id, what, kinds: [.die])
+            if let def = database[id] {
+                if !def.isHeroDie { v.append("\(what) \(id) is not a hero die") }
+                if !def.requires.isSubset(of: ruleset.flags) { v.append("\(what) \(id) is not allowed by the ruleset") }
+            }
+        }
         if let reward = pendingReward {
-            if let gear = reward.gear {
-                record(gear.defID, "reward gear", kinds: [.gearBase])
-                if let def = database[gear.defID] {
-                    if !def.requires.isSubset(of: ruleset.flags) { v.append("reward gear \(gear.defID) is not allowed by the ruleset") }
-                    if def.gearBaseData?.slot == nil { v.append("reward gear \(gear.defID) has no gear slot") }
-                    if let primary = def.gearBaseData?.primary, gear.lines.first?.stat != primary {
-                        v.append("reward gear \(gear.defID) does not start with its primary stat \(primary)")
-                    }
-                }
-                if !RewardRules.rarityOrder.contains(gear.rarity) { v.append("reward gear rarity \(gear.rarity.rawValue) cannot drop") }
-                // F5-41, F5-55: legendary needs a unique item, and none can be offered before Fase 7; a gear base is
-                // never legendary. Checked on the saved value alone, without the BalanceConfig.
-                if gear.rarity == .legendary { v.append("reward gear rarity legendary cannot be offered before Fase 7 (F5-41)") }
-                for line in gear.lines where StatKey(rawValue: line.stat) == nil { v.append("reward gear line of unknown stat '\(line.stat)'") }
-                for affix in gear.affixes { record(affix, "reward gear affix") }
-            }
-            for id in reward.dieOptions ?? [] {
-                record(id, "reward die option", kinds: [.die])
-                if let def = database[id] {
-                    if !def.isHeroDie { v.append("reward die option \(id) is not a hero die") }
-                    if !def.requires.isSubset(of: ruleset.flags) { v.append("reward die option \(id) is not allowed by the ruleset") }
-                }
-            }
+            if let gear = reward.gear { offeredGear(gear, "reward gear") }
+            for id in reward.dieOptions ?? [] { offeredDie(id, "reward die option") }
+        }
+
+        // v3 (step 5.5-4, F5-63): a shop visit refers to ready content the ruleset allows, with the same rules as an
+        // offered reward. The shop tile itself is checked by the invariants (the tile of its kind on the board), like
+        // every board tile, not for its status here. The saved prices and factors are kept as they are: nothing is recomputed from
+        // the content or the current BalanceConfig (also not whether the Smous is active on this floor), so a balance
+        // or price change never refuses a visit. A record that is no longer ready makes the save incompatible (P-1).
+        if let shop = pendingShop {
+            for slot in shop.dice { if let id = slot.die { offeredDie(id, "shop die") } }
+            for slot in shop.gear { offeredGear(slot.gear, "shop gear") }
         }
 
         for key in budget.counts.keys.sorted() {

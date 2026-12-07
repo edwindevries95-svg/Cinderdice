@@ -2,7 +2,7 @@ import Foundation
 
 // ShopGenerator (Fase 5 step 5.5-3; DECISION_LOG F5-59, F5-62, F5-70): the offer of a shop visit and the Peddler's
 // reroll, pure and internal. Nothing here is wired into the run yet: the RunManager (5.5-6) opens the shop on a
-// landing and keeps the offer in `pendingShop` (5.5-4).
+// landing and keeps the offer in `pendingShop` (`PendingShop(offer:tile:)`, saved since step 5.5-4).
 //
 // Every draw comes from the stream `shop` and from no other stream (F5-62, F5-65). Fixed draw order: first the die
 // slots in slot order (per slot: rarity, then the search of F5-50 without a draw, then the index), then the gear slots
@@ -12,18 +12,18 @@ import Foundation
 // succeeded, so an error never leaves a half-changed run (like the RewardGenerator).
 
 /// A die slot of the offer. `die` is nil when the slot lapsed: no stone was left in the pool (F5-50).
-struct ShopDieSlot: Equatable, Sendable {
-    var die: ContentID?
+public struct ShopDieSlot: Codable, Equatable, Sendable {
+    public var die: ContentID?
     /// The catalog price of the die (F5-61); 0 for an empty slot.
-    var basePrice: Int
-    var sold: Bool
+    public var basePrice: Int
+    public var sold: Bool
 }
 
 /// A gear slot of the offer: a concrete gear piece with its base price (`economy.gearPrice` of its final rarity).
-struct ShopGearSlot: Equatable, Sendable {
-    var gear: GearInstance
-    var basePrice: Int
-    var sold: Bool
+public struct ShopGearSlot: Codable, Equatable, Sendable {
+    public var gear: GearInstance
+    public var basePrice: Int
+    public var sold: Bool
 }
 
 /// The offer of one shop visit (F5-59), with the factors of the visit read once when the shop opened (F5-63).
