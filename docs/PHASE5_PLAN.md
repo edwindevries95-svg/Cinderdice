@@ -243,6 +243,8 @@ Na elke stap: volledige CI.
   als constante, mythisch buiten de zoekvolgorde, per optie altijd eerst de zeldzaamheidstrekking (F5-52).
 - **5.4-4 gereed (Linux, F5-53):** `Rewards/RewardGenerator` (encountertype als invoer, alleen `normal` beloont;
   volledige trekvolgorde in `rewards`); UT-RWD-03/04/05/06/10; contenthashes en golden ongewijzigd; 439 tests groen.
+  **Goedgekeurd** (2026-12-07); de RunManager moet in 5.4-6 strikt bewaken dat alleen een gewonnen `normal`-gevecht
+  de generator aanroept; generatortest op Stage 2–4 zodra die ready zijn.
 - **Inhoud:** `RewardGenerator`:
   - goud volgens BALANCING §8.1;
   - gear- en steenkansen;
