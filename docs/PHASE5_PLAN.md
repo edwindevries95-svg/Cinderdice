@@ -512,7 +512,83 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
   - één toegestaan event: herhaling, geen fout;
   - een event dat tijdens een cyclus niet meer toegestaan is, wordt overgeslagen.
 - **Voor te leggen bij die stap:** een optie die de held niet kan betalen (bijv. Tolpoort met < 30 goud) is volgens
-  mijn lezing niet legaal.
+  mijn lezing niet legaal. **Besloten** in F5-79 (E6).
+- **Voorbereiding (2026-12-07):** uitvoeringsvoorstel beoordeeld; besloten F5-78..F5-83 (E1–E17 en de voorwaarden
+  1–8), plan F5-84; O-21 → F5-85 (Dief: `stolenGold`, nooit dubbele terugbetaling), O-22 → F5-86 (grensgevallen
+  Ketenvloek), F5-87 (vijf tests mogen in 5.6-4 `balanceHashChanged` wegfilteren; v2-fixtures byte-identiek; Engelse
+  teksten vóór 5.6-4). Nog niets geïmplementeerd; 5.6-1 pas na afzonderlijke toestemming.
+
+#### 5.6.1 Afbakening
+- **Erin:** selectie volgens F5-04 (twee cycli, stream `events`); twaalf CORE-events als keuzegraaf (goed: Pelgrim,
+  Kaars in het Raam, Vergeten Graf, Zingende Put, Oude Smid, Kraaiengift; slecht: Tolpoort, Ketenvloek, Asregen,
+  Diefstal, Verdorde Zegen, De Scheve Teerling); `tile.omen`, `tile.doom` en `enemy.thief` ready; savegame v3 additief
+  (`eventCycles`, fase `event` met `pendingEvent`, `curses`); balansblok `scaling.thief`.
+- **Erbuiten:** `event.shadow_grows` (stub tot 5.8, E14); alle EXP-events; minigames (5.7); schaduwen, Schaduwwacht en
+  Duelkring (5.8); afrekening en nederlaag buiten gevechten (5.9); Graveertekens uitgeven (E16); nieuwe statistieken;
+  wijzigingen van Nederlandse teksten; andere balanswijzigingen dan `scaling.thief`.
+
+#### 5.6.2 Besluiten E1–E17 (DECISION_LOG F5-78..F5-83)
+| # | Besluit | F5 |
+|---|---|---|
+| E1 | getypeerde `event`-payload (pool, opties met kosten), getallen in de `balance` van het record, effect in `EventRules`, nieuwe CV-regel | F5-78 |
+| E2 | fase `event` + optioneel `pendingEvent`; optioneel `eventCycles`; vervolg via `reward` en `choice` | F5-78 |
+| E3 | event getrokken bij het landen, toevalsuitkomsten in de optiestap, alleen `events` | F5-78 |
+| E4 | ook één-uitkomst-events via fase `event` met één optie | F5-78 |
+| E5 | % van max HP, half weg van nul, nooit onder 1 HP, heal tot max | F5-79 |
+| E6 | onbetaalbaar = niet legaal; 25 % van het huidige goud; eventgoud buiten het triggerbudget, in `goldEarned` | F5-79 |
+| E7 | optie zonder mogelijk effect niet legaal; altijd minstens één legale optie | F5-79 |
+| E8 | Kaars: 1 uit 2 uit het record, stream `events` via parameter, `rewards` bit-identiek | F5-80 |
+| E9 | Vergeten Graf via `GearFactory`/`DieDropFactory` (`events`) en fase `reward` | F5-80 |
+| E10 | Oude Smid: A zeldzaamheid +1 (max zeldzaam, regels opnieuw); B herschikken dan gravure | F5-80 |
+| E11 | Scheve Teerling: Slagrij-steen uniform, hoogste effectieve vlak, laagste index, `Crucible.curse` | F5-80 |
+| E12 | Ketenvloek: `curses` met `floorsLeft` 2, telt af bij verdiepingsverhoging; grensgevallen (9/10 geldt in het baasgevecht, verversen tot 2, lopend gevecht ongewijzigd) | F5-81, F5-86 |
+| E13 | `scaling.thief` in de balans; balanshash vóór en na vastgelegd en gecontroleerd | F5-82 |
+| E13b | optie B: eerst 25 % afnemen (`stolenGold` in de `CombatState`), bij winst terug + 20 (alleen 20 in `goldEarned`), vlucht: weg; nooit dubbele terugbetaling | F5-82, F5-85 |
+| E14 | Schaduw Groeit stub tot 5.8 | F5-83 |
+| E15 | Engelse teksten afzonderlijk voorgelegd vóór 5.6-4 | F5-83 |
+| E16 | Graveertekens verzamelen, nog niet uitgeven | F5-83 |
+| E17 | bestaande integratietests krijgen een eventregel; audits aangepast | F5-83 |
+
+#### 5.6.3 Tests
+- **Unit:** UT-EVT-01..05 (cyclus: geen herhaling, nieuwe cyclus niet met het laatste, één toegestaan event, overslaan,
+  onafhankelijke cycli, uniforme verdeling); UT-EVT-06..15 (per event effect, kosten, legaliteit, afronding, HP-ondergrens,
+  plafonds; Ketenvloek-grensgevallen F5-86; Dief zonder dubbele terugbetaling F5-85).
+- **Regressie:** UT-RUN-02 met de eventacties; UT-RWD, UT-SHOP, INT-RWD-01..05, INT-SHOP-01..05, EX-04 groen; `rewards`
+  bit-identiek na de refactor (vingerafdruk).
+- **Savegame:** SV-32 (nieuw: round trip, canonieke JSON, strikte sleutels, laden trekt niets); SV-25/SV-26 alleen regels
+  erbij; `run_v2_migrated_v3.json` en de gepinde SHA's ongewijzigd.
+- **Integratie:** INT-EVT-01..05 (strategieën met onafhankelijke audit, opslaan en hervatten, crash bij elke eventstap,
+  reproduceerbaarheid, streamonafhankelijkheid).
+- **RNG-invarianten:** eventstappen trekken alleen `events` (het Dief-gevecht daarna `combat`); `board`, `movement`,
+  `rewards`, `shop`, `minigame` onaangeroerd; andere vakjes trekken niets uit `events`; laden en migreren trekken niets;
+  DT-05 uitgebreid (een eventkeuze verandert de volgende gevechtsworp niet).
+- **Mutaties:** laatste-event-regel weg; herhaling binnen een cyclus; gedeelde cyclus; `rewards` in plaats van `events`;
+  onbetaalbare Tolpoort legaal; HP-ondergrens weg; afronding; eventgoud in het triggerbudget; onbekende sleutel in
+  `pendingEvent`; trekking bij laden; Dief-uitbetaling; Ketenvloek een verdieping te lang of te kort.
+
+#### 5.6.4 Gevolgen
+- **Savegame:** v3 additief en optioneel; geen nieuwe schemaversie; bestaande saves en fixtures byte-identiek;
+  `run_v3_fields.txt` alleen regels erbij; v2 weigert de nieuwe velden.
+- **Contenthashes:** core, expanded en lab veranderen één keer (5.6-4).
+- **Balanshash:** verandert één keer (5.6-4, `scaling.thief`); oud: core `65e2ee8ddf3df5e2…`, expanded
+  `9d268698dc20dd93…`; nieuw wordt vastgelegd en gecontroleerd. De v2-fixtures blijven ongewijzigd en geven daarna ook
+  `balanceHashChanged` bij het laden: vijf assertions in `SaveV2FreezeTests` en `RunManagerTests` filteren die melding
+  in 5.6-4 ook weg (toegestaan, F5-87).
+- **Golden:** opnieuw na uitkomstvergelijking (F5-11), alleen hashvelden mogen verschillen.
+
+#### 5.6.5 Substappen (F5-84)
+Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap zonder akkoord. Bij een onverwachte
+afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijziging zonder toestemming.
+
+| Substap | Inhoud | Controles |
+|---|---|---|
+| 5.6-1 | `Events/EventCycle` (puur, `events`, F5-04) | UT-EVT-01..05, mutaties |
+| 5.6-2 | `Events/EventRules` (puur, zonder Dief-gevecht); `blessingOptions` met stream-parameter | UT-EVT-06..15, `rewards` bit-identiek |
+| 5.6-3 | savegame: fase `event`, `pendingEvent`, `eventCycles`, `curses`, `stolenGold` | SV-32, SV-25/26, fixtures byte-identiek, **Mac** |
+| 5.6-4 | content: eventpayload + CV-regel, events en vakjes ready, Engelse teksten (na E15), `enemy.thief` + `scaling.thief`; golden opnieuw | CV alle profielen, hashes vóór/na, **Mac** |
+| 5.6-5 | RunManager: landen, eventacties, vervolg via `reward`/`choice`; integratietests uitgebreid (E17) | UT-RUN-02, DT-05 in de run, **Mac** |
+| 5.6-6 | Dief-gevecht (afnemen, terug + 20, vlucht) en Ketenvloek in de gevechtsstart | grensgevallen F5-86, geen dubbele terugbetaling (hervatten, crash per `WriteStep`), **Mac** |
+| 5.6-7 | INT-EVT-01..05, documentatie | **definitieve Mac-controle** |
 
 ### 5.7 Minigames
 - **Inhoud:** Fortuinrad, Bouwveld (⌊som/2⌋ bakens, 1–5, max 10), Eenentwintig (inzet 0/20/40; geest tot ≥ 17; ×2/×3).
