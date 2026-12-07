@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.36
+# CINDERDICE — Test Strategy v1.37
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -94,7 +94,7 @@ Golden = een vaste invoer met een vaste, met de hand uit BALANCING berekende uit
 | Meta | UT-PROG-01..08 | **UT-PROG-01: alleen Settlement muteert ProfileState**; trainingskosten 20×1,22ⁿ; Erfstenen; Taxateur-duplicaten → ster; gezelniveaus; Zuivere Run | 7 |
 | Expansion | UT-EXP-xx | per module (X1–X9): flag uit = geen effect; fallback; budgetten; Wegrite-ladingen ≤ 3 | 8 |
 | Langetermijn | UT-LT-01..08 | Asniveaus cumulatief; prestatie-voorwaarden; codex; dagelijkse seed (D34) | 9 |
-| Lint | UT-LINT-01..02 | 01: geen numerieke literals in `Combat/`, `Effects/`, `Board/` (sinds Fase 5 stap 5.1) en `Run/` (sinds stap 5.2) buiten BalanceConfig (TR-7); 02: geen `for … in` over `Dictionary`/`Set` in `Combat/`, `Effects/` zonder `sorted` (heuristisch, TR-8) | 4 |
+| Lint | UT-LINT-01..03 | 01: geen numerieke literals in `Combat/`, `Effects/`, `Board/` (sinds Fase 5 stap 5.1) en `Run/` (sinds stap 5.2) buiten BalanceConfig (TR-7); 02: geen `for … in` over `Dictionary`/`Set` in `Combat/`, `Effects/` zonder `sorted` (heuristisch, TR-8); 03 (gepland voor stap 5.4, F5-33, nog niet geïmplementeerd): `RunState.finishCombat()` en `CombatSession.finish(savingTo:)` worden in `Sources/` alleen aangeroepen in `Combat/CombatFinish.swift`, `Run/RunManager.swift` en `Persistence/GoldenRecords.swift` | 4 |
 
 ---
 
@@ -338,6 +338,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
+| v1.37 | 2026-12-07 | UT-LINT-03 gedefinieerd (gepland voor stap 5.4, F5-33; nog niet geïmplementeerd) |
 | v1.36 | 2026-12-04 | §11: `SaveV2FreezeTests` controleert alleen zijn eigen tijdelijke map (F5-30); seriële ronde blijft |
 | v1.35 | 2026-12-04 | DT-10 en §11: `cinder-tool` uit de build van de tests, falen in plaats van overslaan (F5-29) |
 | v1.34 | 2026-12-04 | §11: F5-28, `Tools/ci.sh` en `Tools/ci_compare.sh` uitgefaseerd; `Tools/ci_fast.sh` is de enige CI |

@@ -3,7 +3,7 @@
 Status: **plan v2.1, goedgekeurd** · 2026-12-04 (ontwerp van Fase 5 akkoord; O-20 → F5-12). Plan v1 is als uitgangspunt goedgekeurd. v2 verwerkt O-18 → F5-07 en
 O-19 → F5-08, en legt de technische voorstellen vast (F5-09..F5-11). Daarnaast voegt v2 per stap de acceptatietests en
 foutscenario's toe. **Voortgang:** stap 5.1 (bord en beweging, F5-13) gereed en goedgekeurd (Linux en macOS, 376 tests). Stap 5.2 (RunManager, savegame v3, v2-kopie; F5-14..F5-17) gereed en goedgekeurd (Linux en macOS, 397 tests). Stap 5.3 (eenvoudige vakjes en Bloedpad; F5-18..F5-26) gereed en goedgekeurd (Linux en macOS, 412 tests; macOS met `Tools/ci_fast.sh` bij `8527454`). Elke volgende stap begint pas na de macOS-controle van de vorige. **Tussendoor:** CI-versnelling (F5-27): `Tools/ci_fast.sh` is goedgekeurd als standaard-CI (Linux en macOS groen, 412/412, identieke contenthashes; op de Mac 44 s).
-Besluiten: DECISION_LOG §3.3 (F5-01..F5-27).
+Besluiten: DECISION_LOG §3.3 (F5-01..F5-34; F5-31..F5-34 zijn de eerste besluiten voor stap 5.4, nog niet geïmplementeerd).
 Basis: DEVELOPMENT_ROADMAP (Fase 5), GAME_DESIGN §3, §4, §8–§10, CONTENT_CATALOG §1, §2, §11, BALANCING §8, §9,
 TECHNICAL_ARCHITECTURE §5.1, §7.1, §9, TEST_STRATEGY, en de code van Fase 2–4 (`Packages/CinderCore`).
 
@@ -217,6 +217,10 @@ Na elke stap: volledige CI.
     gebeurde met de nieuwe standaard-CI `Tools/ci_fast.sh` (F5-27) bij `8527454`.
 
 ### 5.4 Beloningen en drops
+- **Voorbereiding (2026-12-07):** besloten F5-31 (fase `reward` met `pendingReward`), F5-32 (beloning in de
+  RunManager-stap `finishCombat`, alleen bij een gewonnen gewoon gevecht), F5-33 (één afsluitroute: `internal` +
+  UT-LINT-03) en F5-34 (getrokken waarden vast, P-1, laadcontrole zonder herberekening). De overige ontwerpvragen
+  (V3–V14) en de implementatie wachten op akkoord.
 - **Inhoud:** `RewardGenerator`:
   - goud volgens BALANCING §8.1;
   - gear- en steenkansen;
