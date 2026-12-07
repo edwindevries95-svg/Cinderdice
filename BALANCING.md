@@ -283,8 +283,9 @@ niet mee voor het triggerbudget (§9.1). In stap 5.4 geeft alleen een gewonnen n
 rijen volgen in hun eigen stap (Schaduwwacht 5.8, baas 5.9, elite en kampioen Fase 8).
 
 **Zeldzaamheid van gear en stenen:** de tabel hieronder geldt voor gear (regels in §6; legendarisch voorlopig zeldzaam,
-F5-41) en voor stenen (F5-42): per aangeboden steen een zeldzaamheid; legendarisch wordt zeldzaam; is die zeldzaamheid
-leeg, dan de eerstvolgende lagere. De steenpool: ready held-stenen met `unlock: default` die het ruleset toestaat.
+F5-41) en voor stenen (F5-42, F5-50): per aangeboden steen een zeldzaamheid; legendarisch wordt zeldzaam; is die
+zeldzaamheid leeg, dan de eerstvolgende lagere, en zijn alle lagere leeg, dan de eerstvolgende hogere; zonder enige
+steen vervalt de optie. Het zoeken trekt niets extra. De steenpool: ready held-stenen met `unlock: default` die het ruleset toestaat.
 
 | Verdieping | Gewoon | Ongewoon | Zeldzaam | Legendarisch | Status |
 |---|---|---|---|---|---|
@@ -526,5 +527,6 @@ reroll. **A**, validatie V-07.
 | 2026-12-03 | §5 rite-verdeling B → U (geen waarde gewijzigd); `combo_odds.py` kiest bij gelijke schade de hoogste rang (F3-7) | Fase 3 | `ComboDetectorTests` (exact + Monte Carlo) |
 | 2026-12-04 | §13.2 factoronderzoek O-16 (drankjeshalvering grootste factor, schaderace binnen G4, drinkdrempel 60 % schaadt); geen waarde gewijzigd | O-16 onderzoek | probe in het geheugen, §13.2 |
 | 2026-12-04 | G3 geldt per vijand (O-17, optie a); geen waarde gewijzigd, balansaanpassing wacht tot Fase 5 | gebruikersbesluit | DECISION_LOG O-17 |
+| 2026-12-07 | §8.1 steenzeldzaamheid: na de lagere ook de hogere zeldzaamheden (F5-50); geen waarde gewijzigd | stap 5.4, P2 | DECISION_LOG F5-50 |
 | 2026-12-07 | §6 gear-regels (primair, bonusregels, afronding, archetype buiten de regel, trekvolgorde), legendarisch tijdelijk zeldzaam met effectieve verdeling; §8.1 zeldzaamheid voor stenen; geen waarde gewijzigd | stap 5.4-voorbereiding | DECISION_LOG F5-39..F5-42 |
 | 2026-12-07 | §8.1 goudformule verduidelijkt: (8 + 2f) × √stageFactor, half-away-from-zero, zonder libm, met tabel; drops onafhankelijk, trekvolgorde; §9.1 en §12: gevechtsgoud, Poort en smelten buiten het triggerbudget; geen waarde gewijzigd | stap 5.4-voorbereiding | DECISION_LOG F5-35..F5-38 |

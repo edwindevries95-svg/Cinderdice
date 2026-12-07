@@ -250,7 +250,7 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   uit de stream `rewards` in vaste volgorde: gear-kans, steenkans, dan de details alleen bij een drop (F5-38). Een
   wachtende keuze staat in fase `reward` met `pendingReward` (F5-31), met vastgelegde waarden (F5-34).
   Gear (F5-39..F5-41): zeldzaamheid → slot → basis → bonusregels, regels in duizendsten zonder archetypefactor;
-  legendarisch voorlopig zeldzaam. Stenen (F5-42): per optie zeldzaamheid → steen uit de `default`-pool. Kandidaten
+  legendarisch voorlopig zeldzaam. Stenen (F5-42, F5-50): per optie zeldzaamheid → steen uit de `default`-pool; een lege zeldzaamheid zoekt eerst omlaag, dan omhoog, zonder extra trekking. Kandidaten
   altijd in een vaste volgorde (ID-volgorde, stats in `StatKey`-volgorde), nooit in de volgorde van een `Dictionary`.
   Acties (F5-43): eerst gear, dan steen; elke keuze een eigen vastgelegde en opgeslagen stap.
 - **Stap 5.4-1 (gereed):** `Rewards/RewardRules` (intern, puur): `normalCombatGold` (F5-36), `grantCombatGold`
