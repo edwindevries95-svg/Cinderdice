@@ -2,7 +2,8 @@ import Foundation
 
 // RewardRules (Fase 5 step 5.4-1; BALANCING §8.1, F5-35, F5-36, F5-38): the pure arithmetic of combat rewards.
 // Every number comes from BalanceConfig (TR-7). No libm: the square root goes through Numerics.rationalPower (F4-62).
-// Draws use only the stream `rewards`. Nothing here is wired into the run yet: the RewardGenerator (5.4-4) and the
+// Draws use only the stream `rewards`; `drawRarity` takes the stream as a parameter (step 5.5-2, F5-62), so the
+// shop can draw a rarity from `shop` with the same rule. Nothing here is wired into the run yet: the RewardGenerator (5.4-4) and the
 // RunManager (5.4-6) call these rules.
 
 enum RewardRules {
@@ -59,12 +60,13 @@ enum RewardRules {
         return best
     }
 
-    /// Draws one rarity for `floor` from the stream `rewards`: one `weightedIndex` over `rarityOrder`. The caller
-    /// applies what a rarity means for its kind of drop (legendary gear and dice: F5-41, F5-42).
-    static func drawRarity(floor: Int, _ run: inout RunState, balance: BalanceConfig) throws -> Rarity {
+    /// Draws one rarity for `floor` from `stream` (`rewards` for a combat reward, `shop` for the shop, F5-62): one
+    /// `weightedIndex` over `rarityOrder`. The caller applies what a rarity means for its kind of drop (legendary gear
+    /// and dice: F5-41, F5-42).
+    static func drawRarity(floor: Int, _ run: inout RunState, balance: BalanceConfig, stream: RNGStream = .rewards) throws -> Rarity {
         let row = try rarityRow(floor: floor, balance: balance)
         let weights = [row.common, row.uncommon, row.rare, row.legendary]
-        let index = run.rng.with(.rewards) { $0.weightedIndex(weights) }
+        let index = run.rng.with(stream) { $0.weightedIndex(weights) }
         return rarityOrder[index]
     }
 }

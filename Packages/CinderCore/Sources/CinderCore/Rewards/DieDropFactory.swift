@@ -1,8 +1,8 @@
 import Foundation
 
 // DieDropFactory (Fase 5 step 5.4-3; BALANCING §8.1, F5-42, F5-47, F5-50): the options of a die drop of a normal
-// fight ("kies 1 uit 2"), as ContentIDs in draw order. Every draw comes from the stream `rewards`. Not wired into the
-// run yet: the RewardGenerator (5.4-4) calls `options` only after a die drop (F5-38).
+// fight ("kies 1 uit 2"), as ContentIDs in draw order. Every draw comes from one stream, `rewards` by default (`shop`
+// for the shop, step 5.5-2, F5-62). The RewardGenerator (5.4-4) calls `options` only after a die drop (F5-38).
 //
 // Per option: one rarity draw (`drawRarity`); legendary becomes rare. The pool of that rarity, without the stones
 // already offered, is searched first; when it is empty the next lower rarity, and so on; when all lower ones are empty
@@ -39,21 +39,21 @@ struct DieDropFactory {
         }
     }
 
-    /// The options of a die drop on `floor` (F5-42, F5-50).
-    func options(floor: Int, _ run: inout RunState) throws -> [ContentID] {
-        try options(floor: floor, pool: pool(run.ruleset), &run)
+    /// The options of a die drop on `floor` (F5-42, F5-50), every draw from `stream` (F5-62).
+    func options(floor: Int, _ run: inout RunState, stream: RNGStream = .rewards) throws -> [ContentID] {
+        try options(floor: floor, pool: pool(run.ruleset), &run, stream: stream)
     }
 
     /// The same with a given pool (in ContentID order), so the search over empty rarities can be tested directly.
-    func options(floor: Int, pool: [Candidate], _ run: inout RunState) throws -> [ContentID] {
+    func options(floor: Int, pool: [Candidate], _ run: inout RunState, stream: RNGStream = .rewards) throws -> [ContentID] {
         var offered: [ContentID] = []
         for _ in 0..<Self.optionCount {
-            var rarity = try RewardRules.drawRarity(floor: floor, &run, balance: balance)
+            var rarity = try RewardRules.drawRarity(floor: floor, &run, balance: balance, stream: stream)
             if rarity == .legendary { rarity = .rare }   // dice have no legendary rarity (F5-42 b)
             for candidate in Self.searchOrder(from: rarity) {
                 let stones = pool.filter { $0.rarity == candidate && !offered.contains($0.id) }
                 guard !stones.isEmpty else { continue }
-                offered.append(stones[run.rng.with(.rewards) { $0.nextInt(upperBound: stones.count) }].id)
+                offered.append(stones[run.rng.with(stream) { $0.nextInt(upperBound: stones.count) }].id)
                 break
             }
         }
