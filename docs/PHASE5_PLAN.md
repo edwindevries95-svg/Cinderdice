@@ -334,6 +334,10 @@ Na elke stap: volledige CI.
   ongewijzigd); contenthashes core `004b2023f6e57d10…`, expanded `174eaec631bd4296…`, lab `1a13ba4fba56d61b…`; golden
   bestanden opnieuw na uitkomstvergelijking (alleen hashvelden verschillen); landen doet nog niets tot 5.5-6; balans,
   RNG, savegame en beloning ongewijzigd. Mac-controle volgt; 5.5-6 pas na afzonderlijke toestemming.
+- **5.5-5 goedgekeurd** (2026-12-07): macOS 526/526 bij `2df623c` (525 CinderCore + 1 CinderExpansion), testinventaris
+  526 = 526, documentreferenties 0 fouten, catalogus 387 records zonder problemen, 0 validatiefouten (de bekende 8
+  waarschuwingen), contenthashes identiek aan Linux; de bekende waarschuwing in `CrucibleTests.swift:55` blokkeert niet.
+  5.5-6 (landen opent de winkel) is een afzonderlijke stap en wacht op expliciete toestemming.
 - **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. 5.5-1 gestart na expliciete
   toestemming (2026-12-07); elke volgende substap pas na een afzonderlijk rapport en akkoord.
 

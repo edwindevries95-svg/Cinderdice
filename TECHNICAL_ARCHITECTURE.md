@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.49
+# CINDERDICE — Technische Architectuur v1.50
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -309,7 +309,7 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
 - **Stap 5.5-4c (gereed, Linux en macOS, F5-74, issue #36 gesloten):** een run met `floor > floorsPerStage` is bij het laden incompatibel,
   met een eigen melding, zodat hij nooit een worp zonder legale actie bereikt; de laatste verdieping blijft speelbaar en
   een verhoging is toegestaan. De Stage-structuur per run (`boardSize`, `floorsPerStage`) is een beslispunt vóór de release.
-- **Stap 5.5-5 (gereed op Linux, F5-75):** `tile.shop` en `tile.night_market` zijn ready met de goedgekeurde Engelse
+- **Stap 5.5-5 (gereed, Linux en macOS, F5-75):** `tile.shop` en `tile.night_market` zijn ready met de goedgekeurde Engelse
   teksten; nieuwe contenthashes, golden bestanden opnieuw (alleen hashverschillen). Landen doet tot 5.5-6 nog niets.
 - **Nog niet:** de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
@@ -928,6 +928,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.50 | §5.1 stap 5.5-5: macOS groen bij `2df623c` |
 | v1.49 | §5.1 stap 5.5-5: winkelvakjes ready (F5-75) |
 | v1.48 | §5.1 stap 5.5-4c: macOS groen bij `d2864f5`; issue #36 gesloten |
 | v1.47 | §5.1 stap 5.5-4c: `floor > floorsPerStage` incompatibel bij het laden (F5-74, issue #36) |
