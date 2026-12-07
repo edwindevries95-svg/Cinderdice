@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.38
+# CINDERDICE — Technische Architectuur v1.39
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -289,6 +289,9 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   een stream-parameter met standaard `rewards`). De acties worden concreter dan de doelacties hierboven
   (vastgesteld in F5-67: `buyDie`, `buyGear`, `buyPotion`, `buyEngraving`, `rerollShop`, `leaveShop`); `sell` valt buiten 5.5
   (F5-64). Plan: PHASE5_PLAN §5.5.
+- **Stap 5.5-1 (gereed, F5-68):** `Shop/ShopPricing` (intern, puur, nog niet aangesloten): `ShopKind`, `ShopPriceFactors`,
+  `ExactPrice` (gereduceerde breuk, gecontroleerd), basisprijzen, `price(base:purchases:factors:)` met een vaste formule
+  en één afronding half weg van nul, `rerollPrice`; `nil` = onbetaalbaar bij overloop (F5-67), monotoon in k.
 - **Nog niet:** de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
 
@@ -905,6 +908,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.39 | §5.1 stap 5.5-1 (prijsregels) uitgevoerd (F5-68) |
 | v1.38 | §5.1 ontwerp van stap 5.5 (winkel) besloten, nog niet geïmplementeerd (F5-59..F5-66); actienamen vastgesteld (F5-67) |
 | v1.37 | §5.1 stap 5.4 als uitgevoerd gemarkeerd; stap 5.4-7 (integratie en regressie) |
 | v1.36 | §5.1 stap 5.4-6: gevechtsbeloning in de RunManager, acties in fase `reward`; F5-56 steendrop-pool zonder element-stenen |

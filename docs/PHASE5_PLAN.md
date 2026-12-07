@@ -291,8 +291,11 @@ Na elke stap: volledige CI.
   - onvoldoende goud: `buy` staat niet in `legalActions()`;
   - een reroll in de Nachtmarkt is nooit legaal;
   - de inflatie begint opnieuw bij een nieuw bezoek.
-- **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. **Nog niet geïmplementeerd**; de
-  implementatie (5.5-1) begint pas na expliciete toestemming, na beoordeling van deze documentatie en de Engelse teksten.
+- **5.5-1 gereed (Linux, F5-68):** `Shop/ShopPricing` (intern, puur): factoren, basisprijzen, vaste prijsformule met
+  gecontroleerde gehele rekenkunde en één afronding, rerollprijs; overloop = onbetaalbaar en monotoon (issue #32 vóór
+  de commit gevonden en opgelost); UT-SHOP-01..03; content, balans, hashes, savegame en RNG ongewijzigd.
+- **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. 5.5-1 gestart na expliciete
+  toestemming (2026-12-07); elke volgende substap pas na een afzonderlijk rapport en akkoord.
 
 #### 5.5.1 Bronnen
 | Bron | Wat het zegt over 5.5 |
