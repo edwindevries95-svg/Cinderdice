@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.43
+# CINDERDICE — Technische Architectuur v1.44
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -297,11 +297,11 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
 - **Stap 5.5-3 (gereed, F5-70):** `Shop/ShopGenerator` (intern, puur, niet aangesloten): `open(kind, &run)` en
   `reroll(offer, &run)` geven een `ShopOffer` (steen- en gear-plaatsen met basisprijs en verkocht, drankje, factoren);
   alleen stream `shop`, transactioneel; `DieDropFactory.options` kreeg `count`/`exclude`, `GearFactory.make` `minimumRarity`.
-- **Stap 5.5-4 (gereed, F5-71):** fase `shop` met `RunState.pendingShop` (`PendingShop`: soort, vakje, factoren, plaatsen
+- **Stap 5.5-4 (gereed, Linux en macOS, F5-71):** fase `shop` met `RunState.pendingShop` (`PendingShop`: soort, vakje, factoren, plaatsen
   met basisprijs en verkocht, drankje, k en r; geen prijs of goud opgeslagen). Strenge decodering op elk niveau (een
   onbekende sleutel → incompatibel, alleen voor `pendingShop`), invarianten in `shopViolations`, contentcontrole gedeeld
   met de beloning; niets herberekend. `legalActions()` geeft in fase `shop` voorlopig `[]` (acties in 5.5-6).
-- **Stap 5.5-4a (gereed, F5-72, issue #28):** de laadcontrole van `pendingChoice` toetst het aantal opties niet meer aan
+- **Stap 5.5-4a (gereed, Linux en macOS, F5-72, issue #28 gesloten):** de laadcontrole van `pendingChoice` toetst het aantal opties niet meer aan
   de huidige `blessingChoiceCount` (de grens geldt bij het trekken). Open: de bordcontrole bij het laden leest
   `boardSize` uit de huidige balans (issue #35, niet opgelost).
 - **Nog niet:** de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
@@ -921,6 +921,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.44 | §5.1 stap 5.5-4 en 5.5-4a: macOS groen bij `4d86305`; issue #28 gesloten |
 | v1.43 | §5.1 stap 5.5-4a: geen balansgrens op een opgeslagen Zegenschrijn-keuze (F5-72); issue #35 |
 | v1.42 | §5.1 stap 5.5-4, §9 savegame v3: fase `shop` en `pendingShop` (F5-71) |
 | v1.41 | §5.1 stap 5.5-3 (ShopGenerator) uitgevoerd (F5-70) |

@@ -312,6 +312,9 @@ Na elke stap: volledige CI.
 - **5.5-4a gereed (Linux, F5-72, issue #28 optie A):** de laadcontrole van een Zegenschrijn-keuze gebruikt de huidige
   `blessingChoiceCount` niet meer; alle overige controles blijven. Onderzoek: de bordcontrole leest `boardSize` uit de
   huidige balans (issue #35, alleen geregistreerd). 5.5-5 pas na beoordeling en akkoord.
+- **5.5-4 en 5.5-4a: Mac-controle akkoord** (2026-12-07): macOS 511/511 bij `4d86305`, testinventaris 511 = 511,
+  documentreferenties 0 fouten, catalogus-ID's 0 problemen, contenthashes identiek aan Linux. Issue #28 gesloten; #35
+  open (ontwerpvoorstel volgt, niet oplossen zonder toestemming). 5.5-5 nog niet toegestaan.
 - **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. 5.5-1 gestart na expliciete
   toestemming (2026-12-07); elke volgende substap pas na een afzonderlijk rapport en akkoord.
 
