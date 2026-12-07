@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.54
+# CINDERDICE — Technische Architectuur v1.55
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -320,6 +320,10 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   fase `shop`). Savegame-schema, content, balans en hashes ongewijzigd.
 - **Stap 5.5-7 (gereed, Linux en macOS bij `75266f5`, F5-77; stap 5.5 afgerond):** alleen tests en documentatie: INT-SHOP-01..05 over hele runs met
   vier winkelstrategieën en een eigen, van de implementatie onafhankelijke audit; geen broncode gewijzigd.
+- **Stap 5.6-1 (gereed, Linux, F5-88):** `Events/EventCycle` (intern, puur, nog niet aangesloten): de eventselectie van F5-04 per
+  pool (`EventPool` `good`/`bad`, `EventCycleState` `used`/`last`), één uniforme trekking uit stream `events` (ook bij één
+  kandidaat), transactioneel; oude ID's worden genegeerd, niet opgeschoond. `RunState` en de savegame ongewijzigd (de cyclus
+  komt in 5.6-3 in `RunState.eventCycles`).
 - **Nog niet:** de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
 
@@ -937,6 +941,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.55 | §5.1 stap 5.6-1: `Events/EventCycle` (F5-88) |
 | v1.54 | §5.1 stap 5.5-7: macOS groen bij `75266f5`; stap 5.5 afgerond |
 | v1.53 | §5.1 stap 5.5-7: INT-SHOP-01..05 (F5-77) |
 | v1.52 | §5.1 stap 5.5-6: macOS groen bij `e1b5c36`; issue #27 opgelost bij `a00a610` |

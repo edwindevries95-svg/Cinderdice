@@ -516,7 +516,14 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
 - **Voorbereiding (2026-12-07):** uitvoeringsvoorstel beoordeeld; besloten F5-78..F5-83 (E1–E17 en de voorwaarden
   1–8), plan F5-84; O-21 → F5-85 (Dief: `stolenGold`, nooit dubbele terugbetaling), O-22 → F5-86 (grensgevallen
   Ketenvloek), F5-87 (vijf tests mogen in 5.6-4 `balanceHashChanged` wegfilteren; v2-fixtures byte-identiek; Engelse
-  teksten vóór 5.6-4). Nog niets geïmplementeerd; 5.6-1 pas na afzonderlijke toestemming.
+  teksten vóór 5.6-4). Docs-commit `e3769f1`: macOS groen (551/551, testinventaris 551 = 551, documentreferenties 0
+  fouten, catalogus 387 records zonder problemen, contenthashes ongewijzigd, geen compilerwaarschuwingen).
+- **Toestemming voor 5.6-1** (2026-12-07), met de bevestiging: ook bij één kandidaat precies één trekking uit `events`;
+  oude ID's in `used` worden niet opgeschoond, niet meer toegestane events genegeerd (F5-88).
+- **5.6-1 gereed (Linux, F5-88):** `Events/EventCycle` (intern, puur, transactioneel; alleen stream `events`);
+  UT-EVT-01..05 (`EventCycleTests`, 16 tests); UT-LINT-01/02 ook over `Events/`; zes mutaties gevangen. RunManager,
+  `RunState`, savegame, content, balans, hashes, fixtures en golden ongewijzigd; 567 tests groen. 5.6-2 pas na
+  afzonderlijke toestemming.
 
 #### 5.6.1 Afbakening
 - **Erin:** selectie volgens F5-04 (twee cycli, stream `events`); twaalf CORE-events als keuzegraaf (goed: Pelgrim,
