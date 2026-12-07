@@ -353,6 +353,8 @@ Na elke stap: volledige CI.
   `reroller`, `mixed`, een eigen onafhankelijke audit na elke stap, opslaan en hervatten, crashes bij elke winkelstap,
   reproduceerbaarheid en streamonafhankelijkheid na elke stap. Alleen tests en documentatie. Definitieve Mac-controle
   van stap 5.5 volgt; daarna de afronding van stap 5.5.
+- **Stap 5.5 definitief afgerond** (2026-12-07): macOS bij `75266f5`: 551/551 (550 CinderCore + 1 CinderExpansion), testinventaris 551 = 551, documentreferenties 0 fouten, catalogus 387 records zonder problemen, 0 validatiefouten, geen compilerwaarschuwingen, contenthashes identiek aan Linux (core `004b2023f6e57d10…`, expanded `174eaec631bd4296…`, lab `1a13ba4fba56d61b…`).
+  Alle substappen 5.5-1 t/m 5.5-7 zijn goedgekeurd op Linux en macOS. Een volgende stap pas na afzonderlijke toestemming.
 - **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. 5.5-1 gestart na expliciete
   toestemming (2026-12-07); elke volgende substap pas na een afzonderlijk rapport en akkoord.
 
