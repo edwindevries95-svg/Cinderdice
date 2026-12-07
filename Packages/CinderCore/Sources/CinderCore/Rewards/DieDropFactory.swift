@@ -45,13 +45,17 @@ struct DieDropFactory {
     }
 
     /// The same with a given pool (in ContentID order), so the search over empty rarities can be tested directly.
-    func options(floor: Int, pool: [Candidate], _ run: inout RunState, stream: RNGStream = .rewards) throws -> [ContentID] {
+    /// `count` options (the two of a drop by default; the shop asks 2 or 3, F5-59); a stone in `exclude` is never
+    /// offered, like a stone already offered (the shop excludes its sold stones on a reroll, F5-70). The defaults give
+    /// the combat reward unchanged (F5-69).
+    func options(floor: Int, pool: [Candidate], _ run: inout RunState, count: Int = Self.optionCount,
+                 exclude: Set<ContentID> = [], stream: RNGStream = .rewards) throws -> [ContentID] {
         var offered: [ContentID] = []
-        for _ in 0..<Self.optionCount {
+        for _ in 0..<count {
             var rarity = try RewardRules.drawRarity(floor: floor, &run, balance: balance, stream: stream)
             if rarity == .legendary { rarity = .rare }   // dice have no legendary rarity (F5-42 b)
             for candidate in Self.searchOrder(from: rarity) {
-                let stones = pool.filter { $0.rarity == candidate && !offered.contains($0.id) }
+                let stones = pool.filter { $0.rarity == candidate && !offered.contains($0.id) && !exclude.contains($0.id) }
                 guard !stones.isEmpty else { continue }
                 offered.append(stones[run.rng.with(stream) { $0.nextInt(upperBound: stones.count) }].id)
                 break

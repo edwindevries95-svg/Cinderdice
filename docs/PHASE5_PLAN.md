@@ -298,6 +298,11 @@ Na elke stap: volledige CI.
 - **5.5-2 gereed (Linux, F5-69):** stream-parameter (standaard `rewards`) voor `drawRarity`, `GearFactory` en
   `DieDropFactory`; de beloningstrekking is bit-identiek (vingerafdruk vóór en na gelijk), met `shop` beweegt alleen
   `shop`; UT-SHOP-05 (deel); content, balans, hashes, golden en savegame ongewijzigd.
+- **5.5-2 goedgekeurd** (2026-12-07): standaardstream `rewards`, de winkel gebruikt expliciet `shop`.
+- **5.5-3 gereed (Linux, F5-70):** `Shop/ShopGenerator` (aanbod en reroll, alleen `shop`, transactioneel); vooraf
+  besloten: verkochte stenen uitgesloten bij een reroll, lege plaatsen opnieuw getrokken, parameters `count`/`exclude`
+  en `minimumRarity` in de bestaande generatoren; UT-SHOP-04/05/06 en DT-05 op generatorniveau; RunManager, savegame,
+  content, balans, hashes en golden ongewijzigd.
 - **Status:** plan en besluiten akkoord (2026-12-07); besluiten F5-59..F5-67. 5.5-1 gestart na expliciete
   toestemming (2026-12-07); elke volgende substap pas na een afzonderlijk rapport en akkoord.
 
