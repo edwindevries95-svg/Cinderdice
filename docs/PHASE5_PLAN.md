@@ -256,8 +256,11 @@ Na elke stap: volledige CI.
   golden ongewijzigd; 466 tests groen op Linux en macOS (`005885c`, identieke contenthashes). **Goedgekeurd** (2026-12-07): geen extra laadregel voor element-stenen in een aangepaste save, Bloedsteen buiten 5.4-6 (F5-44), baasdekking voldoende tot 5.9.
 - **5.4-7 gereed (Linux, F5-58):** integratie, regressie en documentatie: hele runs met een audit na elke stap
   (INT-RWD-01..05), EX-04 deels over hele runs, onafgebroken = opgeslagen en hervat, crashes op elke schrijfstap,
-  RNG-reproduceerbaarheid en onafhankelijkheid van `rewards`; geen broncode gewijzigd; 473 tests groen op Linux.
-  Definitieve Mac-controle van 5.4 volgt.
+  RNG-reproduceerbaarheid en onafhankelijkheid van `rewards`; geen broncode gewijzigd; 473 tests groen op Linux en macOS
+  (`d818b96`, identieke contenthashes).
+- **Stap 5.4 definitief goedgekeurd** (2026-12-07, 5.4-1 t/m 5.4-7). Open buiten 5.4: `onMovementRoll` (padgoud van de
+  Gouden Steen, `teleport` van de Bloedsteen) krijgt een eigen implementatiestap (F5-44); geen laadregel voor
+  element-stenen in aangepaste saves; issues #12 en #27 buiten scope.
 - **Inhoud:** `RewardGenerator`:
   - goud volgens BALANCING §8.1;
   - gear- en steenkansen;
