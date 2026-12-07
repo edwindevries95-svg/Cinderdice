@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.75
+# CINDERDICE — Test Strategy v1.76
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -68,6 +68,7 @@ uitgevoerd".
 | CV-17 | Gevechtsrecords: vijand (stats binnen de plafonds, ≥ `caps.enemyDiceMin` vijandstenen, traits/stages), baas (fase 1 zonder drempel, dalende `atHPPct`, `addDice`/`addStats`), `gearBase`/`gear` (slot, stats, archetype, ready basis, uniek effect), gezel (`balance.cooldown` ≥ 1, vaardigheid zonder budget) (F4-43..45); een baas vlucht nooit: `custom`-regel op een baas ∈ `BossRules.rules`, geen baas-`traits` (F4-77) | 4 |
 | CV-18 | Argumenten van gevechtseffecten en -condities (gesloten sleutels, bereik, `{sleutel}`/`@pad` oplosbaar, ook in `fallback`); `custom` alleen boss/event/trait met de eigen ID; `subject: "opponent"` alleen bij triggers met één handelende kant (TECH §6.3, F4-21, F4-38..46) | 4 |
 | CV-19 | **Sinds stap 5.4-2 (F5-48):** in elk profiel heeft elk gear-slot (wapen, schild, handschoenen, beenstukken) minstens één ready `gearBase`; anders weigert de validatie de content | 5 |
+| CV-20 | **Gepland voor stap 5.6-4 (F5-78 E1, F5-92):** een ready `event`-record heeft een handler in `EventRules.handlers`, een strikte `event`-payload (pool, opties met sleutel en `goldCost` ≥ 0) met exact de optiesleutels van zijn handler in dezelfde volgorde, en alle getallen die die handler uit `balance` leest; een event zonder handler mag niet ready zijn; de modifier van de Ketenvloek bestaat. Bewijs in 5.6-4: positieve en negatieve varianten plus `EventContentTests` (per event EN-tekst, NL-tekst en spec in één tabel, T5) |
 
 ---
 
@@ -367,6 +368,7 @@ document zijn nog **ontwerp**.
 | v1.11 | 2026-12-03 | Fase 4 stap 7: UT-CMB-01..10, PT-07, PT-08 geslaagd; DT-09..11 met de echte regels |
 | v1.12 | 2026-12-03 | Fase 4 stap 7, aanvullende controle: PT-08 uitgewerkt tot A1–A8 met lokaliseerbare melding; elf extra engine-tests en de ketenhervatting |
 | v1.13 | 2026-12-03 | Fase 4 stap 8: UT-BOSS-01..06 geslaagd; PT-08 met A9 |
+| v1.76 | 2026-12-07 | Stap 5.6-3 op macOS groen bij `9f9296c`; CV-20 en de tests en mutaties van 5.6-4 gedefinieerd (gepland, F5-92; PHASE5_PLAN §5.6.6) |
 | v1.75 | 2026-12-07 | Stap 5.6-2 op macOS groen bij `6b6e6d2`; stap 5.6-3: SV-32 gedefinieerd en geslaagd (`EventSaveTests`), SV-25 en SV-26 uitgebreid |
 | v1.74 | 2026-12-07 | Stap 5.6-2: UT-EVT-06..15 geslaagd op uitkomstniveau (`EventRulesTests`, `EventStreamTests`); issue #43 (F5-90) |
 | v1.73 | 2026-12-07 | Stap 5.6-1: UT-EVT-01..15 gedefinieerd; UT-EVT-01..05 geslaagd (`EventCycleTests`, 16 tests); UT-LINT-01/02 ook over `Events/` |

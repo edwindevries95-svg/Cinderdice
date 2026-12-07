@@ -539,14 +539,21 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
   `thief` en `stolenGold` al nu, de `EnemyFactory` weigert `thief` tot 5.6-6; strikte sleutels; docs van 5.6-2 mee.
 - **5.6-3 gereed (Linux, F5-91):** fase `event`, `pendingEvent`, `eventCycles`, `curses`, `thief` en `stolenGold` in v3
   (additief, optioneel); invarianten, contentcontrole en migratieweigeringen; SV-32 (`EventSaveTests`, 13 tests), SV-25
-  (21 regels erbij), SV-26; mutaties gevangen. Content, balans, hashes, fixtures en golden ongewijzigd; 609 tests groen.
-  5.6-4 pas na afzonderlijke toestemming.
+  (21 regels erbij), SV-26; mutaties gevangen. Content, balans, hashes, fixtures en golden ongewijzigd; 609 tests groen;
+  macOS groen bij `9f9296c` (609/609, documentreferenties 0 fouten, alle contentprofielen gevalideerd, contenthashes
+  ongewijzigd).
+- **Voorstel 5.6-4 beoordeeld** (2026-12-07, F5-92): Engelse teksten (E15) akkoord, met Kaars in het Raam als
+  "A: choose 1 of 2 blessings." en "Engraving Token" voor Graveerteken; T1 optie A (`enemy.thief` blijft stub, stats en
+  `trait.flee` in `scaling.thief`: de gekozen interpretatie van F5-82); T2 optielabels alleen in de desc; T3 NL-notaties
+  blijven staan (issue #44); T4 "Dief ✚" blijft, Engels "Thief" (5.6-6); T5 letterlijke getallen, risico vastgelegd.
+  Definitief uitvoeringsvoorstel: §5.6.6. **Nog geen toestemming voor de uitvoering.**
 
 #### 5.6.1 Afbakening
 - **Erin:** selectie volgens F5-04 (twee cycli, stream `events`); twaalf CORE-events als keuzegraaf (goed: Pelgrim,
   Kaars in het Raam, Vergeten Graf, Zingende Put, Oude Smid, Kraaiengift; slecht: Tolpoort, Ketenvloek, Asregen,
-  Diefstal, Verdorde Zegen, De Scheve Teerling); `tile.omen`, `tile.doom` en `enemy.thief` ready; savegame v3 additief
-  (`eventCycles`, fase `event` met `pendingEvent`, `curses`); balansblok `scaling.thief`.
+  Diefstal, Verdorde Zegen, De Scheve Teerling); `tile.omen` en `tile.doom` ready; savegame v3 additief
+  (`eventCycles`, fase `event` met `pendingEvent`, `curses`); balansblok `scaling.thief` met de Dief-stats en
+  `trait.flee` (`enemy.thief` blijft stub, zoals de Schaduwwacht; F5-92 T1).
 - **Erbuiten:** `event.shadow_grows` (stub tot 5.8, E14); alle EXP-events; minigames (5.7); schaduwen, Schaduwwacht en
   Duelkring (5.8); afrekening en nederlaag buiten gevechten (5.9); Graveertekens uitgeven (E16); nieuwe statistieken;
   wijzigingen van Nederlandse teksten; andere balanswijzigingen dan `scaling.thief`.
@@ -598,7 +605,8 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
   `9d268698dc20dd93…`; nieuw wordt vastgelegd en gecontroleerd. De v2-fixtures blijven ongewijzigd en geven daarna ook
   `balanceHashChanged` bij het laden: vijf assertions in `SaveV2FreezeTests` en `RunManagerTests` filteren die melding
   in 5.6-4 ook weg (toegestaan, F5-87).
-- **Golden:** opnieuw na uitkomstvergelijking (F5-11), alleen hashvelden mogen verschillen.
+- **Golden:** opnieuw na uitkomstvergelijking (F5-11), alleen de hashvelden en de daarvan afgeleide state-SHA's mogen
+  verschillen (precedent F5-75).
 
 #### 5.6.5 Substappen (F5-84)
 Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap zonder akkoord. Bij een onverwachte
@@ -609,10 +617,105 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
 | 5.6-1 | `Events/EventCycle` (puur, `events`, F5-04) | UT-EVT-01..05, mutaties |
 | 5.6-2 | `Events/EventRules` (puur, zonder Dief-gevecht); `blessingOptions` met stream-parameter | UT-EVT-06..15, `rewards` bit-identiek |
 | 5.6-3 | savegame: fase `event`, `pendingEvent`, `eventCycles`, `curses`, `stolenGold` | SV-32, SV-25/26, fixtures byte-identiek, **Mac** |
-| 5.6-4 | content: eventpayload + CV-regel, events en vakjes ready, Engelse teksten (na E15), `enemy.thief` + `scaling.thief`; golden opnieuw | CV alle profielen, hashes vóór/na, **Mac** |
+| 5.6-4 | content: eventpayload + CV-20, events en vakjes ready, Engelse teksten (E15, F5-92), `scaling.thief` (`enemy.thief` blijft stub); golden opnieuw (§5.6.6) | CV alle profielen, hashes vóór/na, **Mac** |
 | 5.6-5 | RunManager: landen, eventacties, vervolg via `reward`/`choice`; integratietests uitgebreid (E17) | UT-RUN-02, DT-05 in de run, **Mac** |
-| 5.6-6 | Dief-gevecht (afnemen, terug + 20, vlucht) en Ketenvloek in de gevechtsstart | grensgevallen F5-86, geen dubbele terugbetaling (hervatten, crash per `WriteStep`), **Mac** |
+| 5.6-6 | Dief-gevecht (afnemen, terug + 20, vlucht; gebouwd uit `scaling.thief`, F5-92) en Ketenvloek in de gevechtsstart; Engelse tekst `enemy.thief` ("Thief") | grensgevallen F5-86, geen dubbele terugbetaling (hervatten, crash per `WriteStep`), **Mac** |
 | 5.6-7 | INT-EVT-01..05, documentatie | **definitieve Mac-controle** |
+
+#### 5.6.6 Uitvoeringsvoorstel 5.6-4 (definitief na F5-92; uitvoering pas na afzonderlijke toestemming)
+- **Engelse teksten (E15, akkoord):** alleen `loc/en.json`, 28 nieuwe sleutels (212 → 240); `loc/nl.json` byte-identiek.
+
+| Record | EN name | EN desc |
+|---|---|---|
+| `event.ash_rain` | Ash Rain | −10% HP. |
+| `event.candle_window` | Candle in the Window | A: choose 1 of 2 blessings. |
+| `event.chain_curse` | Chain Curse | A: cursed for 2 floors (Speed −0.2) · B: pay 50 gold. |
+| `event.crooked_dice` | The Crooked Die | A: a random Strike die loses 1 on its highest face · B: pay 40 gold. |
+| `event.forgotten_grave` | Forgotten Grave | A: gear (uncommon+) · B: dig (50%: a rare die · 50%: −15% HP). |
+| `event.lost_pilgrim` | The Lost Pilgrim | A: heal 20% · B: 30 gold. |
+| `event.old_smith` | Old Smith | A: gear rarity +1 · B: rearrange and engrave one Strike die. |
+| `event.raven_gift` | Raven's Gift | A: 25 gold. |
+| `event.singing_well` | The Singing Well | A: +1 potion charge · B: +1 Engraving Token. |
+| `event.thief` | Theft | A: lose 25% of your gold · B: fight the Thief (win: your gold back + 20). |
+| `event.toll_gate` | Toll Gate | A: pay 30 gold · B: −15% HP. |
+| `event.withered_blessing` | Withered Blessing | A: lose a random blessing · B: −20% HP. |
+| `tile.omen` | Omen | A random good event. |
+| `tile.doom` | Doom | A random bad event. |
+
+  `enemy.thief`, `event.shadow_grows` en `modifier.curse_slow` krijgen geen Engelse tekst (stub; de Dief in 5.6-6).
+- **Contentrecords (alleen het core-pack):** twaalf events stub → ready, design-notities weg, getypeerde payload
+  `event: {pool, options: [{key, goldCost}]}` (geen loc-sleutels per optie, T2) en de getallen in `balance`, exact gelijk
+  aan de specs van 5.6-2 (`EventRulesTests`):
+
+| Event | Pool | Opties (goudkosten) | `balance` |
+|---|---|---|---|
+| `event.lost_pilgrim` | good | a, b | healPct 0.2, gold 30 |
+| `event.candle_window` | good | a | blessings 2 |
+| `event.forgotten_grave` | good | a, b | dieChance 0.5, hpLossPct 0.15 |
+| `event.singing_well` | good | a, b | potionCharges 1, tokens 1 |
+| `event.old_smith` | good | a, b | — |
+| `event.raven_gift` | good | a | gold 25 |
+| `event.toll_gate` | bad | a (30), b | hpLossPct 0.15 |
+| `event.chain_curse` | bad | a, b (50) | floors 2 |
+| `event.ash_rain` | bad | a | hpLossPct 0.1 |
+| `event.thief` | bad | a, b | goldLossPct 0.25 |
+| `event.withered_blessing` | bad | a, b | hpLossPct 0.2 |
+| `event.crooked_dice` | bad | a, b (40) | — |
+
+  `tile.omen` en `tile.doom` stub → ready (geen payload; het bord plaatst ze al, het landen doet tot 5.6-5 niets, dus
+  geen bord- of uitkomstwijziging). Ongewijzigd stub: `enemy.thief` (T1), `enemy.shadow_warden`, `event.shadow_grows`
+  (E14), `modifier.curse_slow`. Ready-aantallen: core 77 → 91, expanded en lab 115 → 129.
+- **Code:** `event` in de getypeerde soorten van de `ContentValidator` met een strikte payload-parser (onbekende sleutel,
+  ontbrekende pool, negatieve `goldCost` → fout); **CV-20** (nieuw): een ready event heeft een handler in
+  `EventRules.handlers`, exact die optiesleutels in die volgorde en alle getallen die zijn handler leest; een event
+  zonder handler mag niet ready zijn; `EventRules.chainCurseModifier` bestaat. `EventRules.contentSpec` leest de spec
+  uit het record (`nil` voor stub of zonder payload). `BalanceConfig.Scaling.Thief` (`statMult`, `def`, `evasion`,
+  `speed`, `die`, `dice`, `traits`); de `EnemyFactory` gebruikt het pas in 5.6-6 en weigert `thief` tot dan (F5-91).
+- **Balans (`balance.json`, alleen toegevoegd):**
+  `scaling.thief = {statMult 0.8, def 0, evasion 0.15, speed 1.3, die "die.enemy.d6", dice 2, traits ["trait.flee"]}`,
+  met een `_note` zoals `scaling.shadow`. Geen bestaande waarde wijzigt; `balance.expanded.json` en `balance.lab.json`
+  byte-identiek. `def` is een absolute basiswaarde (CATALOG "Def: 0"), anders dan `scaling.shadow.defAdd` (+1 op het
+  gemiddelde). **Open voor 5.6-6 (niet in 5.6-4 beslist):** of de verdiepings- en Stage-stappen van Def (en HP/ATK) op
+  de Dief gelden zoals bij de Schaduwwacht; dit wordt vóór 5.6-6 voorgelegd.
+- **Hashes, vóór (exact):** content core `004b2023f6e57d10aaa186df37475e34355d31828df64ec8361a76cf06321ae6`, expanded
+  `174eaec631bd42963b23e971b80e12fe0e292d06bc2a04b451455c4bcad30ac2`, lab (vastgelegd bij de start van de uitvoering);
+  balans core `65e2ee8ddf3df5e2be2286f26729554f8ac34fb34990e63ce0ccb9f0928d198c`, expanded
+  `9d268698dc20dd93b2250635d394d605ca96cf488b628cfbbec68d5608ae39ff`. **Na:** alle contenthashes en de balanshashes
+  van core en expanded (en lab, dat de basis erft) veranderen één keer; de nieuwe waarden komen exact in F5-93.
+- **Golden (F5-11):** eerst een volledige uitkomstvergelijking oud ↔ nieuw van `dt12_fights`, `int05_matrix` en
+  `run_v2_continuation`; alleen `balanceHash`, `contentHash`, `hashes` en de daarvan afgeleide state-SHA's mogen
+  verschillen. Pas als die vergelijking volledig groen is: `cinder-tool make-golden` (`CINDER_WRITE_GOLDEN` ongezet).
+  Bij elk ander verschil: onmiddellijk stoppen, issue, geen regeneratie. Daarna de golden-SHA-pins in SV-32
+  (`test_SV_32_existingFixturesAndGoldensAreByteIdentical`) bijwerken (gemelde testwijziging; de fixture-pins blijven).
+- **De vijf aangepaste tests (F5-87):** de helper `withoutContentChanges` filtert ook `.balanceHashChanged`; dat raakt
+  alleen `SaveV2FreezeTests` (drie assertions) en `RunManagerTests` (twee assertions). Vooraf leg ik de volledige
+  meldingslijst van die vijf plekken vast; na de wijziging mag die alleen `balanceHashChanged` erbij hebben. Een
+  helpertest bewijst dat precies `contentHashChanged` en `balanceHashChanged` wegvallen en elke andere melding blijft.
+  De overige tests met een expliciete `balanceHashChanged` (zelfgemaakte varianten) blijven ongewijzigd.
+- **Overige testaanpassingen (gemeld):** in `EventSaveTests` wordt "pending event zonder uitvoerbare optie" herschreven
+  met een contentvariant waarin het event stub is (de weigering blijft getest) en wordt "fase `event` niet speelbaar vóór
+  5.6-5" een geladen, geldige save in fase `event` met `legalActions() == []`; ready-aantallen in `ContentPackTests` en
+  `CombatSchemaTests`.
+- **Nieuwe tests:** `EventContentTests` (per event de verwachte EN-tekst, de ongewijzigde NL-tekst en de verwachte spec
+  in één tabel: tekst en payload kunnen niet los van elkaar veranderen, T5); CV-20 positief en negatief (handler
+  ontbreekt, sleutels, volgorde, ontbrekend getal, `shadow_grows` ready); de payload-parser (onbekende sleutel,
+  negatieve kosten); `scaling.thief` in core, expanded en lab gelijk aan F5-82 met `traits == ["trait.flee"]` en
+  `trait.flee` ready; de Dief: `enemy.thief` stub en in geen enkele vijandpool van een Stage in alle profielen;
+  EN-dekking van de veertien records; `nl.json` byte-identiek (SHA-pin).
+- **Fixtures:** alle v2-fixtures, `run_v2_migrated_v3.json` en `run_v3_fields.txt` byte-identiek (bestaande pins en
+  `cmp`); geen fixture wordt opnieuw gemaakt; de DT_13-receptcontrole slaat zichzelf over zoals nu.
+- **Controles:** volledige Linux-CI (`Tools/ci_fast.sh`: build zonder waarschuwingen, alle tests, testinventaris,
+  documentreferenties, contentvalidatie core/expanded/lab met 0 fouten en het exacte aantal waarschuwingen, catalogus);
+  `cmp` op `nl.json`, de balans-overlays en de fixtures; de golden-uitkomstvergelijking.
+- **Mutaties** (back-up in de scratchpad, herstel met `cmp` gecontroleerd): M1 één event stub; M2 een EN-tekst gewijzigd
+  of verwijderd; M3 Tolpoort-kosten 30 → 31; M4 optievolgorde verwisseld; M5 CV-20 uit (een CV-20-test moet falen);
+  M6 pool verwisseld; M7 `scaling.thief.evasion` gewijzigd; M8 `trait.flee` uit `scaling.thief.traits`; M9 de Dief in
+  een Stage-pool; M10 de hash-filter alleen op content; M11 de hash-filter filtert ook een andere melding; M12
+  `contentSpec` geeft `nil`; M13 `shadow_grows` ready; M14 een getal in `balance` gewijzigd zonder de tekst.
+- **Docs:** README, DECISION_LOG (F5-93: uitvoering en de nieuwe hashes), TEST_STRATEGY, TECHNICAL_ARCHITECTURE, dit plan,
+  DEVELOPMENT_ROADMAP en BALANCING (`scaling.thief`, risico T5).
+- **Risico's:** een onverwacht golden-verschil (stoppen); tekst en balans uit de pas bij een latere balanswijziging (T5,
+  afgedekt door `EventContentTests`); de Dief als stub vraagt in 5.6-6 een bouwpad zonder contentrecord-stats.
 
 ### 5.7 Minigames
 - **Inhoud:** Fortuinrad, Bouwveld (⌊som/2⌋ bakens, 1–5, max 10), Eenentwintig (inzet 0/20/40; geest tot ≥ 17; ×2/×3).

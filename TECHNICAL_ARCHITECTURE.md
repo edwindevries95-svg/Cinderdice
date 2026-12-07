@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.57
+# CINDERDICE — Technische Architectuur v1.58
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -335,7 +335,13 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   (`modifier`, `floorsLeft` 1…2) en `CombatState.Encounter.thief` met `stolenGold`; strikte sleutels; invarianten in
   `SaveDocument`, contentcontrole in `RunContentCheck` (een opgeslagen event zonder uitvoerbare optie met de actuele
   content is incompatibel; tot de parser in 5.6-4 heeft geen record een spec); `legalActions()` geeft in fase `event` en
-  in een Dief-gevecht tijdelijk `[]`; de `EnemyFactory` weigert `thief` tot 5.6-6.
+  in een Dief-gevecht tijdelijk `[]`; de `EnemyFactory` weigert `thief` tot 5.6-6. macOS groen bij `9f9296c`.
+- **Stap 5.6-4 (gepland, F5-92; nog geen toestemming):** `event` wordt een getypeerde soort met payload
+  `{pool, options: [{key, goldCost}]}` (optielabels alleen in de desc), getallen in de `balance` van het record;
+  `EventRules.contentSpec` leest die payload; CV-20 houdt content en `EventRules.handlers` gelijk.
+  `BalanceConfig.Scaling.Thief` (`statMult`, `def` absoluut, `evasion`, `speed`, `die`, `dice`, `traits`) draagt de
+  Dief-stats en `trait.flee`; `enemy.thief` blijft stub (zoals de Schaduwwacht) en staat dus in geen Stage-pool; de
+  `EnemyFactory` bouwt hem pas in 5.6-6. Details: PHASE5_PLAN §5.6.6.
 - **Nog niet:** de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
 
@@ -953,6 +959,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.58 | §5.1 stap 5.6-3 op macOS groen; stap 5.6-4 gepland: eventpayload, CV-20, `Scaling.Thief` (F5-92) |
 | v1.57 | §5.1 stap 5.6-3: savegame voor events (F5-91) |
 | v1.56 | §5.1 stap 5.6-2: `Events/EventRules` (F5-89, F5-90) |
 | v1.55 | §5.1 stap 5.6-1: `Events/EventCycle` (F5-88) |
