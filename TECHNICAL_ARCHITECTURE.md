@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.31
+# CINDERDICE — Technische Architectuur v1.32
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -260,6 +260,9 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   F5-39..F5-41), `lines` (primair, dan bonus zonder teruglegging in `StatKey`-volgorde), `amountMilli` (BALANCING §6,
   `Milli.from`, volle precisie van `stageFactor^0,6`). `availableUniques` is leeg tot Fase 7 (F5-41). CV-19 in
   `ContentValidator.validateGearSlots`.
+- **Stap 5.4-3 (gereed):** `Rewards/DieDropFactory` (intern, puur): `pool` (ready held-stenen, `unlock: default`,
+  ruleset, ContentID-volgorde) en `options` (hoogstens twee: per optie `drawRarity`, legendarisch → zeldzaam, zoeken
+  omlaag en dan omhoog zonder trekking, één `nextInt` per gevonden steen, F5-42/F5-50).
 - **Nog niet:** de implementatie van de beloningen (5.4) en de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
 
@@ -875,6 +878,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.32 | §5.1 stap 5.4-3: `Rewards/DieDropFactory` |
 | v1.31 | §5.1 stap 5.4-2: `Rewards/GearFactory`, CV-19 |
 | v1.30 | §5.1 stap 5.4-1: `Rewards/RewardRules` |
 | v1.29 | §5.1 stap 5.4: gear-, steen- en keuzeregels (F5-39..F5-43), vaste kandidaatvolgorde |

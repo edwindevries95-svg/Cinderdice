@@ -3,7 +3,7 @@
 Status: **plan v2.1, goedgekeurd** · 2026-12-04 (ontwerp van Fase 5 akkoord; O-20 → F5-12). Plan v1 is als uitgangspunt goedgekeurd. v2 verwerkt O-18 → F5-07 en
 O-19 → F5-08, en legt de technische voorstellen vast (F5-09..F5-11). Daarnaast voegt v2 per stap de acceptatietests en
 foutscenario's toe. **Voortgang:** stap 5.1 (bord en beweging, F5-13) gereed en goedgekeurd (Linux en macOS, 376 tests). Stap 5.2 (RunManager, savegame v3, v2-kopie; F5-14..F5-17) gereed en goedgekeurd (Linux en macOS, 397 tests). Stap 5.3 (eenvoudige vakjes en Bloedpad; F5-18..F5-26) gereed en goedgekeurd (Linux en macOS, 412 tests; macOS met `Tools/ci_fast.sh` bij `8527454`). Elke volgende stap begint pas na de macOS-controle van de vorige. **Tussendoor:** CI-versnelling (F5-27): `Tools/ci_fast.sh` is goedgekeurd als standaard-CI (Linux en macOS groen, 412/412, identieke contenthashes; op de Mac 44 s).
-Besluiten: DECISION_LOG §3.3 (F5-01..F5-51; F5-31..F5-51 horen bij stap 5.4).
+Besluiten: DECISION_LOG §3.3 (F5-01..F5-52; F5-31..F5-52 horen bij stap 5.4).
 Basis: DEVELOPMENT_ROADMAP (Fase 5), GAME_DESIGN §3, §4, §8–§10, CONTENT_CATALOG §1, §2, §11, BALANCING §8, §9,
 TECHNICAL_ARCHITECTURE §5.1, §7.1, §9, TEST_STRATEGY, en de code van Fase 2–4 (`Packages/CinderCore`).
 
@@ -238,6 +238,8 @@ Na elke stap: volledige CI.
   uitkomstvergelijking (alleen hashvelden anders); nieuwe contenthashes, balanshashes gelijk; 426 tests groen.
   **Goedgekeurd** (2026-12-07): macOS groen bij `47f7d37` (426/426, identieke contenthashes, golden-tests groen;
   simulatie met `sim_compare.py` 7 van 7 binnen ±2 %).
+- **5.4-3 gereed (Linux, F5-52):** `Rewards/DieDropFactory` (steenpool en steenopties volgens F5-42/F5-50);
+  UT-RWD-05/10; contenthashes en golden ongewijzigd; 433 tests groen.
 - **Inhoud:** `RewardGenerator`:
   - goud volgens BALANCING §8.1;
   - gear- en steenkansen;

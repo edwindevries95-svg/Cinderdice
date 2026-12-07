@@ -348,4 +348,172 @@ final class RewardTests: XCTestCase {
         XCTAssertEqual(try items(0x54_0050), try items(0x54_0050))
         XCTAssertNotEqual(try items(0x54_0050), try items(0x54_0051))
     }
+
+    // MARK: UT-RWD-10 — die drops (F5-42, F5-47, F5-50)
+
+    var dice: DieDropFactory { DieDropFactory(database: db, balance: balance) }
+
+    func test_UT_RWD_10_poolIsDefaultUnlockReadyHeroDice() throws {
+        XCTAssertEqual(dice.pool(.core).map(\.id), ["die.blessed", "die.blood", "die.bone", "die.broken", "die.gold", "die.iron", "die.mirror"])
+        XCTAssertEqual(dice.pool(.core).map(\.rarity), [.uncommon, .uncommon, .common, .common, .uncommon, .common, .rare])
+        let expanded = try PackLoader.load(profile: .expanded).database
+        let pool = DieDropFactory(database: expanded, balance: balance).pool(.expanded)
+        XCTAssertEqual(pool.map(\.id), ["die.ash", "die.blessed", "die.blood", "die.bone", "die.broken", "die.ember", "die.frost",
+                                        "die.gold", "die.iron", "die.lead", "die.mirror", "die.pilgrim", "die.storm", "die.thorn",
+                                        "die.windrunner"])
+        for c in pool {
+            let def = try XCTUnwrap(expanded[c.id])
+            XCTAssertTrue(def.isReady && def.isHeroDie, "\(c.id)")
+            XCTAssertEqual(def.unlock?.type, .default, "\(c.id)")
+        }
+        // Other unlocks never enter: Kroon (winStage), Kompas, Ster, Ziel (ascension), …
+        for id: ContentID in ["die.crown", "die.compass", "die.star", "die.soul", "die.twin", "die.echo"] {
+            XCTAssertFalse(pool.contains { $0.id == id }, "\(id)")
+        }
+        // Path dice are allowed (F5-42 d).
+        XCTAssertTrue(pool.contains { $0.id == "die.pilgrim" } && pool.contains { $0.id == "die.windrunner" })
+        // The ruleset decides: without `elements` no Sintel, Vorst or Storm.
+        var noElements = Ruleset.expanded
+        noElements.flags.remove(.elements)
+        let reduced = DieDropFactory(database: expanded, balance: balance).pool(noElements).map(\.id)
+        XCTAssertFalse(reduced.contains("die.ember") || reduced.contains("die.frost") || reduced.contains("die.storm"))
+        XCTAssertEqual(reduced.count, pool.count - 3)
+    }
+
+    func test_UT_RWD_10_searchOrder() {
+        XCTAssertEqual(DieDropFactory.searchOrder(from: .common), [.common, .uncommon, .rare, .legendary])
+        XCTAssertEqual(DieDropFactory.searchOrder(from: .uncommon), [.uncommon, .common, .rare, .legendary])
+        XCTAssertEqual(DieDropFactory.searchOrder(from: .rare), [.rare, .uncommon, .common, .legendary])
+        XCTAssertEqual(DieDropFactory.searchOrder(from: .legendary), [.legendary, .rare, .uncommon, .common])
+    }
+
+    /// Replays `options` on a copy of the stream: per option one rarity draw (legendary → rare), the search without
+    /// draws, one index draw when a stone is found.
+    func expectedOptions(floor: Int, pool: [DieDropFactory.Candidate], _ rng: inout SeededRNG) throws -> [ContentID] {
+        let row = try RewardRules.rarityRow(floor: floor, balance: balance)
+        var out: [ContentID] = []
+        for _ in 0..<2 {
+            var rarity = RewardRules.rarityOrder[rng.weightedIndex([row.common, row.uncommon, row.rare, row.legendary])]
+            if rarity == .legendary { rarity = .rare }
+            for r in DieDropFactory.searchOrder(from: rarity) {
+                let stones = pool.filter { $0.rarity == r && !out.contains($0.id) }
+                if stones.isEmpty { continue }
+                out.append(stones[rng.nextInt(upperBound: stones.count)].id)
+                break
+            }
+        }
+        return out
+    }
+
+    func test_UT_RWD_10_drawOrderTwoDifferentOptionsOnlyRewards() throws {
+        let expanded = try PackLoader.load(profile: .expanded).database
+        let factory = DieDropFactory(database: expanded, balance: balance)
+        var run = try RunFactory.newRun(runID: SaveSchemaTests.runID, seed: RunSeed(0x54_0010), ruleset: .expanded,
+                                        stage: "stage.gravefields", meta: .empty, database: expanded, balance: balance)
+        let pool = factory.pool(run.ruleset)
+        var pathSeen = Set<ContentID>()
+        for i in 0..<2000 {
+            let floor = i % 10 + 1
+            var copy = run.rng.state(of: .rewards)
+            let expected = try expectedOptions(floor: floor, pool: pool, &copy)
+            let before = others(run.rng, except: .rewards)
+            let options = try factory.options(floor: floor, &run)
+            XCTAssertEqual(options, expected, "draw \(i)")
+            XCTAssertEqual(options.count, 2)
+            XCTAssertNotEqual(options[0], options[1], "two different options")
+            XCTAssertEqual(run.rng.state(of: .rewards), copy, "same number of draws")
+            XCTAssertEqual(others(run.rng, except: .rewards), before, "only stream rewards draws")
+            pathSeen.formUnion(options.filter { $0 == "die.pilgrim" || $0 == "die.windrunner" })
+        }
+        XCTAssertEqual(pathSeen, ["die.pilgrim", "die.windrunner"], "path dice are offered")
+    }
+
+    /// The first option follows `rarityByFloor` (legendary counted as rare); its pools are never empty in core.
+    func test_UT_RWD_10_rarityFollowsTheFloor() throws {
+        var run = try newRun(seed: 0x54_0101)
+        let rarityOf = Dictionary(uniqueKeysWithValues: dice.pool(.core).map { ($0.id, $0.rarity) })
+        let n = 30_000
+        for floor in [1, 10] {
+            let row = try RewardRules.rarityRow(floor: floor, balance: balance)
+            var counts: [Rarity: Int] = [:]
+            for _ in 0..<n { counts[rarityOf[try dice.options(floor: floor, &run)[0]]!, default: 0] += 1 }
+            XCTAssertNil(counts[.legendary])
+            let observed = [counts[.common] ?? 0, counts[.uncommon] ?? 0, counts[.rare] ?? 0]
+            let expected = [row.common, row.uncommon, row.rare + row.legendary].map { $0 * Double(n) }
+            let chi = chiSquare(observed, expected)
+            XCTAssertLessThan(chi, 13.82, "floor \(floor): χ² \(chi) (df 2, p = 0.001), \(observed)")
+        }
+    }
+
+    /// Empty rarities: first lower, then higher; a lapsed option draws nothing more (F5-50).
+    func test_UT_RWD_10_emptyPoolsAndLapsedOptions() throws {
+        typealias C = DieDropFactory.Candidate
+        let floor = 7   // 25/40/28/7: every rarity can be drawn
+        func check(_ pool: [C], seed: UInt64, _ verify: ([ContentID], Int, Int) -> Void) throws {
+            var run = try newRun(seed: seed)
+            for _ in 0..<300 {
+                var copy = run.rng.state(of: .rewards)
+                let expected = try expectedOptions(floor: floor, pool: pool, &copy)
+                let options = try dice.options(floor: floor, pool: pool, &run)
+                XCTAssertEqual(options, expected)
+                XCTAssertEqual(run.rng.state(of: .rewards), copy)
+                verify(options, Set(options).count, options.count)
+            }
+        }
+        // Only rare stones: every drawn rarity ends on rare (common/uncommon search upward).
+        try check([C(id: "die.r1", rarity: .rare), C(id: "die.r2", rarity: .rare)], seed: 1) { options, unique, count in
+            XCTAssertEqual(count, 2); XCTAssertEqual(unique, 2)
+        }
+        // Only common stones: rare and uncommon search downward.
+        try check([C(id: "die.c1", rarity: .common), C(id: "die.c2", rarity: .common), C(id: "die.c3", rarity: .common)], seed: 2) { options, unique, count in
+            XCTAssertEqual(count, 2); XCTAssertEqual(unique, 2)
+        }
+        // One stone: the second option lapses.
+        try check([C(id: "die.only", rarity: .uncommon)], seed: 3) { options, _, _ in XCTAssertEqual(options, ["die.only"]) }
+        // An empty pool: no options at all.
+        try check([], seed: 4) { options, _, _ in XCTAssertEqual(options, []) }
+
+        // Exact draw counts on an empty pool: two rarity draws, nothing else.
+        var run = try newRun(seed: 5)
+        var rng = run.rng.state(of: .rewards)
+        _ = rng.nextDouble(); _ = rng.nextDouble()
+        XCTAssertEqual(try dice.options(floor: floor, pool: [], &run), [])
+        XCTAssertEqual(run.rng.state(of: .rewards), rng, "a lapsed option causes no extra draw")
+        // One stone: two rarity draws and one index draw (also with a single candidate, F5-47).
+        rng = run.rng.state(of: .rewards)
+        _ = rng.nextDouble(); _ = rng.nextInt(upperBound: 1); _ = rng.nextDouble()
+        XCTAssertEqual(try dice.options(floor: floor, pool: [C(id: "die.only", rarity: .common)], &run), ["die.only"])
+        XCTAssertEqual(run.rng.state(of: .rewards), rng)
+    }
+
+    /// The order of the search for a drawn uncommon, step by step (F5-50 example).
+    func test_UT_RWD_10_searchFromUncommonGoesDownThenUp() throws {
+        typealias C = DieDropFactory.Candidate
+        // A seed whose first rarity draw at floor 1 is uncommon.
+        var seed: UInt64 = 0
+        var run = try newRun()
+        repeat {
+            seed += 1
+            run = try newRun(seed: seed)
+            var probe = run
+            if try RewardRules.drawRarity(floor: 1, &probe, balance: balance) == .uncommon { break }
+        } while seed < 1000
+        func first(_ pool: [C]) throws -> ContentID? { var r = run; return try dice.options(floor: 1, pool: pool, &r).first }
+        XCTAssertEqual(try first([C(id: "die.u", rarity: .uncommon), C(id: "die.c", rarity: .common), C(id: "die.r", rarity: .rare)]), "die.u")
+        XCTAssertEqual(try first([C(id: "die.c", rarity: .common), C(id: "die.r", rarity: .rare)]), "die.c", "lower first")
+        XCTAssertEqual(try first([C(id: "die.r", rarity: .rare), C(id: "die.l", rarity: .legendary)]), "die.r", "then higher")
+        XCTAssertEqual(try first([C(id: "die.l", rarity: .legendary)]), "die.l", "up to legendary")
+        XCTAssertNil(try first([C(id: "die.m", rarity: .mythic)]), "outside the four rarities of rarityByFloor")
+    }
+
+    // MARK: UT-RWD-05 — reproducible die options
+
+    func test_UT_RWD_05_sameStateSameDieOptions() throws {
+        func options(_ seed: UInt64) throws -> [[ContentID]] {
+            var run = try newRun(seed: seed)
+            return try (0..<300).map { try dice.options(floor: $0 % 10 + 1, &run) }
+        }
+        XCTAssertEqual(try options(0x54_0105), try options(0x54_0105))
+        XCTAssertNotEqual(try options(0x54_0105), try options(0x54_0106))
+    }
 }

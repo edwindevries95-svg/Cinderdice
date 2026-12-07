@@ -1,0 +1,64 @@
+import Foundation
+
+// DieDropFactory (Fase 5 step 5.4-3; BALANCING §8.1, F5-42, F5-47, F5-50): the options of a die drop of a normal
+// fight ("kies 1 uit 2"), as ContentIDs in draw order. Every draw comes from the stream `rewards`. Not wired into the
+// run yet: the RewardGenerator (5.4-4) calls `options` only after a die drop (F5-38).
+//
+// Per option: one rarity draw (`drawRarity`); legendary becomes rare. The pool of that rarity, without the stones
+// already offered, is searched first; when it is empty the next lower rarity, and so on; when all lower ones are empty
+// the next higher rarity above the drawn one, and so on (F5-50). Searching draws nothing. A stone found is drawn
+// uniformly from its rarity in ContentID order, also when it is the only candidate (F5-47). When no rarity has a stone
+// left, the option lapses without any further draw.
+
+struct DieDropFactory {
+    let database: ContentDatabase
+    let balance: BalanceConfig
+
+    /// "Kies 1 uit 2" (GAME_DESIGN §5.6, F5-42 c): at most two different options.
+    static let optionCount = 2 // lint: allow the "1 uit 2" of a normal fight (F5-42); no BalanceConfig key (F5-49)
+
+    /// A stone of the pool with its rarity.
+    struct Candidate: Equatable, Sendable {
+        let id: ContentID
+        let rarity: Rarity
+    }
+
+    /// The drop pool (F5-42 a, d): ready hero dice with `unlock: default` that the ruleset allows, in ContentID order.
+    /// Enemy and system dice are never hero dice; path dice (Pelgrimsteen, Windloper) are included.
+    func pool(_ ruleset: Ruleset) -> [Candidate] {
+        database.ready(.die).compactMap { def in
+            guard def.isHeroDie, def.unlock?.type == .default, def.requires.isSubset(of: ruleset.flags),
+                  let rarity = def.rarity else { return nil }
+            return Candidate(id: def.id, rarity: rarity)
+        }
+    }
+
+    /// The options of a die drop on `floor` (F5-42, F5-50).
+    func options(floor: Int, _ run: inout RunState) throws -> [ContentID] {
+        try options(floor: floor, pool: pool(run.ruleset), &run)
+    }
+
+    /// The same with a given pool (in ContentID order), so the search over empty rarities can be tested directly.
+    func options(floor: Int, pool: [Candidate], _ run: inout RunState) throws -> [ContentID] {
+        var offered: [ContentID] = []
+        for _ in 0..<Self.optionCount {
+            var rarity = try RewardRules.drawRarity(floor: floor, &run, balance: balance)
+            if rarity == .legendary { rarity = .rare }   // dice have no legendary rarity (F5-42 b)
+            for candidate in Self.searchOrder(from: rarity) {
+                let stones = pool.filter { $0.rarity == candidate && !offered.contains($0.id) }
+                guard !stones.isEmpty else { continue }
+                offered.append(stones[run.rng.with(.rewards) { $0.nextInt(upperBound: stones.count) }].id)
+                break
+            }
+        }
+        return offered
+    }
+
+    /// The rarities in search order from `rarity` (F5-50): itself, then lower down to common, then higher upward.
+    /// Example: uncommon → uncommon, common, rare, legendary.
+    static func searchOrder(from rarity: Rarity) -> [Rarity] {
+        let all = RewardRules.rarityOrder
+        guard let index = all.firstIndex(of: rarity) else { return [] }
+        return Array(all[...index].reversed()) + Array(all[(index + 1)...])
+    }
+}
