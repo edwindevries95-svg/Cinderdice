@@ -88,6 +88,34 @@ extension RunState {
             }
         }
 
+        // v3 (step 5.4-5, F5-34): an offered reward refers to ready content the ruleset allows. The gear is a ready gear
+        // base with a slot, a rarity a drop can have (`RewardRules.rarityOrder`), known stats and, when the base has a
+        // primary stat, that stat as its first line (F5-40). Die options are ready hero dice. The values are kept as
+        // saved: nothing is recomputed from the current BalanceConfig, so a balance change never refuses the reward.
+        // A record that is no longer ready makes the save incompatible (P-1, F5-34 K2).
+        if let reward = pendingReward {
+            if let gear = reward.gear {
+                record(gear.defID, "reward gear", kinds: [.gearBase])
+                if let def = database[gear.defID] {
+                    if !def.requires.isSubset(of: ruleset.flags) { v.append("reward gear \(gear.defID) is not allowed by the ruleset") }
+                    if def.gearBaseData?.slot == nil { v.append("reward gear \(gear.defID) has no gear slot") }
+                    if let primary = def.gearBaseData?.primary, gear.lines.first?.stat != primary {
+                        v.append("reward gear \(gear.defID) does not start with its primary stat \(primary)")
+                    }
+                }
+                if !RewardRules.rarityOrder.contains(gear.rarity) { v.append("reward gear rarity \(gear.rarity.rawValue) cannot drop") }
+                for line in gear.lines where StatKey(rawValue: line.stat) == nil { v.append("reward gear line of unknown stat '\(line.stat)'") }
+                for affix in gear.affixes { record(affix, "reward gear affix") }
+            }
+            for id in reward.dieOptions ?? [] {
+                record(id, "reward die option", kinds: [.die])
+                if let def = database[id] {
+                    if !def.isHeroDie { v.append("reward die option \(id) is not a hero die") }
+                    if !def.requires.isSubset(of: ruleset.flags) { v.append("reward die option \(id) is not allowed by the ruleset") }
+                }
+            }
+        }
+
         for key in budget.counts.keys.sorted() {
             v += budgetViolations(key, budget.counts[key]!, database)
         }

@@ -245,6 +245,8 @@ Na elke stap: volledige CI.
   volledige trekvolgorde in `rewards`); UT-RWD-03/04/05/06/10; contenthashes en golden ongewijzigd; 439 tests groen.
   **Goedgekeurd** (2026-12-07); de RunManager moet in 5.4-6 strikt bewaken dat alleen een gewonnen `normal`-gevecht
   de generator aanroept; generatortest op Stage 2–4 zodra die ready zijn.
+- **5.4-5 gereed (Linux, F5-54):** fase `reward` met `pendingReward` in savegame v3 (invarianten, laadcontrole zonder
+  herberekening, P-1, manipulatie); SV-25/26/30; `run_v2_migrated_v3.json` byte-identiek; 449 tests groen. Mac-controle volgt.
 - **Inhoud:** `RewardGenerator`:
   - goud volgens BALANCING §8.1;
   - gear- en steenkansen;

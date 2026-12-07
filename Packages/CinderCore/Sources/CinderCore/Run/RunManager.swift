@@ -141,6 +141,8 @@ public struct RunManager: Sendable {
             if session.isEnded { return [.finishCombat] }
             if let decision = session.pendingDecision { return decision.options.map { .combatDecide(option: $0) } }
             return [.combatStep]
+        case .reward:
+            return []   // the reward actions follow in step 5.4-6 (F5-43)
         case .victory, .defeat:
             return []
         }

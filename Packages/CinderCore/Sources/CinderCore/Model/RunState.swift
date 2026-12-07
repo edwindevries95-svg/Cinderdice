@@ -165,6 +165,17 @@ public struct PendingChoice: Codable, Equatable, Sendable {
     public init(kind: Kind, tile: Int, options: [ContentID] = []) { self.kind = kind; self.tile = tile; self.options = options }
 }
 
+/// v3 (step 5.4-5, F5-31): a combat reward waiting for the player's choice (phase `reward`). It holds the drawn values
+/// as they are (F5-34): the gear offer as a concrete `GearInstance` and the die options as ContentIDs in draw order.
+/// Never gold: that was granted in `finishCombat` already (F5-32). Loading draws and computes nothing.
+public struct PendingReward: Codable, Equatable, Sendable {
+    /// The gear offer; nil without a gear drop, or once the gear choice is made (F5-43: gear first, then the die).
+    public var gear: GearInstance?
+    /// The die options in draw order; nil without a die drop with options.
+    public var dieOptions: [ContentID]?
+    public init(gear: GearInstance? = nil, dieOptions: [ContentID]? = nil) { self.gear = gear; self.dieOptions = dieOptions }
+}
+
 public struct HeirloomLoadout: Codable, Equatable, Sendable {
     public var slot: Int
     public var defID: ContentID
@@ -220,9 +231,9 @@ public struct RunStatistics: Codable, Equatable, Sendable {
 }
 
 /// Phase of the run state machine (F5-09: a string enum; a phase with data has its own optional field, like `combat`).
-/// v3 adds `movementPreview` (with `pendingMove`, step 5.2) and `choice` (with `pendingChoice`, step 5.3); later Fase 5
-/// steps add theirs (F5-14: v3 grows until step 5.11).
-public enum RunPhase: String, Codable, Sendable { case awaitingRoll, movementPreview, choice, combat, victory, defeat }
+/// v3 adds `movementPreview` (with `pendingMove`, step 5.2), `choice` (with `pendingChoice`, step 5.3) and `reward` (with
+/// `pendingReward`, step 5.4-5); later Fase 5 steps add theirs (F5-14: v3 grows until step 5.11).
+public enum RunPhase: String, Codable, Sendable { case awaitingRoll, movementPreview, choice, reward, combat, victory, defeat }
 
 // MARK: RunState
 
@@ -253,6 +264,8 @@ public struct RunState: Codable, Equatable, Sendable {
     public var pendingMove: PendingMove?
     /// v3 (step 5.3): the choice a tile offers; set exactly in phase `choice`.
     public var pendingChoice: PendingChoice?
+    /// v3 (step 5.4-5): the combat reward waiting for a choice; set exactly in phase `reward` (F5-31).
+    public var pendingReward: PendingReward?
     public var nextDieIID: Int
     /// EXPANSION module state by extension ID (TECH §3.2); unknown or missing blobs load as defaults.
     public var extensions: [String: JSONValue]

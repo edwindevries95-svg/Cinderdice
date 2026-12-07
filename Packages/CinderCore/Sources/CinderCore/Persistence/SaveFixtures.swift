@@ -192,7 +192,8 @@ public enum SaveFixtures {
     /// frozen `run_v2.json` (F4-80). Savegame v3 only adds fields to v2 (F5-05, F5-14), so this is the v3 payload with
     /// version 2. Only for fixtures and tests that need a save as a player from before step 5.2 has it.
     public static func runV2Envelope(_ run: RunState, appVersion: String = appVersion, savedAt: Date = savedAt) throws -> Data {
-        precondition(run.board.shopIndex == nil && run.pendingMove == nil && run.phase != .movementPreview, "not a v2 run")
+        precondition(run.board.shopIndex == nil && run.pendingMove == nil && run.pendingReward == nil
+                     && run.phase != .movementPreview && run.phase != .reward, "not a v2 run")
         var payload = try JSONValue.encode(run)
         payload["schemaVersion"] = 2
         return SaveEnvelope(kind: .run, schemaVersion: 2, appVersion: appVersion, contentHash: run.envelopeContentHash,

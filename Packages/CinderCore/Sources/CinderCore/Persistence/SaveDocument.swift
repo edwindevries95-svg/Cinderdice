@@ -90,6 +90,24 @@ extension RunState: SaveDocument {
             case .crucible: if !choice.options.isEmpty { v.append("a crucible choice with options") }
             }
         }
+        // v3 (step 5.4-5, F5-31): a combat reward is pending exactly in phase `reward` and offers something: gear, die
+        // options or both. Die options are different and at most `DieDropFactory.optionCount` (F5-42 c); a gear offer
+        // names each stat once with a positive amount. Nothing is recomputed (F5-34).
+        if (phase == .reward) != (pendingReward != nil) { v.append("phase \(phase.rawValue) with\(pendingReward == nil ? "out" : "") a pending reward") }
+        if let reward = pendingReward {
+            if reward.gear == nil && reward.dieOptions == nil { v.append("a pending reward without gear or die options") }
+            if let options = reward.dieOptions {
+                if options.isEmpty { v.append("a pending reward with an empty list of die options") }
+                if options.count > DieDropFactory.optionCount { v.append("\(options.count) die options > \(DieDropFactory.optionCount)") }
+                if Set(options).count != options.count { v.append("a pending reward with a repeated die option") }
+            }
+            if let gear = reward.gear {
+                let stats = gear.lines.map(\.stat)
+                if Set(stats).count != stats.count { v.append("reward gear names a stat twice") }
+                for line in gear.lines where line.amountMilli <= 0 { v.append("reward gear line \(line.stat) is not positive") }
+                if Set(gear.affixes).count != gear.affixes.count { v.append("reward gear with a repeated affix") }
+            }
+        }
         if board.tiles.isEmpty {
             if board.position != 0 { v.append("board position \(board.position) without tiles") }
             if board.shopIndex != nil { v.append("a Smous index without tiles") }

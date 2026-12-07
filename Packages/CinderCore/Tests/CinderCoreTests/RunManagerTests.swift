@@ -256,7 +256,7 @@ final class RunManagerTests: XCTestCase {
         var withoutVersion = migrated, v2WithoutVersion = v2
         withoutVersion["schemaVersion"] = nil; v2WithoutVersion["schemaVersion"] = nil
         XCTAssertEqual(withoutVersion, v2WithoutVersion)
-        XCTAssertEqual(Set(RunMigrations.v2ToV3Changes.map(\.path)), ["board.shopIndex", "pendingMove", "pendingChoice", "phase"])
+        XCTAssertEqual(Set(RunMigrations.v2ToV3Changes.map(\.path)), ["board.shopIndex", "pendingMove", "pendingChoice", "pendingReward", "phase"])
 
         // The whole chain v1 → v3 works too.
         let v1 = try SaveEnvelope.parse(try bundled("saves/run_v1.json")).payload
@@ -270,6 +270,8 @@ final class RunManagerTests: XCTestCase {
                                ("pendingMove", { (p: inout JSONValue) in p["pendingMove"] = ["roll": 1] }),
                                ("pendingChoice", { (p: inout JSONValue) in p["pendingChoice"] = ["kind": "crucible"] }),
                                ("choice", { (p: inout JSONValue) in p["phase"] = "choice" }),
+                               ("pendingReward", { (p: inout JSONValue) in p["pendingReward"] = ["dieOptions": ["die.bone"]] }),
+                               ("reward", { (p: inout JSONValue) in p["phase"] = "reward" }),
                                ("shopIndex", { (p: inout JSONValue) in p["board"]?["shopIndex"] = 3 }),
                                ("board", { (p: inout JSONValue) in p["board"] = "x" })] {
             var bad = v2

@@ -73,6 +73,7 @@ final class SaveV2FreezeTests: XCTestCase {
         "board.shopIndex": "a v2 run has no generated board; the first board step sets it (F5-10, F5-16, SV-27)",
         "pendingChoice": "a fight in progress has no tile choice; filled in phase choice (step 5.3, BoardTileTests)",
         "pendingMove": "a fight in progress has no movement preview; filled in phase movementPreview (UT-RUN-01, SV-29)",
+        "pendingReward": "a fight in progress has no reward waiting for a choice; filled in phase reward (step 5.4-5, RewardSaveTests)",
         "combat.enemy.traits": "bosses have no traits (F4-77, CV-03); [ContentID] as in hero.blessings",
         "combat.enemySide.modifiers[].roundsLeft": "a boss only has permanent phase modifiers; the same TimedModifier is timed in combat.hero.modifiers[]",
         "combat.enemySide.modifiers[].source.iid": "the source of a phase modifier is the boss record, not a die; iid is filled in combat.hero.modifiers[]",
@@ -147,6 +148,9 @@ final class SaveV2FreezeTests: XCTestCase {
         run.board.shopIndex = 3
         run.pendingMove = PendingMove(roll: run.combat!.lastRolls.hero!.roll)
         run.pendingChoice = PendingChoice(kind: .blessing, tile: 4, options: ["bless.sun"])
+        run.pendingReward = PendingReward(gear: GearInstance(defID: "gearBase.spear", rarity: .uncommon, affixes: ["affix.any"],
+                                                             lines: [GearLine(stat: "speed", amountMilli: 1200)]),
+                                          dieOptions: ["die.bone", "die.mirror"])
         return run
     }
 

@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.33
+# CINDERDICE — Technische Architectuur v1.34
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -268,6 +268,9 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   `rewards`: gear-kans, steenkans, gear-details na een gear-drop, steenopties na een steendrop (F5-38). Verdieping en
   Stage uit de run (`run.floor`, `stageData.order`). Kent geen goud toe (dat doet `finishCombat` in 5.4-6); trekt op een
   kopie die pas bij succes de run vervangt.
+- **Stap 5.4-5 (gereed):** fase `reward` met `RunState.pendingReward` (`PendingReward`: optioneel `gear` als
+  `GearInstance`, optioneel `dieOptions`; geen goud; F5-31, F5-54). Invarianten in `SaveDocument`, laadcontrole in
+  `RunContentCheck` zonder herberekening uit de BalanceConfig (F5-34); `legalActions()` is in fase `reward` nog leeg (5.4-6).
 - **Nog niet:** de implementatie van de beloningen (5.4) en de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
 
@@ -737,7 +740,8 @@ ander pad muteert `ProfileState` tijdens een run.
   verandert alleen `schemaVersion`; het v2-bord blijft tot `beginRun` (F5-16). v3 groeit tijdens Fase 5 additief
   (`schema/run_v3_fields.txt`, SV-25) en wordt in stap 5.11 bevroren. `make-fixtures` schrijft `run_v2.json` nog steeds
   met het v2-recept (`SaveFixtures.runV2Envelope`), zodat de bevroren fixture herstelbaar blijft; een v3-referentiefixture
-  volgt bij het bevriezen. Golden migratie: `saves/run_v2_migrated_v3.json` (SV-26).
+  volgt bij het bevriezen. Golden migratie: `saves/run_v2_migrated_v3.json` (SV-26). Sinds stap 5.3 ook `pendingChoice`
+  (fase `choice`), sinds stap 5.4-5 `pendingReward` (fase `reward`, F5-54); de golden migratie bleef byte-identiek.
 - **Het bewaarde origineel (F5-08, stap 5.2):** slaagt een load van een run **met een migratie**, dan bewaart
   `SaveManager` exact de gelezen bytes (uit primair, `.tmp` of `.bak`) als `<naam>.v<oude versie>` (voor een v2-save
   `active_run.json.v2`): `writeDurably` naar `<kopie>.tmp`, dan een harde link die nooit overschrijft, het tijdelijke
@@ -883,6 +887,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.34 | §5.1 stap 5.4-5, §9 savegame v3: fase `reward` en `pendingReward` |
 | v1.33 | §5.1 stap 5.4-4: `Rewards/RewardGenerator` |
 | v1.32 | §5.1 stap 5.4-3: `Rewards/DieDropFactory` |
 | v1.31 | §5.1 stap 5.4-2: `Rewards/GearFactory`, CV-19 |
