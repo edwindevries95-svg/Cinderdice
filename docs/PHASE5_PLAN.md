@@ -598,6 +598,9 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
   schrijfstappen, alle twaalf events, nooit dubbel), INT-EVT-05 (streamonafhankelijkheid per stap) en DT-05 voor events;
   mutaties M1–M12 gevangen; 642 tests. Productiecode, content, balans, hashes, golden, fixtures en schema ongewijzigd. Stap 5.6 is
   daarmee op Linux afgerond; de definitieve Mac-controle volgt. Een volgende stap pas na afzonderlijke toestemming.
+- **`819eaca` (5.6-7) op macOS groen** (2026-12-08): 642/642, gelijk aan Linux (testinventaris 642, identieke
+  contenthashes, catalogus 387 ID's zonder problemen, geen compilerwaarschuwingen); de definitieve Mac-controle is gedaan
+  en stap 5.6 is afgerond. 5.7 pas na afzonderlijke toestemming.
 
 #### 5.6.1 Afbakening
 - **Erin:** selectie volgens F5-04 (twee cycli, stream `events`); twaalf CORE-events als keuzegraaf (goed: Pelgrim,

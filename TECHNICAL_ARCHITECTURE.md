@@ -369,7 +369,7 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   `EnemyFactory.start` een `TimedModifier` zonder looptijd in `combat.hero.modifiers` (bron `modifier.curse_slow`):
   bewaard met het gevecht, dus een lopend gevecht houdt zijn stats (R-4, F5-86 c); `StatusSystem.modifiers` voegt voor
   de status `curse_slow` niets toe als die wijziger er al is (niet stapelen). Geen schemawijziging.
-- **Stap 5.6-7 (gereed, Linux, F5-97):** alleen tests, geen architectuurwijziging. INT-EVT-04 bevestigt dat een eventstap één atomair opgeslagen stap is (een crash geeft de stap ervoor of erna, nooit dubbel); INT-EVT-05 en DT-05 bevestigen dat `events` geen andere stream voedt en dat een eventkeuze van geen andere stream afhangt.
+- **Stap 5.6-7 (gereed, Linux, F5-97):** alleen tests, geen architectuurwijziging. INT-EVT-04 bevestigt dat een eventstap één atomair opgeslagen stap is (een crash geeft de stap ervoor of erna, nooit dubbel); INT-EVT-05 en DT-05 bevestigen dat `events` geen andere stream voedt en dat een eventkeuze van geen andere stream afhangt. Linux en macOS groen bij `819eaca` (642/642).
 - **Nog niet:** de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
 
