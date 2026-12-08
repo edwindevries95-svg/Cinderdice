@@ -575,6 +575,8 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
   fixtures en golden ongewijzigd. Nummering (besloten 2026-12-08, F5-95, optie A): INT-EVT-01..03 horen bij 5.6-5
   (`EventIntegrationTests`); de oorspronkelijke reservering INT-EVT-01..05 voor 5.6-7 is daarmee aangepast, 5.6-7 gaat
   verder vanaf INT-EVT-04. 5.6-6 pas na afzonderlijke toestemming.
+- **`9e27c8a` (5.6-5) op macOS groen** (2026-12-08): 632/632, gelijk aan Linux; 5.6-5 afgerond. 5.6-6 pas na
+  afzonderlijke toestemming.
 
 #### 5.6.1 Afbakening
 - **Erin:** selectie volgens F5-04 (twee cycli, stream `events`); twaalf CORE-events als keuzegraaf (goed: Pelgrim,

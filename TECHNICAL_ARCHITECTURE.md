@@ -356,7 +356,8 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   geschreven of ververst, afgeteld bij elke Poort-passage die de verdieping verhoogt; nog zonder gevechtseffect). Nieuwe
   `RunEvent`s: `eventStarted`, `eventChosen`, `curseApplied`, `cursesCountedDown`. De Smeltkroes heeft een smalle bron
   voor fase `event`: `EngravingSource.event` en `rearrange`/`curse` in fase `event`; de rest blijft op het bord. De schets
-  in §5.1 (`event(EventState)`) is in de code fase `event` met `pendingEvent` (F5-78 E2).
+  in §5.1 (`event(EventState)`) is in de code fase `event` met `pendingEvent` (F5-78 E2). Linux en macOS groen bij
+  `9e27c8a` (632/632).
 - **Nog niet:** de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
 
