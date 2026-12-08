@@ -79,11 +79,17 @@ public struct BalanceConfig: Codable, Equatable, Sendable {
         public struct Shadow: Codable, Equatable, Sendable {
             public var statMult: Double, defAdd: Int, evasion: Double, speed: Double, die: String, dice: Int
         }
+        /// De Dief (CATALOG §3.1, F5-82, F5-92 T1): built from the Stage pool average like the Schaduwwacht, but with an
+        /// absolute Def and its own traits (`trait.flee`); `enemy.thief` stays a stub and is in no Stage pool. The
+        /// `EnemyFactory` uses this from step 5.6-6.
+        public struct Thief: Codable, Equatable, Sendable {
+            public var statMult: Double, def: Int, evasion: Double, speed: Double, die: String, dice: Int, traits: [String]
+        }
         /// Kampioen (CATALOG §3.1, F4-61): a Stage enemy, stronger, with one die more.
         public struct Champion: Codable, Equatable, Sendable { public var statMult: Double, extraDice: Int }
         public var stageFactor: [Double], enemyHPPerFloor: Double, enemyATKPerFloor: Double
         public var enemyATKStageExponent: Double, enemyDefFloorStep: Int, enemyDefPerStage: Int, traitPerFloor: Double
-        public var eliteStatMult: Double, shadow: Shadow, champion: Champion, boss: Boss
+        public var eliteStatMult: Double, shadow: Shadow, thief: Thief, champion: Champion, boss: Boss
     }
     public struct Drops: Codable, Equatable, Sendable {
         public struct RarityRow: Codable, Equatable, Sendable {
@@ -313,6 +319,9 @@ extension BalanceConfig {
         try require((1...caps.critDmg).contains(enemy.critDmg), "enemy.critDmg outside 1…caps.critDmg")
         try require(suddenDeath.startRound >= 1 && suddenDeath.bossStartRound >= 1 && suddenDeath.stepPct >= 0,
                     "suddenDeath rounds ≥ 1 and stepPct ≥ 0")
+        let thief = scaling.thief
+        try require(thief.statMult > 0 && thief.def >= 0 && (0...1).contains(thief.evasion) && thief.speed > 0 && thief.dice >= 1,
+                    "scaling.thief: statMult and speed > 0, def ≥ 0, evasion within 0–1, dice ≥ 1")
     }
 
     static func read(_ url: URL) throws -> JSONValue {

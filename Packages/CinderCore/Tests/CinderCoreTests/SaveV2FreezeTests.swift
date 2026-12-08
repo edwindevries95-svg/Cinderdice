@@ -224,10 +224,12 @@ final class SaveV2FreezeTests: XCTestCase {
     }
 
     func test_drinkAndSkipResumeExactly() throws {
-        // The harness requires loads without notes; the frozen fixture keeps the content hash it was made with, so it is
-        // stamped with today's content first (since step 5.3 ready tiles changed the hash; nothing else differs, R-6).
+        // The harness requires loads without notes; the frozen fixture keeps the content and balance hashes it was made
+        // with, so it is stamped with today's first (since step 5.3 ready tiles changed the content hash, since step 5.6-4
+        // `scaling.thief` the balance hash; nothing else differs, R-6, F5-87, issue #45).
         var run = try loadFixture().document
         run.contentHash = database.contentHash
+        run.balanceHash = balance.hash
         let (problems, decisions) = try harness.verifyDecisions(run, directory: dir.appendingPathComponent("decisions"))
         XCTAssertEqual(problems, [])
         XCTAssertGreaterThanOrEqual(decisions, 1)

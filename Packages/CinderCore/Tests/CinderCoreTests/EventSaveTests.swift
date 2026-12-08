@@ -65,6 +65,14 @@ final class EventSaveTests: XCTestCase {
         return run
     }
 
+    /// The content with `events` back as stubs (no event spec, F5-91), the hash unchanged: the real content is not touched.
+    func stubbed(_ events: [ContentID]) -> ContentDatabase {
+        var defs = db.definitions
+        for id in events { defs[id]!.status = .stub }
+        return ContentDatabase(profile: db.profile, packs: db.packs, definitions: defs, localization: db.localization,
+                               locOrigin: db.locOrigin, tags: db.tags, deprecated: db.deprecated, contentHash: db.contentHash)
+    }
+
     /// A board run with both cycles and a curse: valid with the content (no event is pending).
     func cycledRun() throws -> RunState {
         var run = try boardRun()
@@ -76,7 +84,7 @@ final class EventSaveTests: XCTestCase {
     }
 
     /// A Thief fight in progress on the board (encounter thief with `stolenGold`); the enemy is a ready enemy, because
-    /// `enemy.thief` follows in 5.6-4.
+    /// `enemy.thief` stays a stub and is built from `scaling.thief` in 5.6-6 (F5-92 T1).
     func thiefRun(stolen: Int) throws -> RunState {
         var run = try boardRun()
         try EnemyFactory(database: db, balance: balance).start(&run, enemy: "enemy.ash_wraith", encounter: .normal)
@@ -110,8 +118,8 @@ final class EventSaveTests: XCTestCase {
             XCTAssertEqual(decoded, run, label)
             XCTAssertEqual(try JSONValue.encode(decoded).canonicalString(), json.canonicalString(), label)
 
-            // A pending event cannot pass the content check before 5.6-4 (no event spec), so it is loaded without
-            // content here; the other states with it.
+            // A pending event is loaded without content here (written in 5.6-3, when it had no event spec yet; the content
+            // check of a pending event has its own tests); the other states with it.
             let content = run.pendingEvent == nil
             let m = manager(label.replacingOccurrences(of: " ", with: "-"))
             try m.save(run, as: saveName)
@@ -187,7 +195,8 @@ final class EventSaveTests: XCTestCase {
 
     // MARK: SV-32 — the existing saves stay as they are
 
-    /// Condition 1: every save fixture and golden file keeps its bytes (SHA-256 taken at 6b6e6d2, before this step), and
+    /// Condition 1: every save fixture and golden file keeps its bytes (SHA-256 taken at 6b6e6d2, before step 5.6-3; the
+    /// golden files regenerated in step 5.6-4 after the outcome comparison, F5-11: only hashes and state SHAs differ), and
     /// the v2 fixtures load without any of the new fields; the migrated golden encodes to its own bytes again.
     func test_SV_32_existingFixturesAndGoldensAreByteIdentical() throws {
         let pinned: [String: String] = [
@@ -197,9 +206,9 @@ final class EventSaveTests: XCTestCase {
             "saves/run_v2.json": "a673da2eb1a5ae16a5b7b4be1c68f0b8ed72296fa7891cc0d850bd218a680ee7",
             "saves/run_v2_migrated_v3.json": "66931d73c9d35156213bd0f687704ea05ba07d0a12bc58a3ca6a38c0da140d11",
             "saves/settings_v1.json": "782ea2c97e5247cf2199ef5d3909673409fa187dd292f28a5d5ab5289ca72fc0",
-            "golden/dt12_fights.json": "8cb77dc8b49db5874e09c5ca5efee6976d6c0d931c1886d5be9d5dc604be6db0",
-            "golden/int05_matrix.json": "3f8a864185d0c5e7f64017d0c7182bf4bf9de1e75a348b0b7fb48157ed3fd657",
-            "golden/run_v2_continuation.json": "2bb24783c8a02a5d9828f5d58da31989e6eb961919fa97945c4e27642123e93c",
+            "golden/dt12_fights.json": "8bb72a0e32e496e84d4292126e58ada50858c21fc9ff9b1d9ff8235bff12d263",
+            "golden/int05_matrix.json": "8df78f55f12370fe845f2abcb6e8825713dbcdb3d6c77393a8c4a320999d6089",
+            "golden/run_v2_continuation.json": "34681f4473574e58664c3af6f61ed2afb685f4b38d21c119987f4f13d829d5c9",
         ]
         for (path, sha) in pinned { XCTAssertEqual(SHA256.hex(try bundled(path)), sha, path) }
         for (name, sha) in SaveFixtures.frozen { XCTAssertEqual(pinned["saves/\(name)"], sha, name) }
@@ -269,7 +278,7 @@ final class EventSaveTests: XCTestCase {
             let direct = bad.invariantViolations()
             XCTAssertTrue(direct.contains { $0.contains(expected) }, "\(label): \(direct)")
 
-            // Through the SaveManager: without content for a pending event (it has no spec before 5.6-4), else with it.
+            // Through the SaveManager: without content for a pending event (as written in 5.6-3), else with it.
             let content = ok.pendingEvent == nil
             let m = manager(label.replacingOccurrences(of: " ", with: "-"))
             try m.save(ok, as: saveName)
@@ -287,8 +296,9 @@ final class EventSaveTests: XCTestCase {
 
     // MARK: SV-32 — content checks and the executable option (V2)
 
-    /// Before 5.6-4 no event record has a spec: every saved pending event, of every handled event in both pools and both
-    /// nodes, is incompatible through the SaveManager and refused by the RunManager, so a run can never get stuck in it.
+    /// A pending event whose record has no spec (here: a content variant with the event as a stub again): every handled
+    /// event in both pools and both nodes is incompatible through the SaveManager and refused by the RunManager, so a run
+    /// can never get stuck in it (F5-91 V2). With the real content (since 5.6-4) the same event is valid.
     func test_SV_32_aPendingEventWithoutAnExecutableOptionIsIncompatible() throws {
         let events = EventRules.handlers.keys.sorted()
         XCTAssertEqual(events.count, 12)
@@ -297,22 +307,25 @@ final class EventSaveTests: XCTestCase {
                 let pool: EventPool = ["event.lost_pilgrim", "event.candle_window", "event.forgotten_grave", "event.singing_well",
                                        "event.old_smith", "event.raven_gift"].contains(id) ? .good : .bad
                 let run = try eventRun(pool, id, engrave: node)
-                let content = run.contentViolations(database: db, balance: balance)
+                // Since step 5.6-4 the real content can execute it; a content in which it is a stub again cannot.
+                XCTAssertEqual(run.contentViolations(database: db, balance: balance), [], "\(id): valid with the real content")
+                let stub = stubbed([id])
+                let content = run.contentViolations(database: stub, balance: balance)
                 XCTAssertTrue(content.contains { $0.contains("\(id) has no event spec in the content, so no option can be executed (F5-91)") },
                               "\(id): \(content)")
-                XCTAssertThrowsError(try RunManager(run: run, database: db, balance: balance), "\(id)") { error in
+                XCTAssertThrowsError(try RunManager(run: run, database: stub, balance: balance), "\(id)") { error in
                     guard case .invalidRun(let problems)? = error as? RunManager.Error else { return XCTFail("\(error)") }
                     XCTAssertTrue(problems.contains { $0.contains("F5-91") }, "\(problems)")
                 }
                 let m = manager("\(id)-\(node)")
                 try m.save(run, as: saveName)
                 // Only this file: no valid backup, so loading refuses the save as incompatible; the file is kept.
-                XCTAssertThrowsError(try m.load(RunState.self, from: saveName, database: db, balance: balance), "\(id)") {
+                XCTAssertThrowsError(try m.load(RunState.self, from: saveName, database: stub, balance: balance), "\(id)") {
                     XCTAssertTrue("\($0)".contains("is intact but cannot be read by this version"), "\($0)")
                     XCTAssertTrue("\($0)".contains("F5-91"), "\($0)")
                 }
                 XCTAssertTrue(FileManager.default.fileExists(atPath: m.url(saveName).path), "\(id): the primary is kept")
-                XCTAssertThrowsError(try RunManager.resume(from: m, database: db, balance: balance), "\(id)")
+                XCTAssertThrowsError(try RunManager.resume(from: m, database: stub, balance: balance), "\(id)")
             }
         }
     }
@@ -353,8 +366,9 @@ final class EventSaveTests: XCTestCase {
         let otherOptions = EventSpec(id: crooked.id, pool: .bad, options: [.init(key: "a", goldCost: 0)], numbers: [:])
         XCTAssertTrue(check(run, otherOptions, readyDB).contains { $0.contains("cannot be executed with the current content") })
 
-        // The record: not ready (the real content), unknown, not an event.
-        XCTAssertTrue(check(run, crooked, db).contains("pending event: event.crooked_dice is not ready (stub)"))
+        // The record: not ready (a content variant with the event as a stub; the real content is ready since 5.6-4),
+        // unknown, not an event.
+        XCTAssertTrue(check(run, crooked, stubbed(["event.crooked_dice"])).contains("pending event: event.crooked_dice is not ready (stub)"))
         var unknown = run
         unknown.pendingEvent!.event = "event.nowhere"
         XCTAssertTrue(check(unknown, nil, readyDB).contains("pending event: unknown content ID event.nowhere"))
@@ -579,16 +593,17 @@ final class EventSaveTests: XCTestCase {
         XCTAssertEqual(try RunState.phase(after: .defeat, encounter: .thief), .defeat)
     }
 
-    /// Until 5.6-5 the phase `event` is not played: before 5.6-4 every pending event is refused when loading (no event
-    /// spec, so no executable option; F5-91), so the RunManager never holds one. The `event` case of `legalActions` is
-    /// then unreachable with the real content; it is reached from 5.6-4 on and replaced in 5.6-5.
-    func test_SV_32_thePhaseEventIsNotPlayableBefore5_6_5() throws {
+    /// Until 5.6-5 the phase `event` is not played. Since 5.6-4 a pending event of the real content is valid: the save
+    /// loads, directly and through the SaveManager, but the RunManager offers no action in phase `event` (replaced in 5.6-5).
+    func test_SV_32_thePhaseEventLoadsButIsNotPlayableBefore5_6_5() throws {
         let run = try eventRun()
-        XCTAssertThrowsError(try RunManager(run: run, database: db, balance: balance)) {
-            guard case .invalidRun(let problems)? = $0 as? RunManager.Error else { return XCTFail("\($0)") }
-            XCTAssertTrue(problems.contains("pending event: event.ash_rain is not ready (stub)"), "\(problems)")
-            XCTAssertTrue(problems.contains("pending event: event.ash_rain has no event spec in the content, so no option can be executed (F5-91)"), "\(problems)")
-        }
+        let direct = try RunManager(run: run, database: db, balance: balance)
+        XCTAssertEqual(direct.legalActions(), [])
+        let saved = manager("phase-event")
+        try saved.save(run, as: saveName)
+        let loaded = try XCTUnwrap(try saved.load(RunState.self, from: saveName, database: db, balance: balance))
+        XCTAssertEqual(loaded.document, run)
+        XCTAssertEqual(try RunManager(run: loaded.document, database: db, balance: balance).legalActions(), [])
         // No step of the RunManager leads into the phase `event`: over a run of board steps it never appears.
         var m = try RunManager(run: try boardRun(seed: 0x56_0399), database: db, balance: balance)
         for _ in 0..<40 {

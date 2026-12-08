@@ -219,6 +219,18 @@
       "die": "die.enemy.d6",
       "dice": 3
     },
+    "thief": {
+      "_note": "CATALOG enemy.thief: Stage average x0.8 HP/ATK, Def 0, Eva 0.15, Speed 1.3, d6 x2, trait.flee (F5-82, F5-92 T1)",
+      "statMult": 0.8,
+      "def": 0,
+      "evasion": 0.15,
+      "speed": 1.3,
+      "die": "die.enemy.d6",
+      "dice": 2,
+      "traits": [
+        "trait.flee"
+      ]
+    },
     "champion": {
       "_note": "CATALOG enemy.champion: a Stage enemy x1.25 HP/ATK, one die more (F4-61)",
       "statMult": 1.25,

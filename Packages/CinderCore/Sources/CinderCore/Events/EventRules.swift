@@ -5,8 +5,8 @@ import Foundation
 // choices in phase `event` and turns an `EventOutcome` into the next phase; the chain curse and the thief's fight are
 // applied in 5.6-3/5.6-6.
 //
-// - The numbers come from an `EventSpec` (F5-89 P1): until the content parser of 5.6-4 only the tests build one, with
-//   the catalog values (CATALOG §11). Every number is read from the spec, none is written here.
+// - The numbers come from an `EventSpec` (F5-89 P1): since step 5.6-4 parsed from the event record (`contentSpec`,
+//   CATALOG §11; CV-20 keeps record and handler in line). Every number is read from the spec, none is written here.
 // - HP (F5-79 E5): a percentage of max HP (the StatModifierStack, as the Poort heal), rounded once half away from
 //   zero; an event never brings the hero below 1 HP; a heal stops at max HP.
 // - Gold (F5-79 E6): a gold cost makes an option illegal when the hero has less; "25 %" is of the current gold,
@@ -86,8 +86,8 @@ struct EventRules {
     /// The only stream of the event effects (F5-78 E3).
     static let stream: RNGStream = .events
 
-    /// The option keys of every event with a handler, in catalog order (the CV rule of 5.6-4 checks the records
-    /// against this, F5-78 E1). `event.shadow_grows` stays a stub until 5.8 (F5-83 E14).
+    /// The option keys of every event with a handler, in catalog order (CV-20 checks the records against this,
+    /// F5-78 E1). `event.shadow_grows` stays a stub until 5.8 (F5-83 E14).
     static let handlers: [ContentID: [String]] = [
         "event.lost_pilgrim": ["a", "b"],
         "event.candle_window": ["a"],
@@ -103,14 +103,36 @@ struct EventRules {
         "event.crooked_dice": ["a", "b"],
     ]
 
-    /// The spec of an event record as the content gives it (F5-89 P1). The parser of the `event` payload follows in step
-    /// 5.6-4; until then no record has a spec, so no saved event can be executed and a pending event makes the save
-    /// incompatible (F5-91, V2).
+    /// The `balance` numbers each handler reads (CV-20 checks the records against this, F5-92). Counts are in
+    /// `wholeNumbers`; every other number is a fraction.
+    static let numbers: [ContentID: [String]] = [
+        "event.lost_pilgrim": ["healPct", "gold"],
+        "event.candle_window": ["blessings"],
+        "event.forgotten_grave": ["dieChance", "hpLossPct"],
+        "event.singing_well": ["potionCharges", "tokens"],
+        "event.old_smith": [],
+        "event.raven_gift": ["gold"],
+        "event.toll_gate": ["hpLossPct"],
+        "event.chain_curse": ["floors"],
+        "event.ash_rain": ["hpLossPct"],
+        "event.thief": ["goldLossPct"],
+        "event.withered_blessing": ["hpLossPct"],
+        "event.crooked_dice": [],
+    ]
+    static let wholeNumbers: Set<String> = ["gold", "blessings", "potionCharges", "tokens", "floors"]
+
+    /// The spec of a ready event record as the content gives it (F5-89 P1, step 5.6-4): pool and options from its
+    /// `event` payload, the numbers from its `balance`. A stub, a record of another kind or one without a valid payload
+    /// has no spec, so a saved event of it cannot be executed and makes the save incompatible (F5-91, V2).
     static func contentSpec(_ id: ContentID, in database: ContentDatabase) -> EventSpec? {
-        nil
+        guard let def = database[id], def.kind == .event, def.isReady, let data = def.eventData else { return nil }
+        return EventSpec(id: id, pool: data.pool,
+                         options: data.options.map { EventSpec.Option(key: $0.key, goldCost: $0.goldCost) },
+                         numbers: def.balance.compactMapValues(\.doubleValue))
     }
 
-    /// The modifier of the Ketenvloek (F5-81).
+    /// The Ketenvloek and its modifier (F5-81).
+    static let chainCurse: ContentID = "event.chain_curse"
     static let chainCurseModifier: ContentID = "modifier.curse_slow"
 
     var crucible: Crucible { Crucible(database: database, balance: balance) }

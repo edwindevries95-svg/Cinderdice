@@ -553,9 +553,15 @@ final class RunManagerTests: XCTestCase {
 }
 
 extension Array where Element == SaveManager.Note {
-    /// The notes without the content-hash warning: the frozen v2 fixture keeps the content hash it was made with, so
-    /// every content step (e.g. tiles becoming ready in step 5.3) adds that warning on load (R-6, a warning only).
+    /// The notes without the content- and balance-hash warnings: the frozen v2 fixture keeps the hashes it was made
+    /// with, so every content step (e.g. tiles becoming ready in step 5.3) and the balance change of step 5.6-4
+    /// (`scaling.thief`, F5-82, F5-87) add those warnings on load (R-6, warnings only). Every other note stays.
     var withoutContentChanges: [SaveManager.Note] {
-        filter { if case .contentHashChanged = $0 { return false }; return true }
+        filter {
+            switch $0 {
+            case .contentHashChanged, .balanceHashChanged: return false
+            default: return true
+            }
+        }
     }
 }

@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Implemented in Fase 2: CV-01..CV-12 and CV-14; Fase 3: CV-15 (die mechanics) and CV-16 (combinations); Fase 4:
 /// CV-17 (enemies, bosses, gear, pets) and CV-18 (arguments of combat effects and conditions); Fase 5: CV-19 (a ready
-/// gear base per slot). CV-13 (defence
+/// gear base per slot) and CV-20 (event records and their handlers). CV-13 (defence
 /// warning) needs the strike formula and follows in Fase 4 step 5. `ready` records are checked strictly; `stub` records only for identity, pack, tags and a Dutch name.
 public struct ContentValidator: Sendable {
     public let database: ContentDatabase
@@ -99,6 +99,9 @@ public struct ContentValidator: Sendable {
 
         // CV-17: combat records
         out += validateCombatRecord(def)
+
+        // CV-20: events
+        if def.kind == .event { out += validateEvent(def) }
 
         // CV-05: placeholders
         out += validatePlaceholders(def)
@@ -300,6 +303,8 @@ public struct ContentValidator: Sendable {
         for phase in def.bossData?.phases ?? [] {
             if case .placeholder(let k) = phase.atHPPct { used.insert(k) }
         }
+        // The numbers an event handler reads are used by the system, not by a placeholder (CV-20).
+        if def.kind == .event { used.formUnion(EventRules.numbers[def.id] ?? []) }
         var textUsed = Set<String>()
         for key in locKeys(of: def) {
             for lang in Language.allCases { textUsed.formUnion(Self.placeholders(in: database.localization[lang]?[key.key] ?? "")) }
@@ -359,7 +364,7 @@ public struct ContentValidator: Sendable {
         case .die(let d): ids += d.faces.compactMap(\.special)
         case .enemy(let d): ids += d.dice + d.traits + d.stages
         case .stage(let d): ids.append(d.boss)
-        case .face, .combo, .pet, .gearBase: break
+        case .face, .combo, .pet, .gearBase, .event: break
         case .boss(let d): ids += d.dice + d.phases.flatMap(\.addDice)
         case .gear(let d): ids.append(d.base)
         case .untyped(let v): ids += (v?.allStrings ?? []).filter(ContentID.looksLikeReference).map { ContentID($0) }
@@ -576,6 +581,38 @@ extension ContentValidator {
 
         default:
             break
+        }
+        return out
+    }
+}
+
+// MARK: Fase 5: events
+
+extension ContentValidator {
+    /// CV-20 (F5-78 E1, F5-92): a ready event has a handler in `EventRules`, exactly the option keys of that handler in
+    /// the same order, and every number that handler reads in its `balance` (a count as a whole number ≥ 0, a fraction
+    /// between 0 and 1). An event without a handler may not be ready (`event.shadow_grows` until step 5.8). The Ketenvloek
+    /// needs its modifier.
+    func validateEvent(_ def: ContentDefinition) -> [ContentDiagnostic] {
+        var out: [ContentDiagnostic] = []
+        func err(_ m: String) { out.append(ContentDiagnostic(.error, "CV-20", id: def.id, file: def.file, m)) }
+        guard def.isReady else { return out }
+        guard let keys = EventRules.handlers[def.id], let numbers = EventRules.numbers[def.id] else {
+            err("a ready event needs a handler in EventRules; this event has none, so it must stay a stub"); return out
+        }
+        if let data = def.eventData, data.options.map(\.key) != keys {
+            err("event.options are \(data.options.map(\.key)), but the handler expects \(keys) in this order")
+        }
+        for name in numbers {
+            guard let value = def.balance[name] else { err("the handler reads balance.\(name), which is missing"); continue }
+            if EventRules.wholeNumbers.contains(name) {
+                if !(value.intValue.map { $0 >= 0 } ?? false) { err("balance.\(name) must be a whole number ≥ 0") }
+            } else if !(value.doubleValue.map { (0...1).contains($0) } ?? false) {
+                err("balance.\(name) must be a fraction between 0 and 1")
+            }
+        }
+        if def.id == EventRules.chainCurse, database[EventRules.chainCurseModifier]?.kind != .modifier {
+            err("the Ketenvloek needs '\(EventRules.chainCurseModifier)' as a modifier")
         }
         return out
     }

@@ -63,19 +63,11 @@
   {
     "id": "tile.doom",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:tile.doom.name",
     "description": "loc:tile.doom.desc",
     "origin": "H",
-    "tags": [],
-    "design": {
-      "catalogSection": "2",
-      "Naam": "Onheil",
-      "Pack": "core",
-      "Herkomst": "[H] type",
-      "Plaats": "zijde",
-      "Effect (exact)": "Een willekeurig slecht event (§11)."
-    }
+    "tags": []
   },
   {
     "id": "tile.duel_ring",
@@ -149,19 +141,11 @@
   {
     "id": "tile.omen",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:tile.omen.name",
     "description": "loc:tile.omen.desc",
     "origin": "H",
-    "tags": [],
-    "design": {
-      "catalogSection": "2",
-      "Naam": "Voorteken",
-      "Pack": "core",
-      "Herkomst": "[H] type",
-      "Plaats": "zijde",
-      "Effect (exact)": "Een willekeurig goed event (§11)."
-    }
+    "tags": []
   },
   {
     "id": "tile.quiet_road",

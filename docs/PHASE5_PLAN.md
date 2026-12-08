@@ -546,7 +546,14 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
   "A: choose 1 of 2 blessings." en "Engraving Token" voor Graveerteken; T1 optie A (`enemy.thief` blijft stub, stats en
   `trait.flee` in `scaling.thief`: de gekozen interpretatie van F5-82); T2 optielabels alleen in de desc; T3 NL-notaties
   blijven staan (issue #44); T4 "Dief ✚" blijft, Engels "Thief" (5.6-6); T5 letterlijke getallen, risico vastgelegd.
-  Definitief uitvoeringsvoorstel: §5.6.6. **Nog geen toestemming voor de uitvoering.**
+  Definitief uitvoeringsvoorstel: §5.6.6. Docs-commit `c1d8f45`.
+- **Toestemming voor 5.6-4** (2026-12-08). Bij de eerste testrun drie onaangekondigde gevolgen: gestopt, issue #45;
+  besloten (2026-12-08): `test_drinkAndSkipResumeExactly` stempelt ook de balanshash; SV-32 regel 357 met een
+  stub-contentvariant; de niet-gespecificeerde validatorcontrole `validateThiefScaling` verwijderd (alleen tests); CV-05
+  telt de getallen die een handler leest als gebruikt; `origin` X voor de twaalf events (precedent: de zegeningen).
+- **5.6-4 gereed (Linux, F5-93):** twaalf events en `tile.omen`/`tile.doom` ready, 28 Engelse sleutels, `nl.json`
+  byte-identiek; `scaling.thief`; CV-20; contentSpec; golden opnieuw na een groene uitkomstvergelijking; 617 tests;
+  mutaties M1–M15 gevangen. 5.6-5 pas na afzonderlijke toestemming.
 
 #### 5.6.1 Afbakening
 - **Erin:** selectie volgens F5-04 (twee cycli, stream `events`); twaalf CORE-events als keuzegraaf (goed: Pelgrim,
@@ -622,7 +629,7 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
 | 5.6-6 | Dief-gevecht (afnemen, terug + 20, vlucht; gebouwd uit `scaling.thief`, F5-92) en Ketenvloek in de gevechtsstart; Engelse tekst `enemy.thief` ("Thief") | grensgevallen F5-86, geen dubbele terugbetaling (hervatten, crash per `WriteStep`), **Mac** |
 | 5.6-7 | INT-EVT-01..05, documentatie | **definitieve Mac-controle** |
 
-#### 5.6.6 Uitvoeringsvoorstel 5.6-4 (definitief na F5-92; uitvoering pas na afzonderlijke toestemming)
+#### 5.6.6 Uitvoeringsvoorstel 5.6-4 (definitief na F5-92; uitgevoerd, F5-93, met de besluiten van issue #45)
 - **Engelse teksten (E15, akkoord):** alleen `loc/en.json`, 28 nieuwe sleutels (212 → 240); `loc/nl.json` byte-identiek.
 
 | Record | EN name | EN desc |

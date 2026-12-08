@@ -154,11 +154,14 @@ public enum KindData: Sendable, Equatable {
     case gearBase(GearBaseData)
     case gear(GearData)
     case pet(PetData)
+    /// Fase 5 step 5.6-4 (F5-78 E1, F5-92).
+    case event(EventData)
     /// Kind data whose schema is defined in a later phase (or absent for stubs).
     case untyped(JSONValue?)
 
     /// Kinds with a typed schema in this version.
-    public static let typedKinds: Set<ContentKind> = [.die, .enemy, .stage, .face, .combo, .rite, .boss, .gearBase, .gear, .pet]
+    public static let typedKinds: Set<ContentKind> = [.die, .enemy, .stage, .face, .combo, .rite, .boss, .gearBase, .gear, .pet,
+                                                           .event]
 }
 
 // MARK: Definition
@@ -198,6 +201,7 @@ public struct ContentDefinition: Sendable, Equatable {
     public var gearBaseData: GearBaseData? { if case .gearBase(let d) = data { return d }; return nil }
     public var gearData: GearData? { if case .gear(let d) = data { return d }; return nil }
     public var petData: PetData? { if case .pet(let d) = data { return d }; return nil }
+    public var eventData: EventData? { if case .event(let d) = data { return d }; return nil }
 
     /// Every effect line of the record with its location: `effects`, boss phase effects and a pet ability.
     public var allEffects: [(path: String, spec: EffectSpec)] {

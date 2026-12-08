@@ -173,6 +173,7 @@ struct RecordParser {
         case .gearBase: allowed = GearBaseData.keys
         case .gear: allowed = GearData.keys
         case .pet: allowed = PetData.keys
+        case .event: allowed = EventData.keys
         default: return nil
         }
         guard let o = payload.objectValue else { error("CV-03", id, "'\(kind.rawValue)' must be an object"); return nil }
@@ -188,6 +189,7 @@ struct RecordParser {
             case .gearBase: return .gearBase(try payload.decode(GearBaseData.self))
             case .gear: return .gear(try payload.decode(GearData.self))
             case .pet: return try pet(o, id).map(KindData.pet)
+            case .event: return .event(try event(o))
             default: return nil
             }
         } catch {
