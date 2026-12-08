@@ -43,6 +43,13 @@ final class ShopIntegrationTests: XCTestCase {
         case reroller
         /// A fixed spread over the legal actions from the step number (also outside the shop).
         case mixed
+        /// Step 5.6-5 (user decision, option 1): buys the potion as soon as it is legal, otherwise exactly as `buyer`.
+        /// Only in INT-SHOP-01, so that `buyPotion` is covered without depending on one chance moment; it is not in
+        /// `allCases`, so every other test plays the same four strategies as before.
+        case potionFirst
+
+        /// The four strategies of step 5.5-7; `potionFirst` is added by INT-SHOP-01 alone.
+        static let allCases: [Strategy] = [.leave, .buyer, .reroller, .mixed]
 
         func pick(_ legal: [GameAction], _ run: RunState, step: Int) -> GameAction? {
             guard !legal.isEmpty else { return nil }
@@ -55,6 +62,7 @@ final class ShopIntegrationTests: XCTestCase {
             case .leave: return .leaveShop
             case .buyer: return firstPurchase()
             case .reroller: return legal.contains(.rerollShop) && shop.rerolls < 2 ? .rerollShop : firstPurchase()
+            case .potionFirst: return legal.contains(.buyPotion) ? .buyPotion : firstPurchase()
             case .mixed: preconditionFailure()
             }
         }
@@ -103,12 +111,14 @@ final class ShopIntegrationTests: XCTestCase {
         var spent = 0
         var earned = 0
         var rerolls = 0
+        /// Step 5.6-5: gold that left in phase `event` (an option's cost or the Thief, `EventGold`); not shop gold.
+        var eventSpent = 0
 
         mutating func merge(_ o: Tally) {
             visits.merge(o.visits, uniquingKeysWith: +); peddlerFloors.formUnion(o.peddlerFloors)
             actions.merge(o.actions, uniquingKeysWith: +); paid.merge(o.paid, uniquingKeysWith: +)
             free.merge(o.free, uniquingKeysWith: +); goldPerKind.merge(o.goldPerKind, uniquingKeysWith: +)
-            spent += o.spent; earned += o.earned; rerolls += o.rerolls
+            spent += o.spent; earned += o.earned; rerolls += o.rerolls; eventSpent += o.eventSpent
         }
     }
 
@@ -225,8 +235,13 @@ final class ShopIntegrationTests: XCTestCase {
             if action != .rerollShop { XCTAssertEqual(after.rng, before.rng, "\(label): \(action) draws nothing") }
             t.actions[Self.name(action), default: 0] += 1
         } else {
-            // Outside a shop nothing is spent: every gold change is earned gold.
-            XCTAssertEqual(goldDelta, earnedDelta, "\(label): \(action) spends nothing")
+            // Outside a shop no shop gold is spent: every gold change is earned gold, except in phase `event` the
+            // option's cost and what the Thief takes (step 5.6-5, `EventGold` from the content).
+            let eventGold = EventGold(action, before: before, database: db)
+            if before.phase != .event { XCTAssertEqual(eventGold, EventGold(), label) }
+            XCTAssertEqual(earnedDelta, eventGold.earned + (action.isEventChoice ? 0 : earnedDelta), "\(label): event gold earned")
+            XCTAssertEqual(goldDelta, earnedDelta - eventGold.spent, "\(label): \(action) spends no shop gold")
+            t.eventSpent += eventGold.spent
             let opened = events.compactMap { e -> PendingShop? in if case .shopOpened(let s) = e { return s }; return nil }
             let reached = events.compactMap { e -> (Int, ContentID)? in if case .tileReached(let i, let id) = e { return (i, id) }; return nil }
             XCTAssertLessThanOrEqual(opened.count, 1, label)
@@ -293,7 +308,8 @@ final class ShopIntegrationTests: XCTestCase {
         XCTAssertLessThan(step, maxSteps, "\(label): the run ends")
         XCTAssertEqual(m.legalActions(), [], label)
         // Gold over the whole run: start + earned − spent (spent from the independent prices).
-        XCTAssertEqual(m.run.hero.gold, startGold + p.tally.earned - p.tally.spent, "\(label): gold = start + earned − spent")
+        XCTAssertEqual(m.run.hero.gold, startGold + p.tally.earned - p.tally.spent - p.tally.eventSpent,
+                       "\(label): gold = start + earned − spent (shop and event)")
         XCTAssertEqual(m.run.stats.goldEarned - p.run.stats.goldEarned, p.tally.earned, label)
         p.run = m.run
         return p
@@ -301,13 +317,13 @@ final class ShopIntegrationTests: XCTestCase {
 
     // MARK: INT-SHOP-01
 
-    /// Whole runs, 12 seeds × 4 strategies, audited after every step: every step passes; the Smous opened only on 3, 6
-    /// and 9; both kinds were visited; every action was played; every kind of purchase was paid exactly its price and
-    /// none was free.
+    /// Whole runs, 12 seeds × 5 strategies (the four of 5.5-7 and, since 5.6-5, `potionFirst`), audited after every
+    /// step: every step passes; the Smous opened only on 3, 6 and 9; both kinds were visited; every action was played;
+    /// every kind of purchase was paid exactly its price and none was free.
     func test_INT_SHOP_01_wholeRunsPassTheAuditAfterEveryStep() throws {
         var total = Tally()
         var lastPoort = 0, runs = 0
-        for strategy in Strategy.allCases {
+        for strategy in Strategy.allCases + [.potionFirst] {
             for seed in UInt64(0x55_7001)...UInt64(0x55_700C) {
                 var m = try newRun(seed: seed)
                 let p = try play(&m, strategy, label: "\(strategy) seed \(seed)")

@@ -561,6 +561,20 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
   en lab veranderen nog een keer (balans gelijk); golden opnieuw na een groene uitkomstvergelijking; `LocCleanupTests`
   (3 tests); 620 tests; mutaties M1–M11 gevangen. De overige sleutels van #44 wachten op een afzonderlijk besluit;
   5.6-5 pas na afzonderlijke toestemming.
+- **`c35d15a` (issue #44, eerste stap) op macOS groen** (2026-12-08): 620/620, contenthashes gelijk aan Linux; #44 blijft
+  open.
+- **Voorstel 5.6-5 akkoord** (2026-12-08, F5-95): B-1 smalle Smeltkroes-bron voor fase `event`; B-2 Kaars-keuze ook op
+  het Voorteken; B-3 Diefstal B tijdelijk niet legaal (T-a); B-4 vloek schrijven, verversen en aftellen (effect in 5.6-6);
+  B-5 koppeltest `floors`; B-6 een vakje zonder toegestaan event doet niets. B-7 en B-8 blijven open.
+- **5.6-5 gereed (Linux, F5-95):** de RunManager speelt de events: landen op Voorteken/Onheil, selectie via
+  `EventRules.allowed` en `EventCycle` (alleen `events`), `GameAction.resolveEvent`, vervolg via `reward`/`choice`/de
+  tweede Smid-knoop, `curses` geschreven en afgeteld. Bij de eerste testrun verviel de enige drankjesaankoop van
+  INT-SHOP-01 (andere runverloop door de events): gestopt en voorgelegd; besloten optie 1 (`potionFirst`, alleen in
+  INT-SHOP-01). Nieuw: `EventRunTests` (9), `EventIntegrationTests` (3), `EventTestSupport`; aangepast (E17): SV-32,
+  UT-EVT-12, de audits van INT-RWD/EX-04 en INT-SHOP; 632 tests; mutaties M1–M10 gevangen. Content, balans, hashes,
+  fixtures en golden ongewijzigd. Nummering (besloten 2026-12-08, F5-95, optie A): INT-EVT-01..03 horen bij 5.6-5
+  (`EventIntegrationTests`); de oorspronkelijke reservering INT-EVT-01..05 voor 5.6-7 is daarmee aangepast, 5.6-7 gaat
+  verder vanaf INT-EVT-04. 5.6-6 pas na afzonderlijke toestemming.
 
 #### 5.6.1 Afbakening
 - **Erin:** selectie volgens F5-04 (twee cycli, stream `events`); twaalf CORE-events als keuzegraaf (goed: Pelgrim,
@@ -602,8 +616,9 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
   bit-identiek na de refactor (vingerafdruk).
 - **Savegame:** SV-32 (nieuw: round trip, canonieke JSON, strikte sleutels, laden trekt niets); SV-25/SV-26 alleen regels
   erbij; `run_v2_migrated_v3.json` en de gepinde SHA's ongewijzigd.
-- **Integratie:** INT-EVT-01..05 (strategieën met onafhankelijke audit, opslaan en hervatten, crash bij elke eventstap,
-  reproduceerbaarheid, streamonafhankelijkheid).
+- **Integratie:** INT-EVT-01..03 in 5.6-5 (hele runs met audit en dekkingseigenschap, opslaan en hervatten na elke stap,
+  reproduceerbaarheid); 5.6-7 gaat verder vanaf INT-EVT-04 (onder meer crash bij elke eventstap en de rest van de
+  oorspronkelijke INT-EVT-01..05; nummering aangepast door F5-95).
 - **RNG-invarianten:** eventstappen trekken alleen `events` (het Dief-gevecht daarna `combat`); `board`, `movement`,
   `rewards`, `shop`, `minigame` onaangeroerd; andere vakjes trekken niets uit `events`; laden en migreren trekken niets;
   DT-05 uitgebreid (een eventkeuze verandert de volgende gevechtsworp niet).
@@ -635,7 +650,7 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
 | 5.6-4 | content: eventpayload + CV-20, events en vakjes ready, Engelse teksten (E15, F5-92), `scaling.thief` (`enemy.thief` blijft stub); golden opnieuw (§5.6.6) | CV alle profielen, hashes vóór/na, **Mac** |
 | 5.6-5 | RunManager: landen, eventacties, vervolg via `reward`/`choice`; integratietests uitgebreid (E17) | UT-RUN-02, DT-05 in de run, **Mac** |
 | 5.6-6 | Dief-gevecht (afnemen, terug + 20, vlucht; gebouwd uit `scaling.thief`, F5-92) en Ketenvloek in de gevechtsstart; Engelse tekst `enemy.thief` ("Thief") | grensgevallen F5-86, geen dubbele terugbetaling (hervatten, crash per `WriteStep`), **Mac** |
-| 5.6-7 | INT-EVT-01..05, documentatie | **definitieve Mac-controle** |
+| 5.6-7 | INT-EVT vanaf 04 (01..03 in 5.6-5, F5-95), documentatie | **definitieve Mac-controle** |
 
 #### 5.6.6 Uitvoeringsvoorstel 5.6-4 (definitief na F5-92; uitgevoerd, F5-93, met de besluiten van issue #45)
 - **Engelse teksten (E15, akkoord):** alleen `loc/en.json`, 28 nieuwe sleutels (212 → 240); `loc/nl.json` byte-identiek.

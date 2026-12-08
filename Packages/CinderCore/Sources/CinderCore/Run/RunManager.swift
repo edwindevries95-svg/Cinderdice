@@ -30,6 +30,17 @@ import Foundation
 // from the saved factors of the visit (ShopPricing, never from a newer BalanceConfig); a price that does not fit is
 // unpayable. A purchase, an engraving and leaving draw nothing; a reroll draws only from `shop`. Spent gold is not
 // counted anywhere (`stats.goldEarned` stays earned gold only, F5-64).
+//
+// Step 5.6-5 plays the events (F5-78..F5-81, F5-88..F5-91, F5-95). Landing on the Voorteken (pool `good`) or the
+// Onheil (pool `bad`) draws one event in the same step as the move: the allowed events are the ready event records of
+// the run's ruleset with at least one legal option (F5-89 P4); `EventCycle` draws one of them from stream `events` and
+// the cycle is written back. Without an allowed event the tile does nothing and draws nothing (F5-95 B-6). The event
+// goes to phase `event` with `pendingEvent`; its legal actions are the `EventRules` choices (the options are never
+// saved, V1), and every choice is its own committed and saved step. The outcome leads back to the board, to phase
+// `reward` (Vergeten Graf), to phase `choice` (Kaars in het Raam, on the Voorteken), to the second node of De Oude
+// Smid, or writes the Ketenvloek into `curses` (refreshed to its floors, counted down at every Poort passage that raises
+// the floor). Every effect draws only from `events`. Temporary until step 5.6-6 (F5-95 B-3): Diefstal B (the fight) is
+// not offered; the curse has no combat effect yet.
 
 /// What the player (or a bot) can do on the board (TECH §5.1). Later Fase 5 steps add their actions.
 public enum GameAction: Codable, Equatable, Hashable, Sendable {
@@ -76,6 +87,8 @@ public enum GameAction: Codable, Equatable, Hashable, Sendable {
     case rerollShop
     /// Phase `shop`: ends the visit (always legal, F5-59).
     case leaveShop
+    /// Phase `event`: one legal choice of the pending event (step 5.6-5, F5-95).
+    case resolveEvent(EventChoice)
 }
 
 /// What a committed step did, in order (for the UI, logs and the determinism tests).
@@ -119,6 +132,14 @@ public enum RunEvent: Codable, Equatable, Sendable {
     /// The Peddler's reroll: the price paid and the visit after the reroll (F5-62).
     case shopRerolled(price: Int, shop: PendingShop)
     case shopLeft
+    /// Landing on the Voorteken or the Onheil drew this event (step 5.6-5, F5-88).
+    case eventStarted(PendingEvent)
+    /// The choice made in the event `event` (step 5.6-5).
+    case eventChosen(event: ContentID, choice: EventChoice)
+    /// De Ketenvloek A: the curse is active, or refreshed, for `floorsLeft` floors (F5-81, F5-86 b).
+    case curseApplied(modifier: ContentID, floorsLeft: Int)
+    /// A Poort passage that raised the floor counted the curses down; the curses still active (F5-81, F5-86 a).
+    case cursesCountedDown(remaining: [RunCurse])
 }
 
 public struct RunManager: Sendable {
@@ -206,9 +227,7 @@ public struct RunManager: Sendable {
         case .shop:
             return shopActions()
         case .event:
-            // Step 5.6-3 (F5-91): the event actions follow in step 5.6-5; until then phase `event` has no legal action
-            // (the precedent of `shop` in step 5.5-4). Temporary; replaced in 5.6-5.
-            return []
+            return eventActions()
         case .victory, .defeat:
             return []
         }
@@ -324,6 +343,7 @@ public struct RunManager: Sendable {
         case .combatStep, .combatDecide, .finishCombat: events = try playCombat(action, &next)
         case .equipGear, .discardGear, .takeDie, .skipDie: events = try resolveReward(action, &next)
         case .buyDie, .buyGear, .buyPotion, .buyEngraving, .rerollShop, .leaveShop: events = try resolveShop(action, &next)
+        case .resolveEvent(let choice): events = try resolveEvent(choice, &next)
         }
         let problems = next.invariantViolations() + next.contentViolations(database: database, balance: balance)
         guard problems.isEmpty else { throw Error.contractViolated(action, reason: problems.joined(separator: "; ")) }
@@ -381,6 +401,7 @@ public struct RunManager: Sendable {
                 run.budget.end(.perFloor)
                 ResourceBudget(balance).endFloor(&run)
                 run.floor = floor + 1
+                if let counted = countDownCurses(&run) { events.append(counted) }
                 let layout = BoardLayout(tiles: run.board.tiles, shopIndex: run.board.shopIndex!)
                 let (refreshed, redrawn) = try generator.refresh(layout, floor: run.floor, rng: &run.rng)
                 run.board.tiles = refreshed.tiles
@@ -414,6 +435,10 @@ public struct RunManager: Sendable {
             if !options.isEmpty { events.append(offer(PendingChoice(kind: .blessing, tile: index, options: options), &run)) }
         case TileRules.crucible:
             events.append(offer(PendingChoice(kind: .crucible, tile: index), &run))
+        case PendingEvent.tile(of: .good):
+            events += try startEvent(.good, on: index, &run)
+        case PendingEvent.tile(of: .bad):
+            events += try startEvent(.bad, on: index, &run)
         case TileRules.bloodPath:
             let enemy = try TileRules.bloodPathEnemy(&run, database: database)
             try EnemyFactory(database: database, balance: balance).start(&run, enemy: enemy, encounter: .normal)
@@ -601,5 +626,123 @@ public struct RunManager: Sendable {
         }
         run = session.run
         return events.map(RunEvent.combat)
+    }
+}
+
+// MARK: Events (step 5.6-5)
+
+extension RunManager {
+    /// Temporary until step 5.6-6 (F5-95 B-3, F5-92 T1): Diefstal B starts the Thief fight, which is not built yet, so it
+    /// is not offered. Diefstal A stays, so the Thief always keeps a legal action and is drawn as before (F5-89 P4).
+    static let deferredOptions: [ContentID: Set<String>] = ["event.thief": ["b"]]
+
+    var eventRules: EventRules { EventRules(database: database, balance: balance) }
+
+    /// The specs of the ready event records the run's ruleset allows, in ID order (F5-89 P1, F5-04).
+    func eventSpecs(_ run: RunState) -> [EventSpec] {
+        database.definitions.keys.sorted().compactMap { id in
+            guard let def = database[id], def.kind == .event, def.requires.isSubset(of: run.ruleset.flags) else { return nil }
+            return EventRules.contentSpec(id, in: database)
+        }
+    }
+
+    /// The legal choices of the pending event: the first node's options without the deferred ones, or the engraving
+    /// choices of De Oude Smid's second node (always at least skipping, F5-80 E10).
+    func eventChoices(_ pending: PendingEvent, _ run: RunState) throws -> [EventChoice] {
+        switch pending.node {
+        case .engrave(let die):
+            return try eventRules.engraveChoices(die: die, in: run)
+        case .options:
+            guard let spec = EventRules.contentSpec(pending.event, in: database) else { return [] }
+            let deferred = Self.deferredOptions[spec.id] ?? []
+            return try eventRules.legalChoices(spec, in: run).filter { choice in
+                guard case .option(let index) = choice else { return true }
+                return !deferred.contains(spec.options[index].key)
+            }
+        }
+    }
+
+    /// Phase `event`: every legal choice of the pending event, in the order of `EventRules`.
+    func eventActions() -> [GameAction] {
+        guard let pending = run.pendingEvent, let choices = try? eventChoices(pending, run) else { return [] }
+        return choices.map(GameAction.resolveEvent)
+    }
+
+    /// Landing on the Voorteken or the Onheil (F5-78 E2, F5-88, F5-89 P4): one event of `pool` from stream `events`,
+    /// the cycle written back. Without an allowed event the tile does nothing and draws nothing (F5-95 B-6).
+    func startEvent(_ pool: EventPool, on index: Int, _ run: inout RunState) throws -> [RunEvent] {
+        let allowed = try eventRules.allowed(eventSpecs(run), pool: pool, in: run)
+        var cycle = run.eventCycle(pool)
+        guard let event = EventCycle.draw(from: allowed, cycle: &cycle, rng: &run.rng) else { return [] }
+        run.setEventCycle(pool, cycle)
+        let pending = PendingEvent(event: event, tile: index, pool: pool, node: .options)
+        run.pendingEvent = pending
+        run.phase = .event
+        return [.eventStarted(pending)]
+    }
+
+    /// One choice in phase `event`. Only legal choices reach this; `EventRules` applies it and the outcome decides the
+    /// next phase (F5-89 P2).
+    func resolveEvent(_ choice: EventChoice, _ run: inout RunState) throws -> [RunEvent] {
+        let pending = run.pendingEvent!
+        let action = GameAction.resolveEvent(choice)
+        let outcome: EventOutcome
+        switch pending.node {
+        case .options:
+            guard let spec = EventRules.contentSpec(pending.event, in: database) else {
+                throw Error.contractViolated(action, reason: "\(pending.event) has no event spec")
+            }
+            outcome = try eventRules.apply(choice, of: spec, to: &run)
+        case .engrave:
+            outcome = try eventRules.applyEngraving(choice, to: &run)
+        }
+        var events: [RunEvent] = [.eventChosen(event: pending.event, choice: choice)]
+        run.pendingEvent = nil
+        run.phase = .awaitingRoll
+        switch outcome {
+        case .done:
+            break
+        case .offerGear(let gear):
+            events.append(offerReward(PendingReward(gear: gear), &run))
+        case .offerDie(let die):
+            events.append(offerReward(PendingReward(dieOptions: [die]), &run))
+        case .offerBlessings(let options):
+            guard !options.isEmpty else { throw Error.contractViolated(action, reason: "no blessing to offer") }
+            events.append(offer(PendingChoice(kind: .blessing, tile: pending.tile, options: options), &run))
+        case .smithEngrave(let die):
+            run.pendingEvent = PendingEvent(event: pending.event, tile: pending.tile, pool: pending.pool, node: .engrave(die: die))
+            run.phase = .event
+        case .curse(let modifier, let floors):
+            events.append(applyCurse(modifier, floors: floors, &run))
+        case .thiefFight:
+            throw Error.contractViolated(action, reason: "the Thief fight follows in step 5.6-6")
+        }
+        return events
+    }
+
+    func offerReward(_ reward: PendingReward, _ run: inout RunState) -> RunEvent {
+        run.pendingReward = reward
+        run.phase = .reward
+        return .rewardOffered(reward)
+    }
+
+    /// De Ketenvloek A (F5-81, F5-86 b): the curse is written with the floors of the outcome; a curse that is already
+    /// active does not stack but is refreshed. The list stays in modifier order.
+    func applyCurse(_ modifier: ContentID, floors: Int, _ run: inout RunState) -> RunEvent {
+        var curses = (run.curses ?? []).filter { $0.modifier != modifier }
+        curses.append(RunCurse(modifier: modifier, floorsLeft: floors))
+        run.curses = curses.sorted { $0.modifier < $1.modifier }
+        return .curseApplied(modifier: modifier, floorsLeft: floors)
+    }
+
+    /// A Poort passage that raises the floor (F5-81, F5-86 a): every curse counts down by one; a curse at 0 is removed,
+    /// and `curses` itself when none is left. The last Poort does not raise the floor and so never counts down.
+    func countDownCurses(_ run: inout RunState) -> RunEvent? {
+        guard let curses = run.curses else { return nil }
+        let remaining = curses.compactMap { curse in
+            curse.floorsLeft > 1 ? RunCurse(modifier: curse.modifier, floorsLeft: curse.floorsLeft - 1) : nil
+        }
+        run.curses = remaining.isEmpty ? nil : remaining
+        return .cursesCountedDown(remaining: remaining)
     }
 }

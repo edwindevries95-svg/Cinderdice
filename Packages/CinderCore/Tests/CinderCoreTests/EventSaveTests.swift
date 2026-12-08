@@ -593,26 +593,35 @@ final class EventSaveTests: XCTestCase {
         XCTAssertEqual(try RunState.phase(after: .defeat, encounter: .thief), .defeat)
     }
 
-    /// Until 5.6-5 the phase `event` is not played. Since 5.6-4 a pending event of the real content is valid: the save
-    /// loads, directly and through the SaveManager, but the RunManager offers no action in phase `event` (replaced in 5.6-5).
-    func test_SV_32_thePhaseEventLoadsButIsNotPlayableBefore5_6_5() throws {
+    /// Since 5.6-5 the phase `event` is played (before: loaded but without a legal action, step 5.6-4). A pending event of
+    /// the real content loads, directly and through the SaveManager, and offers the same legal choices before and after
+    /// the save (the options are not saved, F5-91 V1); the choice brings the run back to the board. Board steps now lead
+    /// into the phase `event`, always with a pending event and its cycle.
+    func test_SV_32_thePhaseEventLoadsAndIsPlayableSince5_6_5() throws {
         let run = try eventRun()
         let direct = try RunManager(run: run, database: db, balance: balance)
-        XCTAssertEqual(direct.legalActions(), [])
+        XCTAssertEqual(direct.legalActions(), [.resolveEvent(.option(0))], "Aschregen has one option")
         let saved = manager("phase-event")
         try saved.save(run, as: saveName)
         let loaded = try XCTUnwrap(try saved.load(RunState.self, from: saveName, database: db, balance: balance))
         XCTAssertEqual(loaded.document, run)
-        XCTAssertEqual(try RunManager(run: loaded.document, database: db, balance: balance).legalActions(), [])
-        // No step of the RunManager leads into the phase `event`: over a run of board steps it never appears.
+        var resumed = try RunManager(run: loaded.document, database: db, balance: balance)
+        XCTAssertEqual(resumed.legalActions(), direct.legalActions())
+        _ = try resumed.apply(.resolveEvent(.option(0)))
+        XCTAssertEqual(resumed.run.phase, .awaitingRoll)
+        XCTAssertNil(resumed.run.pendingEvent)
+        // Board steps lead into the phase `event`: only with a pending event, and the drawn event is the cycle's last.
         var m = try RunManager(run: try boardRun(seed: 0x56_0399), database: db, balance: balance)
+        var reached = 0
         for _ in 0..<40 {
             guard let action = m.legalActions().first(where: { $0 != .skipChoice && $0 != .leaveShop }) ?? m.legalActions().first else { break }
             _ = try m.apply(action)
-            XCTAssertNotEqual(m.run.phase, .event)
-            XCTAssertNil(m.run.pendingEvent)
-            XCTAssertNil(m.run.eventCycles)
-            XCTAssertNil(m.run.curses)
+            XCTAssertEqual(m.run.phase == .event, m.run.pendingEvent != nil)
+            if let pending = m.run.pendingEvent, pending.node == .options {
+                XCTAssertEqual(m.run.eventCycle(pending.pool).last, pending.event)
+                reached += 1
+            }
         }
+        XCTAssertGreaterThan(reached, 0, "the phase event was reached")
     }
 }

@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.60
+# CINDERDICE — Technische Architectuur v1.61
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -345,7 +345,18 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
 - **Issue #44, eerste stap (F5-94):** alleen lokalisatie (zes NL- en twee EN-teksten zonder ontwerpnotatie); geen
   architectuur- of codewijziging. De lokalisatie telt mee in de contenthash (`ContentDatabase`), dus alle profielen
   krijgen een nieuwe hash. De Zegenschrijn-teksten noemen het aantal letterlijk; `LocCleanupTests` koppelt het aan
-  `structure.blessingChoiceCount`.
+  `structure.blessingChoiceCount`. macOS groen bij `c35d15a` (620/620).
+- **Stap 5.6-5 (gereed, Linux, F5-95):** de `RunManager` speelt de events. Landen op `tile.omen` (pool `good`) of
+  `tile.doom` (pool `bad`) trekt in dezelfde stap één event: de ready eventrecords van de ruleset met een legale optie
+  (`EventRules.allowed`, F5-89 P4), één trekking via `EventCycle` uit stream `events`, de cyclus teruggeschreven; zonder
+  toegestaan event doet het vakje niets en trekt het niets. Fase `event` met `pendingEvent`; de legale acties zijn
+  `GameAction.resolveEvent(EventChoice)` met de keuzes van `EventRules` (opties nooit opgeslagen, V1), tot 5.6-6 zonder
+  Diefstal B. Het vervolg: het bord, fase `reward` (Vergeten Graf), fase `choice` (Kaars in het Raam, op het Voorteken;
+  `RunContentCheck` staat een zegeningskeuze daar toe), de knoop `engrave` van De Oude Smid, of `curses` (Ketenvloek A:
+  geschreven of ververst, afgeteld bij elke Poort-passage die de verdieping verhoogt; nog zonder gevechtseffect). Nieuwe
+  `RunEvent`s: `eventStarted`, `eventChosen`, `curseApplied`, `cursesCountedDown`. De Smeltkroes heeft een smalle bron
+  voor fase `event`: `EngravingSource.event` en `rearrange`/`curse` in fase `event`; de rest blijft op het bord. De schets
+  in §5.1 (`event(EventState)`) is in de code fase `event` met `pendingEvent` (F5-78 E2).
 - **Nog niet:** de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
 
@@ -963,6 +974,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.61 | §5.1 stap 5.6-5: events gespeeld door de RunManager, smalle Smeltkroes-bron voor fase `event` (F5-95) |
 | v1.60 | §5.1 `db37ccb` op macOS groen; issue #44 eerste stap: alleen lokalisatie (F5-94) |
 | v1.59 | §5.1 stap 5.6-4 uitgevoerd: eventpayload, CV-20, `Scaling.Thief` (F5-93) |
 | v1.58 | §5.1 stap 5.6-3 op macOS groen; stap 5.6-4 gepland: eventpayload, CV-20, `Scaling.Thief` (F5-92) |

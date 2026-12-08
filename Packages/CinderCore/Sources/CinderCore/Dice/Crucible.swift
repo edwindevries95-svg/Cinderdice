@@ -12,6 +12,8 @@ public enum CrucibleError: Error, Equatable, CustomStringConvertible {
     case notOnBoard(RunPhase)
     /// The paid engraving service is only open in phase `shop` (step 5.5-6, F5-76).
     case notInShop(RunPhase)
+    /// The free engraving of an event only happens in phase `event` (step 5.6-5, F5-80 E10).
+    case notInEvent(RunPhase)
     case invalidFace(Int)
     case sameFace(Int)
     case notEngravable(ContentID)
@@ -33,6 +35,7 @@ public enum CrucibleError: Error, Equatable, CustomStringConvertible {
         case .unknownDefinition(let id): return "die \(id) is missing from the content"
         case .notOnBoard(let phase): return "dice can only be changed on the board (phase: \(phase.rawValue))"
         case .notInShop(let phase): return "the engraving service is only open in a shop (phase: \(phase.rawValue))"
+        case .notInEvent(let phase): return "the free engraving of an event only happens in an event (phase: \(phase.rawValue))"
         case .invalidFace(let i): return "face \(i) is not a face index 0–5"
         case .sameFace(let i): return "rearranging needs two different faces (got \(i) twice)"
         case .notEngravable(let id): return "\(id) cannot be engraved"
@@ -57,10 +60,11 @@ public struct Crucible: Sendable {
 
     public init(database: ContentDatabase, balance: BalanceConfig) { self.database = database; self.balance = balance }
 
-    /// Where an engraving comes from: free (Smeltkroes, events), paid with a Graveerteken, or the engraving service
-    /// of a shop (step 5.5-6, F5-60, F5-76). The shop's price and gold are the RunManager's; `shop` works only in
-    /// phase `shop`, and only for `engrave`: every other operation stays refused there.
-    public enum EngravingSource: String, Sendable { case free, token, shop }
+    /// Where an engraving comes from: free (Smeltkroes), paid with a Graveerteken, the engraving service of a shop
+    /// (step 5.5-6, F5-60, F5-76), or the free engraving of an event (step 5.6-5, F5-80 E10). The shop's price and
+    /// gold are the RunManager's; `shop` works only in phase `shop` and `event` only in phase `event`, both only for
+    /// `engrave`. `free` and `token` stay on the board.
+    public enum EngravingSource: String, Sendable { case free, token, shop, event }
 
     /// Face roles a face chisel may add (CATALOG §11 upgrade.face_chisel: 🛡/👑, not ★).
     public static let chiselRoles: Set<FaceRole> = [.shield, .crown]
@@ -79,6 +83,14 @@ public struct Crucible: Sendable {
         guard run.phase == .awaitingRoll || run.phase == .choice else { throw CrucibleError.notOnBoard(run.phase) }
     }
 
+    /// The narrow event source (step 5.6-5, F5-80 E10, like F5-76 for the shop): `rearrange` (De Oude Smid B) and
+    /// `curse` (De Scheve Teerling A) also work in phase `event`. Melting, chiselling, inlaying and pruning stay on the
+    /// board. The player never reaches the Crucible in phase `event`: the RunManager's only actions there are the
+    /// event choices.
+    func requireBoardOrEvent(_ run: RunState) throws {
+        guard run.phase == .event else { return try requireBoard(run) }
+    }
+
     func requireFace(_ face: Int) throws {
         guard (0..<ResolvedDie.faceCount).contains(face) else { throw CrucibleError.invalidFace(face) }
     }
@@ -91,10 +103,10 @@ public struct Crucible: Sendable {
 
     /// +1 on one face. At most `caps.engravingsPerDie` per die and a face value of at most `caps.faceValueMax`.
     public func engrave(_ iid: DieIID, face: Int, source: EngravingSource, in run: inout RunState) throws {
-        if source == .shop {
-            guard run.phase == .shop else { throw CrucibleError.notInShop(run.phase) }
-        } else {
-            try requireBoard(run)
+        switch source {
+        case .shop: guard run.phase == .shop else { throw CrucibleError.notInShop(run.phase) }
+        case .event: guard run.phase == .event else { throw CrucibleError.notInEvent(run.phase) }
+        case .free, .token: try requireBoard(run)
         }
         try requireFace(face)
         let (i, die) = try resolve(run, iid)
@@ -115,7 +127,7 @@ public struct Crucible: Sendable {
     /// Swaps two faces of one die, including special faces; engravings, per-face counters and an element
     /// inlay move with their face (F3-2).
     public func rearrange(_ iid: DieIID, _ a: Int, _ b: Int, in run: inout RunState) throws {
-        try requireBoard(run)
+        try requireBoardOrEvent(run)
         try requireFace(a); try requireFace(b)
         guard a != b else { throw CrucibleError.sameFace(a) }
         let (i, die) = try resolve(run, iid)
@@ -151,7 +163,7 @@ public struct Crucible: Sendable {
     /// `caps.faceValueMin`. Returns false when the face is already at the minimum (nothing changes).
     @discardableResult
     public func curse(_ iid: DieIID, face: Int, in run: inout RunState) throws -> Bool {
-        try requireBoard(run)
+        try requireBoardOrEvent(run)
         try requireFace(face)
         let (i, die) = try resolve(run, iid)
         let base = die.baseFace(face)

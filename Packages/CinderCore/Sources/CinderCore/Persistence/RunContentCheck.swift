@@ -89,9 +89,12 @@ extension RunState {
         // (F5-18). The number of options is not checked against the current `structure.blessingChoiceCount`: that limit
         // holds when a choice is drawn (`TileRules`), and a balance change never refuses a saved choice (step 5.5-4a,
         // F5-72, issue #28; the same rule as F5-34 and F5-63).
+        // Since step 5.6-5 a blessing choice may also come from Kaars in het Raam on the Voorteken (F5-80 E8, F5-95 B-2):
+        // no source field is saved, so both tiles are accepted for a blessing choice.
         if let choice = pendingChoice, board.tiles.indices.contains(choice.tile) {
-            let expected: ContentID = choice.kind == .blessing ? TileRules.blessingShrine : TileRules.crucible
-            if board.tiles[choice.tile] != expected { v.append("a \(choice.kind.rawValue) choice on \(board.tiles[choice.tile])") }
+            let expected: Set<ContentID> = choice.kind == .blessing
+                ? [TileRules.blessingShrine, PendingEvent.tile(of: .good)] : [TileRules.crucible]
+            if !expected.contains(board.tiles[choice.tile]) { v.append("a \(choice.kind.rawValue) choice on \(board.tiles[choice.tile])") }
             for id in choice.options {
                 guard let def = database[id], def.kind == .bless, def.isReady, def.requires.isSubset(of: ruleset.flags) else {
                     v.append("choice option \(id) is not a ready blessing"); continue

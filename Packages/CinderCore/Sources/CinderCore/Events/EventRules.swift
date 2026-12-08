@@ -1,9 +1,8 @@
 import Foundation
 
 // EventRules (Fase 5 step 5.6-2; DECISION_LOG F5-78..F5-83, F5-89): per CORE event the legal choices and their effect
-// on the run, pure and internal. Nothing here is wired into the run yet: the RunManager (5.6-5) asks for the legal
-// choices in phase `event` and turns an `EventOutcome` into the next phase; the chain curse and the thief's fight are
-// applied in 5.6-3/5.6-6.
+// on the run, pure and internal. Since step 5.6-5 the RunManager asks for the legal choices in phase `event` and turns
+// an `EventOutcome` into the next phase (F5-95); the thief's fight follows in 5.6-6.
 //
 // - The numbers come from an `EventSpec` (F5-89 P1): since step 5.6-4 parsed from the event record (`contentSpec`,
 //   CATALOG §11; CV-20 keeps record and handler in line). Every number is read from the spec, none is written here.
@@ -17,8 +16,9 @@ import Foundation
 //   alone. Examples: Kaars in het Raam without an available blessing, Zingende Put with full potion charges and full
 //   Graveertekens, De Scheve Teerling without a die in the Slagrij that the curse can lower and with less than 40 gold.
 // - Random effects draw only from the stream `events` (F5-78 E3); a choice without a random effect draws nothing.
-// - Dice changes go through the Crucible as it is (F5-89 P3: no Crucible change in this step; its phase rule for
-//   phase `event` follows in 5.6-5).
+// - Dice changes go through the Crucible (F5-89 P3). Since step 5.6-5 its narrow event source lets `rearrange` and
+//   `curse` work in phase `event`, and the free engraving of De Oude Smid uses the source `event`, which works only in
+//   phase `event` (F5-80 E10, F5-95 B-1).
 // - `apply` works on a copy of the run and writes it back only when everything succeeded: a failed choice changes
 //   neither the run nor its streams.
 
@@ -56,8 +56,8 @@ enum EventOutcome: Equatable, Sendable {
     case thiefFight(stolenGold: Int)
 }
 
-/// A choice in an event (the RunManager turns these into actions in 5.6-5).
-enum EventChoice: Hashable, Sendable {
+/// A choice in an event: the payload of `GameAction.resolveEvent` (step 5.6-5, F5-95).
+public enum EventChoice: Codable, Hashable, Sendable {
     /// A plain option, by its index in `EventSpec.options`.
     case option(Int)
     /// Oude Smid A: the gear in this slot, one rarity up (F5-80 E10).
@@ -215,7 +215,7 @@ struct EventRules {
             throw Error.illegalChoice(choice)
         }
         var work = run
-        if case .engrave(let iid, let face) = choice { try crucible.engrave(iid, face: face, source: .free, in: &work) }
+        if case .engrave(let iid, let face) = choice { try crucible.engrave(iid, face: face, source: .event, in: &work) }
         run = work
         return .done
     }

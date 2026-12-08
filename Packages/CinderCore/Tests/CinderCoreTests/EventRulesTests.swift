@@ -452,6 +452,10 @@ final class EventRulesTests: XCTestCase {
         XCTAssertEqual(try r.apply(.reshape(die: die.iid, faceA: 0, faceB: 5), of: Self.smith, to: &run), .smithEngrave(die: die.iid))
         XCTAssertEqual(run, expected)
         XCTAssertEqual(run.rng, before, "no draw")
+        // Since 5.6-5 the free engraving of the second node uses the Crucible's event source, which works only in phase
+        // `event` (F5-95 B-1); the RunManager is in that phase here.
+        run.phase = .event
+        expected.phase = .event
         let engrave = try r.engraveChoices(die: die.iid, in: run)
         XCTAssertFalse(engrave.contains(.skipEngraving(die: die.iid)), "skipping only when engraving is impossible")
         XCTAssertThrowsError(try r.applyEngraving(.skipEngraving(die: die.iid), to: &run))

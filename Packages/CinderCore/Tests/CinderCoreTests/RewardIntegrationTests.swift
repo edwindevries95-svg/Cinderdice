@@ -79,6 +79,9 @@ final class RewardIntegrationTests: XCTestCase {
         /// Gold spent in phase `shop` (step 5.5-6), and the shop steps by kind.
         var spentGold = 0
         var shopSteps: [String: Int] = [:]
+        /// Step 5.6-5: the events drawn and the event choices made.
+        var eventsStarted = 0
+        var eventChoices = 0
     }
 
     /// The gold a step spent: the prices of its shop events (step 5.5-6, F5-60..F5-62).
@@ -98,9 +101,12 @@ final class RewardIntegrationTests: XCTestCase {
     ///   step that draws from `rewards` is a Zegenschrijn offer (F5-18);
     /// - a reward choice draws from no stream and changes no gold;
     /// - gold: every gold gain is counted in `goldEarned` and is trigger gold, combat gold, or the gold of de Poort or the
-    ///   Smeltkroes (5.3); gold is spent only in phase `shop`, by the prices of the shop events, and never counted in
-    ///   `goldEarned` (step 5.5-6, F5-64); combat gold is outside the trigger budget; trigger gold stays ≤ the cap per
-    ///   floor and the budget is 0 after a new floor;
+    ///   Smeltkroes (5.3) or event gold (step 5.6-5); gold is spent only in phase `shop`, by the prices of the shop events,
+    ///   and in phase `event`, by the option's cost or the Thief (`EventGold`, computed from the content); spent gold is
+    ///   never counted in `goldEarned` (step 5.5-6, F5-64); combat gold is outside the trigger budget; trigger gold stays
+    ///   ≤ the cap per floor and the budget is 0 after a new floor;
+    /// - step 5.6-5: an event choice draws from `events` only; another step draws from `events` only when it starts an
+    ///   event (F5-78 E3, F5-88);
     /// - a shop step draws nothing, except the Peddler's reroll, which draws from `shop` only (F5-62);
     /// - phase `reward` ⇔ `pendingReward`, and the run is valid after every step (the RunManager checks that too).
     func play(_ m: inout RunManager, _ policy: Policy, saving: SaveManager? = nil, maxSteps: Int = 4000) throws -> Played {
@@ -117,6 +123,8 @@ final class RewardIntegrationTests: XCTestCase {
             let othersChanged = RNGStream.allCases.filter { $0 != .rewards }
                 .contains { after.rng.state(of: $0) != before.rng.state(of: $0) }
             let combatGold = events.compactMap { if case .combatGold(let g) = $0 { return g }; return nil }.reduce(0, +)
+            let eventGold = EventGold(action, before: before, database: db)
+            let eventStarted = events.contains { if case .eventStarted = $0 { return true }; return false }
             let newFloor = events.contains { if case .newFloor = $0 { return true }; return false }
 
             switch action {
@@ -135,6 +143,13 @@ final class RewardIntegrationTests: XCTestCase {
                 XCTAssertEqual(after.rng, before.rng, "step \(step): a reward choice draws nothing")
                 XCTAssertEqual(after.hero.gold, before.hero.gold)
                 p.choices["\(action)".components(separatedBy: "(").first!, default: 0] += 1
+            case .resolveEvent:
+                XCTAssertEqual(before.phase, .event, "step \(step)")
+                for stream in RNGStream.allCases where stream != .events {
+                    XCTAssertEqual(after.rng.state(of: stream), before.rng.state(of: stream), "step \(step): \(action) draws no \(stream)")
+                }
+                XCTAssertEqual(combatGold, 0)
+                p.eventChoices += 1
             case .buyDie, .buyGear, .buyPotion, .buyEngraving, .rerollShop, .leaveShop:
                 XCTAssertEqual(before.phase, .shop, "step \(step)")
                 if action == .rerollShop {
@@ -154,6 +169,11 @@ final class RewardIntegrationTests: XCTestCase {
                 if blessingOffer { p.blessingDraws += 1 }
                 XCTAssertEqual(combatGold, 0)
             }
+            if action.isEventChoice == false {
+                XCTAssertEqual(after.rng.state(of: .events) != before.rng.state(of: .events), eventStarted,
+                               "step \(step): \(action) draws from events only when it starts an event")
+            }
+            if eventStarted { p.eventsStarted += 1 }
             for e in events {
                 if case .rewardOffered(let r) = e {
                     if r.gear != nil { p.gearOffers += 1 }
@@ -163,8 +183,10 @@ final class RewardIntegrationTests: XCTestCase {
 
             // Gold: every gain is earned; gold is spent only in phase `shop` (step 5.5-6) and not counted as earned;
             // trigger gold is what the budget counted.
-            let spent = Self.spent(events)
-            if before.phase != .shop { XCTAssertEqual(spent, 0, "step \(step): gold is spent only in a shop") }
+            let shopSpent = Self.spent(events)
+            if before.phase != .shop { XCTAssertEqual(shopSpent, 0, "step \(step): shop gold is spent only in a shop") }
+            if before.phase != .event { XCTAssertEqual(eventGold, EventGold(), "step \(step): event gold only in an event") }
+            let spent = shopSpent + eventGold.spent
             XCTAssertGreaterThanOrEqual(spent, 0)
             p.spentGold += spent
             XCTAssertEqual(after.hero.gold - before.hero.gold + spent, after.stats.goldEarned - before.stats.goldEarned, "step \(step)")
@@ -178,9 +200,9 @@ final class RewardIntegrationTests: XCTestCase {
                 case .dieMelted(_, let g): return g
                 default: return nil
                 }
-            }.reduce(0, +)
+            }.reduce(0, +) + eventGold.earned
             XCTAssertEqual(after.hero.gold - before.hero.gold, trigger + combatGold + otherGold - spent,
-                           "step \(step): gold = trigger + combat + Poort/Smeltkroes gold − shop prices")
+                           "step \(step): gold = trigger + combat + Poort/Smeltkroes/event gold − shop and event costs")
             p.otherGold += otherGold
             XCTAssertLessThanOrEqual(after.counters.resources.goldFromTriggersThisFloor, cap, "step \(step): ≤ \(cap) per floor")
             if newFloor {
@@ -192,6 +214,7 @@ final class RewardIntegrationTests: XCTestCase {
 
             XCTAssertEqual(after.phase == .reward, after.pendingReward != nil, "step \(step)")
             XCTAssertEqual(after.phase == .shop, after.pendingShop != nil, "step \(step)")
+            XCTAssertEqual(after.phase == .event, after.pendingEvent != nil, "step \(step)")
             XCTAssertEqual(after.invariantViolations() + after.contentViolations(database: db, balance: balance), [])
             p.events += events
             p.actions.append(action)
