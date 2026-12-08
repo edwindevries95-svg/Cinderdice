@@ -500,7 +500,8 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
 - **Inhoud:**
   - de 13 CORE-events als keuzegraaf;
   - aparte cycli voor goed en slecht (F5-04) in de v3-state;
-  - `enemy.thief` wordt `ready`.
+  - de Dief: `enemy.thief` blijft stub; zijn stats en `trait.flee` staan in `scaling.thief` en hij wordt in 5.6-6 gebouwd
+    (F5-92 T1; deze regel zei eerder "`enemy.thief` wordt `ready`", rechtgezet bij F5-94).
 - **Afhankelijk van:** 5.4.
 - **Acceptatietests:**
   - UT-ENC (keuzegraaf, kosten);
@@ -554,6 +555,12 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
 - **5.6-4 gereed (Linux, F5-93):** twaalf events en `tile.omen`/`tile.doom` ready, 28 Engelse sleutels, `nl.json`
   byte-identiek; `scaling.thief`; CV-20; contentSpec; golden opnieuw na een groene uitkomstvergelijking; 617 tests;
   mutaties M1–M15 gevangen. 5.6-5 pas na afzonderlijke toestemming.
+- **`db37ccb` (5.6-4) op macOS groen** (2026-12-08): 617/617, contenthashes gelijk aan Linux; issue #45 gesloten.
+- **Issue #44, eerste stap (F5-94, Linux):** ontwerpnotatie weg uit zes ready NL-teksten (Ketenvloek, Diefstal, Voorteken,
+  Onheil, de Poort, de Zegenschrijn) en uit de EN-teksten van de Poort en de Zegenschrijn. Contenthashes van core, expanded
+  en lab veranderen nog een keer (balans gelijk); golden opnieuw na een groene uitkomstvergelijking; `LocCleanupTests`
+  (3 tests); 620 tests; mutaties M1–M11 gevangen. De overige sleutels van #44 wachten op een afzonderlijk besluit;
+  5.6-5 pas na afzonderlijke toestemming.
 
 #### 5.6.1 Afbakening
 - **Erin:** selectie volgens F5-04 (twee cycli, stream `events`); twaalf CORE-events als keuzegraaf (goed: Pelgrim,
@@ -607,7 +614,8 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
 #### 5.6.4 Gevolgen
 - **Savegame:** v3 additief en optioneel; geen nieuwe schemaversie; bestaande saves en fixtures byte-identiek;
   `run_v3_fields.txt` alleen regels erbij; v2 weigert de nieuwe velden.
-- **Contenthashes:** core, expanded en lab veranderen één keer (5.6-4).
+- **Contenthashes:** core, expanded en lab veranderen één keer (5.6-4); daarna nog een keer buiten de eventscope, door de
+  tekstopschoning van issue #44 (F5-94).
 - **Balanshash:** verandert één keer (5.6-4, `scaling.thief`); oud: core `65e2ee8ddf3df5e2…`, expanded
   `9d268698dc20dd93…`; nieuw wordt vastgelegd en gecontroleerd. De v2-fixtures blijven ongewijzigd en geven daarna ook
   `balanceHashChanged` bij het laden: vijf assertions in `SaveV2FreezeTests` en `RunManagerTests` filteren die melding

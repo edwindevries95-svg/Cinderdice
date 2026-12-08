@@ -1,0 +1,56 @@
+import Foundation
+import XCTest
+@testable import CinderCore
+
+/// Issue #44, first step (F5-94): six ready Dutch texts and two ready English texts lose their design notation (content
+/// IDs, document references and a balance key in parentheses). The Dutch tables are pinned in `EventContentTests`; the
+/// English table has no pin, so the two cleaned English texts are written out here. The Blessing Shrine texts carry the
+/// choice count as a literal number (F5-92 T5); a test ties that number to the balance in every profile. Expected values
+/// are written out here, independent of the content files.
+final class LocCleanupTests: XCTestCase {
+    static let profiles: [RulesetProfile] = [.core, .expanded, .lab]
+    static let worlds: [(profile: RulesetProfile, db: ContentDatabase, balance: BalanceConfig)] = profiles.map {
+        ($0, try! PackLoader.load(profile: $0).database, try! BalanceConfig.load(profile: $0))
+    }
+
+    func description(_ id: ContentID, _ language: Language, in db: ContentDatabase) throws -> String {
+        let def = try XCTUnwrap(db[id], "\(id)")
+        let key = try XCTUnwrap(def.description, "\(id) has no description")
+        return try XCTUnwrap(db.text(key, language), "\(id) \(language)")
+    }
+
+    /// The two cleaned English tile texts, exactly, in every profile (there is no SHA pin on `en.json`).
+    func test_issue44_theCleanedEnglishTileTexts() throws {
+        for world in Self.worlds {
+            XCTAssertEqual(try description("tile.gate", .en, in: world.db),
+                           "Pass: floor +1, +1 potion charge (up to capacity), heal 10% max HP. Land: the same + 15 gold. Floor 4/8: Strike Row +1.",
+                           "\(world.profile)")
+            XCTAssertEqual(try description("tile.blessing_shrine", .en, in: world.db), "Choose 1 of 3 blessings.", "\(world.profile)")
+        }
+    }
+
+    /// The Blessing Shrine names the number of blessings offered in both languages; that number is the balance value
+    /// `structure.blessingChoiceCount` of the profile, so the value cannot change without the two texts.
+    func test_issue44_theShrineTextsFollowTheChoiceCount() throws {
+        for world in Self.worlds {
+            let count = world.balance.structure.blessingChoiceCount
+            XCTAssertEqual(try description("tile.blessing_shrine", .nl, in: world.db), "Kies 1 uit \(count) zegeningen.", "\(world.profile)")
+            XCTAssertEqual(try description("tile.blessing_shrine", .en, in: world.db), "Choose 1 of \(count) blessings.", "\(world.profile)")
+        }
+    }
+
+    /// None of the eight cleaned texts holds design notation any more, in either language.
+    func test_issue44_theCleanedTextsHoldNoDesignNotation() throws {
+        let ids: [ContentID] = ["event.chain_curse", "event.thief", "tile.omen", "tile.doom", "tile.gate", "tile.blessing_shrine"]
+        let notation = try NSRegularExpression(pattern: #"§|✚|✎|\(D\d+\)|\([a-z]+[A-Z][A-Za-z]*\)|\b(enemy|modifier|event|tile|trait)\.[a-z_]+"#)
+        for world in Self.worlds {
+            for id in ids {
+                for language in [Language.nl, .en] {
+                    let text = try description(id, language, in: world.db)
+                    let range = NSRange(text.startIndex..., in: text)
+                    XCTAssertNil(notation.firstMatch(in: text, range: range), "\(world.profile) \(id) \(language): \(text)")
+                }
+            }
+        }
+    }
+}

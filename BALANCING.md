@@ -245,6 +245,8 @@ voor de Dief gelden, wordt vóór 5.6-6 voorgelegd. **A**
 record (CATALOG §11), de prijzen in hun `event`-payload; CV-20 eist precies de getallen die de handler leest. **Risico
 (F5-92 T5):** de NL- en EN-teksten noemen dezelfde getallen letterlijk; een balanswijziging van een eventgetal of
 -prijs vraagt dus ook een tekstwijziging (afgedekt door `EventContentTests`, die tekst en spec samen vastleggen).
+Hetzelfde geldt sinds F5-94 voor `structure.blessingChoiceCount` (3): de NL- en EN-tekst van de Zegenschrijn noemen het
+aantal letterlijk; `LocCleanupTests` laat een balanswijziging zonder tekstwijziging falen.
 
 Normaal 2 · Schaduwwacht/Elite/Kampioen 3 (Kampioen: basis + 1) · Baas 3–4 (CATALOG §4). Normale
 vijanden: geen rites. Bazen: Slagrites, Crit 5%. Vijanden: `enemy.critRate` 0, `enemy.critDmg` ×1,5 (D20, F4-25). **A**
@@ -537,6 +539,7 @@ reroll. **A**, validatie V-07.
 | 2026-12-04 | §13.2 factoronderzoek O-16 (drankjeshalvering grootste factor, schaderace binnen G4, drinkdrempel 60 % schaadt); geen waarde gewijzigd | O-16 onderzoek | probe in het geheugen, §13.2 |
 | 2026-12-04 | G3 geldt per vijand (O-17, optie a); geen waarde gewijzigd, balansaanpassing wacht tot Fase 5 | gebruikersbesluit | DECISION_LOG O-17 |
 | 2026-12-07 | §8.1 steenzeldzaamheid: na de lagere ook de hogere zeldzaamheden (F5-50); geen waarde gewijzigd | stap 5.4, P2 | DECISION_LOG F5-50 |
+| 2026-12-08 | Issue #44 (F5-94): `structure.blessingChoiceCount` gekoppeld aan de Zegenschrijn-teksten (bij de eventgetallen); geen waarde gewijzigd; balanshashes ongewijzigd | gebruikersbesluit (issue #44, V2) | `LocCleanupTests` |
 | 2026-12-08 | Stap 5.6-4: `scaling.thief` toegevoegd (§7.2; F5-82, F5-92 T1); eventgetallen in de content (CATALOG §11); geen bestaande waarde gewijzigd; balanshash core `65e2ee8d…` → `6bb0d6d1…`, expanded en lab `9d268698…` → `a771547d…` | stap 5.6-4 | `EventContentTests`, DECISION_LOG F5-93 |
 | 2026-12-07 | §6 gear-regels (primair, bonusregels, afronding, archetype buiten de regel, trekvolgorde), legendarisch tijdelijk zeldzaam met effectieve verdeling; §8.1 zeldzaamheid voor stenen; geen waarde gewijzigd | stap 5.4-voorbereiding | DECISION_LOG F5-39..F5-42 |
 | 2026-12-07 | §8.1 goudformule verduidelijkt: (8 + 2f) × √stageFactor, half-away-from-zero, zonder libm, met tabel; drops onafhankelijk, trekvolgorde; §9.1 en §12: gevechtsgoud, Poort en smelten buiten het triggerbudget; geen waarde gewijzigd | stap 5.4-voorbereiding | DECISION_LOG F5-35..F5-38 |

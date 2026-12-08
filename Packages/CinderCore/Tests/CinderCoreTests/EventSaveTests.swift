@@ -206,9 +206,9 @@ final class EventSaveTests: XCTestCase {
             "saves/run_v2.json": "a673da2eb1a5ae16a5b7b4be1c68f0b8ed72296fa7891cc0d850bd218a680ee7",
             "saves/run_v2_migrated_v3.json": "66931d73c9d35156213bd0f687704ea05ba07d0a12bc58a3ca6a38c0da140d11",
             "saves/settings_v1.json": "782ea2c97e5247cf2199ef5d3909673409fa187dd292f28a5d5ab5289ca72fc0",
-            "golden/dt12_fights.json": "8bb72a0e32e496e84d4292126e58ada50858c21fc9ff9b1d9ff8235bff12d263",
-            "golden/int05_matrix.json": "8df78f55f12370fe845f2abcb6e8825713dbcdb3d6c77393a8c4a320999d6089",
-            "golden/run_v2_continuation.json": "34681f4473574e58664c3af6f61ed2afb685f4b38d21c119987f4f13d829d5c9",
+            "golden/dt12_fights.json": "fff8c6e512ad34eac7bd485950827ca08c43d498b0d946e2e4531e076b46d280",
+            "golden/int05_matrix.json": "b5ae6fb847584010e6d8bb3161d7ef0e62966786f1c907da3e1dca99996bf520",
+            "golden/run_v2_continuation.json": "7b58a0cdf0e0c2bf07fbd09d2db27636fa4c5c503421c514e8bef01b10c62396",
         ]
         for (path, sha) in pinned { XCTAssertEqual(SHA256.hex(try bundled(path)), sha, path) }
         for (name, sha) in SaveFixtures.frozen { XCTAssertEqual(pinned["saves/\(name)"], sha, name) }

@@ -49,13 +49,13 @@ final class EventContentTests: XCTestCase {
             nl: ("Tolpoort", "A: betaal 30 goud · B: −15% HP")),
         Row(id: "event.chain_curse", spec: spec("event.chain_curse", .bad, [("a", 0), ("b", 50)], ["floors": 2]),
             en: ("Chain Curse", "A: cursed for 2 floors (Speed −0.2) · B: pay 50 gold."),
-            nl: ("Ketenvloek", "modifier.curse_slow voor 2 verdiepingen · uitweg: betaal 50 goud")),
+            nl: ("Ketenvloek", "A: 2 verdiepingen vervloekt (Speed −0,2) · B: betaal 50 goud")),
         Row(id: "event.ash_rain", spec: spec("event.ash_rain", .bad, [("a", 0)], ["hpLossPct": 0.1]),
             en: ("Ash Rain", "−10% HP."),
             nl: ("Asregen", "−10% HP")),
         Row(id: "event.thief", spec: spec("event.thief", .bad, [("a", 0), ("b", 0)], ["goldLossPct": 0.25]),
             en: ("Theft", "A: lose 25% of your gold · B: fight the Thief (win: your gold back + 20)."),
-            nl: ("Diefstal", "A: verlies 25% goud · B: gevecht tegen enemy.thief (winst: goud terug + 20)")),
+            nl: ("Diefstal", "A: verlies 25% goud · B: gevecht tegen de Dief (winst: je goud terug + 20)")),
         Row(id: "event.withered_blessing", spec: spec("event.withered_blessing", .bad, [("a", 0), ("b", 0)], ["hpLossPct": 0.2]),
             en: ("Withered Blessing", "A: lose a random blessing · B: −20% HP."),
             nl: ("Verdorde Zegen", "A: verlies een willekeurige zegen · B: −20% HP")),
@@ -65,8 +65,8 @@ final class EventContentTests: XCTestCase {
     ]
 
     static let tiles: [(id: ContentID, en: (String, String), nl: (String, String))] = [
-        ("tile.omen", ("Omen", "A random good event."), ("Voorteken", "Een willekeurig goed event (§11).")),
-        ("tile.doom", ("Doom", "A random bad event."), ("Onheil", "Een willekeurig slecht event (§11).")),
+        ("tile.omen", ("Omen", "A random good event."), ("Voorteken", "Een willekeurig goed event.")),
+        ("tile.doom", ("Doom", "A random bad event."), ("Onheil", "Een willekeurig slecht event.")),
     ]
 
     func text(_ db: ContentDatabase, _ key: LocKey?, _ language: Language) -> String? { key.flatMap { db.text($0, language) } }
@@ -74,7 +74,7 @@ final class EventContentTests: XCTestCase {
     // MARK: Records, specs and texts
 
     /// The twelve events are ready with exactly the specs of 5.6-2 (`EventRulesTests`), in every profile, and with the
-    /// English texts of F5-92 next to the unchanged Dutch ones.
+    /// English texts of F5-92 next to the Dutch ones (unchanged in 5.6-4; two cleaned up in issue #44, F5-94).
     func test_CV_20_theEventRecordsGiveTheSpecsAndTexts() throws {
         XCTAssertEqual(Set(Self.rows.map(\.id)), Set(EventRules.handlers.keys))
         XCTAssertEqual(Self.rows.map(\.spec), EventRulesTests.good + EventRulesTests.bad, "the same specs as step 5.6-2")
@@ -108,11 +108,12 @@ final class EventContentTests: XCTestCase {
         }
     }
 
-    /// The Dutch texts are unchanged (E15, F5-92): every Dutch table keeps the bytes it had before this step.
-    func test_theDutchTextsAreUnchanged() throws {
+    /// Every Dutch table is pinned byte for byte: in step 5.6-4 the Dutch texts stayed unchanged (E15, F5-92); since the
+    /// clean-up of issue #44 (F5-94) `core/loc/nl.json` holds six texts without design notation, nothing else changed.
+    func test_theDutchTablesArePinned() throws {
         let root = try PackLoader.bundledPacksURL
         let pinned: [String: String] = [
-            "core/loc/nl.json": "1d18d95505e49c5ba123fe29856d976e758ee49cc90007e331384943555741b2",
+            "core/loc/nl.json": "ae7ed8ae04fc89cd0d259f949707b6b5d65459f698f5650d26bbdd1b9346dcfb",
             "expansion/loc/nl.json": "8c3dc09b14ed84699bf069e3cfcc03db367f7abf61cffe32aa07381247451e06",
             "lab/loc/nl.json": "8c2648251f846faa1a3ac097c620397ebee29d67201e96cdbed1ccc2fb94c444",
         ]
