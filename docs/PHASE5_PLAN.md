@@ -590,6 +590,14 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
   Engelse naam). Contenthashes nieuw (`winBonus`, Engelse naam), balans gelijk; golden opnieuw na een groene
   uitkomstvergelijking; fixtures en `nl.json` byte-identiek; 639 tests; mutaties M1–M18 gevangen. 5.6-7 pas na
   afzonderlijke toestemming.
+- **`eb981c8` (5.6-6) op macOS groen** (2026-12-08): 639/639, gelijk aan Linux; 5.6-6 afgerond.
+- **Voorstel 5.6-7 akkoord** (2026-12-08, F5-97): V-1 streamonafhankelijkheid per stap, (a) en (b); V-2 een eigen
+  DT-05-test voor events; V-3 eventstappen = landing, eventkeuze, `finishCombat` van een Dief-gevecht; V-4 extra seeds
+  voor alle twaalf events, geen geforceerde scenario's.
+- **5.6-7 gereed (Linux, F5-97):** alleen tests. INT-EVT-04 (crash bij elke eventstap: 211 crashes in 24 runs, alle
+  schrijfstappen, alle twaalf events, nooit dubbel), INT-EVT-05 (streamonafhankelijkheid per stap) en DT-05 voor events;
+  mutaties M1–M12 gevangen; 642 tests. Productiecode, content, balans, hashes, golden, fixtures en schema ongewijzigd. Stap 5.6 is
+  daarmee op Linux afgerond; de definitieve Mac-controle volgt. Een volgende stap pas na afzonderlijke toestemming.
 
 #### 5.6.1 Afbakening
 - **Erin:** selectie volgens F5-04 (twee cycli, stream `events`); twaalf CORE-events als keuzegraaf (goed: Pelgrim,
@@ -634,11 +642,12 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
 - **Savegame:** SV-32 (nieuw: round trip, canonieke JSON, strikte sleutels, laden trekt niets); SV-25/SV-26 alleen regels
   erbij; `run_v2_migrated_v3.json` en de gepinde SHA's ongewijzigd.
 - **Integratie:** INT-EVT-01..03 in 5.6-5 (hele runs met audit en dekkingseigenschap, opslaan en hervatten na elke stap,
-  reproduceerbaarheid); 5.6-7 gaat verder vanaf INT-EVT-04 (onder meer crash bij elke eventstap en de rest van de
-  oorspronkelijke INT-EVT-01..05; nummering aangepast door F5-95).
+  reproduceerbaarheid); INT-EVT-04 (crash bij elke eventstap) en INT-EVT-05 (streamonafhankelijkheid per stap) in 5.6-7
+  (F5-97; nummering aangepast door F5-95).
 - **RNG-invarianten:** eventstappen trekken alleen `events` (het Dief-gevecht daarna `combat`); `board`, `movement`,
   `rewards`, `shop`, `minigame` onaangeroerd; andere vakjes trekken niets uit `events`; laden en migreren trekken niets;
-  DT-05 uitgebreid (een eventkeuze verandert de volgende gevechtsworp niet).
+  DT-05 uitgebreid (een eventkeuze verandert de volgende gevechtsworp niet; `test_DT_05_anEventChoiceDoesNotChangeTheNextRolls`
+  in 5.6-7, F5-97).
 - **Mutaties:** laatste-event-regel weg; herhaling binnen een cyclus; gedeelde cyclus; `rewards` in plaats van `events`;
   onbetaalbare Tolpoort legaal; HP-ondergrens weg; afronding; eventgoud in het triggerbudget; onbekende sleutel in
   `pendingEvent`; trekking bij laden; Dief-uitbetaling; Ketenvloek een verdieping te lang of te kort.

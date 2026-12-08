@@ -6,6 +6,7 @@ import XCTest
 /// the landing on the Voorteken and the Onheil, the empty pool (B-6), the cycles, the legal actions per node (the
 /// temporary Thief filter of B-3 is gone since 5.6-6), all twelve events and their options, the curses (B-4) and their coupling (B-5), the
 /// Crucible's narrow event source (B-1), the Kaars choice on the Voorteken (B-2), and save and resume in every node.
+/// Step 5.6-7 (F5-97, V-2): DT-05 in the run, an event choice does not change the next movement or combat rolls.
 /// Everything is written in temporary directories only.
 final class EventRunTests: XCTestCase {
     var dir: URL!
@@ -514,5 +515,55 @@ final class EventRunTests: XCTestCase {
                 XCTAssertEqual(try json(a.run), try json(b.run), "\(label) \(action)")
             }
         }
+    }
+
+    // MARK: DT-05 in the run (step 5.6-7, V-2)
+
+    /// DT-05: an event choice does not change the next rolls. For every option of every ready event (from the same rich
+    /// state), played to the board through its follow-up nodes (De Oude Smid's second node, the Kaars choice, the reward
+    /// of Vergeten Graf; always the first legal action): every stream other than `events` stays as before the event, the
+    /// next 20 combat draws are the same, and on the board the next movement roll is the same for every option.
+    /// Diefstal B ends in the Thief fight: its first combat draws are the same as without the event.
+    func test_DT_05_anEventChoiceDoesNotChangeTheNextRolls() throws {
+        let rich = try richRun()
+        var startRNG = rich.rng
+        let combatDraws = startRNG.with(.combat) { rng in (0..<20).map { _ in rng.next() } }
+        var movementRoll: [RunEvent]?, pendingMove: PendingMove?
+        var onBoard = 0, inFight = 0
+        for event in readyEvents {
+            let start = try inEvent(event, rich)
+            for action in try RunManager(run: start, database: db, balance: balance).legalActions() {
+                let label = "\(event) \(action)"
+                var m = try RunManager(run: start, database: db, balance: balance)
+                _ = try m.apply(action)
+                var follow = 0
+                while m.run.phase != .awaitingRoll && m.run.combat == nil {
+                    let next = try XCTUnwrap(m.legalActions().first, label)
+                    _ = try m.apply(next)
+                    follow += 1
+                    XCTAssertLessThan(follow, 5, label)
+                }
+                XCTAssertEqual(others(m.run.rng), others(start.rng), "\(label): only events was drawn")
+                var rng = m.run.rng
+                XCTAssertEqual(rng.with(.combat) { r in (0..<20).map { _ in r.next() } }, combatDraws, "\(label): the same combat draws")
+                if m.run.combat != nil {
+                    XCTAssertEqual(m.run.combat?.encounter, .thief, label)
+                    inFight += 1
+                    continue
+                }
+                let roll = try m.apply(.rollMovement)
+                if let movementRoll {
+                    XCTAssertEqual(roll, movementRoll, "\(label): the same movement roll")
+                    XCTAssertEqual(m.run.pendingMove, pendingMove, label)
+                } else {
+                    movementRoll = roll
+                    pendingMove = m.run.pendingMove
+                }
+                onBoard += 1
+            }
+        }
+        print("DT-05 (events): \(onBoard) options played to the board, \(inFight) into the Thief fight")
+        XCTAssertGreaterThan(onBoard, readyEvents.count)
+        XCTAssertEqual(inFight, 1, "Diefstal B")
     }
 }

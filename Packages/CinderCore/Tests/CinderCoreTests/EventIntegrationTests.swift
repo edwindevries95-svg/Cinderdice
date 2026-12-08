@@ -11,6 +11,9 @@ import XCTest
 /// straight through. INT-EVT-03: same seed, same run. Since step 5.6-6 (F5-85, F5-86, F5-96) the audit also follows the
 /// Thief fight (Diefstal B is offered, starts the fight with `stolenGold` in the same step, a won fight pays back once at
 /// `finishCombat`) and the Ketenvloek at every combat start (the hero's curse modifier exactly while a curse is active).
+/// Step 5.6-7 (F5-97): INT-EVT-04, a crash at every event step (landing, event choice, `finishCombat` of a Thief fight)
+/// never pays, takes, repays or draws twice; INT-EVT-05, stream independence per step (only `events` shifted before
+/// every step, and every other stream shifted before every event choice).
 /// Everything is written in temporary directories only.
 final class EventIntegrationTests: XCTestCase {
     var dir: URL!
@@ -272,5 +275,202 @@ final class EventIntegrationTests: XCTestCase {
             XCTAssertNotEqual(ea, ec)
             XCTAssertTrue(ea.contains { if case .eventStarted = $0 { return true }; return false }, "\(w.profile): events were played")
         }
+    }
+
+    // MARK: INT-EVT-04
+
+    /// The event steps of a run (step 5.6-7, V-3): a landing that starts an event, every event choice (also the second
+    /// node of De Oude Smid and Diefstal B, which starts the Thief fight) and `finishCombat` of a Thief fight. The reward
+    /// and choice phases after an event are covered by INT-RWD-03.
+    enum EventStepKind: String, CaseIterable { case landing, choice, thiefFinish }
+
+    func eventStep(_ action: GameAction, before: RunState, events: [RunEvent]) -> (EventStepKind, ContentID)? {
+        if let started = events.compactMap({ e -> ContentID? in if case .eventStarted(let p) = e { return p.event }; return nil }).first {
+            return (.landing, started)
+        }
+        if case .resolveEvent = action, let pending = before.pendingEvent { return (.choice, pending.event) }
+        if action == .finishCombat, before.combat?.encounter == .thief { return (.thiefFinish, EventRules.thief) }
+        return nil
+    }
+
+    /// The runs of INT-EVT-04 (V-4): both profiles, both policies, extra seeds so that every ready event is crashed.
+    static let crashSeeds: [UInt64] = Array(UInt64(0x56_7401)...UInt64(0x56_7406))
+
+    /// A crash while saving every event step of whole runs, rotating over the write steps (as INT-SHOP-03). Before the step
+    /// the run is on disk; after the "death" the disk holds either the step before (not durable) or the step after
+    /// (durable), never anything in between; a step that was not durable is applied once more, a durable one is not. At
+    /// every crash the gold, `goldEarned`, the stream `events`, the cycles and the curses end exactly as after one
+    /// application: never paid, taken, repaid or drawn twice. Every run ends byte-identical to the run without crashes.
+    func test_INT_EVT_04_aCrashAtEveryEventStepNeverPaysOrDrawsTwice() throws {
+        let writeSteps = SaveManager.WriteStep.allCases
+        var crashes = 0, durable = 0, notDurable = 0, runs = 0
+        var hit: [String: Int] = [:], kinds: [EventStepKind: Int] = [:], crashed: [ContentID: Int] = [:]
+        for w in Self.worlds {
+            for policy in Policy.allCases {
+                for seed in Self.crashSeeds {
+                    let label = "\(w.profile) \(policy) seed \(seed)"
+                    var straight = try newRun(w, seed: seed)
+                    var step = 0
+                    while step < 6000, let action = policy.pick(straight.legalActions(), step: step) {
+                        _ = try straight.apply(action)
+                        step += 1
+                    }
+                    let sub = "crash-\(w.profile)-\(policy)-\(seed)"
+                    var m = try newRun(w, seed: seed)
+                    step = 0
+                    while step < 6000, let action = policy.pick(m.legalActions(), step: step) {
+                        var probe = m
+                        let probeEvents = try probe.apply(action)
+                        guard let (kind, event) = eventStep(action, before: m.run, events: probeEvents) else {
+                            m = probe
+                            step += 1
+                            continue
+                        }
+                        let stepLabel = "\(label) step \(step) \(kind) \(event.rawValue) \(action)"
+                        try m.persist(to: manager(sub))                               // the step before is on disk
+                        let onDisk = m.run
+                        var reference = m
+                        let referenceEvents = try reference.apply(action)
+                        XCTAssertEqual(referenceEvents, probeEvents, stepLabel)
+                        let crashAt = writeSteps[crashes % writeSteps.count]
+                        var failing = manager(sub)
+                        failing.faultInjection = { if $0 == crashAt { throw CocoaError(.fileWriteUnknown) } }
+                        var lost = m
+                        XCTAssertThrowsError(try lost.apply(action, savingTo: failing), stepLabel) {
+                            XCTAssertNotNil($0 as? RunManager.SaveFailed, stepLabel)
+                        }
+                        XCTAssertEqual(lost.run, reference.run, "\(stepLabel): committed in memory once")
+                        crashes += 1
+                        hit["\(crashAt)", default: 0] += 1
+                        kinds[kind, default: 0] += 1
+                        crashed[event, default: 0] += 1
+
+                        // The process dies; what is on disk?
+                        var (resumed, _) = try XCTUnwrap(try RunManager.resume(from: manager(sub), database: w.db, balance: w.balance))
+                        let isBefore = resumed.run == onDisk, isAfter = resumed.run == reference.run
+                        XCTAssertTrue(isBefore != isAfter, "\(stepLabel) \(crashAt): exactly the step before or after is on disk")
+                        if isBefore {
+                            notDurable += 1
+                            XCTAssertEqual(try resumed.apply(action, savingTo: manager(sub)), referenceEvents,
+                                           "\(stepLabel) \(crashAt): applied once now")
+                        } else {
+                            durable += 1
+                            try resumed.persist(to: manager(sub))                      // durable: never applied again
+                        }
+                        // Exactly one application.
+                        XCTAssertEqual(resumed.run.hero.gold, reference.run.hero.gold, "\(stepLabel) \(crashAt): gold once")
+                        XCTAssertEqual(resumed.run.stats.goldEarned, reference.run.stats.goldEarned, "\(stepLabel) \(crashAt)")
+                        XCTAssertEqual(resumed.run.rng.state(of: .events), reference.run.rng.state(of: .events),
+                                       "\(stepLabel) \(crashAt): events drawn once")
+                        XCTAssertEqual(resumed.run.eventCycles, reference.run.eventCycles, "\(stepLabel) \(crashAt)")
+                        XCTAssertEqual(resumed.run.curses, reference.run.curses, "\(stepLabel) \(crashAt)")
+                        XCTAssertEqual(resumed.run, reference.run, "\(stepLabel) \(crashAt)")
+                        m = resumed
+                        step += 1
+                    }
+                    XCTAssertEqual(try json(m.run), try json(straight.run), label)
+                    runs += 1
+                }
+            }
+        }
+        print("INT-EVT-04: \(runs) runs, \(crashes) crashes at event steps (\(durable) durable, \(notDurable) not durable); "
+              + "per write step \(hit.sorted { $0.key < $1.key }); per kind \(kinds.map { "\($0.key.rawValue)=\($0.value)" }.sorted()); "
+              + "per event \(crashed.sorted { $0.key < $1.key }.map { "\($0.key.rawValue)=\($0.value)" })")
+        XCTAssertEqual(hit.count, writeSteps.count, "every write step was hit")
+        XCTAssertGreaterThan(durable, 0)
+        XCTAssertGreaterThan(notDurable, 0)
+        XCTAssertGreaterThan(kinds[.landing] ?? 0, 0, "a crash at a landing")
+        XCTAssertGreaterThan(kinds[.choice] ?? 0, 0, "a crash at an event choice")
+        // Reached with the extra seeds (V-4): every ready event and the end of a Thief fight were crashed.
+        XCTAssertEqual(Set(crashed.keys), Self.readyEvents, "every ready event was crashed")
+        XCTAssertGreaterThan(kinds[.thiefFinish] ?? 0, 0, "a crash at the end of a Thief fight")
+    }
+
+    // MARK: INT-EVT-05
+
+    /// The ready events of the core content (the twelve CORE events; the same in expanded).
+    static let readyEvents = Set(worlds[0].db.definitions.keys.filter { worlds[0].db[$0]?.kind == .event && worlds[0].db[$0]!.isReady })
+
+    /// The other streams (not `events`).
+    static let otherStreams = RNGStream.allCases.filter { $0 != .events }
+
+    func shifted(_ run: RunState, _ stream: RNGStream, by n: Int = 997) -> RunState {
+        var run = run
+        run.rng.with(stream) { rng in for _ in 0..<n { _ = rng.next() } }
+        return run
+    }
+
+    /// Stream independence per step (step 5.6-7, V-1 option A), in whole runs of both profiles and both policies.
+    /// (a) Before **every** step a copy with only `events` shifted plays the same step: the legal actions are the same;
+    /// after a landing that starts an event only the drawn event, the cycles and `events` may differ; after an event
+    /// choice every other stream is the same; after any other step (also `finishCombat` of a Thief fight) the run is
+    /// identical apart from `events`. (b) Before every event choice each other stream is shifted in turn: the choice
+    /// gives the same events and the same run apart from that stream. So `events` feeds no other stream, and an event
+    /// choice depends on no other stream.
+    func test_INT_EVT_05_theEventsStreamFeedsNoOtherStream() throws {
+        var landings = 0, choices = 0, otherSteps = 0, shifts: [RNGStream: Int] = [:], chosen: Set<ContentID> = []
+        for w in Self.worlds {
+            for policy in Policy.allCases {
+                for seed in UInt64(0x56_7501)...UInt64(0x56_7503) {
+                    var m = try newRun(w, seed: seed)
+                    var step = 0
+                    while step < 6000, let action = policy.pick(m.legalActions(), step: step) {
+                        let label = "\(w.profile) \(policy) seed \(seed) step \(step) \(action)"
+                        let before = m.run
+                        var reference = m
+                        let referenceEvents = try reference.apply(action)
+                        let kind = eventStep(action, before: before, events: referenceEvents)?.0
+
+                        // (a) only `events` shifted before the step.
+                        var a = try RunManager(run: shifted(before, .events), database: w.db, balance: w.balance)
+                        XCTAssertEqual(a.legalActions(), m.legalActions(), label)
+                        _ = try a.apply(action)
+                        for stream in Self.otherStreams {
+                            XCTAssertEqual(a.run.rng.state(of: stream), reference.run.rng.state(of: stream), "\(label): \(stream)")
+                        }
+                        switch kind {
+                        case .landing?:
+                            landings += 1
+                            XCTAssertEqual(a.run.phase, .event, label)
+                            var masked = a.run
+                            masked.rng.with(.events) { $0 = reference.run.rng.state(of: .events) }
+                            masked.pendingEvent = reference.run.pendingEvent
+                            masked.eventCycles = reference.run.eventCycles
+                            XCTAssertEqual(masked, reference.run, "\(label): a landing differs only in the event drawn")
+                        case .choice?:
+                            choices += 1
+                            chosen.insert(before.pendingEvent!.event)
+                        case .thiefFinish?, nil:
+                            otherSteps += 1
+                            var masked = a.run
+                            masked.rng.with(.events) { $0 = reference.run.rng.state(of: .events) }
+                            XCTAssertEqual(masked, reference.run, "\(label): only events differs")
+                        }
+
+                        // (b) before an event choice, each other stream shifted in turn.
+                        if kind == .choice {
+                            for stream in Self.otherStreams {
+                                var b = try RunManager(run: shifted(before, stream), database: w.db, balance: w.balance)
+                                XCTAssertEqual(try b.apply(action), referenceEvents, "\(label): \(stream) shifted")
+                                var masked = b.run
+                                masked.rng.with(stream) { $0 = reference.run.rng.state(of: stream) }
+                                XCTAssertEqual(masked, reference.run, "\(label): the choice does not depend on \(stream)")
+                                shifts[stream, default: 0] += 1
+                            }
+                        }
+                        m = reference
+                        step += 1
+                    }
+                    XCTAssertLessThan(step, 6000)
+                }
+            }
+        }
+        print("INT-EVT-05: \(landings) landings, \(choices) event choices, \(otherSteps) other steps compared; "
+              + "shifts per stream \(shifts.map { "\($0.key)=\($0.value)" }.sorted()); chosen \(chosen.map(\.rawValue).sorted())")
+        XCTAssertGreaterThan(landings, 0)
+        XCTAssertGreaterThan(choices, 0)
+        XCTAssertGreaterThan(otherSteps, 0)
+        for stream in Self.otherStreams { XCTAssertEqual(shifts[stream], choices, "\(stream) shifted before every choice") }
+        XCTAssertEqual(chosen, Self.readyEvents, "a choice of every ready event was compared")
     }
 }
