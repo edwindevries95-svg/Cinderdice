@@ -9,7 +9,11 @@ import Foundation
 //   evasion/speed/dice from `scaling.shadow`, no traits;
 // - boss (D21): pool average HP/ATK at the boss floor × stageFactor × multipliers × (1 + bonus × shadows), Def/evasion/
 //   speed/dice from the boss record, crit `scaling.boss.critRate`;
+// - thief (De Dief, step 5.6-6, F5-82, F5-92 T1, F5-96 D-1): the Stage pool average × `scaling.thief.statMult` on HP and
+//   ATK with the floor and Stage factors, Def always `scaling.thief.def` (0, never scaled), own evasion/speed/dice and
+//   traits (`trait.flee`) from `scaling.thief`; the record `enemy.thief` stays a stub;
 // - elite: Fase 8 (throws).
+// At every combat start an active Ketenvloek gives the hero a Speed modifier for the whole fight (F5-81, F5-96 D-4).
 
 public struct EnemyBlueprint: Equatable, Sendable {
     public var id: ContentID
@@ -54,6 +58,8 @@ public struct EnemyFactory: Sendable {
     }
 
     public static let shadowID: ContentID = "enemy.shadow_warden"
+    /// De Dief (F5-92 T1): a stub record, built from `scaling.thief`; a Thief fight always has this enemy ID (F5-96 D-2).
+    public static let thiefID: ContentID = "enemy.thief"
 
     public init(database: ContentDatabase, balance: BalanceConfig) {
         self.database = database; self.balance = balance
@@ -123,9 +129,18 @@ public struct EnemyFactory: Sendable {
         case .elite:
             throw Error.notYet("elite encounters", phase: "Fase 8")
         case .thief:
-            // Step 5.6-3 (F5-91): the encounter is saved from 5.6-3, its stats (`scaling.thief`, F5-82) follow in
-            // 5.6-4 and the fight in 5.6-6. Temporary; replaced in 5.6-6.
-            throw Error.notYet("the Thief fight", phase: "step 5.6-6")
+            // Step 5.6-6 (F5-82, F5-96 D-1): HP and ATK scale with floor and Stage like the Schaduwwacht; Def is the
+            // absolute `scaling.thief.def` (the Thief has no defence), without the floor and Stage steps.
+            let pool = try self.pool(stageID, ruleset: ruleset)
+            let t = balance.scaling.thief
+            let avg = Self.average(pool)
+            id = Self.thiefID
+            scaled = ScaledEnemyStats(
+                hp: Self.whole(avg.hp * t.statMult * (try table.hpFactor(floor: floor, stage: stage))),
+                atk: avg.atk * t.statMult * (try table.atkFactor(floor: floor, stage: stage)),
+                def: t.def, evasion: t.evasion, speed: t.speed, critRate: crit.0, critDmg: crit.1)
+            dice = Array(repeating: ContentID(t.die), count: t.dice)
+            traits = t.traits.map { ContentID($0) }
         }
 
         guard !dice.isEmpty else { throw Error.noDice(id) }
@@ -157,7 +172,7 @@ public struct EnemyFactory: Sendable {
 
     /// Starts a fight in `run` (which must have none) on the run's floor and Stage: the hero's stats from the stack
     /// (or `heroStats`), the enemy from the blueprint, both frozen (R-4), the pet with its ability ready (F4-28),
-    /// cursor `roundStart(1)`.
+    /// cursor `roundStart(1)`, and the modifier of an active Ketenvloek (`curseModifiers`).
     public func start(_ run: inout RunState, enemy: ContentID?, encounter: CombatState.Encounter = .normal, shadows: Int = 0,
                       heroStats: CombatStats? = nil) throws {
         let blueprint = try make(enemy, encounter: encounter, floor: run.floor, stage: run.stageID, shadows: shadows,
@@ -174,6 +189,17 @@ public struct EnemyFactory: Sendable {
                                  enemy: EnemyCombatant(id: blueprint.id, hp: enemyStats.maxHP, dice: dice, traits: blueprint.traits),
                                  hero: CombatSide(stats: hero), enemySide: CombatSide(stats: enemyStats),
                                  pet: run.metaSnapshot.pet.map { PetCombatState(defID: $0.defID) })   // F4-28: ability ready
+        run.combat!.hero.modifiers = curseModifiers(run)
         run.phase = .combat
+    }
+
+    /// Step 5.6-6 (F5-81, F5-86, F5-96 D-4): an active Ketenvloek in `run.curses` gives the hero Speed
+    /// `statuses.curseSlow.speed` for the whole fight, as a modifier without a duration from `modifier.curse_slow`. It
+    /// is written once at combat start and saved with the fight, so a fight that is already on keeps its stats (R-4,
+    /// F5-86 c). The Ketenvloek is the only curse an event writes; another modifier in `curses` has no combat effect.
+    func curseModifiers(_ run: RunState) -> [TimedModifier] {
+        guard run.curses?.contains(where: { $0.modifier == StatusSystem.curseSlowSource }) == true else { return [] }
+        return [TimedModifier(source: EffectSource(StatusSystem.curseSlowSource), stat: StatKey.speed.rawValue, mode: .flat,
+                              amountMilli: Milli.from(balance.statuses.curseSlow.speed), roundsLeft: nil)]
     }
 }

@@ -53,7 +53,7 @@ final class EventContentTests: XCTestCase {
         Row(id: "event.ash_rain", spec: spec("event.ash_rain", .bad, [("a", 0)], ["hpLossPct": 0.1]),
             en: ("Ash Rain", "−10% HP."),
             nl: ("Asregen", "−10% HP")),
-        Row(id: "event.thief", spec: spec("event.thief", .bad, [("a", 0), ("b", 0)], ["goldLossPct": 0.25]),
+        Row(id: "event.thief", spec: spec("event.thief", .bad, [("a", 0), ("b", 0)], ["goldLossPct": 0.25, "winBonus": 20]),
             en: ("Theft", "A: lose 25% of your gold · B: fight the Thief (win: your gold back + 20)."),
             nl: ("Diefstal", "A: verlies 25% goud · B: gevecht tegen de Dief (winst: je goud terug + 20)")),
         Row(id: "event.withered_blessing", spec: spec("event.withered_blessing", .bad, [("a", 0), ("b", 0)], ["hpLossPct": 0.2]),
@@ -98,13 +98,17 @@ final class EventContentTests: XCTestCase {
                 XCTAssertEqual(text(world.db, def.name, .nl), tile.nl.0)
                 XCTAssertEqual(text(world.db, def.description, .nl), tile.nl.1)
             }
-            // Still stubs, without English texts: the Thief (5.6-6), Schaduw Groeit (5.8) and the curse modifier.
+            // Still stubs, without English texts: Schaduw Groeit (5.8) and the curse modifier. The Thief stays a stub
+            // (F5-92 T1) and has only its English name since 5.6-6 (T4, F5-96 D-6); its Dutch texts are unchanged.
             for id: ContentID in ["enemy.thief", "event.shadow_grows", "modifier.curse_slow"] {
                 let def = try XCTUnwrap(world.db[id])
                 XCTAssertFalse(def.isReady, "\(id)")
                 XCTAssertNil(EventRules.contentSpec(id, in: world.db), "\(id)")
-                XCTAssertNil(text(world.db, def.name, .en), "\(id)")
+                XCTAssertEqual(text(world.db, def.name, .en), id == "enemy.thief" ? "Thief" : nil, "\(id)")
+                XCTAssertNil(text(world.db, def.description, .en), "\(id)")
             }
+            let thief = try XCTUnwrap(world.db["enemy.thief"])
+            XCTAssertEqual(text(world.db, thief.name, .nl), "Dief ✚")
         }
     }
 

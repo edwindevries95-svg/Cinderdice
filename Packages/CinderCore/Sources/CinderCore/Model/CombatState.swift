@@ -228,7 +228,7 @@ public struct CombatRolls: Codable, Equatable, Sendable {
 
 /// Combat in progress (TECH §7.3), schema v2.
 public struct CombatState: Codable, Equatable, Sendable {
-    /// `thief` (step 5.6-3, F5-85): the fight of De Dief, option B; built in step 5.6-6.
+    /// `thief` (step 5.6-3, F5-85): the fight of De Dief, option B; built and played since step 5.6-6 (F5-96).
     public enum Encounter: String, Codable, Sendable { case normal, shadow, champion, elite, boss, thief }
 
     public var encounter: Encounter

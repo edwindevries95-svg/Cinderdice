@@ -3,8 +3,8 @@ import XCTest
 @testable import CinderCore
 
 /// Fase 5 step 5.6-5: the events played by the RunManager (F5-78..F5-81, F5-88..F5-91, F5-95). UT-EVT-16..UT-EVT-24:
-/// the landing on the Voorteken and the Onheil, the empty pool (B-6), the cycles, the legal actions per node with the
-/// temporary Thief filter (B-3), all twelve events and their options, the curses (B-4) and their coupling (B-5), the
+/// the landing on the Voorteken and the Onheil, the empty pool (B-6), the cycles, the legal actions per node (the
+/// temporary Thief filter of B-3 is gone since 5.6-6), all twelve events and their options, the curses (B-4) and their coupling (B-5), the
 /// Crucible's narrow event source (B-1), the Kaars choice on the Voorteken (B-2), and save and resume in every node.
 /// Everything is written in temporary directories only.
 final class EventRunTests: XCTestCase {
@@ -206,20 +206,17 @@ final class EventRunTests: XCTestCase {
 
     // MARK: UT-EVT-19 Legal actions
 
-    /// In phase `event` the legal actions are exactly the `EventRules` choices of the node (node `options`: without
-    /// Diefstal B until 5.6-6, B-3; node `engrave`: the engraving choices of the pending die). An illegal action changes
-    /// nothing, also not the streams.
+    /// In phase `event` the legal actions are exactly the `EventRules` choices of the node (node `options`: every legal
+    /// option, Diefstal B too since 5.6-6; node `engrave`: the engraving choices of the pending die). An illegal action
+    /// changes nothing, also not the streams.
     func test_UT_EVT_19_theLegalActionsAreTheEventChoicesOfTheNode() throws {
         let rich = try richRun()
         let rules = EventRules(database: db, balance: balance)
         for event in readyEvents {
             let run = try inEvent(event, rich)
             let spec = try XCTUnwrap(EventRules.contentSpec(event, in: db))
-            var expected = try rules.legalChoices(spec, in: run)
-            if event == "event.thief" {
-                XCTAssertEqual(expected, [.option(0), .option(1)])
-                expected = [.option(0)]
-            }
+            let expected = try rules.legalChoices(spec, in: run)
+            if event == "event.thief" { XCTAssertEqual(expected, [.option(0), .option(1)]) }
             XCTAssertEqual(try RunManager(run: run, database: db, balance: balance).legalActions(),
                            expected.map(GameAction.resolveEvent), "\(event)")
         }
@@ -234,7 +231,7 @@ final class EventRunTests: XCTestCase {
         // Illegal actions change nothing.
         var m = try RunManager(run: try inEvent("event.thief", rich), database: db, balance: balance)
         let before = m.run
-        for action: GameAction in [.resolveEvent(.option(1)), .resolveEvent(.option(2)), .resolveEvent(.upgradeGear(slot: "weapon")),
+        for action: GameAction in [.resolveEvent(.option(2)), .resolveEvent(.upgradeGear(slot: "weapon")),
                                    .rollMovement, .skipChoice, .melt(die: dice[0]), .engrave(die: dice[0], face: 0)] {
             XCTAssertThrowsError(try m.apply(action), "\(action)") { error in
                 XCTAssertEqual(error as? RunManager.Error, .illegalAction(action, phase: .event))
@@ -250,7 +247,7 @@ final class EventRunTests: XCTestCase {
 
     /// Every legal option of every event, played through the RunManager from the rich run: the effect, the gold (from the
     /// content, `EventGold`), the streams (only `events`), the next phase and the follow-up node or phase played to the
-    /// board. Every option key except Diefstal B (B-3) is played.
+    /// board (Diefstal B: to the Thief fight, step 5.6-6). Every option key is played.
     func test_UT_EVT_20_everyOptionOfEveryEventIsPlayedToTheBoard() throws {
         let rich = try richRun()
         var played: Set<String> = []
@@ -332,6 +329,14 @@ final class EventRunTests: XCTestCase {
                     let engravings = { (r: RunState) in r.hero.dice.first { $0.iid == die }!.engravings.reduce(0, +) }
                     XCTAssertEqual(engravings(c.run), engravings(start) + 1, label)
                     played.insert("event.old_smith.b.engrave")
+                case ("event.thief", "b"):
+                    // Step 5.6-6 (F5-85): the gold is taken and the Thief fight starts in the same step.
+                    XCTAssertEqual(after.phase, .combat, label)
+                    XCTAssertNil(after.pendingEvent, label)
+                    XCTAssertEqual(after.combat?.encounter, .thief, label)
+                    XCTAssertEqual(after.combat?.enemy.id, EnemyFactory.thiefID, label)
+                    XCTAssertEqual(after.combat?.stolenGold, gold.stolen, label)
+                    XCTAssertTrue(events.contains(.combatStarted(enemy: EnemyFactory.thiefID)), label)
                 case ("event.chain_curse", "a"):
                     XCTAssertEqual(after.phase, .awaitingRoll, label)
                     XCTAssertEqual(after.curses, [RunCurse(modifier: "modifier.curse_slow", floorsLeft: Int(spec.numbers["floors"]!))])
@@ -349,7 +354,7 @@ final class EventRunTests: XCTestCase {
                     XCTAssertLessThan(after.hero.hp, start.hero.hp, label)
                 case ("event.withered_blessing", "a"): XCTAssertEqual(after.hero.blessings.count, start.hero.blessings.count - 1, label)
                 case ("event.crooked_dice", "a"): XCTAssertNotEqual(after.hero.dice, start.hero.dice, label)
-                case ("event.thief", "a"): XCTAssertEqual(gold.stolen, 50, label)
+                case ("event.thief", "a"), ("event.thief", "b"): XCTAssertEqual(gold.stolen, 50, label)
                 case ("event.toll_gate", "a"), ("event.chain_curse", "b"), ("event.crooked_dice", "b"): XCTAssertGreaterThan(gold.paid, 0, label)
                 default: break
                 }
@@ -358,14 +363,14 @@ final class EventRunTests: XCTestCase {
         }
         var expected: Set<String> = ["event.old_smith.b.engrave"]
         for (event, keys) in EventRules.handlers { for key in keys { expected.insert("\(event).\(key)") } }
-        expected.remove("event.thief.b")
-        XCTAssertEqual(played, expected, "every option except Diefstal B")
+        XCTAssertEqual(played, expected, "every option, Diefstal B too (5.6-6)")
     }
 
     // MARK: UT-EVT-21 Curses (B-4, B-5)
 
     /// De Ketenvloek A writes the curse with the floors of its record; a second one refreshes it to 2 and does not stack;
-    /// the countdown removes it after two floor increases; the curse has no combat effect yet (5.6-6). B-5: the record's
+    /// the countdown removes it after two floor increases; the hero's stack stays without the curse (its effect is a
+    /// combat modifier at combat start, step 5.6-6, UT-EVT-26). B-5: the record's
     /// `floors` equals `RunCurse.floors` in every profile.
     func test_UT_EVT_21_theChainCurseIsWrittenRefreshedAndCountedDown() throws {
         let rich = try richRun()
@@ -387,7 +392,7 @@ final class EventRunTests: XCTestCase {
         XCTAssertNil(run.curses, "a curse at 0 is removed, and the list with it")
         XCTAssertNil(m.countDownCurses(&run))
         XCTAssertNil(run.curses)
-        // No combat effect in 5.6-5 (the speed −0.2 follows in 5.6-6).
+        // The stack is unchanged: the Speed −0.2 is a modifier of the fight, written at combat start (5.6-6, F5-96 D-4).
         let stack = StatModifierStack(database: db, balance: balance)
         XCTAssertEqual(stack.hero(m.run).combatStats, stack.hero(rich).combatStats)
         // B-5: the coupling of the record and the save rule.

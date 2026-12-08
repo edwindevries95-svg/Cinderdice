@@ -3,7 +3,9 @@ import Foundation
 // StatusSystem (Fase 4 step 6, BALANCING §3.7, F4-14, F4-26, F4-29, F4-30, F4-63). The CORE statuses in a fight:
 // - Schroei (`scorch`): at round start stacks × `statuses.scorch.damage` × trait factor of the floor, rounded once;
 //   ignores Def, a held shield absorbs, no sudden death; can kill.
-// - Ketenvloek (`curse_slow`): Speed + `statuses.curseSlow.speed` (negative) while it lasts; does not stack.
+// - Ketenvloek (`curse_slow`): Speed + `statuses.curseSlow.speed` (negative) while it lasts; does not stack, also not
+//   with the Ketenvloek of the event, which the EnemyFactory writes as a modifier from `modifier.curse_slow` at combat
+//   start (step 5.6-6, F5-96 D-4): the Speed loss is at most `statuses.curseSlow.speed`.
 // Durations count down at round end after `onRoundEnd`, together with the timed modifiers; both statuses end with
 // the fight. Statuses are applied by the EffectResolver (`applyStatus`).
 
@@ -58,6 +60,8 @@ public struct StatusSystem: Sendable {
         guard let combat = run.combat else { return [] }
         let s = side == .hero ? combat.hero : combat.enemySide
         guard s.statuses.contains(where: { $0.status == "curse_slow" && $0.roundsLeft > 0 }) else { return [] }
+        // F5-96 D-4: the event's Ketenvloek is already on this side; the status adds nothing.
+        if s.modifiers.contains(where: { $0.source.id == Self.curseSlowSource }) { return [] }
         return [TimedModifier(source: EffectSource(Self.curseSlowSource), stat: StatKey.speed.rawValue, mode: .flat,
                               amountMilli: Milli.from(balance.statuses.curseSlow.speed), roundsLeft: nil)]
     }

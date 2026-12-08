@@ -2,7 +2,8 @@ import Foundation
 
 // EventRules (Fase 5 step 5.6-2; DECISION_LOG F5-78..F5-83, F5-89): per CORE event the legal choices and their effect
 // on the run, pure and internal. Since step 5.6-5 the RunManager asks for the legal choices in phase `event` and turns
-// an `EventOutcome` into the next phase (F5-95); the thief's fight follows in 5.6-6.
+// an `EventOutcome` into the next phase (F5-95); since step 5.6-6 Diefstal B starts the Thief fight and the RunManager
+// pays back `stolenGold` + `winBonus` when it is won (F5-85, F5-96 D-3).
 //
 // - The numbers come from an `EventSpec` (F5-89 P1): since step 5.6-4 parsed from the event record (`contentSpec`,
 //   CATALOG §11; CV-20 keeps record and handler in line). Every number is read from the spec, none is written here.
@@ -115,11 +116,11 @@ struct EventRules {
         "event.toll_gate": ["hpLossPct"],
         "event.chain_curse": ["floors"],
         "event.ash_rain": ["hpLossPct"],
-        "event.thief": ["goldLossPct"],
+        "event.thief": ["goldLossPct", "winBonus"],
         "event.withered_blessing": ["hpLossPct"],
         "event.crooked_dice": [],
     ]
-    static let wholeNumbers: Set<String> = ["gold", "blessings", "potionCharges", "tokens", "floors"]
+    static let wholeNumbers: Set<String> = ["gold", "blessings", "potionCharges", "tokens", "floors", "winBonus"]
 
     /// The spec of a ready event record as the content gives it (F5-89 P1, step 5.6-4): pool and options from its
     /// `event` payload, the numbers from its `balance`. A stub, a record of another kind or one without a valid payload
@@ -133,6 +134,15 @@ struct EventRules {
 
     /// The Ketenvloek and its modifier (F5-81).
     static let chainCurse: ContentID = "event.chain_curse"
+    /// Diefstal (F5-82, F5-85).
+    static let thief: ContentID = "event.thief"
+
+    /// The bonus a won Thief fight pays on top of the stolen gold: `winBonus` of the record's balance (step 5.6-6,
+    /// F5-96 D-3), read when the fight is finished. Throws when the record has no spec or no bonus.
+    func thiefWinBonus() throws -> Int {
+        guard let spec = Self.contentSpec(Self.thief, in: database) else { throw Error.noHandler(Self.thief) }
+        return try whole(spec, "winBonus")
+    }
     static let chainCurseModifier: ContentID = "modifier.curse_slow"
 
     var crucible: Crucible { Crucible(database: database, balance: balance) }

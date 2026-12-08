@@ -26,7 +26,7 @@ final class EventRulesTests: XCTestCase {
     static let toll = spec("event.toll_gate", .bad, [("a", 30), ("b", 0)], ["hpLossPct": 0.15])
     static let chain = spec("event.chain_curse", .bad, [("a", 0), ("b", 50)], ["floors": 2])
     static let ash = spec("event.ash_rain", .bad, [("a", 0)], ["hpLossPct": 0.1])
-    static let thief = spec("event.thief", .bad, [("a", 0), ("b", 0)], ["goldLossPct": 0.25])
+    static let thief = spec("event.thief", .bad, [("a", 0), ("b", 0)], ["goldLossPct": 0.25, "winBonus": 20])
     static let withered = spec("event.withered_blessing", .bad, [("a", 0), ("b", 0)], ["hpLossPct": 0.2])
     static let crooked = spec("event.crooked_dice", .bad, [("a", 0), ("b", 40)])
     static let good = [pilgrim, candle, grave, well, smith, raven]

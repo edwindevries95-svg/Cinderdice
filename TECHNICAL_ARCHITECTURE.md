@@ -358,6 +358,17 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   voor fase `event`: `EngravingSource.event` en `rearrange`/`curse` in fase `event`; de rest blijft op het bord. De schets
   in §5.1 (`event(EventState)`) is in de code fase `event` met `pendingEvent` (F5-78 E2). Linux en macOS groen bij
   `9e27c8a` (632/632).
+- **Stap 5.6-6 (gereed, Linux, F5-96):** het Dief-gevecht en de Ketenvloek in het gevecht. Diefstal B neemt 25 % van het
+  goud en start in dezelfde stap het gevecht (`RunManager.resolveEvent`, encounter `thief`, `stolenGold`); de stap trekt
+  niets. `EnemyFactory.make(.thief)` bouwt de Dief uit `scaling.thief` (`EnemyFactory.thiefID`; HP en ATK geschaald, Def
+  altijd 0); de laadcontrole (`RunContentCheck`, F4-74) staat de stub `enemy.thief` alleen in een Dief-gevecht toe en
+  een Dief-gevecht alleen tegen hem. Alleen de RunManager-stap `finishCombat` van een gewonnen Dief-gevecht betaalt
+  `stolenGold` + `winBonus` terug (`EventRules.thiefWinBonus`, uit `event.thief.balance`; `RunEvent.thiefRepaid`), in
+  dezelfde stap waarin het gevecht verdwijnt: opslaan, hervatten of een crash geven nooit een tweede uitbetaling;
+  `RunState.finishCombat` blijft zonder statistiek. Een actieve Ketenvloek wordt bij elke gevechtsstart in
+  `EnemyFactory.start` een `TimedModifier` zonder looptijd in `combat.hero.modifiers` (bron `modifier.curse_slow`):
+  bewaard met het gevecht, dus een lopend gevecht houdt zijn stats (R-4, F5-86 c); `StatusSystem.modifiers` voegt voor
+  de status `curse_slow` niets toe als die wijziger er al is (niet stapelen). Geen schemawijziging.
 - **Nog niet:** de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
 

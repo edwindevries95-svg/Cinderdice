@@ -238,8 +238,9 @@ Schaduwwacht (`scaling.shadow`): gemiddelde van de Stage-pool × 1,5 HP/ATK, Def
 (CATALOG §3.1, F4-61). **A**
 Dief (`scaling.thief`, sinds stap 5.6-4): gemiddelde van de Stage-pool × 0,8 HP/ATK, Def 0 (absoluut), Eva 0,15,
 Speed 1,3, 2 × `die.enemy.d6`, traits `trait.flee` (CATALOG §3.1, F5-82; gekozen lezing F5-92 T1: `enemy.thief` blijft
-stub en staat in geen Stage-pool). Gespeeld vanaf 5.6-6; of de verdiepings- en Stage-stappen van Def, HP en ATK ook
-voor de Dief gelden, wordt vóór 5.6-6 voorgelegd. **A**
+stub en staat in geen Stage-pool). Gespeeld sinds 5.6-6 (F5-96 D-1): HP en ATK met de verdiepings- en Stage-factoren
+(zoals de Schaduwwacht), Def altijd 0, zonder verdiepings- of Stage-stap. Bij winst: het afgenomen goud terug +
+`winBonus` (20, in de `balance` van `event.thief`, F5-96 D-3); alleen de 20 telt in `goldEarned`. **A**
 
 **Eventgetallen (sinds stap 5.6-4, F5-78 E1):** de getallen van de twaalf CORE-events staan in de `balance` van hun
 record (CATALOG §11), de prijzen in hun `event`-payload; CV-20 eist precies de getallen die de handler leest. **Risico
@@ -248,7 +249,10 @@ record (CATALOG §11), de prijzen in hun `event`-payload; CV-20 eist precies de 
 Hetzelfde geldt sinds F5-94 voor `structure.blessingChoiceCount` (3): de NL- en EN-tekst van de Zegenschrijn noemen het
 aantal letterlijk; `LocCleanupTests` laat een balanswijziging zonder tekstwijziging falen. Sinds stap 5.6-5 (F5-95 B-5)
 is ook `floors` van `event.chain_curse` (2) gekoppeld: de savegame-invariant staat 1…`RunCurse.floors` (2) toe, dus een
-andere waarde vraagt eerst een besluit over de invariant; `EventRunTests` (UT-EVT-21) laat een afwijking falen.
+andere waarde vraagt eerst een besluit over de invariant; `EventRunTests` (UT-EVT-21) laat een afwijking falen. Sinds
+stap 5.6-6 (F5-96 D-3) staat ook `winBonus` (20) van `event.thief` in de content; de NL- en EN-tekst noemen "+ 20"
+letterlijk (`EventContentTests`). De Ketenvloek geeft in elk gevecht Speed `statuses.curseSlow.speed` (−0,2) en stapelt
+niet met de status van Ijzige aanraking: samen hoogstens −0,2 (F5-96 D-4).
 
 Normaal 2 · Schaduwwacht/Elite/Kampioen 3 (Kampioen: basis + 1) · Baas 3–4 (CATALOG §4). Normale
 vijanden: geen rites. Bazen: Slagrites, Crit 5%. Vijanden: `enemy.critRate` 0, `enemy.critDmg` ×1,5 (D20, F4-25). **A**
@@ -541,6 +545,7 @@ reroll. **A**, validatie V-07.
 | 2026-12-04 | §13.2 factoronderzoek O-16 (drankjeshalvering grootste factor, schaderace binnen G4, drinkdrempel 60 % schaadt); geen waarde gewijzigd | O-16 onderzoek | probe in het geheugen, §13.2 |
 | 2026-12-04 | G3 geldt per vijand (O-17, optie a); geen waarde gewijzigd, balansaanpassing wacht tot Fase 5 | gebruikersbesluit | DECISION_LOG O-17 |
 | 2026-12-07 | §8.1 steenzeldzaamheid: na de lagere ook de hogere zeldzaamheden (F5-50); geen waarde gewijzigd | stap 5.4, P2 | DECISION_LOG F5-50 |
+| 2026-12-08 | Stap 5.6-6 (F5-96): `winBonus` 20 in `event.thief.balance` (content, D-3); Dief-schaling vastgelegd (D-1: HP/ATK geschaald, Def 0); Ketenvloek niet stapelend met Ijzige aanraking (D-4); balans.json ongewijzigd, balanshashes ongewijzigd; contenthashes nieuw | gebruikersbesluit D-1, D-3, D-4 | `ThiefCurseRunTests` (UT-EVT-25..31), `EventContentTests` |
 | 2026-12-08 | Stap 5.6-5 (F5-95 B-5): `floors` van `event.chain_curse` gekoppeld aan `RunCurse.floors` (bij de eventgetallen); geen waarde gewijzigd; balanshashes ongewijzigd | gebruikersbesluit B-5 | `EventRunTests` (UT-EVT-21) |
 | 2026-12-08 | Issue #44 (F5-94): `structure.blessingChoiceCount` gekoppeld aan de Zegenschrijn-teksten (bij de eventgetallen); geen waarde gewijzigd; balanshashes ongewijzigd | gebruikersbesluit (issue #44, V2) | `LocCleanupTests` |
 | 2026-12-08 | Stap 5.6-4: `scaling.thief` toegevoegd (§7.2; F5-82, F5-92 T1); eventgetallen in de content (CATALOG §11); geen bestaande waarde gewijzigd; balanshash core `65e2ee8d…` → `6bb0d6d1…`, expanded en lab `9d268698…` → `a771547d…` | stap 5.6-4 | `EventContentTests`, DECISION_LOG F5-93 |

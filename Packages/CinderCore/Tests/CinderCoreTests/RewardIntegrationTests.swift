@@ -78,6 +78,8 @@ final class RewardIntegrationTests: XCTestCase {
         var blessingDraws = 0
         /// Gold spent in phase `shop` (step 5.5-6), and the shop steps by kind.
         var spentGold = 0
+        /// Step 5.6-6: the stolen gold that won Thief fights gave back (neither earned nor spent).
+        var returnedGold = 0
         var shopSteps: [String: Int] = [:]
         /// Step 5.6-5: the events drawn and the event choices made.
         var eventsStarted = 0
@@ -102,8 +104,10 @@ final class RewardIntegrationTests: XCTestCase {
     /// - a reward choice draws from no stream and changes no gold;
     /// - gold: every gold gain is counted in `goldEarned` and is trigger gold, combat gold, or the gold of de Poort or the
     ///   Smeltkroes (5.3) or event gold (step 5.6-5); gold is spent only in phase `shop`, by the prices of the shop events,
-    ///   and in phase `event`, by the option's cost or the Thief (`EventGold`, computed from the content); spent gold is
-    ///   never counted in `goldEarned` (step 5.5-6, F5-64); combat gold is outside the trigger budget; trigger gold stays
+    ///   and in phase `event`, by the option's cost or the Thief (`EventGold`, computed from the content); a won Thief
+    ///   fight gives the stolen gold back at `finishCombat`, neither earned nor spent, and its bonus is event gold
+    ///   (step 5.6-6); spent gold is never counted in `goldEarned` (step 5.5-6, F5-64); combat gold is outside the
+    ///   trigger budget; trigger gold stays
     ///   ≤ the cap per floor and the budget is 0 after a new floor;
     /// - step 5.6-5: an event choice draws from `events` only; another step draws from `events` only when it starts an
     ///   event (F5-78 E3, F5-88);
@@ -185,11 +189,15 @@ final class RewardIntegrationTests: XCTestCase {
             // trigger gold is what the budget counted.
             let shopSpent = Self.spent(events)
             if before.phase != .shop { XCTAssertEqual(shopSpent, 0, "step \(step): shop gold is spent only in a shop") }
-            if before.phase != .event { XCTAssertEqual(eventGold, EventGold(), "step \(step): event gold only in an event") }
+            if before.phase != .event && encounter != .thief {
+                XCTAssertEqual(eventGold, EventGold(), "step \(step): event gold only in an event or a Thief fight")
+            }
             let spent = shopSpent + eventGold.spent
             XCTAssertGreaterThanOrEqual(spent, 0)
             p.spentGold += spent
-            XCTAssertEqual(after.hero.gold - before.hero.gold + spent, after.stats.goldEarned - before.stats.goldEarned, "step \(step)")
+            p.returnedGold += eventGold.returned
+            XCTAssertEqual(after.hero.gold - before.hero.gold + spent - eventGold.returned,
+                           after.stats.goldEarned - before.stats.goldEarned, "step \(step)")
             let budgetBefore = newFloor ? 0 : before.counters.resources.goldFromTriggersThisFloor
             let trigger = after.counters.resources.goldFromTriggersThisFloor - budgetBefore
             XCTAssertGreaterThanOrEqual(trigger, 0, "step \(step)")
@@ -201,8 +209,8 @@ final class RewardIntegrationTests: XCTestCase {
                 default: return nil
                 }
             }.reduce(0, +) + eventGold.earned
-            XCTAssertEqual(after.hero.gold - before.hero.gold, trigger + combatGold + otherGold - spent,
-                           "step \(step): gold = trigger + combat + Poort/Smeltkroes/event gold − shop and event costs")
+            XCTAssertEqual(after.hero.gold - before.hero.gold, trigger + combatGold + otherGold - spent + eventGold.returned,
+                           "step \(step): gold = trigger + combat + Poort/Smeltkroes/event gold − shop and event costs + returned")
             p.otherGold += otherGold
             XCTAssertLessThanOrEqual(after.counters.resources.goldFromTriggersThisFloor, cap, "step \(step): ≤ \(cap) per floor")
             if newFloor {
@@ -251,7 +259,7 @@ final class RewardIntegrationTests: XCTestCase {
                 total.choices.merge(p.choices, uniquingKeysWith: +)
                 total.shopSteps.merge(p.shopSteps, uniquingKeysWith: +)
                 total.spentGold += p.spentGold
-                XCTAssertEqual(p.run.stats.goldEarned - p.spentGold, p.run.hero.gold - (try newRun(seed: seed).run.hero.gold),
+                XCTAssertEqual(p.run.stats.goldEarned - p.spentGold + p.returnedGold, p.run.hero.gold - (try newRun(seed: seed).run.hero.gold),
                                "\(policy) seed \(seed): gold = start + earned − spent")
                 if policy == .decline {
                     XCTAssertEqual(p.choices["equipGear"] ?? 0, 0)

@@ -577,6 +577,19 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
   verder vanaf INT-EVT-04. 5.6-6 pas na afzonderlijke toestemming.
 - **`9e27c8a` (5.6-5) op macOS groen** (2026-12-08): 632/632, gelijk aan Linux; 5.6-5 afgerond. 5.6-6 pas na
   afzonderlijke toestemming.
+- **Voorstel 5.6-6 akkoord** (2026-12-08, F5-96): D-1 Dief met geschaalde HP/ATK en Def altijd 0; D-2 laadcontrole staat
+  `enemy.thief` alleen bij encounter `thief` toe; D-3 `winBonus` 20 in `event.thief.balance`; D-4 vloek als
+  gevechtswijziger, niet stapelend met Ijzige aanraking; D-5 baasgevecht op factoryniveau (herhalen in 5.9); D-6 alleen
+  de Engelse naam "Thief"; D-7 UT-EVT-25 en verder. Docs-commit `ff59561`.
+- **5.6-6 gereed (Linux, F5-96):** Diefstal B start het Dief-gevecht (gebouwd uit `scaling.thief`), een gewonnen
+  gevecht betaalt in `finishCombat` precies één keer `stolenGold` + 20 terug (alleen de 20 in `goldEarned`), vluchten
+  betaalt niets terug; de Ketenvloek geeft elk gevecht Speed −0,2. Het tijdelijke Diefstal-B-filter, de combat-guard en
+  de weigering in de `EnemyFactory` zijn weg. Nieuw: `ThiefCurseRunTests` (UT-EVT-25..31, 7 tests); aangepast: SV-32
+  (Dief-gevecht speelbaar, golden-pins), UT-EVT-19/20, INT-EVT-01 (Diefstal B en vloekgevechten gedekt), de goudaudits
+  van INT-RWD, EX-04 en INT-SHOP (terugbetaling), `EventContentTests` en de spec in `EventRulesTests` (`winBonus`, de
+  Engelse naam). Contenthashes nieuw (`winBonus`, Engelse naam), balans gelijk; golden opnieuw na een groene
+  uitkomstvergelijking; fixtures en `nl.json` byte-identiek; 639 tests; mutaties M1–M18 gevangen. 5.6-7 pas na
+  afzonderlijke toestemming.
 
 #### 5.6.1 Afbakening
 - **Erin:** selectie volgens F5-04 (twee cycli, stream `events`); twaalf CORE-events als keuzegraaf (goed: Pelgrim,
@@ -613,7 +626,9 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
 #### 5.6.3 Tests
 - **Unit:** UT-EVT-01..05 (cyclus: geen herhaling, nieuwe cyclus niet met het laatste, één toegestaan event, overslaan,
   onafhankelijke cycli, uniforme verdeling); UT-EVT-06..15 (per event effect, kosten, legaliteit, afronding, HP-ondergrens,
-  plafonds; Ketenvloek-grensgevallen F5-86; Dief zonder dubbele terugbetaling F5-85).
+  plafonds; Ketenvloek-grensgevallen F5-86; Dief zonder dubbele terugbetaling F5-85); in de run (5.6-6, F5-96 D-7):
+  UT-EVT-25..31 (`ThiefCurseRunTests`: de Dief, de vloek bij elke gevechtsstart en zonder stapelen, de looptijd met
+  F5-86 a/b, Diefstal B, het einde van het gevecht, nooit dubbel betalen).
 - **Regressie:** UT-RUN-02 met de eventacties; UT-RWD, UT-SHOP, INT-RWD-01..05, INT-SHOP-01..05, EX-04 groen; `rewards`
   bit-identiek na de refactor (vingerafdruk).
 - **Savegame:** SV-32 (nieuw: round trip, canonieke JSON, strikte sleutels, laden trekt niets); SV-25/SV-26 alleen regels
@@ -632,7 +647,7 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
 - **Savegame:** v3 additief en optioneel; geen nieuwe schemaversie; bestaande saves en fixtures byte-identiek;
   `run_v3_fields.txt` alleen regels erbij; v2 weigert de nieuwe velden.
 - **Contenthashes:** core, expanded en lab veranderen één keer (5.6-4); daarna nog een keer buiten de eventscope, door de
-  tekstopschoning van issue #44 (F5-94).
+  tekstopschoning van issue #44 (F5-94), en in 5.6-6 door `winBonus` en de Engelse naam van de Dief (F5-96).
 - **Balanshash:** verandert één keer (5.6-4, `scaling.thief`); oud: core `65e2ee8ddf3df5e2…`, expanded
   `9d268698dc20dd93…`; nieuw wordt vastgelegd en gecontroleerd. De v2-fixtures blijven ongewijzigd en geven daarna ook
   `balanceHashChanged` bij het laden: vijf assertions in `SaveV2FreezeTests` en `RunManagerTests` filteren die melding
@@ -708,7 +723,7 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
   met een `_note` zoals `scaling.shadow`. Geen bestaande waarde wijzigt; `balance.expanded.json` en `balance.lab.json`
   byte-identiek. `def` is een absolute basiswaarde (CATALOG "Def: 0"), anders dan `scaling.shadow.defAdd` (+1 op het
   gemiddelde). **Open voor 5.6-6 (niet in 5.6-4 beslist):** of de verdiepings- en Stage-stappen van Def (en HP/ATK) op
-  de Dief gelden zoals bij de Schaduwwacht; dit wordt vóór 5.6-6 voorgelegd.
+  de Dief gelden zoals bij de Schaduwwacht; besloten in F5-96 (D-1): HP en ATK geschaald, Def altijd 0.
 - **Hashes, vóór (exact):** content core `004b2023f6e57d10aaa186df37475e34355d31828df64ec8361a76cf06321ae6`, expanded
   `174eaec631bd42963b23e971b80e12fe0e292d06bc2a04b451455c4bcad30ac2`, lab (vastgelegd bij de start van de uitvoering);
   balans core `65e2ee8ddf3df5e2be2286f26729554f8ac34fb34990e63ce0ccb9f0928d198c`, expanded

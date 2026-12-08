@@ -39,8 +39,15 @@ import Foundation
 // saved, V1), and every choice is its own committed and saved step. The outcome leads back to the board, to phase
 // `reward` (Vergeten Graf), to phase `choice` (Kaars in het Raam, on the Voorteken), to the second node of De Oude
 // Smid, or writes the Ketenvloek into `curses` (refreshed to its floors, counted down at every Poort passage that raises
-// the floor). Every effect draws only from `events`. Temporary until step 5.6-6 (F5-95 B-3): Diefstal B (the fight) is
-// not offered; the curse has no combat effect yet.
+// the floor). Every effect draws only from `events`.
+//
+// Step 5.6-6 adds the Thief fight and the curse's effect (F5-81, F5-82, F5-85, F5-86, F5-96). Diefstal B takes 25 % of
+// the gold and starts, in the same step, the fight against the Thief (encounter `thief`, `stolenGold`, built from
+// `scaling.thief`); it draws nothing, the fight then draws only from `combat`. Only the step `finishCombat` of a won
+// Thief fight pays back `stolenGold` + `winBonus` (the record's balance), in the same step that removes the fight, so a
+// saved or crashed run is never paid twice; only the bonus counts in `stats.goldEarned`. Fleeing keeps the gold away,
+// a defeat ends the run; the Thief never gives the normal reward. An active Ketenvloek gives the hero Speed −0.2 at every
+// combat start (EnemyFactory, F5-96 D-4).
 
 /// What the player (or a bot) can do on the board (TECH §5.1). Later Fase 5 steps add their actions.
 public enum GameAction: Codable, Equatable, Hashable, Sendable {
@@ -140,6 +147,8 @@ public enum RunEvent: Codable, Equatable, Sendable {
     case curseApplied(modifier: ContentID, floorsLeft: Int)
     /// A Poort passage that raised the floor counted the curses down; the curses still active (F5-81, F5-86 a).
     case cursesCountedDown(remaining: [RunCurse])
+    /// A won Thief fight paid back the stolen gold and the bonus (step 5.6-6, F5-85, F5-96 D-3).
+    case thiefRepaid(stolenGold: Int, winBonus: Int)
 }
 
 public struct RunManager: Sendable {
@@ -214,10 +223,6 @@ public struct RunManager: Sendable {
             case .crucible: return crucibleActions() + [.skipChoice]
             }
         case .combat:
-            // Step 5.6-3 (F5-91): the Thief fight is built in step 5.6-6 (`stolenGold` paid back in `finishCombat`,
-            // F5-85). Until then a saved Thief fight has no legal action, so it is never played or finished without
-            // its payout. Temporary; replaced in 5.6-6.
-            if run.combat?.encounter == .thief { return [] }
             guard let session = try? combatSession(run) else { return [] }
             if session.isEnded { return [.finishCombat] }
             if let decision = session.pendingDecision { return decision.options.map { .combatDecide(option: $0) } }
@@ -609,12 +614,22 @@ public struct RunManager: Sendable {
     /// A fight on the board: the existing CombatSession plays one save point; `finishCombat` ends it (F4-76).
     func playCombat(_ action: GameAction, _ run: inout RunState) throws -> [RunEvent] {
         if action == .finishCombat {
+            let stolenGold = run.combat?.stolenGold
             guard let encounter = run.combat?.encounter, let outcome = try run.finishCombat() else {
                 throw Error.contractViolated(action, reason: "no fight to finish")
             }
             var events: [RunEvent] = [.combatFinished(outcome)]
             // F5-32, F5-37: only a won normal fight is rewarded; nothing else reaches the generator, nothing else draws.
             if outcome == .victory && encounter == .normal { events += try reward(encounter, &run) }
+            // Step 5.6-6 (F5-85, F5-96 D-3): a won Thief fight pays back, in this step only, the stolen gold and the
+            // bonus; the fight is gone in the same step, so it is never paid twice. Only the bonus is earned gold.
+            if outcome == .victory && encounter == .thief {
+                guard let stolenGold else { throw Error.contractViolated(action, reason: "a thief fight without stolenGold") }
+                let bonus = try eventRules.thiefWinBonus()
+                run.hero.gold += stolenGold + bonus
+                run.stats.goldEarned += bonus
+                events.append(.thiefRepaid(stolenGold: stolenGold, winBonus: bonus))
+            }
             return events
         }
         var session = try combatSession(run)
@@ -632,10 +647,6 @@ public struct RunManager: Sendable {
 // MARK: Events (step 5.6-5)
 
 extension RunManager {
-    /// Temporary until step 5.6-6 (F5-95 B-3, F5-92 T1): Diefstal B starts the Thief fight, which is not built yet, so it
-    /// is not offered. Diefstal A stays, so the Thief always keeps a legal action and is drawn as before (F5-89 P4).
-    static let deferredOptions: [ContentID: Set<String>] = ["event.thief": ["b"]]
-
     var eventRules: EventRules { EventRules(database: database, balance: balance) }
 
     /// The specs of the ready event records the run's ruleset allows, in ID order (F5-89 P1, F5-04).
@@ -646,19 +657,15 @@ extension RunManager {
         }
     }
 
-    /// The legal choices of the pending event: the first node's options without the deferred ones, or the engraving
-    /// choices of De Oude Smid's second node (always at least skipping, F5-80 E10).
+    /// The legal choices of the pending event: the first node's options, or the engraving choices of De Oude Smid's
+    /// second node (always at least skipping, F5-80 E10).
     func eventChoices(_ pending: PendingEvent, _ run: RunState) throws -> [EventChoice] {
         switch pending.node {
         case .engrave(let die):
             return try eventRules.engraveChoices(die: die, in: run)
         case .options:
             guard let spec = EventRules.contentSpec(pending.event, in: database) else { return [] }
-            let deferred = Self.deferredOptions[spec.id] ?? []
-            return try eventRules.legalChoices(spec, in: run).filter { choice in
-                guard case .option(let index) = choice else { return true }
-                return !deferred.contains(spec.options[index].key)
-            }
+            return try eventRules.legalChoices(spec, in: run)
         }
     }
 
@@ -714,8 +721,11 @@ extension RunManager {
             run.phase = .event
         case .curse(let modifier, let floors):
             events.append(applyCurse(modifier, floors: floors, &run))
-        case .thiefFight:
-            throw Error.contractViolated(action, reason: "the Thief fight follows in step 5.6-6")
+        case .thiefFight(let stolenGold):
+            // Step 5.6-6 (F5-85): the gold is already taken; the fight starts in the same step and holds it.
+            try EnemyFactory(database: database, balance: balance).start(&run, enemy: nil, encounter: .thief)
+            run.combat!.stolenGold = stolenGold
+            events.append(.combatStarted(enemy: EnemyFactory.thiefID))
         }
         return events
     }

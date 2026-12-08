@@ -5,8 +5,8 @@ import XCTest
 /// Fase 5 step 5.6-3: savegame v3 with the phase `event`, `pendingEvent`, `eventCycles`, `curses` and the Thief fight
 /// (`encounter` thief, `combat.stolenGold`) (F5-78 E2, F5-81, F5-85, F5-91). SV-32: round trip and canonical JSON, the
 /// existing saves unchanged, invariants (directly and through the SaveManager), content checks with the executable-option
-/// rule (V2), strict keys (V4), loading draws and changes nothing, a crash at every write step, and the temporary paths of
-/// `event` and `thief` until 5.6-5/5.6-6. SV-25 and SV-26 are extended in `SaveV2FrozenTests`, `SaveV2FreezeTests` and
+/// rule (V2), strict keys (V4), loading draws and changes nothing, a crash at every write step, and the phases `event`
+/// (played since 5.6-5) and the Thief fight (played since 5.6-6, against the stub `enemy.thief` only, F5-96 D-2). SV-25 and SV-26 are extended in `SaveV2FrozenTests`, `SaveV2FreezeTests` and
 /// `RunManagerTests`. Everything is written in temporary directories only.
 final class EventSaveTests: XCTestCase {
     var dir: URL!
@@ -83,12 +83,11 @@ final class EventSaveTests: XCTestCase {
         return run
     }
 
-    /// A Thief fight in progress on the board (encounter thief with `stolenGold`); the enemy is a ready enemy, because
-    /// `enemy.thief` stays a stub and is built from `scaling.thief` in 5.6-6 (F5-92 T1).
+    /// A Thief fight in progress on the board (encounter thief with `stolenGold`); since 5.6-6 against the Thief itself,
+    /// the stub `enemy.thief` built from `scaling.thief` (F5-92 T1, F5-96 D-2).
     func thiefRun(stolen: Int) throws -> RunState {
         var run = try boardRun()
-        try EnemyFactory(database: db, balance: balance).start(&run, enemy: "enemy.ash_wraith", encounter: .normal)
-        run.combat!.encounter = .thief
+        try EnemyFactory(database: db, balance: balance).start(&run, enemy: nil, encounter: .thief)
         run.combat!.stolenGold = stolen
         run.phase = .combat
         XCTAssertEqual(violations(run), [])
@@ -196,7 +195,8 @@ final class EventSaveTests: XCTestCase {
     // MARK: SV-32 — the existing saves stay as they are
 
     /// Condition 1: every save fixture and golden file keeps its bytes (SHA-256 taken at 6b6e6d2, before step 5.6-3; the
-    /// golden files regenerated in step 5.6-4 after the outcome comparison, F5-11: only hashes and state SHAs differ), and
+    /// golden files regenerated after the outcome comparison in step 5.6-4, issue #44 and step 5.6-6 (new content hash:
+    /// `winBonus` and the English name of the Thief), F5-11: only hashes and state SHAs differ), and
     /// the v2 fixtures load without any of the new fields; the migrated golden encodes to its own bytes again.
     func test_SV_32_existingFixturesAndGoldensAreByteIdentical() throws {
         let pinned: [String: String] = [
@@ -206,9 +206,9 @@ final class EventSaveTests: XCTestCase {
             "saves/run_v2.json": "a673da2eb1a5ae16a5b7b4be1c68f0b8ed72296fa7891cc0d850bd218a680ee7",
             "saves/run_v2_migrated_v3.json": "66931d73c9d35156213bd0f687704ea05ba07d0a12bc58a3ca6a38c0da140d11",
             "saves/settings_v1.json": "782ea2c97e5247cf2199ef5d3909673409fa187dd292f28a5d5ab5289ca72fc0",
-            "golden/dt12_fights.json": "fff8c6e512ad34eac7bd485950827ca08c43d498b0d946e2e4531e076b46d280",
-            "golden/int05_matrix.json": "b5ae6fb847584010e6d8bb3161d7ef0e62966786f1c907da3e1dca99996bf520",
-            "golden/run_v2_continuation.json": "7b58a0cdf0e0c2bf07fbd09d2db27636fa4c5c503421c514e8bef01b10c62396",
+            "golden/dt12_fights.json": "a972359b41a68fe68605f272cb67f98e892c54a3e31ec1c4607d93afc63fb865",
+            "golden/int05_matrix.json": "fbb87e36e1bdc5531429ca6496c1277915854cc5101e724d389ed93a8ac73f87",
+            "golden/run_v2_continuation.json": "5fabe1f6784302e48a4101cd6c579185e7ef4fb2d1dbf9ab753eaee305ee5954",
         ]
         for (path, sha) in pinned { XCTAssertEqual(SHA256.hex(try bundled(path)), sha, path) }
         for (name, sha) in SaveFixtures.frozen { XCTAssertEqual(pinned["saves/\(name)"], sha, name) }
@@ -557,37 +557,36 @@ final class EventSaveTests: XCTestCase {
         }
     }
 
-    // MARK: Temporary paths (condition 5)
+    // MARK: The Thief fight (step 5.6-6)
 
-    /// Until 5.6-6 the Thief fight is not built: the EnemyFactory refuses `thief` with a clear error and changes nothing;
-    /// a saved Thief fight loads, but has no legal action, so it is never played or finished without its payout (F5-85).
-    func test_SV_32_theThiefFightIsNotPlayableBefore5_6_6() throws {
-        var run = try boardRun()
-        let before = run
-        XCTAssertThrowsError(try EnemyFactory(database: db, balance: balance).start(&run, enemy: "enemy.ash_wraith", encounter: .thief)) {
-            XCTAssertEqual($0 as? EnemyFactory.Error, .notYet("the Thief fight", phase: "step 5.6-6"))
-            XCTAssertEqual("\($0)", "the Thief fight is built in step 5.6-6")
-        }
-        XCTAssertEqual(run, before, "nothing changed, no stream moved")
-        XCTAssertThrowsError(try EnemyFactory(database: db, balance: balance).make(nil, encounter: .thief, floor: 1,
-                                                                                 stage: "stage.gravefields", ruleset: .expanded))
-
+    /// Since 5.6-6 the Thief fight is built and played (replaces the temporary path of 5.6-3..5.6-5): the EnemyFactory
+    /// builds the Thief, a saved Thief fight loads and has its combat actions. The load check accepts the stub
+    /// `enemy.thief` only in a Thief fight and a Thief fight only against it (F5-96 D-2); everything else stays as F4-74.
+    func test_SV_32_theThiefFightIsPlayableSince5_6_6() throws {
         let thief = try thiefRun(stolen: 15)
-        var m = try RunManager(run: thief, database: db, balance: balance)
-        XCTAssertEqual(m.legalActions(), [])
-        for action in [GameAction.combatStep, .finishCombat, .rollMovement] {
-            XCTAssertThrowsError(try m.apply(action), "\(action)") {
-                guard case .illegalAction(_, let phase)? = $0 as? RunManager.Error else { return XCTFail("\($0)") }
-                XCTAssertEqual(phase, .combat)
-            }
+        XCTAssertEqual(thief.combat?.enemy.id, EnemyFactory.thiefID)
+        XCTAssertEqual(thief.combat?.enemy.traits, ["trait.flee"])
+        let m = try RunManager(run: thief, database: db, balance: balance)
+        XCTAssertEqual(m.legalActions(), [.combatStep])
+        let saves = manager("thief-playable")
+        try saves.save(thief, as: saveName)
+        let loaded = try XCTUnwrap(try saves.load(RunState.self, from: saveName, database: db, balance: balance))
+        XCTAssertEqual(loaded.document, thief)
+        XCTAssertTrue(incompatibleReasons(loaded.notes).isEmpty, "\(loaded.notes)")
+        XCTAssertEqual(try RunManager(run: loaded.document, database: db, balance: balance).legalActions(), [.combatStep])
+
+        // A Thief fight against another enemy is incompatible.
+        var other = thief
+        other.combat!.enemy.id = "enemy.ash_wraith"
+        XCTAssertEqual(violations(other), ["a thief fight against enemy.ash_wraith, not enemy.thief"])
+        // The stub `enemy.thief` in any other fight stays refused (F4-74).
+        for encounter in [CombatState.Encounter.normal, .champion, .shadow] {
+            var stub = thief
+            stub.combat!.encounter = encounter
+            stub.combat!.stolenGold = nil
+            XCTAssertEqual(violations(stub), ["enemy: enemy.thief is not ready (stub)"], "\(encounter)")
         }
-        XCTAssertEqual(m.run, thief, "the stolen gold stays saved, nothing is paid out")
-        // A normal fight in the same state is played as before.
-        var normal = thief
-        normal.combat!.encounter = .normal
-        normal.combat!.stolenGold = nil
-        XCTAssertEqual(try RunManager(run: normal, database: db, balance: balance).legalActions(), [.combatStep])
-        // The run phase after the fight (used by 5.6-6) is the board, as for every non-boss fight.
+        // The run phase after the fight is the board, as for every non-boss fight; a defeat ends the run.
         XCTAssertEqual(try RunState.phase(after: .victory, encounter: .thief), .awaitingRoll)
         XCTAssertEqual(try RunState.phase(after: .fled, encounter: .thief), .awaitingRoll)
         XCTAssertEqual(try RunState.phase(after: .defeat, encounter: .thief), .defeat)

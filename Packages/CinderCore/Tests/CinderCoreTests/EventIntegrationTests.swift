@@ -5,10 +5,13 @@ import XCTest
 /// Fase 5 step 5.6-5: the events in whole runs (integration and regression, F5-88..F5-91, F5-95). Whole runs in the
 /// profiles core and expanded with two policies, audited after every step (INT-EVT-01): phase `event` ⇔ `pendingEvent`,
 /// a started event is the last of its cycle, `events` is drawn only by a landing that starts an event and by an event
-/// choice (which draws from nothing else), the Thief's fight is never offered (B-3), the curses are counted down exactly
-/// at a floor increase (B-4), and the coverage property: every reachable event state is valid for the save checks, has
+/// choice (which draws from nothing else), the curses are counted down exactly at a floor increase (B-4), and the coverage
+/// property: every reachable event state is valid for the save checks, has
 /// a legal action, and loads to the same legal actions. INT-EVT-02: saved and resumed after every step equals playing
-/// straight through. INT-EVT-03: same seed, same run. Everything is written in temporary directories only.
+/// straight through. INT-EVT-03: same seed, same run. Since step 5.6-6 (F5-85, F5-86, F5-96) the audit also follows the
+/// Thief fight (Diefstal B is offered, starts the fight with `stolenGold` in the same step, a won fight pays back once at
+/// `finishCombat`) and the Ketenvloek at every combat start (the hero's curse modifier exactly while a curse is active).
+/// Everything is written in temporary directories only.
 final class EventIntegrationTests: XCTestCase {
     var dir: URL!
     struct World { let profile: RulesetProfile; let ruleset: Ruleset; let db: ContentDatabase; let balance: BalanceConfig }
@@ -59,11 +62,15 @@ final class EventIntegrationTests: XCTestCase {
         var curseWrites = 0
         var thiefStates = 0
         var roundTrips = 0
+        var thiefFights = 0
+        var thiefOutcomes: [CombatOutcome: Int] = [:]
+        var cursedFights = 0
 
         mutating func merge(_ o: Tally) {
             started.merge(o.started, uniquingKeysWith: +); chosen.formUnion(o.chosen)
             eventStates += o.eventStates; countdowns += o.countdowns; curseWrites += o.curseWrites
             thiefStates += o.thiefStates; roundTrips += o.roundTrips
+            thiefFights += o.thiefFights; thiefOutcomes.merge(o.thiefOutcomes, uniquingKeysWith: +); cursedFights += o.cursedFights
         }
     }
 
@@ -126,7 +133,7 @@ final class EventIntegrationTests: XCTestCase {
             XCTAssertEqual(try RunManager(run: after, database: w.db, balance: w.balance).legalActions(), legalAfter, label)
             if after.pendingEvent?.event == "event.thief" {
                 t.thiefStates += 1
-                XCTAssertFalse(legalAfter.contains(.resolveEvent(.option(1))), "\(label): no Thief fight before 5.6-6")
+                XCTAssertTrue(legalAfter.contains(.resolveEvent(.option(1))), "\(label): Diefstal B is offered (5.6-6)")
             }
             if let saves {
                 try saves.save(after, as: "event_state.json")
@@ -136,7 +143,27 @@ final class EventIntegrationTests: XCTestCase {
                 t.roundTrips += 1
             }
         }
-        XCTAssertNotEqual(after.combat?.encounter, .thief, label)
+        // Step 5.6-6: the Thief fight starts only by Diefstal B, in that step, with the stolen gold (F5-85).
+        if after.combat?.encounter == .thief, before.combat == nil {
+            XCTAssertEqual(action, .resolveEvent(.option(1)), label)
+            XCTAssertEqual(before.pendingEvent?.event, "event.thief", label)
+            XCTAssertEqual(after.combat?.stolenGold, EventGold(action, before: before, database: w.db).stolen, label)
+            XCTAssertEqual(after.combat?.enemy.id, EnemyFactory.thiefID, label)
+            t.thiefFights += 1
+        }
+        if action == .finishCombat, before.combat?.encounter == .thief, case .ended(let outcome) = before.combat?.cursor {
+            t.thiefOutcomes[outcome, default: 0] += 1
+            let repaid = events.compactMap { e -> Int? in if case .thiefRepaid(let g, let b) = e { return g + b }; return nil }
+            XCTAssertEqual(repaid, outcome == .victory ? [before.combat!.stolenGold! + 20] : [], label)
+            XCTAssertNil(after.pendingReward, "\(label): the Thief never gives the normal reward")
+        }
+        // Step 5.6-6: every fight starts with the Ketenvloek modifier exactly while a curse is active (F5-81, D-4).
+        if after.combat != nil, before.combat == nil {
+            let cursed = after.curses?.contains { $0.modifier == EventRules.chainCurseModifier } == true
+            XCTAssertEqual(after.combat!.hero.modifiers.filter { $0.source.id == EventRules.chainCurseModifier }.count,
+                           cursed ? 1 : 0, label)
+            if cursed { t.cursedFights += 1 }
+        }
     }
 
     func play(_ w: World, _ m: inout RunManager, _ policy: Policy, saves: SaveManager?, label: String,
@@ -160,7 +187,8 @@ final class EventIntegrationTests: XCTestCase {
     // MARK: INT-EVT-01
 
     /// Whole runs, 2 profiles × 2 policies × 10 seeds, audited after every step; every ready event was started, every
-    /// option except Diefstal B was chosen, curses were written and counted down, and every event state round-tripped.
+    /// option was chosen (Diefstal B since 5.6-6), curses were written and counted down, fights started cursed, Thief
+    /// fights were fought, and every event state round-tripped.
     func test_INT_EVT_01_wholeRunsPassTheEventAuditAfterEveryStep() throws {
         var total = Tally()
         var runs = 0
@@ -177,14 +205,18 @@ final class EventIntegrationTests: XCTestCase {
         }
         print("INT-EVT-01: \(runs) runs; started \(total.started.sorted { $0.key < $1.key }.map { "\($0.key.rawValue)=\($0.value)" }); "
               + "\(total.eventStates) event states, \(total.roundTrips) round trips, \(total.thiefStates) Thief states; "
-              + "chosen \(total.chosen.sorted()); \(total.curseWrites) curses written, \(total.countdowns) countdowns")
+              + "chosen \(total.chosen.sorted()); \(total.curseWrites) curses written, \(total.countdowns) countdowns; "
+              + "\(total.thiefFights) Thief fights \(total.thiefOutcomes.map { "\($0.key.rawValue)=\($0.value)" }.sorted()), "
+              + "\(total.cursedFights) cursed fights")
         let ready = Self.worlds[0].db.definitions.keys.filter { Self.worlds[0].db[$0]?.kind == .event && Self.worlds[0].db[$0]!.isReady }
         XCTAssertEqual(Set(total.started.keys), Set(ready), "every ready event was started")
         XCTAssertGreaterThan(total.curseWrites, 0)
         XCTAssertGreaterThan(total.countdowns, 0)
         XCTAssertGreaterThan(total.thiefStates, 0)
         XCTAssertEqual(total.roundTrips, total.eventStates)
-        XCTAssertFalse(total.chosen.contains("event.thief.b"))
+        XCTAssertTrue(total.chosen.contains("event.thief.b"))
+        XCTAssertGreaterThan(total.thiefFights, 0)
+        XCTAssertGreaterThan(total.cursedFights, 0)
     }
 
     // MARK: INT-EVT-02

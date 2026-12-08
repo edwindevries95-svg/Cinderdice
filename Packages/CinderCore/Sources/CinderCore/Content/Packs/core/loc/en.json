@@ -81,6 +81,7 @@
   "enemy.grave_crawler.desc": "Drinks from every wound it opens.",
   "enemy.grave_crawler.flavor": "It crawls toward the sound of dice.",
   "enemy.grave_crawler.name": "Grave Crawler",
+  "enemy.thief.name": "Thief",
   "face.crown.desc": "Strikes, and adds +{crownMult} mult to the scoring dice if the rite is at least a Pair. Crowns stack additively.",
   "face.crown.name": "Crown Face",
   "face.plain.desc": "Only its value counts.",

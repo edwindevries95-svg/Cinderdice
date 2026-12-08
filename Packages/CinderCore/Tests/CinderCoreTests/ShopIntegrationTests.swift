@@ -113,12 +113,14 @@ final class ShopIntegrationTests: XCTestCase {
         var rerolls = 0
         /// Step 5.6-5: gold that left in phase `event` (an option's cost or the Thief, `EventGold`); not shop gold.
         var eventSpent = 0
+        /// Step 5.6-6: the stolen gold that won Thief fights gave back (neither earned nor spent).
+        var eventReturned = 0
 
         mutating func merge(_ o: Tally) {
             visits.merge(o.visits, uniquingKeysWith: +); peddlerFloors.formUnion(o.peddlerFloors)
             actions.merge(o.actions, uniquingKeysWith: +); paid.merge(o.paid, uniquingKeysWith: +)
             free.merge(o.free, uniquingKeysWith: +); goldPerKind.merge(o.goldPerKind, uniquingKeysWith: +)
-            spent += o.spent; earned += o.earned; rerolls += o.rerolls; eventSpent += o.eventSpent
+            spent += o.spent; earned += o.earned; rerolls += o.rerolls; eventSpent += o.eventSpent; eventReturned += o.eventReturned
         }
     }
 
@@ -236,12 +238,15 @@ final class ShopIntegrationTests: XCTestCase {
             t.actions[Self.name(action), default: 0] += 1
         } else {
             // Outside a shop no shop gold is spent: every gold change is earned gold, except in phase `event` the
-            // option's cost and what the Thief takes (step 5.6-5, `EventGold` from the content).
+            // option's cost and what the Thief takes (step 5.6-5, `EventGold` from the content), and the stolen gold a
+            // won Thief fight gives back at `finishCombat` (step 5.6-6), which is neither earned nor spent.
             let eventGold = EventGold(action, before: before, database: db)
-            if before.phase != .event { XCTAssertEqual(eventGold, EventGold(), label) }
-            XCTAssertEqual(earnedDelta, eventGold.earned + (action.isEventChoice ? 0 : earnedDelta), "\(label): event gold earned")
-            XCTAssertEqual(goldDelta, earnedDelta - eventGold.spent, "\(label): \(action) spends no shop gold")
+            if before.phase != .event && before.combat?.encounter != .thief { XCTAssertEqual(eventGold, EventGold(), label) }
+            if action.isEventChoice { XCTAssertEqual(earnedDelta, eventGold.earned, "\(label): event gold earned") }
+            XCTAssertGreaterThanOrEqual(earnedDelta, eventGold.earned, "\(label): the Thief's bonus is earned")
+            XCTAssertEqual(goldDelta, earnedDelta - eventGold.spent + eventGold.returned, "\(label): \(action) spends no shop gold")
             t.eventSpent += eventGold.spent
+            t.eventReturned += eventGold.returned
             let opened = events.compactMap { e -> PendingShop? in if case .shopOpened(let s) = e { return s }; return nil }
             let reached = events.compactMap { e -> (Int, ContentID)? in if case .tileReached(let i, let id) = e { return (i, id) }; return nil }
             XCTAssertLessThanOrEqual(opened.count, 1, label)
@@ -307,9 +312,9 @@ final class ShopIntegrationTests: XCTestCase {
         }
         XCTAssertLessThan(step, maxSteps, "\(label): the run ends")
         XCTAssertEqual(m.legalActions(), [], label)
-        // Gold over the whole run: start + earned − spent (spent from the independent prices).
-        XCTAssertEqual(m.run.hero.gold, startGold + p.tally.earned - p.tally.spent - p.tally.eventSpent,
-                       "\(label): gold = start + earned − spent (shop and event)")
+        // Gold over the whole run: start + earned − spent (spent from the independent prices) + returned (Thief).
+        XCTAssertEqual(m.run.hero.gold, startGold + p.tally.earned - p.tally.spent - p.tally.eventSpent + p.tally.eventReturned,
+                       "\(label): gold = start + earned − spent (shop and event) + returned")
         XCTAssertEqual(m.run.stats.goldEarned - p.run.stats.goldEarned, p.tally.earned, label)
         p.run = m.run
         return p

@@ -220,7 +220,8 @@
     "origin": "X",
     "tags": [],
     "balance": {
-      "goldLossPct": 0.25
+      "goldLossPct": 0.25,
+      "winBonus": 20
     },
     "event": {
       "pool": "bad",
