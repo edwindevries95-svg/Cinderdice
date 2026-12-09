@@ -21,11 +21,19 @@ struct GearFactory {
     /// The gear details of a drop on `floor` of the Stage with order `stage` (F5-39), every draw from `stream` (F5-62).
     /// A drawn rarity below `minimumRarity` is raised to it without an extra draw, before the slot and the lines (the
     /// Night Market: common becomes uncommon, F5-59). Nil, the default, gives the combat reward unchanged (F5-69).
-    func make(floor: Int, stage: Int, _ run: inout RunState, minimumRarity: Rarity? = nil,
+    /// A given `rarity` is used as it is, without a rarity draw (the exact rarity of the minigames, F5-101 C-2); slot,
+    /// base and lines are drawn as usual. Nil, the default, draws the rarity as before, so every other call stays
+    /// bit-identical.
+    func make(floor: Int, stage: Int, _ run: inout RunState, minimumRarity: Rarity? = nil, rarity fixed: Rarity? = nil,
               stream: RNGStream = .rewards) throws -> GearInstance {
         // 1. Rarity. Legendary needs a ready and unlocked unique item; without one it becomes rare (F5-41).
-        var rarity = try RewardRules.drawRarity(floor: floor, &run, balance: balance, stream: stream)
-        if rarity == .legendary && availableUniques(run).isEmpty { rarity = .rare }
+        var rarity: Rarity
+        if let fixed {
+            rarity = fixed
+        } else {
+            rarity = try RewardRules.drawRarity(floor: floor, &run, balance: balance, stream: stream)
+            if rarity == .legendary && availableUniques(run).isEmpty { rarity = .rare }
+        }
         if let minimumRarity, rarity < minimumRarity { rarity = minimumRarity }
 
         // 2. Slot: uniform over the four slots (each 25 %, F5-39b).

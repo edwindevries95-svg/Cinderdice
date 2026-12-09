@@ -68,8 +68,9 @@ final class ContentPackTests: XCTestCase {
         XCTAssertEqual(db["enemy.chain_knight"]?.enemyData?.stats.def, 4)
         XCTAssertEqual(db.ready(.stage).map(\.id), ["stage.gravefields"])
         XCTAssertEqual(db.ready(.relic).count, 5, "the five relics of the Fase 4 reference set (F4-5)")
-        XCTAssertEqual(db.counts.ready, 91, "10 from Fase 2 + 23 core dice, faces and Slagrites (Fase 3) + 29 (Fase 4 step 1) + 5 tiles (Fase 5 step 5.3) + 8 gear bases (step 5.4-2) + 2 shop tiles (step 5.5-5) + 12 events and 2 event tiles (step 5.6-4)")
-        XCTAssertEqual(db.ready(.tile).map(\.id), ["tile.blessing_shrine", "tile.blood_path", "tile.crucible", "tile.doom", "tile.gate",
+        XCTAssertEqual(db.counts.ready, 94, "10 from Fase 2 + 23 core dice, faces and Slagrites (Fase 3) + 29 (Fase 4 step 1) + 5 tiles (Fase 5 step 5.3) + 8 gear bases (step 5.4-2) + 2 shop tiles (step 5.5-5) + 12 events and 2 event tiles (step 5.6-4) + 3 minigame tiles (step 5.7, F5-99)")
+        XCTAssertEqual(db.ready(.tile).map(\.id), ["tile.blessing_shrine", "tile.blood_path", "tile.builder_field", "tile.crucible",
+                                                    "tile.doom", "tile.fortune_wheel", "tile.gamblers_crypt", "tile.gate",
                                                     "tile.night_market", "tile.omen", "tile.quiet_road", "tile.shop"])
     }
 

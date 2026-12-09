@@ -48,6 +48,12 @@ import Foundation
 // saved or crashed run is never paid twice; only the bonus counts in `stats.goldEarned`. Fleeing keeps the gold away,
 // a defeat ends the run; the Thief never gives the normal reward. An active Ketenvloek gives the hero Speed −0.2 at every
 // combat start (EnemyFactory, F5-96 D-4).
+//
+// Step 5.7, block 1 (F5-99..F5-101) adds two minigames and the beacons (MinigameRules, stream `minigame` only). Landing
+// on the Bouwveld rolls the 2 Padstenen apart and places the beacons in the same step; passing a tile with a beacon pays
+// its gold (outside the trigger budget, in `stats.goldEarned`), landing on one does not. Landing on the Fortuinrad rolls
+// the Lotsteen: gold and potion charges at once, gear and a die through phase `reward`, blessings through phase `choice`
+// on the Fortuinrad. The Gokkerskrocht is ready but does nothing and draws nothing until block 2.
 
 /// What the player (or a bot) can do on the board (TECH §5.1). Later Fase 5 steps add their actions.
 public enum GameAction: Codable, Equatable, Hashable, Sendable {
@@ -149,6 +155,12 @@ public enum RunEvent: Codable, Equatable, Sendable {
     case cursesCountedDown(remaining: [RunCurse])
     /// A won Thief fight paid back the stolen gold and the bonus (step 5.6-6, F5-85, F5-96 D-3).
     case thiefRepaid(stolenGold: Int, winBonus: Int)
+    /// Step 5.7 (F5-100 M-5): the Bouwveld roll (final values of the 2 Padstenen) and the tiles that got a beacon.
+    case beaconsBuilt(roll: [Int], placed: [Int])
+    /// Step 5.7 (F5-100 M-6, C-1): passing a beacon on `tile`; the gold is outside the trigger budget.
+    case beaconGold(tile: Int, gold: Int)
+    /// Step 5.7 (F5-101): the Lotsteen of the Fortuinrad and what it gave.
+    case fortuneWheel(face: Int, outcome: FortuneOutcome)
 }
 
 public struct RunManager: Sendable {
@@ -415,7 +427,15 @@ public struct RunManager: Sendable {
                 events.append(.gatePassed(combatSlots: gained.slots, potionCharges: gained.potionCharges, healed: gained.healed))
             case .landed(let index):
                 landed = index
-            case .passed, .stoppedAtFinalGate:
+            case .passed(let index):
+                // Step 5.7 (F5-100): every beacon passed gives its gold; landing on one does not.
+                if run.board.beacons.contains(index) {
+                    let gold = try MinigameRules.beaconGold(run, database: database, balance: balance)
+                    run.hero.gold += gold
+                    run.stats.goldEarned += gold
+                    events.append(.beaconGold(tile: index, gold: gold))
+                }
+            case .stoppedAtFinalGate:
                 break
             }
         }
@@ -448,9 +468,15 @@ public struct RunManager: Sendable {
             let enemy = try TileRules.bloodPathEnemy(&run, database: database)
             try EnemyFactory(database: database, balance: balance).start(&run, enemy: enemy, encounter: .normal)
             events.append(.combatStarted(enemy: enemy))
+        case MinigameRules.builderField:
+            let built = try MinigameRules.buildBeacons(on: index, &run, database: database, balance: balance)
+            events.append(.beaconsBuilt(roll: built.roll, placed: built.placed))
+        case MinigameRules.fortuneWheel:
+            events += try spinFortuneWheel(on: index, &run)
         default:
             // The active Smous and the Night Market open a new visit (F5-59, F5-67); the Smous on another floor, the
-            // Stille Weg and every tile that is not built yet do nothing (F5-02, F5-20, F5-24).
+            // Stille Weg and every tile that is not built yet do nothing (F5-02, F5-20, F5-24). The Gokkerskrocht is
+            // ready since step 5.7 but does nothing until Eenentwintig is played (block 2, F5-103).
             if let kind = TileRules.shop(on: tile, floor: run.floor, balance: balance) {
                 let offer = try ShopGenerator(database: database, balance: balance).open(kind, &run)
                 let shop = PendingShop(offer: offer, tile: index)
@@ -726,6 +752,24 @@ extension RunManager {
             try EnemyFactory(database: database, balance: balance).start(&run, enemy: nil, encounter: .thief)
             run.combat!.stolenGold = stolenGold
             events.append(.combatStarted(enemy: EnemyFactory.thiefID))
+        }
+        return events
+    }
+
+    /// The Fortuinrad (F5-101): gold and potion charges at once; gear and a die go to phase `reward`, blessings to phase
+    /// `choice` on this tile. An outcome without effect (full potion capacity, no blessing left) lapses.
+    func spinFortuneWheel(on index: Int, _ run: inout RunState) throws -> [RunEvent] {
+        let spin = try MinigameRules.spinFortuneWheel(&run, database: database, balance: balance)
+        var events: [RunEvent] = [.fortuneWheel(face: spin.face, outcome: spin.result.outcome)]
+        switch spin.result {
+        case .gold, .potionCharges:
+            break
+        case .offerGear(let gear):
+            events.append(offerReward(PendingReward(gear: gear), &run))
+        case .offerDie(let die):
+            events.append(offerReward(PendingReward(dieOptions: [die]), &run))
+        case .offerBlessings(let options):
+            if !options.isEmpty { events.append(offer(PendingChoice(kind: .blessing, tile: index, options: options), &run)) }
         }
         return events
     }

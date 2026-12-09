@@ -322,14 +322,16 @@ final class ShopIntegrationTests: XCTestCase {
 
     // MARK: INT-SHOP-01
 
-    /// Whole runs, 12 seeds × 5 strategies (the four of 5.5-7 and, since 5.6-5, `potionFirst`), audited after every
+    /// Whole runs, 19 seeds × 5 strategies (the four of 5.5-7 and, since 5.6-5, `potionFirst`), audited after every
     /// step: every step passes; the Smous opened only on 3, 6 and 9; both kinds were visited; every action was played;
-    /// every kind of purchase was paid exactly its price and none was free.
+    /// every kind of purchase was paid exactly its price and none was free. Step 5.7 extended the seeds from
+    /// 0x55_7001…0x55_700C to …0x55_7013 (the minigames changed the runs; 0x55_7013 is the first seed again with a
+    /// bought potion); no seed or strategy was replaced.
     func test_INT_SHOP_01_wholeRunsPassTheAuditAfterEveryStep() throws {
         var total = Tally()
         var lastPoort = 0, runs = 0
         for strategy in Strategy.allCases + [.potionFirst] {
-            for seed in UInt64(0x55_7001)...UInt64(0x55_700C) {
+            for seed in UInt64(0x55_7001)...UInt64(0x55_7013) {
                 var m = try newRun(seed: seed)
                 let p = try play(&m, strategy, label: "\(strategy) seed \(seed)")
                 if p.run.phase == .movementPreview { lastPoort += 1 } else { XCTAssertEqual(p.run.phase, .defeat, "\(strategy) seed \(seed)") }

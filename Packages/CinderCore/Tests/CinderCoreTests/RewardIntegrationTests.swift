@@ -178,7 +178,10 @@ final class RewardIntegrationTests: XCTestCase {
                                "step \(step): \(action) draws from events only when it starts an event")
             }
             if eventStarted { p.eventsStarted += 1 }
-            for e in events {
+            // Since step 5.7 the Fortuinrad offers gear and dice too (F5-101); those are no combat drops, so they do not
+            // count against the drop chances below.
+            let fortuneWheel = events.contains { if case .fortuneWheel = $0 { return true }; return false }
+            for e in events where !fortuneWheel {
                 if case .rewardOffered(let r) = e {
                     if r.gear != nil { p.gearOffers += 1 }
                     if r.dieOptions != nil { p.dieOffers += 1 }
@@ -201,16 +204,20 @@ final class RewardIntegrationTests: XCTestCase {
             let budgetBefore = newFloor ? 0 : before.counters.resources.goldFromTriggersThisFloor
             let trigger = after.counters.resources.goldFromTriggersThisFloor - budgetBefore
             XCTAssertGreaterThanOrEqual(trigger, 0, "step \(step)")
-            // The other gold of 5.3: landing on de Poort (`gateGold`) and melting at the Smeltkroes (`dieMelted`).
+            // The other gold of 5.3: landing on de Poort (`gateGold`) and melting at the Smeltkroes (`dieMelted`); since
+            // step 5.7 passing a beacon (`beaconGold`, F5-100) and the gold of the Fortuinrad (F5-101). All outside the
+            // trigger budget and earned.
             let otherGold = events.compactMap { e -> Int? in
                 switch e {
                 case .gateGold(let g): return g
                 case .dieMelted(_, let g): return g
+                case .beaconGold(_, let g): return g
+                case .fortuneWheel(_, .gold(let g)): return g
                 default: return nil
                 }
             }.reduce(0, +) + eventGold.earned
             XCTAssertEqual(after.hero.gold - before.hero.gold, trigger + combatGold + otherGold - spent + eventGold.returned,
-                           "step \(step): gold = trigger + combat + Poort/Smeltkroes/event gold − shop and event costs + returned")
+                           "step \(step): gold = trigger + combat + Poort/Smeltkroes/beacon/Fortuinrad/event gold − shop and event costs + returned")
             p.otherGold += otherGold
             XCTAssertLessThanOrEqual(after.counters.resources.goldFromTriggersThisFloor, cap, "step \(step): ≤ \(cap) per floor")
             if newFloor {

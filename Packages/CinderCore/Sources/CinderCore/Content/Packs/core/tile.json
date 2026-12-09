@@ -37,18 +37,14 @@
   {
     "id": "tile.builder_field",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:tile.builder_field.name",
     "description": "loc:tile.builder_field.desc",
     "origin": "H",
     "tags": [],
-    "design": {
-      "catalogSection": "2",
-      "Naam": "Het Bouwveld",
-      "Pack": "core",
-      "Herkomst": "[H]",
-      "Plaats": "hoek 6",
-      "Effect (exact)": "Landen: aparte worp met 2 Padstenen; plaats ⌊som/2⌋ bakens (min 1, max 5) op de volgende vakjes zonder baken. Bakens blijven de hele run; max 10 (D30)."
+    "balance": {
+      "beaconsMin": 1,
+      "beaconsMax": 5
     }
   },
   {
@@ -89,35 +85,33 @@
   {
     "id": "tile.fortune_wheel",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:tile.fortune_wheel.name",
     "description": "loc:tile.fortune_wheel.desc",
     "origin": "H",
     "tags": [],
-    "design": {
-      "catalogSection": "2",
-      "Naam": "Fortuinrad",
-      "Pack": "core",
-      "Herkomst": "[H]",
-      "Plaats": "zijde",
-      "Effect (exact)": "Gooi een Lotsteen: 1 = 10 goud · 2 = drankjeslading · 3 = gewone gear · 4 = zegen (1 uit 2) · 5 = 30 goud · 6 = ongewone steen of gear."
+    "balance": {
+      "goldLow": 10,
+      "goldHigh": 30,
+      "potionCharges": 1,
+      "blessings": 2
     }
   },
   {
     "id": "tile.gamblers_crypt",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:tile.gamblers_crypt.name",
     "description": "loc:tile.gamblers_crypt.desc",
     "origin": "H",
     "tags": [],
-    "design": {
-      "catalogSection": "2",
-      "Naam": "Gokkerskrocht",
-      "Pack": "core",
-      "Herkomst": "[H] regel / [X] stenen",
-      "Plaats": "hoek 18",
-      "Effect (exact)": "Eenentwintig: inzet 0/20/40. Elke trek = een willekeurige Slagsteen uit je rij (definitieve waarde, context minigame). Stop wanneer je wilt; >21 = bust (inzet kwijt). De geest trekt Lotstenen tot ≥ 17. Hoger dan de geest = inzet ×2 + een gewone gear of 15 goud (bij inzet 0); precies 21 = ×3. Gelijk = inzet terug."
+    "balance": {
+      "bets": [0, 20, 40],
+      "target": 21,
+      "ghostStand": 17,
+      "winMult": 2,
+      "exactMult": 3,
+      "consolationGold": 15
     }
   },
   {

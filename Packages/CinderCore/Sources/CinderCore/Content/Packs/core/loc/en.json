@@ -239,5 +239,11 @@
   "tile.omen.name": "Omen",
   "tile.omen.desc": "A random good event.",
   "tile.doom.name": "Doom",
-  "tile.doom.desc": "A random bad event."
+  "tile.doom.desc": "A random bad event.",
+  "tile.builder_field.name": "The Builder's Field",
+  "tile.builder_field.desc": "Land: roll your 2 path dice separately; place ⌊sum/2⌋ beacons (min 1, max 5) on the next tiles without a beacon. Beacons stay for the whole run; max 10.",
+  "tile.fortune_wheel.name": "Wheel of Fortune",
+  "tile.fortune_wheel.desc": "Roll a Fate Die: 1 = 10 gold · 2 = potion charge · 3 = common gear · 4 = blessing (1 of 2) · 5 = 30 gold · 6 = uncommon die or gear.",
+  "tile.gamblers_crypt.name": "Gambler's Crypt",
+  "tile.gamblers_crypt.desc": "Twenty-One: bet 0/20/40. Each draw is a random Strike Die from your row (final value). Stop whenever you like; over 21 = bust (bet lost). The ghost draws Fate Dice until 17 or more. Beat the ghost = bet ×2; at bet 0 you choose a common gear or 15 gold instead. Exactly 21 = ×3. Tie = bet returned."
 }

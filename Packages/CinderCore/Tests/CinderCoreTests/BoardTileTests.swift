@@ -137,10 +137,11 @@ final class BoardTileTests: XCTestCase {
         XCTAssertEqual(m.legalActions(), [.rollMovement])
     }
 
-    /// F5-24: a tile that is not built yet does nothing.
+    /// F5-24: a tile that is not built yet does nothing. Since step 5.7 the Duelkring (a stub until 5.8) plays this part:
+    /// the Fortuinrad is ready (F5-99 M-1).
     func test_UT_TILE_02_aTileThatIsNotBuiltYetDoesNothing() throws {
-        var m = try landingOn("tile.fortune_wheel")
-        XCTAssertFalse(try XCTUnwrap(db["tile.fortune_wheel"]).isReady)
+        var m = try landingOn("tile.duel_ring")
+        XCTAssertFalse(try XCTUnwrap(db["tile.duel_ring"]).isReady)
         _ = try m.apply(.confirmMovement)
         XCTAssertEqual(m.run.phase, .awaitingRoll)
         XCTAssertEqual(m.legalActions(), [.rollMovement])

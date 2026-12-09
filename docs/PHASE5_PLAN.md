@@ -790,6 +790,17 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
 - **Foutscenario's:**
   - geen vrije vakjes meer voor bakens;
   - een inzet hoger dan het goud is niet legaal.
+- **Besluiten (2026-12-09, F5-99..F5-103):**
+  - content: de drie minigamevakjes worden `ready`, met hun getallen in de `balance` van het record (M-1);
+  - savegame: fase `minigame` met `pendingMinigame`, alleen voor Eenentwintig (M-2);
+  - RNG: alle trekkingen uit stream `minigame` (M-3); het Bouwveld gooit de padvlakken van de 2 Padstenen (M-4);
+  - bakens: plaatsing vanaf positie + 1 op elk vakje zonder baken; bakengoud `5 × stageFactor[Stage]` (5/10/17/23),
+    0,5 naar boven, buiten het triggerbudget, wel in `stats.goldEarned`; geen scoreveld (M-5..M-7, C-1);
+  - Fortuinrad: uitkomsten met exacte zeldzaamheid, één uncommon steen bij uitkomst 6 (M-8, C-2, C-3);
+  - Eenentwintig: regels van F5-102 (M-9); test-ID's UT-ENC-01..08, UT-BRD-08, PT-05 (M-10).
+- **Uitvoering:** blok 1 = stap 1–5 (docs, content, Bouwveld, bakengoud, Fortuinrad), daarna tests, rapport en stop;
+  blok 2 = stap 6–10 (savegame, Eenentwintig-regels, RunManager, integratie en mutaties, afronding) na afzonderlijk
+  akkoord (F5-103). Golden-bestanden alleen na afzonderlijke toestemming.
 
 ### 5.8 Schaduwen, Duelkring en Kampioen
 - **Inhoud:**
@@ -938,5 +949,7 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
 - EXP-systemen en EXP-vakjes (Fase 6).
 - Balansaanpassingen (aparte besluiten na 5.11).
 - Automatisch herstel vanuit de v2-kopie.
-- #12 (gelijktijdig opslaan uit meerdere processen) en #15 (debug-CLI), tenzij de gebruiker anders besluit.
+- #12 (gelijktijdig opslaan uit meerdere processen): geaccepteerd risico (F4-75), herbeoordeling na de eerste app,
+  of eerder bij een concrete aanleiding (F5-104).
+- #15 (debug-CLI): doorgeschoven tot na Fase 5 (F5-104).
 - De bevestiging van #21, groepen B–G (buiten de Fase 5-stappen afgehandeld: aanvaard op 2026-12-04, DECISION_LOG v1.42).

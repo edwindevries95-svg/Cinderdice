@@ -103,6 +103,9 @@ public struct ContentValidator: Sendable {
         // CV-20: events
         if def.kind == .event { out += validateEvent(def) }
 
+        // CV-21: minigame tiles
+        out += validateMinigameTile(def)
+
         // CV-05: placeholders
         out += validatePlaceholders(def)
 
@@ -305,6 +308,8 @@ public struct ContentValidator: Sendable {
         }
         // The numbers an event handler reads are used by the system, not by a placeholder (CV-20).
         if def.kind == .event { used.formUnion(EventRules.numbers[def.id] ?? []) }
+        // The same for the numbers the minigame rules read (CV-21).
+        if def.kind == .tile { used.formUnion(MinigameRules.numbers[def.id] ?? []) }
         var textUsed = Set<String>()
         for key in locKeys(of: def) {
             for lang in Language.allCases { textUsed.formUnion(Self.placeholders(in: database.localization[lang]?[key.key] ?? "")) }
