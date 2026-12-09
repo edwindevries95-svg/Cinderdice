@@ -601,6 +601,10 @@ Elke substap: eigen commit, volledige Linux-CI, rapport; geen volgende substap z
 - **`819eaca` (5.6-7) op macOS groen** (2026-12-08): 642/642, gelijk aan Linux (testinventaris 642, identieke
   contenthashes, catalogus 387 ID's zonder problemen, geen compilerwaarschuwingen); de definitieve Mac-controle is gedaan
   en stap 5.6 is afgerond. 5.7 pas na afzonderlijke toestemming.
+- **Issue #44 na 5.6 (F5-98, 2026-12-08):** de NL Dief-teksten (`enemy.thief.name` "Dief ✚" en `enemy.thief.desc`)
+  volgen in een aparte taalronde na 5.6-7, niet samen met 5.8; tot dan ongewijzigd. Afgerond: 6 sleutels (8 teksten) in
+  de eerste stap (F5-94) en de EN-naam "Thief" (F5-96); open: 87 sleutels en de vragen V5–V9, V11 en V13. Uitvoering
+  van de taalronde pas na een akkoord op de teksten.
 
 #### 5.6.1 Afbakening
 - **Erin:** selectie volgens F5-04 (twee cycli, stream `events`); twaalf CORE-events als keuzegraaf (goed: Pelgrim,
