@@ -296,6 +296,14 @@ pendingEvent.node.die: int
 pendingEvent.node.kind: string
 pendingEvent.pool: string
 pendingEvent.tile: int
+pendingMinigame: object
+pendingMinigame.bet: int
+pendingMinigame.draws: array
+pendingMinigame.draws[]: object
+pendingMinigame.draws[].die: int
+pendingMinigame.draws[].value: int
+pendingMinigame.stage: string
+pendingMinigame.tile: int
 pendingMove: object
 pendingMove.roll: object
 pendingMove.roll.context: string

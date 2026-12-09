@@ -75,6 +75,7 @@ public enum RunMigrations {
         ("pendingEvent", "new, absent: a v2 run has no event in progress (phase event is new in v3, step 5.6-3, F5-91)"),
         ("eventCycles", "new, absent: a v2 run has drawn no event (step 5.6-3, F5-91)"),
         ("curses", "new, absent: a v2 run has no curse (step 5.6-3, F5-81, F5-91)"),
+        ("pendingMinigame", "new, absent: a v2 run has no game of Eenentwintig in progress (phase minigame is new in v3, step 5.7 block 2, F5-99 M-2, F5-106)"),
         ("combat.stolenGold", "new, absent: a v2 fight is never a Thief fight (encounter thief is new in v3, step 5.6-3, F5-85, F5-91)"),
         ("phase", "unchanged: the v2 phases awaitingRoll, combat, victory and defeat keep their meaning; a fight in progress stays one"),
     ]
@@ -95,6 +96,10 @@ public enum RunMigrations {
         // Step 5.6-3 (F5-91): the event fields and the Thief fight are new in v3.
         if v2["pendingEvent"] != nil || v2["eventCycles"] != nil || v2["curses"] != nil || v2["combat"]?["stolenGold"] != nil {
             throw Unsupported(reason: "a v2 run cannot hold the v3 fields pendingEvent, eventCycles, curses or combat.stolenGold")
+        }
+        // Step 5.7 block 2 (F5-106): the pending minigame is new in v3.
+        if v2["pendingMinigame"] != nil {
+            throw Unsupported(reason: "a v2 run cannot hold the v3 field pendingMinigame")
         }
         if v2["combat"]?["encounter"]?.stringValue == "thief" {
             throw Unsupported(reason: "a v2 fight cannot be a Thief fight (encounter thief is new in v3)")

@@ -3,8 +3,8 @@ import XCTest
 @testable import CinderCore
 
 /// Fase 5 step 5.7, block 1 (steps 3–5): the Bouwveld, the beacon gold and the Fortuinrad on the board (F5-99..F5-101).
-/// UT-ENC-01..04, UT-BRD-08, PT-05 (beacons ≤ 10), the Gokkerskrocht before block 2, and the stream `minigame` in whole
-/// runs (only that stream shifted). Expected values are computed here independently: the faces from a copy of the
+/// UT-ENC-01..04, UT-BRD-08, PT-05 (beacons ≤ 10), and the stream `minigame` in whole runs (only that stream shifted;
+/// since block 2 also the steps of Eenentwintig). Eenentwintig itself (UT-ENC-05..08) is in `TwentyOneTests`. Expected values are computed here independently: the faces from a copy of the
 /// stream, the beacon tiles by walking the board, the gold from the numbers of CATALOG §2, D30 and BALANCING §7.
 /// Everything is written in temporary directories only.
 final class MinigameTests: XCTestCase {
@@ -482,31 +482,6 @@ final class MinigameTests: XCTestCase {
         XCTAssertNotEqual(x.rng.state(of: .minigame), y.rng.state(of: .minigame))
     }
 
-    // MARK: The Gokkerskrocht before block 2
-
-    /// Ready since step 2, but until Eenentwintig is played (step 8) landing does nothing and draws nothing: only the
-    /// move itself, as on the Stille Weg (UT-TILE-02; F5-103, uitvoeringspunt 1).
-    func test_theGokkerskrochtDoesNothingBeforeEenentwintig() throws {
-        let crypt = 18
-        for seed in [UInt64(0x57_1201), 0x57_1301] {
-            var m = try landing(at: crypt, seed: seed)
-            XCTAssertEqual(m.run.board.tiles[crypt], Self.gamblersCrypt)
-            XCTAssertTrue(try XCTUnwrap(db[Self.gamblersCrypt]).isReady)
-            var before = m.run
-            let events = try m.apply(.confirmMovement)
-            XCTAssertEqual(events.last, .tileReached(index: crypt, tile: Self.gamblersCrypt))
-            XCTAssertEqual(events.filter { if case .movement = $0 { return false }; return true },
-                           [.tileReached(index: crypt, tile: Self.gamblersCrypt)], "no other effect")
-            XCTAssertEqual(m.run.rng, before.rng, "no stream draws")
-            before.board.position = crypt
-            before.pendingMove = nil
-            before.phase = .awaitingRoll
-            before.turn += 1
-            XCTAssertEqual(m.run, before, "only the move itself")
-            XCTAssertEqual(m.legalActions(), [.rollMovement])
-        }
-    }
-
     // MARK: Stream `minigame` in whole runs
 
     func shifted(_ run: RunState, _ stream: RNGStream, by n: Int = 997) -> RunState {
@@ -515,16 +490,21 @@ final class MinigameTests: XCTestCase {
         return run
     }
 
-    func isMinigameLanding(_ events: [RunEvent]) -> Bool {
-        events.contains { e in
+    /// A step that draws from `minigame`: a Bouwveld or Fortuinrad landing, and since block 2 every draw and stand of
+    /// Eenentwintig and taking its gear.
+    func isMinigameStep(_ action: GameAction, _ events: [RunEvent]) -> Bool {
+        if [GameAction.twentyOne(.draw), .twentyOne(.stand), .twentyOne(.takeGear)].contains(action) { return true }
+        return events.contains { e in
             switch e { case .beaconsBuilt, .fortuneWheel: return true; default: return false }
         }
     }
 
     /// Whole runs of both profiles and both policies. (a) Before every step a copy with **only** `minigame` shifted
     /// plays the same step: the legal actions are the same, every other stream ends the same, and a step that plays no
-    /// minigame ends identical apart from `minigame`. (b) Before every minigame landing that does not cross de Poort,
-    /// each other stream is shifted in turn: the minigame events (roll, beacons, face, outcome) are the same. So
+    /// minigame ends identical apart from `minigame`. (b) Before every minigame step that does not cross de Poort (a
+    /// Bouwveld or Fortuinrad landing; since block 2 every draw and stand of Eenentwintig and taking its gear), each
+    /// other stream is shifted in turn: the minigame events (roll, beacons, face, outcome, draws, ghost, offered gear)
+    /// are the same. So
     /// `minigame` feeds no other stream and the minigames depend on no other stream.
     func test_theMinigameStreamFeedsNoOtherStream() throws {
         var landings = 0, otherSteps = 0, shifts: [RNGStream: Int] = [:]
@@ -546,17 +526,23 @@ final class MinigameTests: XCTestCase {
                         for stream in others {
                             XCTAssertEqual(a.run.rng.state(of: stream), reference.run.rng.state(of: stream), "\(label): \(stream)")
                         }
-                        if isMinigameLanding(referenceEvents) {
+                        if isMinigameStep(action, referenceEvents) {
                             landings += 1
                             let crosses = referenceEvents.contains { if case .newFloor = $0 { return true }; return false }
                             if !crosses {
                                 let minigame = referenceEvents.filter { e in
-                                    switch e { case .beaconsBuilt, .fortuneWheel, .beaconGold: return true; default: return false }
+                                    switch e {
+                                    case .beaconsBuilt, .fortuneWheel, .beaconGold, .twentyOneDrawn, .twentyOneSettled, .rewardOffered: return true
+                                    default: return false
+                                    }
                                 }
                                 for stream in others {
                                     var b = try RunManager(run: shifted(before, stream), database: w.db, balance: w.balance)
                                     let shiftedEvents = try b.apply(action).filter { e in
-                                        switch e { case .beaconsBuilt, .fortuneWheel, .beaconGold: return true; default: return false }
+                                        switch e {
+                                    case .beaconsBuilt, .fortuneWheel, .beaconGold, .twentyOneDrawn, .twentyOneSettled, .rewardOffered: return true
+                                    default: return false
+                                    }
                                     }
                                     XCTAssertEqual(shiftedEvents, minigame, "\(label): \(stream) shifted")
                                     XCTAssertEqual(b.run.rng.state(of: .minigame), reference.run.rng.state(of: .minigame), label)
@@ -576,7 +562,7 @@ final class MinigameTests: XCTestCase {
                 }
             }
         }
-        print("MINIGAME-STREAM: \(landings) minigame landings, \(otherSteps) other steps; shifts \(shifts.map { "\($0.key)=\($0.value)" }.sorted())")
+        print("MINIGAME-STREAM: \(landings) minigame steps, \(otherSteps) other steps; shifts \(shifts.map { "\($0.key)=\($0.value)" }.sorted())")
         XCTAssertGreaterThan(landings, 0)
         XCTAssertGreaterThan(shifts.values.reduce(0, +), 0)
     }

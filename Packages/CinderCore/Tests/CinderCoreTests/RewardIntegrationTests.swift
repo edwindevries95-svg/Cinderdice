@@ -128,6 +128,8 @@ final class RewardIntegrationTests: XCTestCase {
                 .contains { after.rng.state(of: $0) != before.rng.state(of: $0) }
             let combatGold = events.compactMap { if case .combatGold(let g) = $0 { return g }; return nil }.reduce(0, +)
             let eventGold = EventGold(action, before: before, database: db)
+            // Step 5.7 block 2 (F5-106 E-1): the bet is spent, the bet that comes back is returned, the profit is earned.
+            let crypt = TwentyOneGold(action, before: before, events: events, database: db)
             let eventStarted = events.contains { if case .eventStarted = $0 { return true }; return false }
             let newFloor = events.contains { if case .newFloor = $0 { return true }; return false }
 
@@ -195,18 +197,20 @@ final class RewardIntegrationTests: XCTestCase {
             if before.phase != .event && encounter != .thief {
                 XCTAssertEqual(eventGold, EventGold(), "step \(step): event gold only in an event or a Thief fight")
             }
-            let spent = shopSpent + eventGold.spent
+            if before.phase != .minigame { XCTAssertEqual(crypt, TwentyOneGold(), "step \(step): Eenentwintig gold only in a game") }
+            let spent = shopSpent + eventGold.spent + crypt.spent
+            let returned = eventGold.returned + crypt.returned
             XCTAssertGreaterThanOrEqual(spent, 0)
             p.spentGold += spent
-            p.returnedGold += eventGold.returned
-            XCTAssertEqual(after.hero.gold - before.hero.gold + spent - eventGold.returned,
+            p.returnedGold += returned
+            XCTAssertEqual(after.hero.gold - before.hero.gold + spent - returned,
                            after.stats.goldEarned - before.stats.goldEarned, "step \(step)")
             let budgetBefore = newFloor ? 0 : before.counters.resources.goldFromTriggersThisFloor
             let trigger = after.counters.resources.goldFromTriggersThisFloor - budgetBefore
             XCTAssertGreaterThanOrEqual(trigger, 0, "step \(step)")
             // The other gold of 5.3: landing on de Poort (`gateGold`) and melting at the Smeltkroes (`dieMelted`); since
-            // step 5.7 passing a beacon (`beaconGold`, F5-100) and the gold of the Fortuinrad (F5-101). All outside the
-            // trigger budget and earned.
+            // step 5.7 passing a beacon (`beaconGold`, F5-100) and the gold of the Fortuinrad (F5-101), and since block 2
+            // the profit and the consolation gold of Eenentwintig (F5-106 E-1). All outside the trigger budget and earned.
             let otherGold = events.compactMap { e -> Int? in
                 switch e {
                 case .gateGold(let g): return g
@@ -215,9 +219,9 @@ final class RewardIntegrationTests: XCTestCase {
                 case .fortuneWheel(_, .gold(let g)): return g
                 default: return nil
                 }
-            }.reduce(0, +) + eventGold.earned
-            XCTAssertEqual(after.hero.gold - before.hero.gold, trigger + combatGold + otherGold - spent + eventGold.returned,
-                           "step \(step): gold = trigger + combat + Poort/Smeltkroes/beacon/Fortuinrad/event gold − shop and event costs + returned")
+            }.reduce(0, +) + eventGold.earned + crypt.earned
+            XCTAssertEqual(after.hero.gold - before.hero.gold, trigger + combatGold + otherGold - spent + returned,
+                           "step \(step): gold = trigger + combat + Poort/Smeltkroes/beacon/Fortuinrad/event/Eenentwintig gold − shop, event and bet costs + returned")
             p.otherGold += otherGold
             XCTAssertLessThanOrEqual(after.counters.resources.goldFromTriggersThisFloor, cap, "step \(step): ≤ \(cap) per floor")
             if newFloor {

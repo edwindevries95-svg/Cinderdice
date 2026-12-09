@@ -261,7 +261,7 @@ final class RunManagerTests: XCTestCase {
         withoutVersion["schemaVersion"] = nil; v2WithoutVersion["schemaVersion"] = nil
         XCTAssertEqual(withoutVersion, v2WithoutVersion)
         XCTAssertEqual(Set(RunMigrations.v2ToV3Changes.map(\.path)), ["board.shopIndex", "pendingMove", "pendingChoice", "pendingReward", "pendingShop",
-                                                                         "pendingEvent", "eventCycles", "curses", "combat.stolenGold", "phase"])
+                                                                         "pendingEvent", "eventCycles", "curses", "combat.stolenGold", "pendingMinigame", "phase"])
 
         // The whole chain v1 → v3 works too.
         let v1 = try SaveEnvelope.parse(try bundled("saves/run_v1.json")).payload

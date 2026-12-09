@@ -365,9 +365,10 @@ public struct RunStatistics: Codable, Equatable, Sendable {
 
 /// Phase of the run state machine (F5-09: a string enum; a phase with data has its own optional field, like `combat`).
 /// v3 adds `movementPreview` (with `pendingMove`, step 5.2), `choice` (with `pendingChoice`, step 5.3), `reward` (with
-/// `pendingReward`, step 5.4-5), `shop` (with `pendingShop`, step 5.5-4) and `event` (with `pendingEvent`, step 5.6-3);
+/// `pendingReward`, step 5.4-5), `shop` (with `pendingShop`, step 5.5-4), `event` (with `pendingEvent`, step 5.6-3) and
+/// `minigame` (with `pendingMinigame`, step 5.7 block 2);
 /// later Fase 5 steps add theirs (F5-14: v3 grows until step 5.11).
-public enum RunPhase: String, Codable, Sendable { case awaitingRoll, movementPreview, choice, reward, shop, event, combat, victory, defeat }
+public enum RunPhase: String, Codable, Sendable { case awaitingRoll, movementPreview, choice, reward, shop, event, minigame, combat, victory, defeat }
 
 // MARK: RunState
 
@@ -408,6 +409,8 @@ public struct RunState: Codable, Equatable, Sendable {
     public var eventCycles: EventCycles?
     /// v3 (step 5.6-3): the active curses of the Ketenvloek; absent without a curse (F5-81, F5-91).
     public var curses: [RunCurse]?
+    /// v3 (step 5.7 block 2): the game of Eenentwintig in progress; set exactly in phase `minigame` (F5-99 M-2, F5-106).
+    public var pendingMinigame: PendingMinigame?
     public var nextDieIID: Int
     /// EXPANSION module state by extension ID (TECH §3.2); unknown or missing blobs load as defaults.
     public var extensions: [String: JSONValue]

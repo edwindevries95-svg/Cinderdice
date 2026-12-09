@@ -76,6 +76,7 @@ final class SaveV2FreezeTests: XCTestCase {
         "pendingReward": "a fight in progress has no reward waiting for a choice; filled in phase reward (step 5.4-5, RewardSaveTests)",
         "pendingShop": "a fight in progress has no shop visit; filled in phase shop (step 5.5-4, ShopSaveTests)",
         "pendingEvent": "a fight in progress has no event; filled in phase event (step 5.6-3, EventSaveTests)",
+        "pendingMinigame": "a fight in progress has no game of Eenentwintig; filled in phase minigame (step 5.7 block 2, TwentyOneTests)",
         "eventCycles": "a v2 run has drawn no event; filled once a Voorteken or Onheil is drawn (step 5.6-3, EventSaveTests)",
         "curses": "a v2 run has no Ketenvloek; filled by its option A (step 5.6-3, EventSaveTests)",
         "combat.stolenGold": "the fixture fights a boss; only a Thief fight holds stolen gold (step 5.6-3, F5-85, EventSaveTests)",
@@ -174,6 +175,7 @@ final class SaveV2FreezeTests: XCTestCase {
                                       bad: EventCycleState(used: ["event.ash_rain"], last: "event.ash_rain"))
         run.curses = [RunCurse(modifier: "modifier.curse_slow", floorsLeft: 2)]
         run.combat!.stolenGold = 17
+        run.pendingMinigame = PendingMinigame(tile: 7, stage: .drawing, bet: 20, draws: [TwentyOneDraw(die: crown, value: 6)])
         return run
     }
 

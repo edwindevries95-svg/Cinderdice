@@ -119,6 +119,9 @@ extension RunState: SaveDocument {
         // keep their canonical form (no empty pool, no empty list, no curse at 0 floors).
         if (phase == .event) != (pendingEvent != nil) { v.append("phase \(phase.rawValue) with\(pendingEvent == nil ? "out" : "") a pending event") }
         if let event = pendingEvent { v += eventViolations(event) }
+        // v3 (step 5.7 block 2, F5-99 M-2, F5-106): a game of Eenentwintig is pending exactly in phase `minigame`.
+        if (phase == .minigame) != (pendingMinigame != nil) { v.append("phase \(phase.rawValue) with\(pendingMinigame == nil ? "out" : "") a pending minigame") }
+        if let game = pendingMinigame { v += minigameViolations(game) }
         if let cycles = eventCycles {
             if cycles.saved.isEmpty { v.append("eventCycles without a pool") }
             for (pool, state) in cycles.saved {

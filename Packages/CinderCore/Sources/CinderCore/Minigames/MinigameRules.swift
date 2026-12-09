@@ -20,6 +20,14 @@ import Foundation
 //   in `stats.goldEarned`); 2 = `potionCharges` charges up to the capacity, nothing at full capacity; 3 = gear of
 //   exactly common; 4 = `blessings` blessing options (none available: nothing); 6 = one draw of 2: 0 = one die of
 //   exactly uncommon (searched as F5-50), 1 = gear of exactly uncommon.
+// - Eenentwintig (block 2, F5-102, F5-106): the bet (0/20/40, at most the gold) is paid at the start; leaving is legal
+//   before the bet, and the only action with an empty Slagrij. Each draw picks a Slagsteen uniformly from the row (with
+//   replacement, E-2) and rolls it alone in context `minigame`; its final value counts (≤ 0 too). Over `target` = bust.
+//   The player may stand at any time, also before the first draw and at exactly 21, and draw while not bust (E-4). The
+//   ghost draws Lotstenen after the stand until it has ≥ `ghostStand`; a ghost over the target is a win. Win = the bet
+//   × `winMult` paid out (the bet included), exactly 21 = × `exactMult` (only on a win), tie = the bet back. Only the
+//   profit counts in `stats.goldEarned` (E-1), outside the trigger budget; a lost bet counts nowhere. A win with bet 0
+//   lets the player choose `consolationGold` gold or a gear of exactly common, made only after that choice (E-3).
 enum MinigameRules {
     static let builderField: ContentID = "tile.builder_field"
     static let fortuneWheel: ContentID = "tile.fortune_wheel"
@@ -227,5 +235,67 @@ extension ContentValidator {
             }
         }
         return out
+    }
+}
+
+// MARK: Eenentwintig
+
+/// How a game of Eenentwintig ended (the payload of `RunEvent.twentyOneSettled`, F5-102, F5-106).
+public enum TwentyOneOutcome: String, Codable, Equatable, Sendable {
+    /// The player went over the target: the bet is lost.
+    case bust
+    /// The ghost ended higher without going bust: the bet is lost.
+    case lost
+    /// Equal totals: only the bet comes back.
+    case tie
+    /// The player beat the ghost (or the ghost went bust): the bet × `winMult`.
+    case won
+    /// Won with exactly the target: the bet × `exactMult`.
+    case wonExact
+}
+
+extension MinigameRules {
+    /// The bets the hero can place now (F5-102): the record's bets he can pay, in content order. None with an empty
+    /// Slagrij (only leaving is legal then).
+    static func twentyOneBets(_ run: RunState, database: ContentDatabase, balance: BalanceConfig) throws -> [Int] {
+        guard !DiceLoadout(database: database, balance: balance).combatDice(run).isEmpty else { return [] }
+        return try list("bets", of: gamblersCrypt, in: database).filter { $0 >= 0 && $0 <= run.hero.gold }
+    }
+
+    /// One draw of the player (F5-102, F5-106 E-2): a Slagsteen chosen uniformly from the whole row (with replacement),
+    /// then rolled alone in context `minigame`, both from stream `minigame`. Its final value counts, also ≤ 0.
+    static func drawTwentyOne(_ run: inout RunState, database: ContentDatabase, balance: BalanceConfig) throws -> TwentyOneDraw {
+        let row = DiceLoadout(database: database, balance: balance).combatDice(run)
+        guard !row.isEmpty else { throw Error.noDie }
+        let die = row[run.rng.with(stream) { $0.nextInt(upperBound: row.count) }]
+        let roll = try RollPipeline(database: database, balance: balance)
+            .roll([.hero(die)], context: .minigame, side: .hero, rng: &run.rng)
+        return TwentyOneDraw(die: die.iid, value: roll.dice[0].final)
+    }
+
+    /// The ghost draws Lotstenen after the player stands, until it has at least `ghostStand` (F5-102); stream
+    /// `minigame`. The values in drawing order.
+    static func ghostDraws(_ run: inout RunState, database: ContentDatabase, balance: BalanceConfig) throws -> [Int] {
+        let limit = try number("ghostStand", of: gamblersCrypt, in: database)
+        let pipeline = RollPipeline(database: database, balance: balance)
+        var values: [Int] = []
+        while values.reduce(0, +) < limit {
+            values.append(try pipeline.roll([.definition(fateDie)], context: .minigame, side: .system, rng: &run.rng).dice[0].final)
+        }
+        return values
+    }
+
+    /// The outcome of a stand and its total payout, the bet included (F5-102): a ghost over the target is a win; ×3
+    /// only for a win with exactly the target; a tie returns the bet.
+    static func settleTwentyOne(player: Int, ghost: Int, bet: Int,
+                                database: ContentDatabase) throws -> (outcome: TwentyOneOutcome, payout: Int) {
+        let target = try number("target", of: gamblersCrypt, in: database)
+        if ghost > target || player > ghost {
+            let exact = player == target
+            let mult = try number(exact ? "exactMult" : "winMult", of: gamblersCrypt, in: database)
+            return (exact ? .wonExact : .won, bet * mult)
+        }
+        if player == ghost { return (.tie, bet) }
+        return (.lost, 0)
     }
 }

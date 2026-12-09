@@ -801,6 +801,11 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
 - **Uitvoering:** blok 1 = stap 1–5 (docs, content, Bouwveld, bakengoud, Fortuinrad), daarna tests, rapport en stop;
   blok 2 = stap 6–10 (savegame, Eenentwintig-regels, RunManager, integratie en mutaties, afronding) na afzonderlijk
   akkoord (F5-103). Golden-bestanden alleen na afzonderlijke toestemming.
+- **Blok 1 afgerond** bij `366dba1` (F5-105; Linux en macOS 662/662).
+- **Blok 2, besluiten (2026-12-09, F5-106):** alleen de winst telt als verdiend (E-1); trekken met teruglegging (E-2);
+  bij inzet 0 eerst de keuze, dan pas de gear (E-3); stoppen kan altijd na de inzet, ook bij 0 en bij 21 (E-4).
+- **Blok 2, uitvoering:** fase `minigame` met `pendingMinigame`, de regels in `MinigameRules`, de acties
+  `twentyOne(…)` in de RunManager; tests UT-ENC-05..08 (`TwentyOneTests`); geen content- of hashwijziging.
 
 ### 5.8 Schaduwen, Duelkring en Kampioen
 - **Inhoud:**

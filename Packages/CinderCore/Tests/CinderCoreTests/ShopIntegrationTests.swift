@@ -244,9 +244,15 @@ final class ShopIntegrationTests: XCTestCase {
             if before.phase != .event && before.combat?.encounter != .thief { XCTAssertEqual(eventGold, EventGold(), label) }
             if action.isEventChoice { XCTAssertEqual(earnedDelta, eventGold.earned, "\(label): event gold earned") }
             XCTAssertGreaterThanOrEqual(earnedDelta, eventGold.earned, "\(label): the Thief's bonus is earned")
-            XCTAssertEqual(goldDelta, earnedDelta - eventGold.spent + eventGold.returned, "\(label): \(action) spends no shop gold")
-            t.eventSpent += eventGold.spent
-            t.eventReturned += eventGold.returned
+            // Step 5.7 block 2 (F5-106 E-1): the bet of Eenentwintig is spent, the bet that comes back is returned and
+            // only the profit (or the consolation gold) is earned. Counted with the event gold in the tally.
+            let crypt = TwentyOneGold(action, before: before, events: events, database: db)
+            if before.phase != .minigame { XCTAssertEqual(crypt, TwentyOneGold(), label) }
+            if case .twentyOne = action { XCTAssertEqual(earnedDelta, crypt.earned, "\(label): Eenentwintig gold earned") }
+            XCTAssertEqual(goldDelta, earnedDelta - eventGold.spent - crypt.spent + eventGold.returned + crypt.returned,
+                           "\(label): \(action) spends no shop gold")
+            t.eventSpent += eventGold.spent + crypt.spent
+            t.eventReturned += eventGold.returned + crypt.returned
             let opened = events.compactMap { e -> PendingShop? in if case .shopOpened(let s) = e { return s }; return nil }
             let reached = events.compactMap { e -> (Int, ContentID)? in if case .tileReached(let i, let id) = e { return (i, id) }; return nil }
             XCTAssertLessThanOrEqual(opened.count, 1, label)

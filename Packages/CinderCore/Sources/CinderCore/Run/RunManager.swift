@@ -53,7 +53,14 @@ import Foundation
 // on the Bouwveld rolls the 2 Padstenen apart and places the beacons in the same step; passing a tile with a beacon pays
 // its gold (outside the trigger budget, in `stats.goldEarned`), landing on one does not. Landing on the Fortuinrad rolls
 // the Lotsteen: gold and potion charges at once, gear and a die through phase `reward`, blessings through phase `choice`
-// on the Fortuinrad. The Gokkerskrocht is ready but does nothing and draws nothing until block 2.
+// on the Fortuinrad.
+//
+// Step 5.7, block 2 (F5-102, F5-106) plays Eenentwintig on the Gokkerskrocht. Landing there opens the game in phase
+// `minigame` with `pendingMinigame` and draws nothing. Every action is its own committed and saved step: the bet (paid at
+// once) or leaving; then each draw and the stand; after a win with bet 0 the choice between the consolation gold and a
+// common gear (made only then, offered through phase `reward`). A bust ends the game in the drawing step; the stand
+// draws the ghost and settles in the same step. Every draw comes from stream `minigame`. Only the profit counts in
+// `stats.goldEarned`; the gold is outside the trigger budget.
 
 /// What the player (or a bot) can do on the board (TECH §5.1). Later Fase 5 steps add their actions.
 public enum GameAction: Codable, Equatable, Hashable, Sendable {
@@ -102,6 +109,24 @@ public enum GameAction: Codable, Equatable, Hashable, Sendable {
     case leaveShop
     /// Phase `event`: one legal choice of the pending event (step 5.6-5, F5-95).
     case resolveEvent(EventChoice)
+    /// Phase `minigame`: one action of Eenentwintig (step 5.7 block 2, F5-102, F5-106).
+    case twentyOne(TwentyOneAction)
+}
+
+/// What the player can do in a game of Eenentwintig (F5-102, F5-106).
+public enum TwentyOneAction: Codable, Equatable, Hashable, Sendable {
+    /// Before the bet: pays this bet (one of the record's bets, at most the gold) and starts drawing.
+    case bet(Int)
+    /// Before the bet: leaves without playing (the only action with an empty Slagrij).
+    case leave
+    /// Draws one Slagsteen (with replacement) while not bust.
+    case draw
+    /// Stops drawing: the ghost draws and the game is settled.
+    case stand
+    /// After a win with bet 0: takes the consolation gold.
+    case takeGold
+    /// After a win with bet 0: takes a gear of exactly common, offered in phase `reward`.
+    case takeGear
 }
 
 /// What a committed step did, in order (for the UI, logs and the determinism tests).
@@ -161,6 +186,19 @@ public enum RunEvent: Codable, Equatable, Sendable {
     case beaconGold(tile: Int, gold: Int)
     /// Step 5.7 (F5-101): the Lotsteen of the Fortuinrad and what it gave.
     case fortuneWheel(face: Int, outcome: FortuneOutcome)
+    /// Step 5.7 block 2 (F5-102): landing on the Gokkerskrocht opened a game of Eenentwintig.
+    case twentyOneStarted(tile: Int)
+    /// The bet was paid.
+    case twentyOneBet(Int)
+    /// The player left before betting.
+    case twentyOneLeft
+    /// A draw of the player and the total after it.
+    case twentyOneDrawn(TwentyOneDraw, total: Int)
+    /// The end of the game: the player's total, the ghost's draws (none after a bust), the outcome and the total payout
+    /// (the bet included).
+    case twentyOneSettled(player: Int, ghost: [Int], outcome: TwentyOneOutcome, payout: Int)
+    /// After a win with bet 0: the consolation gold taken (a gear goes through `rewardOffered`).
+    case twentyOneConsolation(gold: Int)
 }
 
 public struct RunManager: Sendable {
@@ -245,6 +283,8 @@ public struct RunManager: Sendable {
             return shopActions()
         case .event:
             return eventActions()
+        case .minigame:
+            return twentyOneActions()
         case .victory, .defeat:
             return []
         }
@@ -361,6 +401,7 @@ public struct RunManager: Sendable {
         case .equipGear, .discardGear, .takeDie, .skipDie: events = try resolveReward(action, &next)
         case .buyDie, .buyGear, .buyPotion, .buyEngraving, .rerollShop, .leaveShop: events = try resolveShop(action, &next)
         case .resolveEvent(let choice): events = try resolveEvent(choice, &next)
+        case .twentyOne(let move): events = try playTwentyOne(move, &next)
         }
         let problems = next.invariantViolations() + next.contentViolations(database: database, balance: balance)
         guard problems.isEmpty else { throw Error.contractViolated(action, reason: problems.joined(separator: "; ")) }
@@ -473,10 +514,13 @@ public struct RunManager: Sendable {
             events.append(.beaconsBuilt(roll: built.roll, placed: built.placed))
         case MinigameRules.fortuneWheel:
             events += try spinFortuneWheel(on: index, &run)
+        case MinigameRules.gamblersCrypt:
+            run.pendingMinigame = PendingMinigame(tile: index)
+            run.phase = .minigame
+            events.append(.twentyOneStarted(tile: index))
         default:
             // The active Smous and the Night Market open a new visit (F5-59, F5-67); the Smous on another floor, the
-            // Stille Weg and every tile that is not built yet do nothing (F5-02, F5-20, F5-24). The Gokkerskrocht is
-            // ready since step 5.7 but does nothing until Eenentwintig is played (block 2, F5-103).
+            // Stille Weg and every tile that is not built yet do nothing (F5-02, F5-20, F5-24).
             if let kind = TileRules.shop(on: tile, floor: run.floor, balance: balance) {
                 let offer = try ShopGenerator(database: database, balance: balance).open(kind, &run)
                 let shop = PendingShop(offer: offer, tile: index)
@@ -798,5 +842,78 @@ extension RunManager {
         }
         run.curses = remaining.isEmpty ? nil : remaining
         return .cursesCountedDown(remaining: remaining)
+    }
+
+    // MARK: Eenentwintig (step 5.7 block 2)
+
+    /// Phase `minigame` (F5-102, F5-106): before the bet every payable bet and leaving (only leaving with an empty
+    /// Slagrij); while drawing, draw and stand; after a win with bet 0, the gold or the gear.
+    func twentyOneActions() -> [GameAction] {
+        guard let game = run.pendingMinigame else { return [] }
+        switch game.stage {
+        case .betting:
+            let bets = (try? MinigameRules.twentyOneBets(run, database: database, balance: balance)) ?? []
+            return bets.map { .twentyOne(.bet($0)) } + [.twentyOne(.leave)]
+        case .drawing:
+            return [.twentyOne(.draw), .twentyOne(.stand)]
+        case .consolation:
+            return [.twentyOne(.takeGold), .twentyOne(.takeGear)]
+        }
+    }
+
+    /// One step of Eenentwintig. Only legal actions reach this.
+    func playTwentyOne(_ action: TwentyOneAction, _ run: inout RunState) throws -> [RunEvent] {
+        var game = run.pendingMinigame!
+        func end() {
+            run.pendingMinigame = nil
+            run.phase = .awaitingRoll
+        }
+        switch action {
+        case .bet(let bet):
+            guard bet <= run.hero.gold else { throw Error.contractViolated(.twentyOne(action), reason: "the bet cannot be paid") }
+            run.hero.gold -= bet
+            game.stage = .drawing
+            game.bet = bet
+            run.pendingMinigame = game
+            return [.twentyOneBet(bet)]
+        case .leave:
+            end()
+            return [.twentyOneLeft]
+        case .draw:
+            let draw = try MinigameRules.drawTwentyOne(&run, database: database, balance: balance)
+            game.draws.append(draw)
+            var events: [RunEvent] = [.twentyOneDrawn(draw, total: game.total)]
+            if game.total > (try MinigameRules.number("target", of: MinigameRules.gamblersCrypt, in: database)) {
+                events.append(.twentyOneSettled(player: game.total, ghost: [], outcome: .bust, payout: 0))
+                end()
+            } else {
+                run.pendingMinigame = game
+            }
+            return events
+        case .stand:
+            let bet = game.bet!
+            let ghost = try MinigameRules.ghostDraws(&run, database: database, balance: balance)
+            let settled = try MinigameRules.settleTwentyOne(player: game.total, ghost: ghost.reduce(0, +), bet: bet, database: database)
+            run.hero.gold += settled.payout
+            run.stats.goldEarned += Swift.max(0, settled.payout - bet)
+            let events: [RunEvent] = [.twentyOneSettled(player: game.total, ghost: ghost, outcome: settled.outcome, payout: settled.payout)]
+            if bet == 0, settled.outcome == .won || settled.outcome == .wonExact {
+                game.stage = .consolation
+                run.pendingMinigame = game
+            } else {
+                end()
+            }
+            return events
+        case .takeGold:
+            let gold = try MinigameRules.number("consolationGold", of: MinigameRules.gamblersCrypt, in: database)
+            run.hero.gold += gold
+            run.stats.goldEarned += gold
+            end()
+            return [.twentyOneConsolation(gold: gold)]
+        case .takeGear:
+            let gear = try MinigameRules.gear(.common, &run, database: database, balance: balance)
+            run.pendingMinigame = nil
+            return [offerReward(PendingReward(gear: gear), &run)]
+        }
     }
 }
