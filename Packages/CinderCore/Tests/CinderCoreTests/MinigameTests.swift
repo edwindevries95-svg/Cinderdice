@@ -421,6 +421,23 @@ final class MinigameTests: XCTestCase {
             let before = m.run
             let events = try m.apply(.confirmMovement)
             let reward = try XCTUnwrap(m.run.pendingReward)
+            // Independent reference on a copy: the face, the 50/50 draw and exactly one option (or one gear) from
+            // `minigame`; the stream must end exactly there, not a draw more or less.
+            var expected = before
+            XCTAssertEqual(expected.rng.with(.minigame) { $0.nextInt(upperBound: 6) }, 5)
+            XCTAssertEqual(expected.rng.with(.minigame) { $0.nextInt(upperBound: 2) }, branch)
+            if branch == 0 {
+                let factory = DieDropFactory(database: db, balance: balance)
+                let options = try factory.options(floor: expected.floor, pool: factory.pool(expected.ruleset), &expected,
+                                                  count: 1, rarity: .uncommon, stream: .minigame)
+                XCTAssertEqual(reward.dieOptions, options)
+            } else {
+                let gear = try GearFactory(database: db, balance: balance)
+                    .make(floor: expected.floor, stage: try MinigameRules.stageOrder(expected, database: db), &expected,
+                          rarity: .uncommon, stream: .minigame)
+                XCTAssertEqual(reward.gear, gear)
+            }
+            XCTAssertEqual(m.run.rng.state(of: .minigame), expected.rng.state(of: .minigame), "exactly one option drawn")
             if branch == 0 {
                 let die = try XCTUnwrap(reward.dieOptions?.first)
                 XCTAssertEqual(reward.dieOptions?.count, 1)
