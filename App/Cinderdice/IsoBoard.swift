@@ -12,7 +12,7 @@ nonisolated struct IsoBoard: Equatable, Sendable {
     /// The height of a tile's top relative to its width: how far the board is tilted towards the player.
     static let squash: CGFloat = 0.56
     /// The fraction of the view's height above the board: room for the figure behind it.
-    static let headroom: CGFloat = 0.16
+    static let headroom: CGFloat = 0.27
 
     /// Half the width of one cell's diamond.
     var halfWidth: CGFloat {

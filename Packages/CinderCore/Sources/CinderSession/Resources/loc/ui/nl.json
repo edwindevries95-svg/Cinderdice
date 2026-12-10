@@ -135,5 +135,18 @@
   "ui.trace.title": "Hoe deze slag werd berekend",
   "ui.trace.value": "Steenwaarde {value} → basis {base}",
   "ui.twentyOne.bet": "Inzet: {gold} goud",
-  "ui.twentyOne.total": "Totaal {total} van {target}"
+  "ui.twentyOne.total": "Totaal {total} van {target}",
+  "ui.wing.boss": "Eindbaas op verdieping {floor}",
+  "ui.wing.embers": "Sintels",
+  "ui.wing.embers.help": "Sintels die je deze run hebt verdiend; je krijgt ze aan het eind van de run.",
+  "ui.wing.goals": "Doelen",
+  "ui.wing.hero": "Held",
+  "ui.wing.shadows": "Schaduwen",
+  "ui.wing.shadowsCount": "{count} van {max} op het bord",
+  "ui.wing.shadowsFrom": "vanaf verdieping {floor}",
+  "ui.wing.shards": "Scherven",
+  "ui.wing.shards.help": "Scherven die je deze run hebt verdiend; je krijgt ze aan het eind van de run.",
+  "ui.wing.streak": "Duelreeks",
+  "ui.wing.streak.help": "Gewonnen duels op rij in de Duelkring. Een verloren duel zet de reeks op 0.",
+  "ui.wing.toGate": "Nog {steps} vakjes tot De Poort"
 }

@@ -5,7 +5,8 @@ import CinderSession
 /// The run screen (P2-4, F5-114, F5-119): the HUD bar at the top, the table with the board and the dice tray in front
 /// of it (`TableView`), the speed of the EventPlayer in the table's corner, and the side panel (effects, tile, log) on
 /// the right: collapsed by default (⌘L). From 1 280 pt wide it sits beside the table, with a rail of tab icons when
-/// collapsed; narrower, it opens over the table's right edge, so the board keeps its room. Holds no
+/// collapsed; narrower, it opens over the table's right edge, so the board keeps its room. On a wide table the hero
+/// and the goals of the run stand as wings on either side of it (`RunWings`, F5-122). Holds no
 /// gameplay rules: what it shows comes from `RunScreen`, every button is one legal action (UX-02).
 struct RunView: View {
     let model: AppModel
@@ -25,10 +26,18 @@ struct RunView: View {
         GeometryReader { proxy in
             let wide = proxy.size.width >= Self.sidePanelMinWidth
             let open = sidePanelOpen
+            // The table's room without the side panel or its rail; the wings only stand beside a wide table (F5-122).
+            let tableWidth = proxy.size.width - (wide ? (open ? Self.sidePanelWidth : 36) : 0)
+            let wings = tableWidth >= RunWings.minTableWidth
             VStack(spacing: 0) {
                 HUDBar(model: model, hud: screen?.hud, sidePanelAvailable: true, sidePanelOpen: $sidePanelOpen)
                     .zIndex(1)
                 HStack(spacing: 0) {
+                    if wings, let screen {
+                        HeroWing(model: model, hud: screen.hud, run: session.run)
+                            .padding(.leading, 12)
+                            .transition(.move(edge: .leading).combined(with: .opacity))
+                    }
                     Group {
                         if let screen {
                             TableView(model: model, session: session, screen: screen, pointed: $pointed)
@@ -50,6 +59,11 @@ struct RunView: View {
                                 .transition(.move(edge: .trailing).combined(with: .opacity))
                         }
                     }
+                    if wings, let screen {
+                        GoalsWing(model: model, screen: screen, run: session.run, balance: session.balance)
+                            .padding(.trailing, 12)
+                            .transition(.move(edge: .trailing).combined(with: .opacity))
+                    }
                     if open && wide {
                         SidePanel(model: model, session: session, screen: screen, pointed: pointed, tab: $sideTab)
                             .frame(width: Self.sidePanelWidth)
@@ -58,6 +72,7 @@ struct RunView: View {
                         rail
                     }
                 }
+                .background(TableBackground())
             }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: open)
         }

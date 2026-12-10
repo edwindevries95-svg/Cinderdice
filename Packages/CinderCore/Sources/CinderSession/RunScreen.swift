@@ -194,8 +194,11 @@ public struct RunPanel: Equatable, Sendable {
     public let actions: [GameAction]
 
     /// The action the app takes by itself (F5-116, user decision 2026-12-10): confirming the move when that is the only
-    /// thing the player can do; nil as soon as there is a choice (the preview then waits for the button).
+    /// thing the player can do; nil as soon as there is a choice (the preview then waits for the button). F5-122 (user
+    /// 2026-12-10: "the board must be loaded at once and ready to play"): a new run draws its board by itself, without a
+    /// Begin button.
     public var automatic: GameAction? {
+        kind == .begin && allActions.contains(.beginRun) ? .beginRun :
         kind == .preview && allActions == [.confirmMovement] ? .confirmMovement : nil
     }
 

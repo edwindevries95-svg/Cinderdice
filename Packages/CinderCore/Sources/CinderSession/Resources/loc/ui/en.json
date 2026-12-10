@@ -135,5 +135,18 @@
   "ui.trace.title": "How this strike was resolved",
   "ui.trace.value": "Die value {value} → base {base}",
   "ui.twentyOne.bet": "Bet: {gold} gold",
-  "ui.twentyOne.total": "Total {total} of {target}"
+  "ui.twentyOne.total": "Total {total} of {target}",
+  "ui.wing.boss": "Final boss on floor {floor}",
+  "ui.wing.embers": "Embers",
+  "ui.wing.embers.help": "Embers earned this run; you receive them when the run ends.",
+  "ui.wing.goals": "Goals",
+  "ui.wing.hero": "Hero",
+  "ui.wing.shadows": "Shadows",
+  "ui.wing.shadowsCount": "{count} of {max} on the board",
+  "ui.wing.shadowsFrom": "from floor {floor}",
+  "ui.wing.shards": "Shards",
+  "ui.wing.shards.help": "Shards earned this run; you receive them when the run ends.",
+  "ui.wing.streak": "Duel streak",
+  "ui.wing.streak.help": "Duels won in a row in the Duel Ring. A lost duel sets the streak to 0.",
+  "ui.wing.toGate": "{steps} tiles to De Poort"
 }

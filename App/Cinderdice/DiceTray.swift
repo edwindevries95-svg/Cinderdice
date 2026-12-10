@@ -4,6 +4,7 @@ import CinderSession
 
 /// The table of the run screen (P2-4, F5-114; user decisions 2026-12-10): the board lies on a dark wooden table under
 /// a warm lamp, and the dice tray stands in front of it. The two zones never overlap: the dice roll only in the tray.
+/// The table's surface (`TableBackground`) lies under the whole row in `RunView`, so the wings stand on it too.
 struct TableView: View {
     let model: AppModel
     let session: GameSession
@@ -22,13 +23,12 @@ struct TableView: View {
         .padding(.horizontal, 24)
         .padding(.top, 14)
         .padding(.bottom, 18)
-        .background(TableBackground())
     }
 }
 
 /// The table (F5-119): dark basalt with a fine grain, the warm light of the brazier falling on the board, and the
 /// room falling away into black at the edges.
-private struct TableBackground: View {
+struct TableBackground: View {
     var body: some View {
         Canvas { context, size in
             TableRenderer().draw(in: &context, size: size)
@@ -123,8 +123,9 @@ struct DiceTrayView: View {
                            enqueued: session.player.enqueuedCount)) {
             // Without a choice the move confirms itself (F5-116): once the roll has played, after a short look at the
             // result and the landing tile.
-            guard panel.automatic != nil, session.player.isIdle else { return }
-            if model.speed != .instant { try? await Task.sleep(for: .milliseconds(450)) }
+            guard let automatic = panel.automatic, session.player.isIdle else { return }
+            // A new run draws its board at once (F5-122); a move waits a moment so its landing can be seen.
+            if model.speed != .instant && automatic != .beginRun { try? await Task.sleep(for: .milliseconds(450)) }
             guard !Task.isCancelled, let action = session.screen?.panel.automatic else { return }
             session.perform(action)
         }
