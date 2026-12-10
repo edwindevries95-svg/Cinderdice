@@ -9,7 +9,7 @@ import CinderSession
 enum RunWings {
     static let width: CGFloat = 200
     /// The narrowest table area (without the side panel) that still gets the wings; narrower the board keeps the room.
-    static let minTableWidth: CGFloat = 1150
+    static let minTableWidth: CGFloat = 1000
 }
 
 // MARK: - The hero

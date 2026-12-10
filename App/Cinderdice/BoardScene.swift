@@ -125,9 +125,12 @@ final class BoardScene: SKScene {
         emitters = []
         eyes = []
 
+        buildDungeon(board)
         buildFigure(board)
         buildSlab(board)
+        buildWalls(board)
         buildCentre(board)
+        buildGate(board)
         buildBraziers(board)
         buildAmbient(board)
 
@@ -155,7 +158,7 @@ final class BoardScene: SKScene {
     private func buildFigure(_ board: IsoBoard) {
         let back = board.outline(margin: 0.35)[1]
         // As large as the room above the board allows: the hood's top stays in view.
-        let wanted = min(board.size.width * 0.26, board.halfWidth * 4.2) * 1.25
+        let wanted = min(board.size.width * 0.32, board.halfWidth * 5) * 1.25
         let h = min(wanted, max(back.y, 1) / 0.85)
         let w = h / 1.25
         let base = CGPoint(x: back.x, y: back.y + h * 0.18)          // view coordinates, shoulders behind the back corner
@@ -189,6 +192,12 @@ final class BoardScene: SKScene {
         body.lineWidth = 1.2
         figure.addChild(body)
 
+        // The inside of the hood, a shade darker, round the face.
+        let inside = SKShapeNode(ellipseOf: CGSize(width: w * 0.34, height: h * 0.3))
+        inside.position = CGPoint(x: 0, y: h * 0.68)
+        inside.fillColor = NSColor(red: 0.035, green: 0.02, blue: 0.05, alpha: 1)
+        inside.strokeColor = NSColor(Theme.violet).withAlphaComponent(0.25)
+        figure.addChild(inside)
         // The dark of the face and the eyes in it.
         let face = SKShapeNode(ellipseOf: CGSize(width: w * 0.24, height: h * 0.2))
         face.position = CGPoint(x: 0, y: h * 0.66)
@@ -196,20 +205,34 @@ final class BoardScene: SKScene {
         face.strokeColor = .clear
         figure.addChild(face)
         for side in [-1.0, 1.0] {
-            let eye = SKShapeNode(ellipseOf: CGSize(width: w * 0.05, height: w * 0.022))
-            eye.position = CGPoint(x: CGFloat(side) * w * 0.05, y: h * 0.67)
-            eye.fillColor = NSColor(red: 0.78, green: 0.55, blue: 1, alpha: 1)
+            let eye = SKShapeNode(ellipseOf: CGSize(width: w * 0.07, height: w * 0.028))
+            eye.position = CGPoint(x: CGFloat(side) * w * 0.055, y: h * 0.67)
+            eye.zRotation = CGFloat(side) * -0.18
+            eye.fillColor = NSColor(red: 0.85, green: 0.65, blue: 1, alpha: 1)
             eye.strokeColor = .clear
-            eye.glowWidth = w * 0.03
+            eye.glowWidth = w * 0.045
             figure.addChild(eye)
             eyes.append(eye)
         }
-        // Clasped hands over the board's back edge.
-        let hands = SKShapeNode(ellipseOf: CGSize(width: w * 0.22, height: h * 0.09))
-        hands.position = CGPoint(x: 0, y: h * 0.18)
-        hands.fillColor = NSColor(red: 0.1, green: 0.08, blue: 0.13, alpha: 1)
-        hands.strokeColor = NSColor(Theme.violet).withAlphaComponent(0.3)
-        figure.addChild(hands)
+        // Hands folded under the chin, fingertips together, as of someone weighing the player.
+        let hands = CGMutablePath()
+        hands.move(to: CGPoint(x: -w * 0.16, y: h * 0.3))
+        hands.addQuadCurve(to: CGPoint(x: 0, y: h * 0.52), control: CGPoint(x: -w * 0.1, y: h * 0.48))
+        hands.addQuadCurve(to: CGPoint(x: w * 0.16, y: h * 0.3), control: CGPoint(x: w * 0.1, y: h * 0.48))
+        hands.addQuadCurve(to: CGPoint(x: -w * 0.16, y: h * 0.3), control: CGPoint(x: 0, y: h * 0.36))
+        hands.closeSubpath()
+        let clasp = SKShapeNode(path: hands)
+        clasp.fillColor = NSColor(red: 0.11, green: 0.085, blue: 0.14, alpha: 1)
+        clasp.strokeColor = NSColor(Theme.violet).withAlphaComponent(0.45)
+        clasp.lineWidth = 1
+        figure.addChild(clasp)
+        let seam = CGMutablePath()
+        seam.move(to: CGPoint(x: 0, y: h * 0.36))
+        seam.addLine(to: CGPoint(x: 0, y: h * 0.51))
+        let fingers = SKShapeNode(path: seam)
+        fingers.strokeColor = NSColor(Theme.violet).withAlphaComponent(0.4)
+        fingers.lineWidth = 1
+        figure.addChild(fingers)
 
         let breathe = SKAction.sequence([.scaleY(to: 1.015, duration: 2.6), .scaleY(to: 1, duration: 2.6)])
         breathe.timingMode = .easeInEaseOut
@@ -290,6 +313,25 @@ final class BoardScene: SKScene {
             node.addChild(ring)
         }
 
+        // Runes round the pedestal that light up one after the other, as if the circle were turning.
+        let runes = 16
+        for k in 0..<runes {
+            let angle = CGFloat(k) / CGFloat(runes) * 2 * .pi
+            let mark = SKShapeNode(rectOf: CGSize(width: r * 0.05, height: r * 0.12), cornerRadius: 1)
+            mark.position = CGPoint(x: cos(angle) * r * 0.8, y: sin(angle) * r * 0.8 * IsoBoard.squash)
+            mark.zRotation = angle + .pi / 2
+            mark.fillColor = NSColor(Theme.violet)
+            mark.strokeColor = .clear
+            mark.glowWidth = 2
+            mark.alpha = 0.25
+            let cycle = 3.2
+            let delay = cycle * Double(k) / Double(runes)
+            mark.run(.sequence([.wait(forDuration: delay),
+                                .repeatForever(.sequence([.fadeAlpha(to: 1, duration: 0.2), .fadeAlpha(to: 0.25, duration: 0.8),
+                                                          .wait(forDuration: cycle - 1)]))]), withKey: "ambient")
+            node.addChild(mark)
+        }
+
         // The die: a cube of bone seen from above at an angle, violet light under it.
         let s = r * 0.42
         domeDie = SKNode()
@@ -355,6 +397,196 @@ final class BoardScene: SKScene {
 
     /// Nodes of the decor that must sort with the tiles (the dome stands between back and front tiles).
     private var decorInTileLayer: [SKNode] = []
+
+    /// The dungeon round the board (F5-122, after the user's second concept image): violet cracks of light in the floor
+    /// that flicker, two lanterns hanging on chains in the upper corners and swaying, and cards and stones floating in
+    /// the dark, slowly bobbing. Art only.
+    private func buildDungeon(_ board: IsoBoard) {
+        let w = board.size.width, h = board.size.height
+        let violet = NSColor(Theme.violet)
+
+        // Cracks: jagged lines running out from the slab's corners over the floor.
+        let corners = board.outline(margin: 0.6)
+        let depth = board.halfWidth * 0.55
+        for (index, corner) in corners.enumerated() where index != 1 {
+            for branch in 0..<2 {
+                let path = CGMutablePath()
+                var p = CGPoint(x: corner.x, y: corner.y + depth)
+                path.move(to: sk(p))
+                let away = CGPoint(x: corner.x - board.centre.x, y: corner.y - board.centre.y)
+                let length = max(hypot(away.x, away.y), 1)
+                let dir = CGPoint(x: away.x / length, y: away.y / length)
+                for step in 0..<7 {
+                    let jag = CGFloat((step + branch) % 2 == 0 ? 1 : -1) * board.halfWidth * 0.25
+                    let spread = CGFloat(branch == 0 ? 1 : -1) * 0.35
+                    p = CGPoint(x: p.x + (dir.x - dir.y * spread) * board.halfWidth * 0.45 + dir.y * jag,
+                                y: p.y + (dir.y + dir.x * spread) * board.halfWidth * 0.3 - dir.x * jag * 0.5)
+                    path.addLine(to: sk(p))
+                }
+                let crack = SKShapeNode(path: path)
+                crack.strokeColor = violet.withAlphaComponent(0.8)
+                crack.lineWidth = 1.4
+                crack.glowWidth = 4
+                crack.lineJoin = .miter
+                crack.zPosition = 1.5
+                crack.alpha = 0.6
+                let flicker = SKAction.sequence([
+                    .wait(forDuration: 1.5, withRange: 3), .fadeAlpha(to: 1, duration: 0.08), .fadeAlpha(to: 0.35, duration: 0.12),
+                    .fadeAlpha(to: 0.9, duration: 0.06), .fadeAlpha(to: 0.6, duration: 0.8),
+                ])
+                crack.run(.repeatForever(flicker), withKey: "ambient")
+                decor.addChild(crack)
+            }
+        }
+
+        // Lanterns on chains in the upper corners.
+        for x in [w * 0.1, w * 0.9] {
+            let anchor = SKNode()
+            anchor.position = sk(CGPoint(x: x, y: 0))
+            anchor.zPosition = 0.8
+            let drop = h * 0.16
+            let chain = SKShapeNode(rectOf: CGSize(width: 1.5, height: drop))
+            chain.position = CGPoint(x: 0, y: -drop / 2)
+            chain.fillColor = NSColor(Theme.brass).withAlphaComponent(0.8)
+            chain.strokeColor = .clear
+            anchor.addChild(chain)
+            let size = max(14, board.halfWidth * 0.32)
+            let glow = SKSpriteNode(texture: SceneTextures.radial, size: CGSize(width: size * 6, height: size * 6))
+            glow.position = CGPoint(x: 0, y: -drop - size * 0.6)
+            glow.color = NSColor(Theme.emberHot)
+            glow.colorBlendFactor = 1
+            glow.blendMode = .add
+            glow.alpha = 0.35
+            anchor.addChild(glow)
+            let cage = SKShapeNode(rectOf: CGSize(width: size, height: size * 1.3), cornerRadius: size * 0.2)
+            cage.position = CGPoint(x: 0, y: -drop - size * 0.6)
+            cage.fillColor = NSColor(Theme.emberHot).withAlphaComponent(0.85)
+            cage.strokeColor = NSColor(Theme.brass)
+            cage.lineWidth = 2
+            cage.glowWidth = 3
+            anchor.addChild(cage)
+            let cap = SKShapeNode(rectOf: CGSize(width: size * 1.3, height: size * 0.22), cornerRadius: 2)
+            cap.position = CGPoint(x: 0, y: -drop + size * 0.08)
+            cap.fillColor = NSColor(Theme.brass)
+            cap.strokeColor = .clear
+            anchor.addChild(cap)
+            let sway = SKAction.sequence([.rotate(toAngle: 0.05, duration: 2.4), .rotate(toAngle: -0.05, duration: 2.4)])
+            sway.timingMode = .easeInEaseOut
+            anchor.run(.repeatForever(sway), withKey: "ambient")
+            let flame = SKAction.sequence([.fadeAlpha(to: 0.5, duration: 0.3), .fadeAlpha(to: 0.3, duration: 0.45)])
+            glow.run(.repeatForever(flame), withKey: "ambient")
+            decor.addChild(anchor)
+        }
+
+        // Cards and stones floating in the dark, beside and above the board.
+        let spots: [(CGFloat, CGFloat, Bool, CGFloat)] = [
+            (0.2, 0.3, true, -0.3), (0.8, 0.26, true, 0.35), (0.07, 0.55, false, 0.2), (0.93, 0.6, false, -0.4),
+            (0.3, 0.12, false, 0.6), (0.7, 0.1, true, -0.15),
+        ]
+        for (index, spot) in spots.enumerated() {
+            let size = max(12, board.halfWidth * 0.36)
+            let node: SKShapeNode
+            if spot.2 {
+                node = SKShapeNode(rectOf: CGSize(width: size, height: size * 1.4), cornerRadius: size * 0.12)
+                node.fillColor = NSColor(red: 0.2, green: 0.12, blue: 0.3, alpha: 0.9)
+                node.strokeColor = NSColor(Theme.gold).withAlphaComponent(0.8)
+                node.lineWidth = 1.2
+                let mark = SKShapeNode(circleOfRadius: size * 0.18)
+                mark.fillColor = .clear
+                mark.strokeColor = NSColor(Theme.goldHighlight).withAlphaComponent(0.8)
+                node.addChild(mark)
+            } else {
+                let rock = CGMutablePath()
+                let r = size * 0.55
+                rock.addLines(between: [CGPoint(x: -r, y: -r * 0.3), CGPoint(x: -r * 0.4, y: r * 0.7), CGPoint(x: r * 0.5, y: r * 0.6),
+                                        CGPoint(x: r, y: -r * 0.1), CGPoint(x: r * 0.3, y: -r * 0.7), CGPoint(x: -r * 0.6, y: -r * 0.7)])
+                rock.closeSubpath()
+                node = SKShapeNode(path: rock)
+                node.fillColor = NSColor(red: 0.14, green: 0.12, blue: 0.13, alpha: 0.95)
+                node.strokeColor = violet.withAlphaComponent(0.35)
+            }
+            node.position = sk(CGPoint(x: w * spot.0, y: h * spot.1))
+            node.zRotation = spot.3
+            node.zPosition = 0.6
+            node.alpha = 0.75
+            let lift = CGFloat(6 + index % 3 * 3)
+            let bob = SKAction.sequence([.group([.moveBy(x: 0, y: lift, duration: 3 + Double(index) * 0.4),
+                                                 .rotate(byAngle: 0.08, duration: 3 + Double(index) * 0.4)]),
+                                         .group([.moveBy(x: 0, y: -lift, duration: 3 + Double(index) * 0.4),
+                                                 .rotate(byAngle: -0.08, duration: 3 + Double(index) * 0.4)])])
+            bob.timingMode = .easeInEaseOut
+            node.run(.repeatForever(bob), withKey: "ambient")
+            decor.addChild(node)
+        }
+    }
+
+    /// A low crenellated wall of dark stone along the board's two back edges, gold along its top; the figure stands
+    /// behind it.
+    private func buildWalls(_ board: IsoBoard) {
+        let top = board.outline(margin: 0.32)
+        let height = board.halfWidth * 0.42
+        func up(_ p: CGPoint, _ by: CGFloat) -> CGPoint { CGPoint(x: p.x, y: p.y - by) }
+        for (from, to, shade) in [(top[0], top[1], 0.13), (top[1], top[2], 0.1)] {
+            let face = SKShapeNode(path: polygon([from, to, up(to, height), up(from, height)]))
+            face.fillColor = NSColor(red: shade, green: shade * 0.88, blue: shade * 0.85, alpha: 1)
+            face.strokeColor = NSColor.black.withAlphaComponent(0.5)
+            face.zPosition = 4.5
+            decor.addChild(face)
+            // Courses of stone.
+            let courses = CGMutablePath()
+            for k in 1...2 {
+                let y = height * CGFloat(k) / 3
+                courses.move(to: sk(up(from, y)))
+                courses.addLine(to: sk(up(to, y)))
+            }
+            let lines = SKShapeNode(path: courses)
+            lines.strokeColor = NSColor.black.withAlphaComponent(0.35)
+            lines.lineWidth = 0.8
+            lines.zPosition = 4.55
+            decor.addChild(lines)
+            // Merlons.
+            let count = max(board.side * 2, 6)
+            for k in stride(from: 0, to: count, by: 2) {
+                let a = CGFloat(k) / CGFloat(count), b = CGFloat(k + 1) / CGFloat(count)
+                let p0 = CGPoint(x: from.x + (to.x - from.x) * a, y: from.y + (to.y - from.y) * a)
+                let p1 = CGPoint(x: from.x + (to.x - from.x) * b, y: from.y + (to.y - from.y) * b)
+                let merlon = SKShapeNode(path: polygon([up(p0, height), up(p1, height), up(p1, height * 1.4), up(p0, height * 1.4)]))
+                merlon.fillColor = NSColor(red: shade * 1.1, green: shade, blue: shade * 0.95, alpha: 1)
+                merlon.strokeColor = NSColor(Theme.goldDeep)
+                merlon.lineWidth = 1
+                merlon.zPosition = 4.6
+                decor.addChild(merlon)
+            }
+            let crest = SKShapeNode(path: polygon([up(from, height), up(to, height), up(to, height + 1), up(from, height + 1)]))
+            crest.fillColor = NSColor(Theme.gold)
+            crest.strokeColor = .clear
+            crest.zPosition = 4.65
+            decor.addChild(crest)
+        }
+    }
+
+    /// De Poort, the front corner: a column of violet light rising from it, with motes drifting up.
+    private func buildGate(_ board: IsoBoard) {
+        let foot = board.point(row: board.side - 1, column: 0)
+        let node = SKNode()
+        node.position = sk(foot)
+        node.zPosition = 100 + foot.y * 0.01 + 0.3
+        let beam = SKSpriteNode(texture: SceneTextures.radial, size: CGSize(width: board.halfWidth * 1.1, height: board.halfWidth * 3))
+        beam.anchorPoint = CGPoint(x: 0.5, y: 0.2)
+        beam.color = NSColor(Theme.violet)
+        beam.colorBlendFactor = 1
+        beam.blendMode = .add
+        beam.alpha = 0.45
+        node.addChild(beam)
+        let pulse = SKAction.sequence([.fadeAlpha(to: 0.7, duration: 1.6), .fadeAlpha(to: 0.35, duration: 1.6)])
+        pulse.timingMode = .easeInEaseOut
+        beam.run(.repeatForever(pulse), withKey: "ambient")
+        let motes = emitter(color: NSColor(Theme.violet), rate: 5, lifetime: 2.4, speed: board.halfWidth * 0.5,
+                            range: CGVector(dx: board.halfWidth * 0.8, dy: 2), size: 0.3)
+        node.addChild(motes)
+        tileLayer.addChild(node)
+        decorInTileLayer.append(node)
+    }
 
     /// Braziers on the left and right corners of the board.
     private func buildBraziers(_ board: IsoBoard) {
