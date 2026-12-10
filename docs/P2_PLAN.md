@@ -4,7 +4,7 @@ Status: **plan v1.0, goedgekeurd** · 2026-12-10 (P2-1; ook bevestigd: de Slagri
 zonder eigen fase `rowEditor`). Besluiten: DECISION_LOG §3.3 (F5-107, A1–A4; F5-108, S-1..S-6 voor P2-2).
 **Voortgang:** P2-1 gereed (`4b29754`); P2-2 (`CinderSession`) afgerond bij `b5d92b9`: 700/700 op Linux en macOS, mutaties 27/27 gevangen. P2-3: besluiten T-1..T-9 (F5-109); `SessionSetup` met tests en
 mutaties gereed (`e6d1b48`); het Xcode-project aangemaakt door de gebruiker (`fb0d8f1`, BUILD SUCCEEDED op de Mac);
-deel 2 (projectbestand, `UIText`, app-bronnen): 711/711 op Linux, mutaties 25/25; de Mac-build en UX-07 volgen.
+deel 2 (projectbestand, `UIText`, app-bronnen): 711/711 op Linux, mutaties 25/25 op Linux; Mac bij `c0b2d66`: `xcodebuild` BUILD SUCCEEDED (Swift 6, macOS 14, 0 compilerwaarschuwingen), CI 711/711, UX-07 P2-3 door de gebruiker afgevinkt (nieuwe run, acties en log, hervatten, bevestiging, taal, save in de sandbox-container). **P2-3 afgerond.**
 Basis: DEVELOPMENT_ROADMAP (Fase 5, rij P2), TECHNICAL_ARCHITECTURE §2, §5.1, §10, §13, GAME_DESIGN §15,
 TEST_STRATEGY §4 en §9, en de code van Fase 2–5 (`Packages/CinderCore`, `main` = `6d960d3`).
 

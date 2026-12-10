@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.91
+# CINDERDICE — Test Strategy v1.92
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -220,7 +220,7 @@ intervallen worden gerapporteerd.
 | UX-04 | EN/NL: geen ontbrekende of afgekapte teksten bij 1100×720 |
 | UX-05 | Reduce Motion, audio uit, snelheid 1×/2×/4×/direct |
 | UX-06 | Uitleg: elke stat, worp en slag heeft een tooltip met de breakdown/trace |
-| UX-07 | **P2 (F5-107):** handmatige checklist op de Mac na elke app-stap: nieuwe run, bord, keuze, beloning, winkel, event, Eenentwintig, gevecht, Slagrij-editor, afsluiten en hervatten (zelfde vervolg), in NL en EN; het volledige `xcodebuild`-log wordt aangeleverd |
+| UX-07 | **P2 (F5-107):** handmatige checklist op de Mac na elke app-stap: nieuwe run, bord, keuze, beloning, winkel, event, Eenentwintig, gevecht, Slagrij-editor, afsluiten en hervatten (zelfde vervolg), in NL en EN; het volledige `xcodebuild`-log wordt aangeleverd. **P2-3 (`c0b2d66`):** nieuwe run, acties met het log (4×, overslaan), afsluiten en Doorgaan (zelfde state), bevestiging bij een tweede nieuwe run, taalwissel die bewaard blijft, `active_run.json` in de sandbox-container: door de gebruiker bevestigd; `xcodebuild` zonder compilerwaarschuwingen |
 | PF-01 | Bord en gevecht ≥ 120 fps op Apple Silicon (ProMotion), ≥ 60 fps minimum |
 | PF-02 | Rite-evaluatie met 6 stenen en 2 ★ < 1 ms |
 | PF-03 | Opstarten (incl. contentvalidatie in release) < 2 s |
@@ -383,6 +383,7 @@ document zijn nog **ontwerp**.
 | v1.84 | 2026-12-09 | Stap 5.7 blok 2 (F5-106): UT-ENC-05..08 (`TwentyOneTests`), aangepaste goudaudits en schemacontroles |
 | v1.85 | 2026-12-10 | Stap 5.7 blok 2 macOS: CI 679/679 op `607a2e5`, mutaties 22/24; B16 en B24 gevangen na versterking van UT-ENC-07, UT-ENC-08 en SV-26 |
 | v1.86 | 2026-12-10 | Stap 5.7 blok 2 macOS afgerond: CI 679/679 op `b57e6c6`, B16 en B24 gevangen, mutaties 24/24 |
+| v1.92 | 2026-12-10 | P2-3: Mac-resultaten (`xcodebuild`, CI 711/711, UX-07 P2-3) |
 | v1.91 | 2026-12-10 | P2-3 (F5-109): UT-SES-08 (`UITextTests`, 3 tests) |
 | v1.90 | 2026-12-10 | P2-3 (F5-109): UT-SES-07 (`SessionSetupTests`, 8 tests) |
 | v1.89 | 2026-12-10 | P2-2 macOS: CI 700/700 op `b5d92b9`, mutaties P01–P27 gevangen (27/27), gelijk aan Linux |
