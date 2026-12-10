@@ -248,4 +248,74 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
         XCTAssertEqual(after.side, before.side)
         XCTAssertEqual(after.tiles.count, 24)
     }
+
+    // UT-SCR-08: while the EventPlayer plays a walk, the hero's token goes tile by tile along the preview's path: each
+    // step starts on the tile before it, its progress follows the player's time, between steps it waits; when the walk
+    // has played (or is skipped, or plays at Instant) there is no step and the token stands on the run's position.
+    @MainActor
+    func test_UT_SCR_08_theHeroWalksTileByTile() async throws {
+        let w = try world()
+        let size = 24
+        var walks = 0, waits = 0
+        func isStep(_ item: EventPlayer.Item) -> Bool {
+            if case .run(.movement(.passed)) = item.event { return true }
+            if case .run(.movement(.landed)) = item.event { return true }
+            return false
+        }
+        try walk(w) { manager, legal in
+            guard manager.run.phase == .movementPreview, legal.contains(.confirmMovement),
+                  walks < 25 || (waits == 0 && walks < 200) else { return }
+            let screen = RunScreen(run: manager.run, legal: legal, database: w.db, balance: w.balance)
+            let preview = try XCTUnwrap(screen.panel.preview)
+            let start = manager.run.board.position
+            var copy = manager
+            let events = try copy.apply(.confirmMovement)
+
+            let player = EventPlayer(speed: .x1)
+            XCTAssertNil(player.heroStep(boardSize: size), "no walk, no step")
+            player.enqueue(events)
+            var seen: [Int] = []
+            var last = start
+            var time = Duration.zero
+            while !player.isIdle {
+                if let step = player.heroStep(boardSize: size) {
+                    XCTAssertEqual(step.from, last, "a step starts where the token is")
+                    if step.from == step.to {
+                        XCTAssertEqual(step.progress, 1)
+                        XCTAssertTrue(player.queue.map(isStep).contains(true), "a wait comes before a step")
+                        waits += 1
+                    } else {
+                        XCTAssertEqual(step.to, (step.from + 1) % size, "one tile forward")
+                        XCTAssertEqual(step.progress, 0, accuracy: 1e-9, "a step starts at 0")
+                        player.advance(to: time + .milliseconds(200))
+                        let half = try XCTUnwrap(player.heroStep(boardSize: size))
+                        XCTAssertEqual(half, HeroStep(from: step.from, to: step.to, progress: 0.5))
+                        seen.append(step.to)
+                        last = step.to
+                    }
+                } else {
+                    XCTAssertFalse(player.queue.map(isStep).contains(true), "no step while the walk still has tiles to go")
+                }
+                time = player.currentEnd
+                player.advance(to: time)
+            }
+            XCTAssertEqual(seen, preview.path)
+            XCTAssertNil(player.heroStep(boardSize: size), "the walk has played")
+            XCTAssertEqual(last, preview.landing, "the token ends where the engine put the hero")
+            XCTAssertEqual(copy.run.board.position, preview.landing)
+
+            // Skip and Instant show no walk.
+            let skipped = EventPlayer(speed: .x1)
+            skipped.enqueue(events)
+            skipped.skip()
+            XCTAssertNil(skipped.heroStep(boardSize: size))
+            let instant = EventPlayer(speed: .instant)
+            instant.enqueue(events)
+            XCTAssertNil(instant.heroStep(boardSize: size))
+            XCTAssertNil(EventPlayer(speed: .x1).heroStep(boardSize: 0))
+            walks += 1
+        }
+        XCTAssertGreaterThanOrEqual(walks, 25)
+        XCTAssertGreaterThan(waits, 0, "a walk over de Poort waited between two steps")
+    }
 }

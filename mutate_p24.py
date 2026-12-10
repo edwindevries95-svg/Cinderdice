@@ -17,6 +17,7 @@ PKG = os.path.join(ROOT, "Packages", "CinderCore")
 LOGS = os.path.join(ROOT, "mutlogs")
 RS="Sources/CinderSession/RunScreen.swift"
 SP="Sources/CinderCore/Shop/ShopPrices.swift"
+HW="Sources/CinderSession/HeroWalk.swift"
 UL="Sources/CinderSession/Resources/loc/ui/en.json"
 F="RunScreenTests"
 U="UITextTests"
@@ -41,6 +42,11 @@ muts=[
 ("R18_engravingPriceIgnoresEngravings", RS, "shop.engravingPrice(existingEngravings: die.engravings.reduce(0, +))", "shop.engravingPrice(existingEngravings: 0)", F),
 ("R19_twentyOneTotalIsCount", RS, "total: game.total,", "total: game.draws.count,", F),
 ("R20_sameTitleTwice", RS, "case .shop: return .panelShop", "case .shop: return .panelReward", F),
+("H01_stepStartsOnTarget", HW, "return HeroStep(from: before(index), to: index, progress: progress)", "return HeroStep(from: index, to: index, progress: progress)", F),
+("H02_progressReversed", HW, "min(max(1 - remaining / total, 0), 1) : 1", "min(max(remaining / total, 0), 1) : 1", F),
+("H03_noWaitBetweenSteps", HW, "guard let next = queue.lazy.compactMap({ Self.entered($0.event) }).first else { return nil }", "guard let next = Optional<Int>.none else { return nil }", F),
+("H04_landingNotAStep", HW, "case .passed(let index), .landed(let index): return index\n        case .completedFloor, .stoppedAtFinalGate: return nil", "case .passed(let index): return index\n        case .landed, .completedFloor, .stoppedAtFinalGate: return nil", F),
+("H05_waitOnNextTile", HW, "return HeroStep(from: before(next), to: before(next), progress: 1)", "return HeroStep(from: next, to: next, progress: 1)", F),
 ("R21_noShapeBeforeBegin", RS, "BoardLayout.side(boardSize: size > 0 ? size : balance.structure.boardSize)", "BoardLayout.side(boardSize: size)", F),
 ("P01_soldDiePriced", SP, "dice[index].die != nil, !dice[index].sold else { return nil }", "dice[index].die != nil else { return nil }", F),
 ("P02_potionIgnoresPurchases", SP, "ShopPricing.price(base: factors.potionPrice, purchases: purchases, factors: factors)", "ShopPricing.price(base: factors.potionPrice, purchases: 0, factors: factors)", F),

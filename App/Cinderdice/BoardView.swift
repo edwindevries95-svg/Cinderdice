@@ -23,6 +23,24 @@ struct BoardView: View {
         return min(max(1 - remaining / total, 0), 1)
     }
 
+    /// The centre of the knight: on the hero's tile, or between two tiles with a small hop while the walk plays.
+    private func heroPlace(cell: CGFloat) -> CGPoint? {
+        let size = screen.tiles.count
+        guard size > 0 else { return nil }
+        func centre(_ index: Int) -> CGPoint? {
+            guard let place = BoardLayout.cell(of: index, boardSize: size) else { return nil }
+            return CGPoint(x: (CGFloat(place.column) + 0.5) * cell, y: (CGFloat(place.row) + 0.5) * cell)
+        }
+        guard let step = session.player.heroStep(boardSize: size) else {
+            return screen.tiles.first(where: \.isHero).flatMap { centre($0.index) }
+        }
+        guard let from = centre(step.from), let to = centre(step.to) else { return nil }
+        let p = reduceMotion ? 1 : CGFloat(step.progress)
+        let eased = p * p * (3 - 2 * p)
+        let hop = step.from == step.to ? 0 : sin(p * .pi) * cell * 0.28
+        return CGPoint(x: from.x + (to.x - from.x) * eased, y: from.y + (to.y - from.y) * eased - hop)
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let size = min(proxy.size.width, proxy.size.height)
@@ -50,11 +68,21 @@ struct BoardView: View {
                         .position(x: (CGFloat(tile.column) + 0.5) * cell, y: (CGFloat(tile.row) + 0.5) * cell)
                 }
 
+                if let place = heroPlace(cell: cell) {
+                    // The knight stands on its tile, or hops along the walk the EventPlayer plays (UT-SCR-08).
+                    KnightToken(size: cell * 0.52)
+                        .position(x: place.x, y: place.y)
+                }
+
                 let rolling = rollProgress
+                let walking = !screen.tiles.isEmpty && session.player.heroStep(boardSize: screen.tiles.count) != nil
                 let rolled = screen.panel.preview?.dice ?? []
+                // Hidden while the dice roll, and while the knight walks: what the landing brings shows when it arrives.
+                let hidden = (rolling != nil && !rolled.isEmpty) || walking
                 RunPanelView(model: model, session: session, panel: screen.panel)
                     .frame(width: middle, height: middle)
-                    .opacity(rolling != nil && !rolled.isEmpty ? 0 : 1)
+                    .opacity(hidden ? 0 : 1)
+                    .allowsHitTesting(!hidden)
                     .position(x: size / 2, y: size / 2)
 
                 if let rolling, !rolled.isEmpty {
@@ -228,11 +256,6 @@ private struct TileView: View {
             }
             .padding(5)
             markers
-            if tile.isHero {
-                HeroToken()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(4)
-            }
         }
         .overlay {
             // A light top-left edge and a dark bottom-right edge: the slab stands up from the track.
@@ -312,20 +335,30 @@ private struct TileView: View {
 }
 
 /// The hero's pawn: an ember with a slow pulsing glow (still with Reduce Motion).
-private struct HeroToken: View {
+/// The hero on the board: a bronze medallion with the knight of the user's own start art (F5-114). It breathes with
+/// an ember glow (still with Reduce Motion); while walking it hops from tile to tile.
+private struct KnightToken: View {
+    let size: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var glowing = false
 
     var body: some View {
-        Circle()
-            .fill(RadialGradient(colors: [Color(red: 1, green: 0.85, blue: 0.55), Theme.ember, Theme.emberDeep],
-                                 center: UnitPoint(x: 0.4, y: 0.35), startRadius: 0, endRadius: 11))
-            .frame(width: 20, height: 20)
-            .overlay { Circle().strokeBorder(Theme.coal, lineWidth: 1.5) }
-            .shadow(color: Theme.emberHot.opacity(glowing ? 1 : 0.5), radius: glowing ? 11 : 5)
+        Image("KnightToken")
+            .resizable()
+            .scaledToFill()
+            .frame(width: size, height: size)
+            .clipShape(Circle())
+            .overlay {
+                Circle().strokeBorder(LinearGradient(colors: [Color(red: 0xD9 / 255, green: 0xA4 / 255, blue: 0x41 / 255), Theme.bronze,
+                                                            Theme.emberDeep], startPoint: .top, endPoint: .bottom),
+                                      lineWidth: max(2, size * 0.07))
+            }
+            .shadow(color: Theme.emberHot.opacity(glowing ? 0.95 : 0.45), radius: glowing ? 12 : 6)
+            .shadow(color: .black.opacity(0.8), radius: 3, x: 1, y: 3)
             .onAppear {
                 guard !reduceMotion else { return }
                 withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { glowing = true }
             }
+            .accessibilityHidden(true)
     }
 }
