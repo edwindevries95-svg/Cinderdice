@@ -22,6 +22,8 @@ F="CombatScreenTests"
 RS="Sources/CinderSession/RunScreen.swift"
 FR="RunScreenTests"
 EQ="Sources/CinderSession/Equipment.swift"
+ET="Sources/CinderSession/EventTiming.swift"
+FE="EventPlayerTests"
 muts=[
 ("C01_noReplayFromMark", CS, "if playing, let first = waiting.map(\\.sequence).min(),", "if false, let first = waiting.map(\\.sequence).min(),", F),
 ("C02_heroStrikeSidesSwapped", CS, "case .hero: heroHP = trace.attackerHPLeft; foeHP = trace.defenderHPLeft", "case .hero: heroHP = trace.defenderHPLeft; foeHP = trace.attackerHPLeft", F),
@@ -31,7 +33,7 @@ muts=[
 ("C06_startEnemyNotFull", CS, "foeHP = mark.enemyHP ?? foeMax", "foeHP = mark.enemyHP ?? 0", F),
 ("C07_roundFromEngine", CS, "            shownRound = mark.round\n", "", F),
 ("C08_unrolledDiceShown", CS, "if !rolledHero, waiting.contains(where: { Self.rolls(.hero, $0.event) }) { heroDice = []; heroRite = nil }", "", F),
-("C09_rollingProgressFixed", CS, "rolling = CombatRolling(side: side, values: values, rite: rite, progress: currentProgress)", "rolling = CombatRolling(side: side, values: values, rite: rite, progress: 1)", F),
+("C09_rollingProgressFixed", CS, "rite: rite, progress: currentProgress)", "rite: rite, progress: 1)", F),
 ("C10_currentStrikeNotShown", CS, "strike = CombatStrikeView(sequence: current.sequence, trace: trace, progress: currentProgress)", "_ = trace", F),
 ("C11_decisionWhilePlaying", CS, "decision = playing ? nil : combat.pendingDecision", "decision = combat.pendingDecision", F),
 ("C12_buttonsWhilePlaying", CS, "actions = playing ? [] : fight", "actions = fight", F),
@@ -40,7 +42,7 @@ muts=[
 ("C14_stepIsAButton", CS, "case .combatDecide, .finishCombat: return true", "case .combatDecide, .finishCombat, .combatStep: return true", F),
 ("C15_outcomeWhilePlaying", CS, "            ended = nil\n", "", F),
 ("C16_tickIgnored", CS, "if tick.side == .hero { heroHP = tick.hpLeft } else if tick.side == .enemy { foeHP = tick.hpLeft }", "_ = tick", F),
-("C17_idleStrikeOfOldFight", CS, "let fight = start.map { played[$0...] } ?? played[...]", "let fight = played[...]", F),
+("C17_idleStrikeOfOldFight", CS, "let fight = start.map { items[$0...] } ?? items[...]", "let fight = items[...]", F),
 ("C18_foeDiceFromHero", CS, "var heroDice = Self.values(combat.lastRolls.hero), foeDice = Self.values(combat.lastRolls.enemy)", "var heroDice = Self.values(combat.lastRolls.hero), foeDice = Self.values(combat.lastRolls.hero)", F),
 ("G01_markAfterStep", GS, "let mark = StepMark(firstSequence: player.enqueuedCount, heroHP: current.run.hero.hp,", "let mark = StepMark(firstSequence: player.enqueuedCount + 1, heroHP: current.run.hero.hp,", F),
 ("G02_marksNotKept", GS, "        stepMarks.append(mark)\n", "", F),
@@ -67,6 +69,12 @@ muts=[
 ("Q10_trailingZerosKept", EQ, "while text.hasSuffix(\"0\") { text.removeLast() }", "", FR),
 ("Q11_regenAsPercent", EQ, "case .maxHP, .atk, .def, .regen: return .flat", "case .maxHP, .atk, .def: return .flat\n        case .regen: return .percent", FR),
 ("Q12_screenWithoutEquipment", RS, "EquipmentView.isShown(in: run.phase) ?", "false ?", FR),
+("V01_rowSlotsReversed", RS, "for die in row where die.location.index >= 0 { slots[die.location.index] = die.defID }", "for die in row where die.location.index >= 0 { slots[slots.count - 1 - die.location.index] = die.defID }", FR),
+("V02_curseFloorsFixed", RS, "curses = (run.curses ?? []).map { Curse(modifier: $0.modifier, floorsLeft: $0.floorsLeft) }", "curses = (run.curses ?? []).map { Curse(modifier: $0.modifier, floorsLeft: RunCurse.floors) }", FR),
+("V03_foeStatusesFromHero", CS, "statuses: CombatStatusView.of(combat.enemySide), shield: foeShield)", "statuses: CombatStatusView.of(combat.hero), shield: foeShield)", F),
+("V04_heroShieldZero", CS, "var heroShield = combat.hero.shield, foeShield = combat.enemySide.shield", "var heroShield = 0, foeShield = combat.enemySide.shield", F),
+("V05_phaseNotHeldBack", CS, "if case .combat(.bossPhase(let from, _, _, _)) = item.event { shownPhase = min(shownPhase, from) }", "if case .combat(.bossPhase(let from, _, _, _)) = item.event { _ = from }", F),
+("V06_sceneAsRoll", ET, "public static let scene: Duration = .milliseconds(1400)", "public static let scene: Duration = .milliseconds(600)", FE),
 ]
 
 args = sys.argv[1:]

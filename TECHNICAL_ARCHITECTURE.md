@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.76
+# CINDERDICE — Technische Architectuur v1.77
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -975,7 +975,7 @@ ander pad muteert `ProfileState` tijdens een run.
   (`GameSession.combatScreen`): terwijl een stap speelt, begint het bij de waarden van vóór de stap
   (`GameSession.stepMarks`) en volgt het de gespeelde events; daarna de waarden van de engine. Het gevecht speelt
   automatisch (`CombatScreen.automatic`), knoppen alleen bij een beslissing en aan het einde (UT-CBT-01..07).
-  De kaart op het bord is perkament (F5-116): icoon van het vakje, accentband, kaarsgloed. Een event toont al zijn
+  De kaart op het bord (F5-116; sinds F5-120 obsidiaan met een tafereel per soort): icoon van het vakje, accentband. Een event toont al zijn
   opties (`RunPanel.eventOptions`; een niet-mogelijke grijs, zonder knop) met de tekst uit de beschrijving
   (`GameSession.eventOptionLabels`). Is bevestigen de enige legale actie na de worp, dan doet de dobbelbak dat zelf
   (`RunPanel.automatic`, UT-SCR-09, UT-SCR-10).
@@ -984,6 +984,15 @@ ander pad muteert `ProfileState` tijdens een run.
   een vijand die tot sintels vergaat; HP beweegt bij de treffer. Alleen beeld; de waarden komen uit `CombatScreen`.
   In gevecht en beloning toont de dobbelbak de uitrusting (F5-118, `RunScreen.equipment`, `EquipmentView` en `HeroStat` in
   `Equipment.swift`; `EquipmentBar.swift` in de app): de vier slots en de stats van `StatModifierStack` (UT-SCR-11).
+  Obsidian & Gold (F5-119, F5-120; ontwerp in `docs/design/`): alle tekenwerk staat in `App/Cinderdice/Art/` als
+  `nonisolated` renderers (`Canvas`) achter een `ArtSlot` met een vaste assetnaam (manifest §11), zodat een
+  rasterillustratie de code-tekening vervangt zonder codewijziging. Het bord is de Sintelcirkel (`BoardRing` in
+  CinderSession: hoek per index; gepasseerd afgeleid uit de positie, UT-SCR-12); dobbelstenen tekenen hun materiaal
+  per soort (`DieMaterial`, ID's uit `MovementPreview.diceIDs` en `CombatSideView.diceIDs`); de bovenbalk, het
+  zijpaneel (Effecten, Vakje, Logboek; `RunEffectsView`) en de Slagrij-riem (`rowSlots`) lezen alleen het scherm;
+  een gebeurteniskaart kiest haar tafereel uit soort en vakje (`SceneKind`); de arena kiest grootte en sokkel per
+  vijand (`EnemyWeight`) en toont statussen, schild en bazenfase (`CombatSideView.statuses`/`shield`,
+  `CombatScreen.phase`). Bordtaferelen en baasmomenten spelen 1 400 ms bij 1× (`EventTiming.scene`).
 - **P2 (app-skelet):** plan in [docs/P2_PLAN.md](docs/P2_PLAN.md). Functionele schermen zonder art; een run stopt
   tot stap 5.9 bij de laatste Poort.
 
@@ -1064,6 +1073,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.77 | F5-119/F5-120: art-laag met `ArtSlot`, Sintelcirkel, materialen, zijpaneel, taferelen, arena (§10) |
 | v1.76 | F5-118: uitrusting in de dobbelbak (`EquipmentView`, `HeroStat`, §10) |
 | v1.75 | F5-117: gevechtsanimatie (`ArenaMoment`, effecten), gedetailleerde `EnemyFigure`, logregels in de arena (§10) |
 | v1.74 | F5-116: `RunPanel.eventOptions`, `RunPanel.automatic`, `GameSession.eventOptionLabels`; perkamenten kaart (§10) |

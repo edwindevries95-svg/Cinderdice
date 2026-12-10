@@ -1,6 +1,6 @@
 # Cinderdice — Art Asset Manifest
 
-Status: **v1.0, goedgekeurd** (F5-119) · 2026-12-10 · stijl: Obsidian & Gold (`P2_4_VISUAL_DESIGN.md` §1)
+Status: **v1.1** (v1.0 goedgekeurd F5-119; v1.1: §11 de assetnamen zoals de app ze na V1–V7 gebruikt) · 2026-12-10 · stijl: Obsidian & Gold (`P2_4_VISUAL_DESIGN.md` §1)
 
 ## 0. Uitgangspunten
 - **Origineel.** Geen afbeeldingen van internet als definitieve asset, geen nagebouwde look van een bestaande game.
@@ -126,3 +126,25 @@ Status: **v1.0, goedgekeurd** (F5-119) · 2026-12-10 · stijl: Obsidian & Gold (
 | `tr.screen` | kamp ↔ run ↔ start: kruisfade via zwart | 350 ms | schermen | deels |
 
 Alle overgangen volgen de `EventPlayer`-snelheid waar ze aan een event hangen; Reduce Motion → alleen fade.
+
+## 11. Assetnamen in de app (na V1–V7)
+Elke tekening in code staat achter een `ArtSlot` (`App/Cinderdice/Art/ArtSlot.swift`). Staat er in
+`Assets.xcassets` een afbeelding met precies deze naam, dan toont de app die in plaats van de code-tekening;
+geen codewijziging nodig. Een content-ID wordt `art_` + het ID met `.` → `_` (`ArtLibrary.name(for:)`).
+
+| Assetnaam | Wat het vervangt | Bestand | Verhouding / opmerking |
+|---|---|---|---|
+| `art_board_plate` | de ronde bordplaat (rand, leren ring, pijlen, binnenveld) | BoardView | 1:1, transparant buiten de cirkel |
+| `art_board_brazier` | het brazier met zegel en vlam | BoardView | 1:1 |
+| `art_tile_<id>` (bv. `art_tile_blood_path`) | de vakjesteen van dat vakje | BoardView | 1:1, rond |
+| `art_hero_pawn` | de gouden pion | BoardView | 2:3 |
+| `glyph_<naam>` (31: gate, beacon, moonLantern, cards, blade, swords, eclipse, crackedEye, eye, candle, wheel, pouch, crucible, road, blank, heart, coin, flask, seal, die, floor, weapon, shield, glove, boot, flame, frost, chain, rune, crown, skull) | een glyph | Art/Glyphs | 1:1, sjabloon of kleur |
+| `art_die_<id>` (bv. `art_die_bone`, `art_die_enemy_chain`) | het materiaal van een dobbelsteen (de ogen blijven getekend) | Art/DieArt | 1:1, vierkant met afgeronde hoeken |
+| `art_scene_<soort>` (shop, nightMarket, doom, omen, blessing, reward, crucible, twentyOne, plain) | de achtergrond van een gebeurteniskaart | Art/SceneArt | ± 8:5, vult de kaart |
+| `art_scene_<soort>_vignette` | de kopillustratie van die kaart | Art/SceneArt | 1:1, rond |
+| `art_plinth_<klasse>` (light, medium, heavy, boss) | de sokkel onder een vijand | Art/EnemyStyle | ± 3,5:1 |
+| `art_arena_background` | de vloer van de arena | CombatArena | ± 16:10, vult de arena |
+
+Nog in code zonder naam (volgt bij de eerste rasterillustraties): de vijandfiguren (`EnemyFigure`, straks
+`art_enemy_<id>` / `art_boss_<id>`), de tafel, de dobbelbak, het Fortuinrad en de banners.
+

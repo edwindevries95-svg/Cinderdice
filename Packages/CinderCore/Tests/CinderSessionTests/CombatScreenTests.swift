@@ -3,7 +3,7 @@ import XCTest
 @testable import CinderCore
 @testable import CinderSession
 
-/// The combat screen (P2-5, F5-115, F5-119): UT-CBT-01..10. The arena only reads the run and the EventPlayer; these tests play
+/// The combat screen (P2-5, F5-115, F5-119): UT-CBT-01..11. The arena only reads the run and the EventPlayer; these tests play
 /// whole runs with fights at speed 1× and look at the screen at every moment of the playback.
 final class CombatScreenTests: SessionTestCase, @unchecked Sendable {
 
@@ -466,5 +466,28 @@ final class CombatScreenTests: SessionTestCase, @unchecked Sendable {
         XCTAssertEqual(screen.foe.statuses, [CombatStatusView(status: "scorch", stacks: 2, roundsLeft: 3)])
         XCTAssertEqual(screen.hero.shield, 7)
         XCTAssertEqual(screen.hero.statuses.map(\.status), run.combat?.hero.statuses.map(\.status))
+    }
+
+    // UT-CBT-11: a boss's change of phase that waits in the player is not shown before it plays: the arena keeps the
+    // phase it came from; once played (or with nothing waiting) it shows the engine's phase (F5-120).
+    @MainActor
+    func test_UT_CBT_11_aPhaseChangeShowsWhenItPlays() async throws {
+        var sample: RunState?
+        try play(seeds: [1]) { session, m, _, _ in
+            if sample == nil, session.player.isIdle, m.run.combat != nil { sample = m.run }
+        }
+        var run = try XCTUnwrap(sample)
+        run.combat?.enemy.phase = 2
+        let change = EventPlayer.Item(sequence: 900,
+                                      event: .combat(.bossPhase(from: 1, to: 2, addedDice: [], addedModifiers: [])))
+        let waiting = try XCTUnwrap(CombatScreen(run: run, legal: [], marks: [], played: [], current: nil,
+                                                 currentProgress: 0, pending: [change]))
+        XCTAssertEqual(waiting.phase, 1)
+        let playing = try XCTUnwrap(CombatScreen(run: run, legal: [], marks: [], played: [], current: change,
+                                                 currentProgress: 0.5, pending: []))
+        XCTAssertEqual(playing.phase, 1)
+        let played = try XCTUnwrap(CombatScreen(run: run, legal: [], marks: [], played: [change], current: nil,
+                                                currentProgress: 0, pending: []))
+        XCTAssertEqual(played.phase, 2)
     }
 }

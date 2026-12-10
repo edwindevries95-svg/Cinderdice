@@ -16,7 +16,7 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency); de app in SwiftUI (Xcode-project in `App/`) |
 | **Status** | Fase 1–4 gereed. **Fase 5** (bord en runstructuur): stap 5.1–5.7 gereed. **P2** (app-skelet, [docs/P2_PLAN.md](docs/P2_PLAN.md)): P2-1 t/m P2-3 afgerond; startscherm en kamp met eigen artwork (F5-112, F5-113); P2-4 (bordscherm, HUD en fasepanelen, F5-114) gereed op Linux, de app draait op de Mac; **P2-5** (gevechtsscherm als arena over het bord, F5-115) gereed op Linux, de Mac-controle volgt. Daarna P2-6 (Slagrij-editor). Zie [§6](#6-projectstatus-en-roadmap) |
-| **Tests** | `Tools/ci_fast.sh`: **730/730 groen** op Linux (678 CinderCore + 1 CinderExpansion + 51 CinderSession), geen compilerwaarschuwingen. Laatste volledige Mac-run: 711/711 bij `c0b2d66`, identieke contenthashes |
+| **Tests** | `Tools/ci_fast.sh`: **739/739 groen** op Linux (678 CinderCore + 1 CinderExpansion + 60 CinderSession), geen compilerwaarschuwingen. Laatste volledige Mac-run: 711/711 bij `c0b2d66`, identieke contenthashes |
 | **Content** | 387 content-ID's in packs; `ready`: 94 in `core`, 132 in `expanded` en `lab`; de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
 
@@ -246,6 +246,7 @@ substap staat in [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md), [docs/PHASE5_PLA
 | — | Startscherm en kamp met de eigen artwork van de eigenaar (F5-112, F5-113) | 711 ✅ (Linux; Mac-build geslaagd) |
 | P2-4 | Bordscherm in code getekend, HUD-balk, panelen per fase, winkelprijzen (F5-114) | 719 ✅ Linux (Mac-build geslaagd; UX volgt) |
 | **P2-5** | **Gevechtsscherm: arena over het bord, automatisch gevecht, uitleg op verzoek (F5-115); eventkaart en zet zonder keuze (F5-116); gevechtsanimatie (F5-117); uitrusting in de dobbelbak (F5-118)** | **730 ✅ Linux** (Mac volgt) |
+| P2-4/P2-5 visueel | Obsidian & Gold (F5-119, F5-120): Sintelcirkel, dobbelstenen per materiaal, bovenbalk, zijpaneel, Slagrij-riem, taferelen per gebeurtenis, Bouwveld/Fortuinrad, arena met gewichtsklassen, statussen, schild en bazen; art vervangbaar per assetnaam | 739 ✅ Linux (Mac-build en speeltest volgen) |
 | P2-6a/b | Engine: `GameAction.moveDie`; daarna de Slagrij-editor | ⬜ |
 | P2-7 | `xcodebuild` in de CI (alleen macOS), eindrapport | ⬜ |
 
