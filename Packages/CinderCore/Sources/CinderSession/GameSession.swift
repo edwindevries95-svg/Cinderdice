@@ -55,6 +55,8 @@ public final class GameSession {
     public private(set) var loadNotes: [SaveManager.Note] = []
     /// True after `SaveFailed` until `retrySave()` succeeds.
     public private(set) var needsSave = false
+    /// Where the last steps began, for the combat screen while their events play (P2-5); presentation only, never saved.
+    public private(set) var stepMarks: [StepMark] = []
 
     @ObservationIgnored private var manager: RunManager?
 
@@ -86,6 +88,7 @@ public final class GameSession {
                 return false
             }
             manager = resumed
+            stepMarks = []
             loadNotes = notes
             needsSave = false
             refresh()
@@ -129,6 +132,7 @@ public final class GameSession {
                 throw SessionProblem.invalidRun("\(error)")
             }
             manager = created
+            stepMarks = []
             loadNotes = []
             do {
                 try created.persist(to: saves, as: Self.saveName)
@@ -154,8 +158,11 @@ public final class GameSession {
         guard var current = manager else { problem = .noRun; return }
         guard !needsSave else { problem = .saveRequired; return }
         guard legalActions.contains(action) else { problem = .illegalAction(action); return }
+        let mark = StepMark(firstSequence: player.enqueuedCount, heroHP: current.run.hero.hp,
+                            enemyHP: current.run.combat?.enemy.hp, round: current.run.combat?.round ?? 0)
         do {
             let events = try current.apply(action, savingTo: saves, as: Self.saveName)
+            remember(mark)
             manager = current
             player.enqueue(events)
         } catch let failed as RunManager.SaveFailed {
@@ -163,6 +170,7 @@ public final class GameSession {
             manager = current
             needsSave = true
             problem = .saveFailed(failed.reason)
+            remember(mark)
             player.enqueue(failed.events)
         } catch RunManager.Error.illegalAction(let refused, _) {
             problem = .illegalAction(refused)
@@ -234,7 +242,16 @@ public final class GameSession {
         legalActions = needsSave ? [] : (manager?.legalActions() ?? [])
     }
 
+    /// Keeps the marks of the last steps; older ones are never needed once their events have played.
+    private func remember(_ mark: StepMark) {
+        stepMarks.append(mark)
+        if stepMarks.count > Self.keptMarks { stepMarks.removeFirst(stepMarks.count - Self.keptMarks) }
+    }
+
+    private static let keptMarks = 16
+
     private func clear() {
+        stepMarks = []
         manager = nil
         needsSave = false
         refresh()

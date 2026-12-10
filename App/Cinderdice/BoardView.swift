@@ -55,7 +55,13 @@ struct BoardView: View {
                     .rotation3DEffect(.degrees(Self.tilt), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.45)
                     .position(x: proxy.size.width / 2, y: bottom - size / 2)
 
-                if Self.isCard(screen.panel.kind) {
+                if !walking, let arena = session.combatScreen {
+                    // A fight slides over the board as an arena (P2-5, F5-115); the combat card is not shown then.
+                    ArenaView(model: model, session: session, screen: arena)
+                        .frame(width: size * 0.98, height: size * 0.86)
+                        .position(x: proxy.size.width / 2, y: bottom - size * 0.45)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else if Self.isCard(screen.panel.kind) && screen.panel.kind != .combat {
                     // The card waits until the knight has arrived: what the landing brings shows when it is there.
                     RunPanelView(model: model, session: session, panel: screen.panel)
                         .frame(width: size * 0.64, height: size * 0.62)
@@ -66,6 +72,7 @@ struct BoardView: View {
                 }
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: Self.isCard(screen.panel.kind))
+            .animation(reduceMotion ? nil : .spring(duration: 0.45), value: !walking && session.run?.combat != nil)
         }
     }
 

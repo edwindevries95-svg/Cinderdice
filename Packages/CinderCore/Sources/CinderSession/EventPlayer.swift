@@ -41,6 +41,9 @@ public final class EventPlayer {
 
     public var isIdle: Bool { current == nil && queue.isEmpty }
 
+    /// How many items were ever enqueued: the sequence number the next item gets (P2-5).
+    public var enqueuedCount: Int { nextSequence }
+
     /// Adds the events of one engine step, in the engine's order.
     public func enqueue(_ events: [RunEvent]) {
         for event in PlayedEvent.items(events) {

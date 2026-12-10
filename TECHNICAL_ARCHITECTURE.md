@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.72
+# CINDERDICE — Technische Architectuur v1.73
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -36,7 +36,7 @@ Cinderdice/
 ├─ App/                                    # macOS SwiftUI-app (presentatie, §10); alleen schermen, geen regels (F5-109 T-2)
 │  ├─ Cinderdice.xcodeproj                 # project.xcproj (JSON, Xcode 27); bundle-ID nl.cinderdice.app, macOS 14, Swift 6, App Sandbox zonder netwerk
 │  └─ Cinderdice/                          # gesynchroniseerde map (T-3)
-│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift · CampView.swift · SettingsPanel.swift · Theme.swift · EmberDie.swift · ArtBackdrop.swift · BoardView.swift · RunPanelView.swift · RollingDice.swift · DiceTray.swift · Assets.xcassets/StartKnight, CampKnight, KnightToken (P2-3, P2-4; RunView tijdelijk tot P2-4)
+│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift · CampView.swift · SettingsPanel.swift · Theme.swift · EmberDie.swift · ArtBackdrop.swift · BoardView.swift · RunPanelView.swift · RollingDice.swift · DiceTray.swift · CombatArena.swift · EnemyFigure.swift · Assets.xcassets/StartKnight, CampKnight, KnightToken (P2-3, P2-4, P2-5)
 │     ├─ Screens/ · Components/ · Rendering/ (SpriteKit-deeltjes) · Audio/ · Theme/
 │     └─ Assets, fonts, audio; de app-teksten staan in CinderSession (F5-108 S-1)
 ├─ Packages/CinderCore/
@@ -69,6 +69,7 @@ Cinderdice/
 │  │  ├─ UIText.swift                       # UIKey (schermteksten ui.*), UITexts, UIMessages per SessionProblem (P2-3)
 │  │  ├─ RunScreen.swift                    # bordscherm als data: vakjes in het raster, preview, HUD, paneel per fase (P2-4)
 │  │  ├─ HeroWalk.swift                     # waar de held staat terwijl de EventPlayer een loop afspeelt, stap voor stap (P2-4)
+│  │  ├─ CombatScreen.swift                 # gevechtsscherm als data: HP, worpen, slag, beslissing, automatische stap; StepMark (P2-5)
 │  │  └─ Resources/loc/nl.json · en.json · ui/nl.json · ui/en.json   # app-teksten NL + EN; los van de content-loc
 │  ├─ Sources/CinderExpansion/              # EXPANSION + Lab (afhankelijk van CinderCore)
 │  │  ├─ PathDice/ (X1) · Ember/ (X2) · WayRites/ (X3) · Omen/ (X4) · Elements/ (X5)
@@ -968,6 +969,12 @@ ander pad muteert `ProfileState` tijdens een run.
   kaart op het bord; vóór het bord staat de dobbelbak (`DiceTrayView`) met Begin, Roll en Bevestigen. Animatie, alleen
   beeld en getimed door de `EventPlayer`: de bewegingsworp rolt in de dobbelbak (`RollingDice`), en de held (een medaillon uit de eigen ridder-art, `KnightToken`) loopt vakje voor vakje mee met de
   bewegingsevents (`EventPlayer.heroStep`, UT-SCR-08); zolang dat speelt is het paneel verborgen.
+  Een gevecht schuift als arena over het bord (`ArenaView` in `CombatArena.swift`, F5-115): ridder links, vijand rechts
+  (`EnemyFigure`, in code getekend per soort), HP-balken, de worpen rollen in de arena, een slag laat de aanvaller
+  uitvallen en toont schade, crit of mis; Waarom? opent de `StrikeTrace`. Alles komt uit `CombatScreen`
+  (`GameSession.combatScreen`): terwijl een stap speelt, begint het bij de waarden van vóór de stap
+  (`GameSession.stepMarks`) en volgt het de gespeelde events; daarna de waarden van de engine. Het gevecht speelt
+  automatisch (`CombatScreen.automatic`), knoppen alleen bij een beslissing en aan het einde (UT-CBT-01..07).
 - **P2 (app-skelet):** plan in [docs/P2_PLAN.md](docs/P2_PLAN.md). Functionele schermen zonder art; een run stopt
   tot stap 5.9 bij de laatste Poort.
 
@@ -1048,6 +1055,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.73 | F5-115: gevechtsscherm als arena (`CombatScreen.swift`, `GameSession.stepMarks`, `EventPlayer.enqueuedCount`, `CombatArena.swift`, `EnemyFigure.swift`; §2, §10) |
 | v1.72 | F5-114 (8): bord op tafel, `DiceTray.swift` (`TableView`, `DiceTrayView`), keuzes als kaart (§2, §10) |
 | v1.71 | F5-114: bewegingsworp en lopende held op het bord (`RollingDice`, `HeroWalk.swift`, `KnightToken`); `RunScreen.swift` in de bestandslijst (§2, §10) |
 | v1.70 | F5-114: bordscherm (`RunScreen` in CinderSession, `BoardView`, `RunPanelView`), alleen-lezende winkelprijzen in `ShopPrices.swift` (§2, §10) |

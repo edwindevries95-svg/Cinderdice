@@ -36,8 +36,9 @@ nonisolated struct RollingDiceRenderer {
     func draw(in context: inout GraphicsContext, size: CGSize) {
         guard !values.isEmpty else { return }
         let p = min(max(progress, 0), 1)
-        let edge = min(size.width * 0.2, size.height * 0.5)
         let count = values.count
+        // Up to three dice keep their size; more dice shrink so that the row always fits.
+        let edge = min(size.width * 0.2, size.width / (CGFloat(count) * 1.45 + 0.4), size.height * 0.5)
         let gap = edge * 0.45
         let row = CGFloat(count) * edge + CGFloat(count - 1) * gap
         let center = CGPoint(x: size.width / 2, y: size.height / 2)
