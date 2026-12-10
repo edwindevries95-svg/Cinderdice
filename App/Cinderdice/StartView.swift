@@ -12,6 +12,9 @@ struct StartView: View {
     var body: some View {
         @Bindable var model = model
         VStack(spacing: 0) {
+            EmberDie(size: 140)
+                .padding(.bottom, 2)
+
             Text(model.text(.appTitle))
                 .font(.system(size: 72, weight: .bold, design: .serif))
                 .tracking(3)

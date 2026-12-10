@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Colours and styles of the dark, glowing look (start screen, 2026-12-10). Shapes, gradients and colours only; the
-/// drawn art follows in P4.
-enum Theme {
+/// drawn art follows in P4. Plain colours, so usable from any isolation (also from `Canvas` drawing code).
+nonisolated enum Theme {
     static let ember = Color(red: 0xF2 / 255, green: 0xA6 / 255, blue: 0x5A / 255)       // title, outlines
     static let emberHot = Color(red: 0xE0 / 255, green: 0x78 / 255, blue: 0x2E / 255)    // button fill, top
     static let emberDeep = Color(red: 0xB4 / 255, green: 0x46 / 255, blue: 0x1C / 255)   // button fill, bottom
