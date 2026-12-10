@@ -806,6 +806,8 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
   bij inzet 0 eerst de keuze, dan pas de gear (E-3); stoppen kan altijd na de inzet, ook bij 0 en bij 21 (E-4).
 - **Blok 2, uitvoering:** fase `minigame` met `pendingMinigame`, de regels in `MinigameRules`, de acties
   `twentyOne(…)` in de RunManager; tests UT-ENC-05..08 (`TwentyOneTests`); geen content- of hashwijziging.
+- **Blok 2, afgerond:** code `607a2e5`, testversterking `b57e6c6` (B16, B24); Linux- en macOS-CI 679/679 groen op
+  `b57e6c6`; mutaties B01–B24 op macOS allemaal gevangen en byte-identiek hersteld. Stap 5.7 is daarmee klaar.
 
 ### 5.8 Schaduwen, Duelkring en Kampioen
 - **Inhoud:**
