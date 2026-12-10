@@ -102,6 +102,21 @@ struct DiceTrayView: View {
         .onAppear {
             if !rolled.isEmpty { lastDice = rolled }
         }
+        .task(id: AutoMove(automatic: panel.automatic != nil, idle: session.player.isIdle,
+                           enqueued: session.player.enqueuedCount)) {
+            // Without a choice the move confirms itself (F5-116): once the roll has played, after a short look at the
+            // result and the landing tile.
+            guard panel.automatic != nil, session.player.isIdle else { return }
+            if model.speed != .instant { try? await Task.sleep(for: .milliseconds(450)) }
+            guard !Task.isCancelled, let action = session.screen?.panel.automatic else { return }
+            session.perform(action)
+        }
+    }
+
+    private struct AutoMove: Hashable {
+        let automatic: Bool
+        let idle: Bool
+        let enqueued: Int
     }
 
     // MARK: Parts
@@ -164,7 +179,8 @@ struct DiceTrayView: View {
                             .lineLimit(3)
                     }
                 }
-                ForEach(Array(panel.actions.enumerated()), id: \.offset) { index, action in
+                // A move without a choice confirms itself; its button is not shown.
+                ForEach(Array((panel.automatic == nil ? panel.actions : []).enumerated()), id: \.offset) { index, action in
                     let button = Button(session.text(session.line(for: action))) { session.perform(action) }
                         .buttonStyle(EmberButtonStyle(prominent: index == 0))
                         .controlSize(index == 0 ? .regular : .small)

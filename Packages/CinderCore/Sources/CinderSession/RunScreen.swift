@@ -115,6 +115,17 @@ public struct PanelDie: Equatable, Sendable, Identifiable {
     public var id: DieIID { iid }
 }
 
+/// One option of the pending event (F5-116): every option of the record, in catalog order; `action` is the legal
+/// choice, nil when the option cannot be taken now (the app shows it greyed out with "not possible now").
+public struct PanelEventOption: Equatable, Sendable, Identifiable {
+    /// The option's position in the record (`EventChoice.option(index)`).
+    public let index: Int
+    /// The option key of the catalog ("a", "b").
+    public let key: String
+    public let action: GameAction?
+    public var id: Int { index }
+}
+
 /// The state of a game of Eenentwintig (phase `minigame`).
 public struct TwentyOneInfo: Equatable, Sendable {
     public let stage: PendingMinigame.Stage
@@ -139,13 +150,21 @@ public struct RunPanel: Equatable, Sendable {
     public let offers: [PanelOffer]
     public let dice: [PanelDie]
     public let twentyOne: TwentyOneInfo?
-    /// The legal actions that are not on an offer or a die (roll, confirm, skip, leave, discard, event options, bets …),
+    /// The options of the pending event, possible or not (F5-116); empty outside its options.
+    public let eventOptions: [PanelEventOption]
+    /// The legal actions that are not on an offer, a die or an event option (roll, confirm, skip, leave, discard, event options, bets …),
     /// in the engine's order.
     public let actions: [GameAction]
 
+    /// The action the app takes by itself (F5-116, user decision 2026-12-10): confirming the move when that is the only
+    /// thing the player can do; nil as soon as there is a choice (the preview then waits for the button).
+    public var automatic: GameAction? {
+        kind == .preview && allActions == [.confirmMovement] ? .confirmMovement : nil
+    }
+
     /// Every action the panel offers, once each.
     public var allActions: [GameAction] {
-        offers.compactMap(\.action) + dice.flatMap(\.actions) + actions
+        offers.compactMap(\.action) + dice.flatMap(\.actions) + eventOptions.compactMap(\.action) + actions
     }
 }
 
@@ -231,9 +250,9 @@ public struct RunScreen: Equatable, Sendable {
             }
         }
         func make(_ kind: RunPanel.Kind, subject: ContentID? = nil, offers: [PanelOffer] = [], dice: [PanelDie] = [],
-                  twentyOne: TwentyOneInfo? = nil) -> RunPanel {
+                  twentyOne: TwentyOneInfo? = nil, eventOptions: [PanelEventOption] = []) -> RunPanel {
             RunPanel(kind: kind, subject: subject, preview: kind == .preview ? preview : nil, offers: offers, dice: dice,
-                     twentyOne: twentyOne, actions: rest())
+                     twentyOne: twentyOne, eventOptions: eventOptions, actions: rest())
         }
         func tile(_ index: Int) -> ContentID? { run.board.tiles.indices.contains(index) ? run.board.tiles[index] : nil }
 
@@ -306,7 +325,13 @@ public struct RunScreen: Equatable, Sendable {
                 case .option, .upgradeGear: return nil
                 }
             }
-            return make(.event, subject: event.event, dice: operations)
+            var options: [PanelEventOption] = []
+            if case .options = event.node, let data = database[event.event]?.eventData {
+                options = data.options.enumerated().map { index, option in
+                    PanelEventOption(index: index, key: option.key, action: take(.resolveEvent(.option(index))))
+                }
+            }
+            return make(.event, subject: event.event, dice: operations, eventOptions: options)
         case .minigame:
             guard let game = run.pendingMinigame else { return make(.waiting) }
             let target = tile(game.tile).flatMap { database[$0]?.balance["target"]?.intValue }
@@ -358,5 +383,34 @@ extension GameSession {
     public func contentDescription(_ id: ContentID) -> String? {
         guard let key = database[id]?.description else { return nil }
         return database.text(key, language)
+    }
+
+    /// The label of each option of an event, from the record's description ("A: … · B: …", F5-92 T2), in catalog
+    /// order; nil when the description does not have one part per option (the app then names the option by number).
+    public func eventOptionLabels(_ event: ContentID) -> [String]? {
+        guard let count = database[event]?.eventData?.options.count, let text = contentDescription(event) else { return nil }
+        return Self.optionLabels(text, count: count)
+    }
+
+    /// Splits an event description into one label per option at " · " outside parentheses ("B: dig (50%: … · 50%: …)"
+    /// stays one option); a closing full stop is dropped.
+    nonisolated static func optionLabels(_ description: String, count: Int) -> [String]? {
+        var raw: [String] = [], current = "", depth = 0
+        var rest = Substring(description)
+        while let character = rest.first {
+            if depth == 0, rest.hasPrefix(" · ") {
+                raw.append(current); current = ""; rest = rest.dropFirst(3); continue
+            }
+            if character == "(" { depth += 1 } else if character == ")" { depth = max(0, depth - 1) }
+            current.append(character); rest = rest.dropFirst()
+        }
+        raw.append(current)
+        let parts = raw.map { part -> String in
+            var label = part.trimmingCharacters(in: .whitespaces)
+            if label.hasSuffix(".") { label.removeLast() }
+            return label
+        }
+        guard parts.count == count, !parts.contains(where: \.isEmpty) else { return nil }
+        return parts
     }
 }

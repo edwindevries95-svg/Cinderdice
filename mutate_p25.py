@@ -19,6 +19,8 @@ CS="Sources/CinderSession/CombatScreen.swift"
 GS="Sources/CinderSession/GameSession.swift"
 EP="Sources/CinderSession/EventPlayer.swift"
 F="CombatScreenTests"
+RS="Sources/CinderSession/RunScreen.swift"
+FR="RunScreenTests"
 muts=[
 ("C01_noReplayFromMark", CS, "if playing, let first = waiting.map(\\.sequence).min(),", "if false, let first = waiting.map(\\.sequence).min(),", F),
 ("C02_heroStrikeSidesSwapped", CS, "case .hero: heroHP = trace.attackerHPLeft; foeHP = trace.defenderHPLeft", "case .hero: heroHP = trace.defenderHPLeft; foeHP = trace.attackerHPLeft", F),
@@ -43,6 +45,13 @@ muts=[
 ("G02_marksNotKept", GS, "        stepMarks.append(mark)\n", "", F),
 ("G03_tooManyMarks", GS, "    private static let keptMarks = 16", "    private static let keptMarks = 1000", F),
 ("E01_enqueuedCountOff", EP, "    public var enqueuedCount: Int { nextSequence }", "    public var enqueuedCount: Int { nextSequence - 1 }", F),
+# F5-116: event options and the move that confirms itself (UT-SCR-09, UT-SCR-10)
+("S01_optionAlwaysTakeable", RS, "PanelEventOption(index: index, key: option.key, action: take(.resolveEvent(.option(index))))", "PanelEventOption(index: index, key: option.key, action: .resolveEvent(.option(index)))", FR),
+("S02_noOptions", RS, "            if case .options = event.node, let data = database[event.event]?.eventData {", "            if false, let data = database[event.event]?.eventData {", FR),
+("S03_splitInsideParentheses", RS, '            if character == "(" { depth += 1 } else if character == ")" { depth = max(0, depth - 1) }', "            _ = character", FR),
+("S04_fullStopKept", RS, '            if label.hasSuffix(".") { label.removeLast() }', "", FR),
+("S05_anyPartCount", RS, "        guard parts.count == count, !parts.contains(where: \\.isEmpty) else { return nil }", "        guard !parts.contains(where: \\.isEmpty) else { return nil }", FR),
+("S06_noAutomaticMove", RS, "        kind == .preview && allActions == [.confirmMovement] ? .confirmMovement : nil", "        nil", FR),
 ]
 
 args = sys.argv[1:]

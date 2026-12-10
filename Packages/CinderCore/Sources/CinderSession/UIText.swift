@@ -70,6 +70,7 @@ public enum UIKey: String, CaseIterable, Sendable {
     case panelReroll = "ui.panel.reroll"
     case panelDice = "ui.panel.dice"
     case panelEngraving = "ui.panel.engraving"
+    case panelNotPossible = "ui.panel.notPossible"
     case twentyOneTotal = "ui.twentyOne.total"
     case twentyOneBet = "ui.twentyOne.bet"
     // Combat arena (P2-5, F5-115)

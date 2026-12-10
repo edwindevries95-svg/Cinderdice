@@ -3,7 +3,7 @@ import XCTest
 @testable import CinderCore
 @testable import CinderSession
 
-/// The board screen (P2-4, F5-114): UT-SCR-01..06. The screen only reads the run; these tests hold it against the
+/// The board screen (P2-4, F5-114, F5-116): UT-SCR-01..10. The screen only reads the run; these tests hold it against the
 /// engine itself: the layout of the square board, the movement preview against `confirmMovement`, the HUD against the
 /// run, the shop prices against the gold a purchase takes, the panel's buttons against `legalActions()`, and that
 /// reading the screen changes nothing.
@@ -317,5 +317,77 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
         }
         XCTAssertGreaterThanOrEqual(walks, 25)
         XCTAssertGreaterThan(waits, 0, "a walk over de Poort waited between two steps")
+    }
+
+    // UT-SCR-09: the card of an event shows every option of the record, in catalog order, each with the legal choice or
+    // none when it cannot be taken now (shown greyed out); every ready event has one label per option in both languages
+    // (from its description, "A: … · B: …"), and a description without one part per option gives no labels.
+    @MainActor
+    func test_UT_SCR_09_eventOptionsShowWhatCannotBeTaken() async throws {
+        let w = try world()
+        var events = 0, unavailable = 0
+        try walk(w, seeds: 1...20, steps: 320) { manager, legal in
+            guard manager.run.phase == .event, let pending = manager.run.pendingEvent, case .options = pending.node else { return }
+            let panel = RunScreen(run: manager.run, legal: legal, database: w.db, balance: w.balance).panel
+            let data = try XCTUnwrap(w.db[pending.event]?.eventData)
+            XCTAssertEqual(panel.eventOptions.map(\.index), Array(data.options.indices))
+            XCTAssertEqual(panel.eventOptions.map(\.key), data.options.map(\.key))
+            for option in panel.eventOptions {
+                let choice = GameAction.resolveEvent(.option(option.index))
+                XCTAssertEqual(option.action, legal.contains(choice) ? choice : nil)
+                if option.action == nil { unavailable += 1 }
+            }
+            XCTAssertFalse(panel.actions.contains { if case .resolveEvent(.option) = $0 { return true } else { return false } },
+                           "an event option is not also a loose button")
+            events += 1
+        }
+        XCTAssertGreaterThan(events, 10, "event cards were checked")
+        XCTAssertGreaterThan(unavailable, 0, "an option that cannot be taken now was shown")
+
+        // Labels: one per option for every ready event, in both languages.
+        let records = w.db.all(.event).filter(\.isReady)
+        XCTAssertGreaterThan(records.count, 5)
+        for record in records {
+            let count = try XCTUnwrap(record.eventData).options.count
+            for language in Language.allCases {
+                let text = try XCTUnwrap(w.db.text(try XCTUnwrap(record.description), language), "\(record.id) \(language)")
+                let labels = try XCTUnwrap(GameSession.optionLabels(text, count: count), "\(record.id) \(language): \(text)")
+                XCTAssertEqual(labels.count, count)
+                XCTAssertFalse(labels.contains { $0.hasSuffix(".") })
+            }
+        }
+        XCTAssertEqual(GameSession.optionLabels("A: lose a blessing · B: −20% HP.", count: 2), ["A: lose a blessing", "B: −20% HP"])
+        XCTAssertEqual(GameSession.optionLabels("−10% HP.", count: 1), ["−10% HP"])
+        XCTAssertEqual(GameSession.optionLabels("A: gear · B: dig (50%: a die · 50%: −15% HP).", count: 2),
+                       ["A: gear", "B: dig (50%: a die · 50%: −15% HP)"])
+        XCTAssertNil(GameSession.optionLabels("A: one · B: two", count: 3))
+        XCTAssertNil(GameSession.optionLabels("A: one ·  · C", count: 3))
+        let session = session(w, saves("scr09"))
+        let withered = ContentID("event.withered_blessing")
+        XCTAssertEqual(session.eventOptionLabels(withered)?.count, 2)
+    }
+
+    // UT-SCR-10: the move confirms itself exactly when confirming it is the only legal action of a preview; in every
+    // other state the panel takes nothing by itself.
+    func test_UT_SCR_10_theMoveConfirmsItselfWithoutAChoice() throws {
+        let w = try world()
+        var automatic = 0, previews = 0
+        try walk(w, seeds: 1...12, steps: 260) { manager, legal in
+            let panel = RunScreen(run: manager.run, legal: legal, database: w.db, balance: w.balance).panel
+            let expected: GameAction? = manager.run.phase == .movementPreview && legal == [.confirmMovement] ? .confirmMovement : nil
+            XCTAssertEqual(panel.automatic, expected, "\(manager.run.phase) \(legal)")
+            if manager.run.phase == .movementPreview { previews += 1 }
+            if panel.automatic != nil { automatic += 1 }
+        }
+        XCTAssertGreaterThan(previews, 50)
+        XCTAssertGreaterThan(automatic, 50, "moves confirmed themselves")
+        // Without legal actions (a save to retry) nothing happens by itself.
+        var manager = try reference(w, try factoryRun(w, seed: 3))
+        _ = try manager.apply(.beginRun)
+        _ = try manager.apply(.rollMovement)
+        XCTAssertEqual(manager.run.phase, .movementPreview)
+        XCTAssertNil(RunScreen(run: manager.run, legal: [], database: w.db, balance: w.balance).panel.automatic)
+        XCTAssertEqual(RunScreen(run: manager.run, legal: manager.legalActions(), database: w.db, balance: w.balance).panel.automatic,
+                       manager.legalActions() == [.confirmMovement] ? .confirmMovement : nil)
     }
 }

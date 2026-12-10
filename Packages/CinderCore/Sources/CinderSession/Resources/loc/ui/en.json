@@ -37,6 +37,7 @@
   "ui.panel.event": "An event",
   "ui.panel.finalGate": "The last Gate. Its guardian comes in a later version.",
   "ui.panel.landing": "You land on: {tile}",
+  "ui.panel.notPossible": "Not possible now",
   "ui.panel.passesGate": "You pass the Gate: the floor is complete.",
   "ui.panel.potion": "Potion charge",
   "ui.panel.preview": "You roll {total}",

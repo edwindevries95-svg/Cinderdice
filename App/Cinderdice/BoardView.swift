@@ -258,7 +258,7 @@ private struct EmptyTileView: View {
 /// One space of the board: a parchment card printed on the board, with a band and an icon in the colour of its kind
 /// and its name; the corners are gilded. The landing space glows, the path is tinted; beacon and shadow markers sit in
 /// the top-left corner.
-private struct TileView: View {
+struct TileView: View {
     let tile: BoardTile
     let name: String
 
