@@ -168,6 +168,10 @@ struct ArenaView: View {
                     .controlSize(.small)
                     .popover(isPresented: $showTrace, arrowEdge: .bottom) {
                         StrikeTraceView(model: model, trace: strike.trace)
+                            // A popover has its own window with the system's (light, translucent) material; the
+                            // calculation gets solid obsidian and the dark scheme so its text always reads.
+                            .environment(\.colorScheme, .dark)
+                            .presentationBackground(Theme.obsidian)
                     }
             }
         }
@@ -626,8 +630,10 @@ private struct StrikeTraceView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(model.text(.traceTitle))
-                .font(.system(size: 15, weight: .bold, design: .serif))
-                .foregroundStyle(Theme.ember)
+                .font(.system(size: 16, weight: .bold, design: .serif))
+                .foregroundStyle(Theme.goldHighlight)
+            GoldRule()
+                .padding(.bottom, 2)
             line(.traceHit, ["chance": pct(trace.hitChance), "result": model.text(trace.hit ? .traceHitYes : .traceHitNo)])
             if trace.hit {
                 line(.traceCrit, ["chance": pct(trace.critChance), "result": model.text(trace.crit ? .traceCritYes : .traceCritNo)])
@@ -637,17 +643,23 @@ private struct StrikeTraceView: View {
                 if trace.flat != 0 { line(.traceFlat, ["flat": num(trace.flat)]) }
                 line(.traceDefense, ["before": num(trace.beforeDef), "def": num(trace.def), "after": num(trace.afterDef)])
                 if trace.absorbed > 0 { line(.traceShield, ["absorbed": "\(trace.absorbed)"]) }
-                line(.traceDamage, ["damage": "\(trace.hpDamage)", "hp": "\(trace.defenderHPLeft)"])
+                line(.traceDamage, ["damage": "\(trace.hpDamage)", "hp": "\(trace.defenderHPLeft)"], result: true)
             }
         }
-        .padding(16)
-        .frame(width: 300, alignment: .leading)
+        .padding(18)
+        .frame(width: 320, alignment: .leading)
+        .background {
+            ZStack {
+                LinearGradient(colors: [Theme.anthracite, Theme.obsidian], startPoint: .top, endPoint: .bottom)
+                StoneGrain(opacity: 0.04)
+            }
+        }
     }
 
-    private func line(_ key: UIKey, _ args: [String: String]) -> some View {
+    private func line(_ key: UIKey, _ args: [String: String], result: Bool = false) -> some View {
         Text(model.text(UILine(key, args)))
-            .font(.system(size: 12))
-            .foregroundStyle(Theme.ash)
+            .font(.system(size: 13, weight: result ? .semibold : .regular).monospacedDigit())
+            .foregroundStyle(result ? Theme.goldHighlight : Color(red: 0xE6 / 255, green: 0xDC / 255, blue: 0xCC / 255))
             .fixedSize(horizontal: false, vertical: true)
     }
 
