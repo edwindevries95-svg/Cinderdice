@@ -2,8 +2,10 @@ import SwiftUI
 import CinderCore
 import CinderSession
 
-/// The card on the board (P2-4, F5-114; parchment F5-116): a parchment card standing on the board, in the parchment of
-/// the spaces with a wooden edge and gilt line, the icon of its tile large at the top and a candle glow beneath. It
+/// The card on the board (P2-4, F5-114; scenes F5-119): a scene of its own per kind of moment (`SceneKind`): the
+/// Smous's awning, the Night Market's lanterns, the cracked or radiant tablet of Onheil and Voorteken, the candles of
+/// the shrine, the open chest of a reward, anvil and crucible, the green table of Eenentwintig; obsidian and gold with
+/// the scene's vignette at the top and its light on the board beneath. It
 /// shows the title of the phase, what it is about, the offers, the dice with their operations, Eenentwintig, the
 /// options of an event (one that cannot be taken now is greyed out) and the remaining actions. Every button performs
 /// one action of `legalActions()` (UX-02); an offer that cannot be taken shows no button. Holds no rules.
@@ -20,8 +22,10 @@ struct RunPanelView: View {
             card(compact: true, scrolls: false)
             card(compact: true, scrolls: true)
         }
-        .environment(\.colorScheme, .light)
+        .environment(\.colorScheme, .dark)
     }
+
+    private var scene: SceneKind { SceneKind.of(panel.kind, tile: tile) }
 
     private func card(compact: Bool, scrolls: Bool) -> some View {
         VStack(alignment: .center, spacing: compact ? 7 : 10) {
@@ -37,7 +41,7 @@ struct RunPanelView: View {
         .padding(.horizontal, compact ? 20 : 26)
         .padding(.top, compact ? 14 : 20)
         .padding(.bottom, compact ? 16 : 22)
-        .background(ParchmentCard(accent: accent))
+        .background(SceneBackdrop(scene: scene, accent: accent))
     }
 
     private func content(compact: Bool) -> some View {
@@ -65,17 +69,7 @@ struct RunPanelView: View {
 
     private func header(compact: Bool) -> some View {
         VStack(spacing: compact ? 3 : 6) {
-            ZStack {
-                Circle()
-                    .fill(RadialGradient(colors: [Ink.parchmentLight, Ink.parchmentDark], center: .topLeading, startRadius: 2,
-                                         endRadius: 60))
-                Circle().strokeBorder(Ink.gilt, lineWidth: 2)
-                Circle().strokeBorder(accent.opacity(0.6), lineWidth: 1).padding(5)
-                GlyphView(glyph: tile.map(TileArt.glyph) ?? .seal, color: accent, weight: 2)
-                    .frame(width: compact ? 22 : 30, height: compact ? 22 : 30)
-            }
-            .frame(width: compact ? 40 : 58, height: compact ? 40 : 58)
-            .shadow(color: .black.opacity(0.35), radius: 3, y: 2)
+            SceneVignette(scene: scene, glyph: tile.map(TileArt.glyph) ?? .seal, accent: accent, size: compact ? 44 : 66)
             Text(title.uppercased())
                 .font(.system(size: 12, weight: .bold, design: .serif))
                 .tracking(2.5)
@@ -95,8 +89,8 @@ struct RunPanelView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Flourish()
-                .frame(height: 12)
+            GoldRule()
+                .padding(.horizontal, 30)
                 .padding(.top, 2)
         }
         .frame(maxWidth: .infinity)
@@ -114,7 +108,7 @@ struct RunPanelView: View {
                 let label = labels.flatMap { $0.indices.contains(option.index) ? $0[option.index] : nil }
                 if let action = option.action {
                     Button(label ?? session.text(session.line(for: action))) { session.perform(action) }
-                        .buttonStyle(CardButtonStyle(prominent: true))
+                        .buttonStyle(CardButtonStyle(prominent: true, engraved: scene.light))
                 } else {
                     VStack(spacing: 2) {
                         Text(label ?? option.key.uppercased())
@@ -160,8 +154,9 @@ struct RunPanelView: View {
     private func previewSection(_ preview: MovementPreview) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                ForEach(Array(preview.dice.enumerated()), id: \.offset) { _, value in
-                    DieChip(value: value, special: false)
+                ForEach(Array(preview.dice.enumerated()), id: \.offset) { index, value in
+                    DieView(kind: preview.diceIDs.indices.contains(index) ? preview.diceIDs[index] : nil, value: value)
+                        .frame(width: 38, height: 38)
                 }
             }
             if let landing = panel.subject {
@@ -180,12 +175,27 @@ struct RunPanelView: View {
     private func twentyOneSection(_ info: TwentyOneInfo) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if let bet = info.bet {
-                Text(model.text(UILine(.twentyOneBet, ["gold": "\(bet)"])))
-                    .foregroundStyle(Ink.ink)
+                HStack(spacing: 8) {
+                    // The bet as a small stack of chips.
+                    ZStack {
+                        ForEach(0..<3, id: \.self) { k in
+                            Ellipse().fill(k % 2 == 0 ? Theme.crimson : Theme.goldHighlight)
+                                .overlay(Ellipse().strokeBorder(Color.black.opacity(0.5), lineWidth: 0.6))
+                                .frame(width: 22, height: 8)
+                                .offset(y: CGFloat(-4 * k))
+                        }
+                    }
+                    .frame(width: 24, height: 20)
+                    Text(model.text(UILine(.twentyOneBet, ["gold": "\(bet)"])))
+                        .foregroundStyle(Ink.ink)
+                }
             }
             if !info.draws.isEmpty {
                 HStack(spacing: 6) {
-                    ForEach(Array(info.draws.enumerated()), id: \.offset) { _, value in DieChip(value: value, special: false) }
+                    ForEach(Array(info.draws.enumerated()), id: \.offset) { _, value in
+                        DieView(kind: nil, value: value)
+                            .frame(width: 38, height: 38)
+                    }
                 }
             }
             if let target = info.target {
@@ -208,16 +218,22 @@ struct RunPanelView: View {
         }
     }
 
+    /// One offer in the scene's own form: a tag hanging from the Smous's awning or the Night Market's string, a candle
+    /// in the shrine, loot from the chest (gear in its rarity's colour); the price on a brass tag.
     private func offerRow(_ offer: PanelOffer) -> some View {
-        HStack(alignment: .center, spacing: 10) {
+        let tint = offerTint(offer.item)
+        let hangs = scene == .shop || scene == .nightMarket
+        return HStack(alignment: .center, spacing: 10) {
+            offerIcon(offer.item, tint: tint)
+                .opacity(offer.sold ? 0.4 : 1)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name(of: offer.item))
                     .font(.system(size: 14, weight: .semibold, design: .serif))
-                    .foregroundStyle(offer.sold ? Ink.ink.opacity(0.4) : Ink.ember)
+                    .foregroundStyle(offer.sold ? Ink.ink.opacity(0.4) : tint)
                 if let detail = detail(of: offer.item) {
                     Text(detail)
                         .font(.system(size: 11))
-                        .foregroundStyle(Ink.ink.opacity(0.75))
+                        .foregroundStyle(Ink.ink.opacity(0.78))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -227,9 +243,7 @@ struct RunPanelView: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Ink.ink.opacity(0.5))
             } else if let price = offer.price {
-                Text(model.text(UILine(.panelPrice, ["gold": "\(price)"])))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(offer.action == nil ? Ink.ink.opacity(0.45) : Ink.ink)
+                priceTag(price, affordable: offer.action != nil)
             }
             if let action = offer.action {
                 actionButton(action, prominent: true)
@@ -238,8 +252,82 @@ struct RunPanelView: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Ink.parchmentDark.opacity(0.45)))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.gilt.opacity(0.5), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.38)))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(tint.opacity(offer.sold ? 0.2 : 0.45), lineWidth: 1))
+        .overlay(alignment: .top) {
+            if hangs {
+                // The hook and cord it hangs from.
+                VStack(spacing: 0) {
+                    Rectangle().fill(Theme.brass.opacity(0.7)).frame(width: 1, height: 6)
+                    Circle().strokeBorder(Theme.brass, lineWidth: 1.2).frame(width: 7, height: 7)
+                }
+                .offset(y: -9)
+            }
+        }
+        .padding(.top, hangs ? 4 : 0)
+    }
+
+    private func offerTint(_ item: PanelOffer.Item) -> Color {
+        switch item {
+        case .gear(let gear): return EquipmentBar.color(of: gear.rarity)
+        case .blessing: return scene.light
+        default: return Ink.ember
+        }
+    }
+
+    @ViewBuilder
+    private func offerIcon(_ item: PanelOffer.Item, tint: Color) -> some View {
+        switch item {
+        case .die(let id):
+            DieView(kind: id, value: nil)
+                .frame(width: 32, height: 32)
+        case .blessing:
+            GlyphView(glyph: .candle, color: tint, weight: 1.9)
+                .frame(width: 22, height: 22)
+                .padding(5)
+                .background(Circle().fill(Theme.obsidian))
+                .shadow(color: tint.opacity(0.8), radius: 6)
+        case .gear(let gear):
+            GlyphView(glyph: Self.slotGlyph(of: gear.defID), color: tint, weight: 1.9)
+                .frame(width: 22, height: 22)
+                .padding(5)
+                .background(Circle().fill(Theme.obsidian).overlay(Circle().strokeBorder(tint.opacity(0.7), lineWidth: 1)))
+        case .potion:
+            GlyphView(glyph: .flask, color: Theme.heal, weight: 1.9)
+                .frame(width: 22, height: 22)
+                .padding(5)
+        case .reroll:
+            GlyphView(glyph: .wheel, color: Theme.gold, weight: 1.9)
+                .frame(width: 22, height: 22)
+                .padding(5)
+        }
+    }
+
+    /// The slot glyph of a gear piece, read from its id ("gear.<slot>.<name>"); art only, never a rule.
+    static func slotGlyph(of id: ContentID) -> Glyph {
+        let parts = id.rawValue.split(separator: ".")
+        switch parts.count > 1 ? String(parts[1]) : "" {
+        case "weapon": return .weapon
+        case "shield": return .shield
+        case "gloves": return .glove
+        case "boots": return .boot
+        default: return .seal
+        }
+    }
+
+    /// The price on a small brass tag with a coin.
+    private func priceTag(_ price: Int, affordable: Bool) -> some View {
+        HStack(spacing: 4) {
+            GlyphView(glyph: .coin, color: affordable ? Theme.goldHighlight : Theme.ashDim, weight: 1.8)
+                .frame(width: 13, height: 13)
+            Text(model.text(UILine(.panelPrice, ["gold": "\(price)"])))
+                .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                .foregroundStyle(affordable ? Theme.goldHighlight : Theme.ashDim)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(Theme.leatherDark))
+        .overlay(Capsule().strokeBorder(Theme.brass.opacity(affordable ? 0.8 : 0.35), lineWidth: 1))
     }
 
     private var diceSection: some View {
@@ -255,7 +343,14 @@ struct RunPanelView: View {
                             .foregroundStyle(Ink.ember)
                         HStack(spacing: 4) {
                             ForEach(die.faces, id: \.index) { face in
-                                DieChip(value: face.value, special: face.special != nil, small: true)
+                                DieView(kind: die.content, value: face.value)
+                                    .frame(width: 26, height: 26)
+                                    .overlay {
+                                        // A special face is ringed in gold.
+                                        if face.special != nil {
+                                            RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.goldHighlight, lineWidth: 1.5)
+                                        }
+                                    }
                             }
                         }
                         if let price = die.engravingPrice {
@@ -341,161 +436,69 @@ struct RunPanelView: View {
     }
 }
 
-/// A small die face: its value, ringed in gold when it is a special face.
-private struct DieChip: View {
-    let value: Int
-    let special: Bool
-    var small = false
-
-    var body: some View {
-        let edge: CGFloat = small ? 22 : 34
-        Text(verbatim: "\(value)")
-            .font(.system(size: small ? 11 : 16, weight: .bold, design: .serif))
-            .foregroundStyle(Theme.coal)
-            .frame(width: edge, height: edge)
-            .background(RoundedRectangle(cornerRadius: small ? 4 : 7)
-                .fill(LinearGradient(colors: [Theme.ash, Theme.ember.opacity(0.8)], startPoint: .top, endPoint: .bottom)))
-            .overlay {
-                RoundedRectangle(cornerRadius: small ? 4 : 7)
-                    .strokeBorder(special ? Theme.emberHot : Theme.bronze, lineWidth: special ? 2 : 1)
-            }
-    }
-}
-
-/// The printed colours of the card: ink and accents dark enough to read on parchment, as on the spaces.
+/// The colours of the card's text and lines on its dark scene (F5-119; was ink on parchment): light parchment text,
+/// ember accents and gold lines, readable on obsidian.
 enum Ink {
-    static let ink = Color(red: 0x2A / 255, green: 0x1A / 255, blue: 0x10 / 255)
-    static let ember = Color(red: 0xB0 / 255, green: 0x4A / 255, blue: 0x14 / 255)
-    static let crimson = Color(red: 0xA8 / 255, green: 0x26 / 255, blue: 0x26 / 255)
-    static let gilt = Color(red: 0xB8 / 255, green: 0x8A / 255, blue: 0x3A / 255)
-    static let parchmentLight = Color(red: 0xF6 / 255, green: 0xEC / 255, blue: 0xD6 / 255)
-    static let parchment = Color(red: 0xEF / 255, green: 0xE1 / 255, blue: 0xC6 / 255)
-    static let parchmentDark = Color(red: 0xCD / 255, green: 0xB8 / 255, blue: 0x94 / 255)
-    static let wood = Color(red: 0x3A / 255, green: 0x24 / 255, blue: 0x16 / 255)
+    static let ink = Color(red: 0xE8 / 255, green: 0xDE / 255, blue: 0xCB / 255)
+    static let ember = Theme.ember
+    static let crimson = Theme.warning
+    static let gilt = Theme.gold
+    static let parchmentLight = Theme.stoneLight
+    static let parchmentDark = Theme.stone
 }
 
-/// A button on the card: ember with dark ink when prominent, otherwise parchment with an ink edge.
+/// A button on the card: gold with dark text when prominent, otherwise obsidian with a gold edge. `engraved` (an
+/// event's options on Onheil's or Voorteken's tablet) draws a prominent button as a line cut into stone, lit in that
+/// colour.
 struct CardButtonStyle: ButtonStyle {
     var prominent = false
+    var engraved: Color? = nil
 
     func makeBody(configuration: Configuration) -> some View {
-        CardButton(configuration: configuration, prominent: prominent)
+        CardButton(configuration: configuration, prominent: prominent, engraved: engraved)
     }
 
     private struct CardButton: View {
         let configuration: ButtonStyleConfiguration
         let prominent: Bool
+        let engraved: Color?
         @Environment(\.isEnabled) private var isEnabled
+        @State private var hovering = false
 
         var body: some View {
             let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+            let carved = prominent ? engraved : nil
             configuration.label
                 .font(.system(size: 15, weight: .semibold, design: .serif))
                 .multilineTextAlignment(.center)
-                .foregroundStyle(prominent ? Color(red: 0x1A / 255, green: 0x0C / 255, blue: 0x06 / 255) : Ink.ink)
+                .foregroundStyle(carved ?? (prominent ? Color(red: 0x1A / 255, green: 0x10 / 255, blue: 0x06 / 255) : Ink.ink))
+                .shadow(color: carved?.opacity(0.6) ?? .clear, radius: 4)
                 .padding(.horizontal, 18)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity)
                 .background {
-                    if prominent {
-                        shape.fill(LinearGradient(colors: [Theme.emberHot, Theme.emberDeep], startPoint: .top, endPoint: .bottom))
+                    if let carved {
+                        shape.fill(Color.black.opacity(hovering ? 0.35 : 0.5))
+                            .overlay { shape.strokeBorder(carved.opacity(hovering ? 0.9 : 0.55), lineWidth: 1) }
+                    } else if prominent {
+                        shape.fill(LinearGradient(colors: [Theme.goldHighlight, Theme.gold, Theme.goldDeep], startPoint: .top,
+                                                  endPoint: .bottom))
+                            .brightness(hovering ? 0.06 : 0)
                     } else {
-                        shape.fill(Ink.parchmentLight.opacity(0.6))
+                        shape.fill(Theme.obsidian.opacity(0.85))
+                            .overlay { shape.strokeBorder(Theme.gold.opacity(hovering ? 0.9 : 0.55), lineWidth: 1) }
                     }
                 }
                 .overlay {
-                    shape.strokeBorder(prominent ? Color.black.opacity(0.35) : Ink.ink.opacity(0.45), lineWidth: 1)
-                }
-                .overlay {
                     // A faint light along the top edge, as on a lacquered seal.
-                    shape.inset(by: 1.5).trim(from: 0, to: 0.5).stroke(Color.white.opacity(prominent ? 0.25 : 0), lineWidth: 1)
+                    shape.inset(by: 1.5).trim(from: 0, to: 0.5).stroke(Color.white.opacity(prominent && carved == nil ? 0.3 : 0),
+                                                                       lineWidth: 1)
                 }
-                .shadow(color: .black.opacity(isEnabled ? 0.35 : 0), radius: 3, y: 2)
+                .shadow(color: .black.opacity(isEnabled ? 0.45 : 0), radius: 3, y: 2)
                 .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.4)
                 .scaleEffect(configuration.isPressed ? 0.98 : 1)
                 .contentShape(shape)
-        }
-    }
-}
-
-/// A gilt divider with a small diamond in the middle.
-private struct Flourish: View {
-    var body: some View {
-        HStack(spacing: 8) {
-            Rectangle().fill(LinearGradient(colors: [.clear, Ink.gilt], startPoint: .leading, endPoint: .trailing))
-                .frame(height: 1)
-            Image(systemName: "diamond.fill")
-                .font(.system(size: 7))
-                .foregroundStyle(Ink.gilt)
-            Rectangle().fill(LinearGradient(colors: [Ink.gilt, .clear], startPoint: .leading, endPoint: .trailing))
-                .frame(height: 1)
-        }
-        .padding(.horizontal, 30)
-    }
-}
-
-/// The parchment card: aged paper with darker edges and fibres, a wooden edge with a gilt line, gilt corners, a band in
-/// the colour of its tile at the top, and a candle glow on the board beneath it.
-private struct ParchmentCard: View {
-    let accent: Color
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        ZStack {
-            // The candle glow beneath the card.
-            Ellipse()
-                .fill(RadialGradient(colors: [Theme.emberHot.opacity(0.45), .clear], center: .center, startRadius: 0,
-                                     endRadius: 260))
-                .scaleEffect(x: 1.25, y: 0.5)
-                .offset(y: 150)
-                .blur(radius: 18)
-                .allowsHitTesting(false)
-            shape.fill(Ink.wood)
-                .shadow(color: .black.opacity(0.8), radius: 18, y: 10)
-            Canvas { context, size in
-                let rect = CGRect(origin: .zero, size: size).insetBy(dx: 7, dy: 7)
-                let paper = Path(roundedRect: rect, cornerRadius: 9)
-                context.fill(paper, with: .linearGradient(Gradient(colors: [Ink.parchmentLight, Ink.parchment, Ink.parchmentDark]),
-                                                          startPoint: CGPoint(x: rect.midX, y: rect.minY),
-                                                          endPoint: CGPoint(x: rect.midX, y: rect.maxY)))
-                context.clip(to: paper)
-                // Fibres and spots of old paper, always the same.
-                var seed: UInt64 = 0x5EED_CA2D
-                func next() -> CGFloat {
-                    seed = seed &* 6364136223846793005 &+ 1442695040888963407
-                    return CGFloat(seed >> 33) / CGFloat(UInt32.max >> 1)
-                }
-                for _ in 0..<260 {
-                    let x = rect.minX + next() * rect.width, y = rect.minY + next() * rect.height
-                    let length = 4 + next() * 14, angle = next() * .pi
-                    var fibre = Path()
-                    fibre.move(to: CGPoint(x: x, y: y))
-                    fibre.addLine(to: CGPoint(x: x + cos(angle) * length, y: y + sin(angle) * length))
-                    context.stroke(fibre, with: .color(Ink.ink.opacity(0.04 + next() * 0.04)), lineWidth: 0.6)
-                }
-                for _ in 0..<26 {
-                    let r = 2 + next() * 10
-                    let spot = CGRect(x: rect.minX + next() * rect.width, y: rect.minY + next() * rect.height, width: r, height: r)
-                    context.fill(Path(ellipseIn: spot), with: .color(Color(red: 0.55, green: 0.38, blue: 0.2).opacity(0.05)))
-                }
-                // Darker, burnt edges.
-                context.fill(paper, with: .radialGradient(Gradient(colors: [.clear, .clear, Color(red: 0.45, green: 0.28, blue: 0.12).opacity(0.35)]),
-                                                          center: CGPoint(x: rect.midX, y: rect.midY), startRadius: 0,
-                                                          endRadius: max(rect.width, rect.height) * 0.72))
-                // The band in the colour of the tile.
-                context.fill(Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: 6)), with: .color(accent))
-            }
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .strokeBorder(Ink.gilt, lineWidth: 1.2)
-                .padding(11)
-            GeometryReader { proxy in
-                ForEach(0..<4, id: \.self) { corner in
-                    Image(systemName: "seal.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Ink.gilt)
-                        .position(x: corner % 2 == 0 ? 11 : proxy.size.width - 11, y: corner < 2 ? 11 : proxy.size.height - 11)
-                }
-            }
+                .onHover { hovering = $0 }
         }
     }
 }

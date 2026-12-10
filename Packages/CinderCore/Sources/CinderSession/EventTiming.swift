@@ -16,9 +16,12 @@ public enum PlayedEvent: Equatable, Sendable {
 
 /// How long an item plays at speed 1× (F5-107 S-2). Presentation values only, not balance values: they never change
 /// the game. A roll or a strike 600 ms; movement, landing, reward and the other visible moments 400 ms; the start and the
-/// end of a round and an effect 250 ms; a log line without a picture (`suppressed`) 0 ms.
+/// end of a round and an effect 250 ms; a log line without a picture (`suppressed`) 0 ms. The board scenes that need
+/// room to be seen (F5-119) 1 400 ms: the Fortuinrad turning to its face, the Bouwveld's beacons rising one by one and
+/// the banner of a new floor.
 public enum EventTiming {
     public static let roll: Duration = .milliseconds(600)
+    public static let scene: Duration = .milliseconds(1400)
     public static let moment: Duration = .milliseconds(400)
     public static let short: Duration = .milliseconds(250)
     public static let none: Duration = .zero
@@ -32,9 +35,10 @@ public enum EventTiming {
 
     static func duration(of event: RunEvent) -> Duration {
         switch event {
-        case .movementRolled, .beaconsBuilt, .fortuneWheel, .twentyOneDrawn: return roll
+        case .beaconsBuilt, .fortuneWheel, .newFloor: return scene
+        case .movementRolled, .twentyOneDrawn: return roll
         case .combat(let moment): return duration(of: moment)
-        case .boardGenerated, .movement, .newFloor, .gatePassed, .gateGold, .tileReached, .choiceOffered, .blessingChosen,
+        case .boardGenerated, .movement, .gatePassed, .gateGold, .tileReached, .choiceOffered, .blessingChosen,
              .choiceSkipped, .dieEngraved, .dieRearranged, .dieMelted, .combatStarted, .combatFinished, .combatGold,
              .rewardOffered, .gearEquipped, .gearDiscarded, .dieTaken, .dieSkipped, .shopOpened, .diePurchased,
              .gearPurchased, .potionPurchased, .engravingPurchased, .shopRerolled, .shopLeft, .eventStarted, .eventChosen,

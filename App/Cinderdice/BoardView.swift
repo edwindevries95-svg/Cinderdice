@@ -99,6 +99,14 @@ struct BoardView: View {
                                                 removal: .opacity))
                 }
 
+                if let fortune {
+                    // The Fortuinrad turns over the brazier and stops on the face the engine rolled.
+                    FortuneWheelView(face: fortune.face, line: fortune.line, progress: reduceMotion ? 1 : fortune.progress,
+                                     diameter: size * 0.34)
+                        .position(x: proxy.size.width / 2, y: bottom - size * 0.58)
+                        .allowsHitTesting(false)
+                }
+
                 if let banner = floorBanner {
                     // A new floor: its banner over the board while the EventPlayer plays it.
                     FloorBanner(text: model.text(UILine(.hudFloor, ["floor": "\(banner.floor)", "floors": "\(screen.hud.floors)"])),
@@ -159,7 +167,8 @@ struct BoardView: View {
                 let shownHero = place?.tile ?? -1
                 TileStone(tile: tile, name: session.contentName(tile.content),
                           passed: walking ? BoardTile.isPassed(tile.index, hero: shownHero) : tile.isPassed,
-                          hovered: hovered == tile.index, bounce: bounce(of: tile.index, playing: playing))
+                          hovered: hovered == tile.index, bounce: bounce(of: tile.index, playing: playing),
+                          beaconRise: beaconRise(of: tile.index, playing: playing))
                     .frame(width: size, height: size)
                     .position(centre(of: tile.index, diameter: d))
                     .onHover { inside in
@@ -178,6 +187,22 @@ struct BoardView: View {
     }
 
     /// How far a tile springs up as the pawn lands on it (0…1): while `tileReached` of that tile plays.
+    /// How far the beacon on `index` has risen (0…1) while the EventPlayer plays the Bouwveld: the placed beacons rise
+    /// one after the other; 1 otherwise and with Reduce Motion.
+    private func beaconRise(of index: Int, playing: (event: PlayedEvent, progress: Double)?) -> Double {
+        guard !reduceMotion, let playing, case .run(.beaconsBuilt(_, let placed)) = playing.event,
+              let order = placed.firstIndex(of: index) else { return 1 }
+        let t = min(max(playing.progress * Double(placed.count) - Double(order), 0), 1)
+        return t * t * (3 - 2 * t)
+    }
+
+    /// The Fortuinrad the EventPlayer is playing: the face it stops on, the line of its outcome and the progress.
+    private var fortune: (face: Int, line: String, progress: Double)? {
+        guard let playing, case .run(let event) = playing.event, case .fortuneWheel(let face, _) = event else { return nil }
+        let line = session.lines(for: event).map { session.text($0) }.joined(separator: " ")
+        return (face, line, playing.progress)
+    }
+
     /// The floor the EventPlayer is announcing and how far it has played; nil otherwise.
     private var floorBanner: (floor: Int, progress: Double)? {
         guard let playing, case .run(.newFloor(let floor, _)) = playing.event else { return nil }
@@ -534,6 +559,8 @@ private struct TileStone: View {
     let hovered: Bool
     /// 0…1 while the pawn lands on it.
     let bounce: Double
+    /// 0…1 while its beacon rises (Bouwveld); 1 at rest.
+    var beaconRise: Double = 1
 
     var body: some View {
         GeometryReader { proxy in
@@ -574,7 +601,10 @@ private struct TileStone: View {
                         GlyphView(glyph: .beacon, color: Theme.emberHot, weight: 2.2).padding(s * 0.05)
                     }
                     .frame(width: s * 0.42, height: s * 0.42)
-                    .offset(x: s * 0.36, y: -s * 0.36)
+                    .shadow(color: Theme.emberHot.opacity(beaconRise < 1 ? 0.9 : 0), radius: s * 0.2)
+                    .scaleEffect(0.4 + 0.6 * beaconRise)
+                    .opacity(beaconRise)
+                    .offset(x: s * 0.36, y: -s * 0.36 + (1 - beaconRise) * s * 0.5)
                 }
                 if tile.hasShadow {
                     ZStack {
@@ -711,5 +741,94 @@ private struct FloorBanner: View {
         .scaleEffect(0.94 + 0.06 * fade)
         .opacity(max(0, fade))
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The Fortuinrad over the brazier (P2-4 §5): a six-spoked wheel of obsidian and gold with the faces 1–6, a gold pointer
+/// at the top. It turns several times and slows to a stop on `face` (the engine's roll) over the first three quarters of
+/// `progress`; then the outcome's line shows under it. With Reduce Motion it stands still on the face (`progress` 1).
+private struct FortuneWheelView: View {
+    let face: Int
+    let line: String
+    let progress: Double
+    let diameter: CGFloat
+
+    var body: some View {
+        let spin = min(progress / 0.75, 1)
+        let eased = 1 - pow(1 - spin, 3)
+        // Face k sits at (k − 1) × 60° from the top; turn it under the pointer after four full turns.
+        let target = -Double(face - 1) * 60 - 4 * 360
+        let reveal = min(max((progress - 0.72) / 0.12, 0), 1)
+        VStack(spacing: diameter * 0.08) {
+            ZStack {
+                Circle().fill(RadialGradient(colors: [Theme.emberHot.opacity(0.35), .clear], center: .center, startRadius: 0,
+                                             endRadius: diameter * 0.75))
+                    .frame(width: diameter * 1.5, height: diameter * 1.5)
+                Canvas { context, size in
+                    FortuneWheelRenderer(face: face, highlight: reveal).draw(in: &context, size: size)
+                }
+                .frame(width: diameter, height: diameter)
+                .rotationEffect(.degrees(target * eased))
+                // The pointer.
+                Path { p in
+                    p.move(to: CGPoint(x: diameter / 2 - diameter * 0.06, y: 0))
+                    p.addLine(to: CGPoint(x: diameter / 2 + diameter * 0.06, y: 0))
+                    p.addLine(to: CGPoint(x: diameter / 2, y: diameter * 0.13))
+                    p.closeSubpath()
+                }
+                .fill(Theme.goldHighlight)
+                .shadow(color: .black.opacity(0.8), radius: 2, y: 1)
+                .frame(width: diameter, height: diameter)
+                .offset(y: -diameter * 0.04)
+            }
+            .frame(width: diameter, height: diameter)
+            Text(line)
+                .font(.system(size: max(12, diameter * 0.09), weight: .semibold, design: .serif))
+                .foregroundStyle(Theme.goldHighlight)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(Theme.obsidian.opacity(0.92)).overlay(Capsule().strokeBorder(Theme.gold.opacity(0.6))))
+                .frame(maxWidth: diameter * 2.6)
+                .opacity(reveal)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(line))
+    }
+}
+
+nonisolated struct FortuneWheelRenderer {
+    let face: Int
+    /// 0…1: how strongly the stopped face is lit.
+    let highlight: Double
+
+    func draw(in context: inout GraphicsContext, size: CGSize) {
+        let r = min(size.width, size.height) / 2
+        let c = CGPoint(x: size.width / 2, y: size.height / 2)
+        context.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
+                     with: .radialGradient(Gradient(colors: [Theme.stoneLight, Theme.obsidian]), center: c, startRadius: 0, endRadius: r))
+        for k in 0..<6 {
+            // Segment k holds face k + 1, centred at k × 60° from the top (clockwise).
+            let mid = Double(k) * 60 - 90
+            var wedge = Path()
+            wedge.move(to: c)
+            wedge.addArc(center: c, radius: r * 0.92, startAngle: .degrees(mid - 30), endAngle: .degrees(mid + 30), clockwise: false)
+            wedge.closeSubpath()
+            let lit = k + 1 == face ? highlight : 0
+            context.fill(wedge, with: .color((k % 2 == 0 ? Theme.leather : Theme.anthracite).opacity(1)))
+            if lit > 0 { context.fill(wedge, with: .color(Theme.goldHighlight.opacity(0.45 * lit))) }
+            context.stroke(wedge, with: .color(Theme.gold.opacity(0.75)), lineWidth: 1)
+            let a = mid * .pi / 180
+            let at = CGPoint(x: c.x + cos(a) * r * 0.62, y: c.y + sin(a) * r * 0.62)
+            var text = context
+            text.translateBy(x: at.x, y: at.y)
+            text.rotate(by: .degrees(mid + 90))
+            text.draw(Text(verbatim: "\(k + 1)").font(.system(size: r * 0.26, weight: .bold, design: .serif))
+                .foregroundColor(k + 1 == face && highlight > 0.5 ? Theme.obsidian : Theme.goldHighlight), at: .zero)
+        }
+        context.stroke(Path(ellipseIn: CGRect(x: c.x - r * 0.96, y: c.y - r * 0.96, width: r * 1.92, height: r * 1.92)),
+                       with: .color(Theme.gold), lineWidth: r * 0.06)
+        context.fill(Path(ellipseIn: CGRect(x: c.x - r * 0.14, y: c.y - r * 0.14, width: r * 0.28, height: r * 0.28)),
+                     with: .color(Theme.goldHighlight))
     }
 }

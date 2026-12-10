@@ -206,4 +206,13 @@ final class EventPlayerTests: SessionTestCase, @unchecked Sendable {
         await task.value
         XCTAssertEqual(clock.sleeperCount, 0, "the driver stopped")
     }
+
+    // The board scenes that need room to be seen play 1 400 ms at 1× (F5-119): the Fortuinrad, the Bouwveld's beacons
+    // and a new floor's banner; the movement roll stays a roll.
+    func test_boardScenesPlayLongerThanARoll() {
+        XCTAssertEqual(EventTiming.duration(of: .run(.fortuneWheel(face: 3, outcome: .die))), ms(1400))
+        XCTAssertEqual(EventTiming.duration(of: .run(.beaconsBuilt(roll: [2, 3], placed: [4, 9]))), ms(1400))
+        XCTAssertEqual(EventTiming.duration(of: .run(.newFloor(floor: 2, redrawn: []))), ms(1400))
+        XCTAssertEqual(EventTiming.duration(of: .run(Self.roll)), ms(600))
+    }
 }
