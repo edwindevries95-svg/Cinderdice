@@ -177,6 +177,8 @@ public struct RunScreen: Equatable, Sendable {
     public let side: Int
     public let hud: RunHUD
     public let panel: RunPanel
+    /// The equipment and stats, during a fight and its reward (F5-118); nil otherwise.
+    public let equipment: EquipmentView?
 
     /// Reads the screen of `run` with the legal actions `legal` (the session's, so none while a save is missing).
     public init(run: RunState, legal: [GameAction], database: ContentDatabase, balance: BalanceConfig) {
@@ -194,6 +196,7 @@ public struct RunScreen: Equatable, Sendable {
         side = BoardLayout.side(boardSize: size > 0 ? size : balance.structure.boardSize)
         hud = Self.hud(run, database: database, balance: balance)
         panel = Self.panel(run, legal: legal, preview: preview, database: database, balance: balance)
+        equipment = EquipmentView.isShown(in: run.phase) ? EquipmentView(run: run, database: database, balance: balance) : nil
     }
 
     // MARK: Preview

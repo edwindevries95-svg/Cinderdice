@@ -3,7 +3,7 @@ import XCTest
 @testable import CinderCore
 @testable import CinderSession
 
-/// The board screen (P2-4, F5-114, F5-116): UT-SCR-01..10. The screen only reads the run; these tests hold it against the
+/// The board screen (P2-4, F5-114, F5-116, F5-118): UT-SCR-01..11. The screen only reads the run; these tests hold it against the
 /// engine itself: the layout of the square board, the movement preview against `confirmMovement`, the HUD against the
 /// run, the shop prices against the gold a purchase takes, the panel's buttons against `legalActions()`, and that
 /// reading the screen changes nothing.
@@ -389,5 +389,75 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
         XCTAssertNil(RunScreen(run: manager.run, legal: [], database: w.db, balance: w.balance).panel.automatic)
         XCTAssertEqual(RunScreen(run: manager.run, legal: manager.legalActions(), database: w.db, balance: w.balance).panel.automatic,
                        manager.legalActions() == [.confirmMovement] ? .confirmMovement : nil)
+    }
+
+    // UT-SCR-11: during a fight and its reward the screen shows the hero's equipment (F5-118): each slot holds the piece
+    // the hero wears there, the stats are the engine's own combat stats (main stats always, the others when not zero),
+    // every gear line names a stat the screen knows; in every other phase there is no equipment bar.
+    func test_UT_SCR_11_theEquipmentBarShowsWhatTheHeroWears() throws {
+        let w = try world()
+        var shown = 0, worn = 0, lines = 0
+        var phases: Set<String> = []
+        try walk(w, seeds: 1...12, steps: 320) { manager, legal in
+            let run = manager.run
+            let equipment = RunScreen(run: run, legal: legal, database: w.db, balance: w.balance).equipment
+            guard run.phase == .combat || run.phase == .reward else {
+                XCTAssertNil(equipment, "\(run.phase)")
+                return
+            }
+            phases.insert("\(run.phase)")
+            guard let equipment else { return XCTFail("no equipment in \(run.phase)") }
+            shown += 1
+            XCTAssertEqual(equipment.slots.map(\.slot), GearSlot.allCases)
+            for slot in equipment.slots {
+                XCTAssertEqual(slot.gear, run.hero.gear[slot.slot.rawValue])
+                if let gear = slot.gear {
+                    worn += 1
+                    for line in gear.lines {
+                        XCTAssertNotNil(HeroStat(rawValue: line.stat), "unknown gear stat \(line.stat)")
+                        lines += 1
+                    }
+                }
+            }
+            let combat = StatModifierStack(database: w.db, balance: w.balance).hero(run).combatStats
+            let expected = HeroStat.allCases.filter { $0.isMain || $0.milli(in: combat) != 0 }
+            XCTAssertEqual(equipment.stats.map(\.stat), expected)
+            // Each stat against the engine's own field, written out here rather than through `HeroStat.milli`.
+            let fields: [HeroStat: Int] = [
+                .maxHP: combat.maxHP * 1000, .atk: combat.atkMilli, .def: combat.defMilli, .speed: combat.speedMilli,
+                .critRate: combat.critRateMilli, .critDmg: combat.critDmgMilli, .evasion: combat.evasionMilli,
+                .accuracy: combat.accuracyMilli, .lifesteal: combat.lifestealMilli, .regen: combat.regenMilli,
+                .counter: combat.counterMilli, .killRecovery: combat.killRecoveryMilli]
+            XCTAssertEqual(fields.count, HeroStat.allCases.count)
+            for stat in HeroStat.allCases { XCTAssertEqual(stat.milli(in: combat), fields[stat], "\(stat)") }
+            for stat in equipment.stats { XCTAssertEqual(stat.milli, fields[stat.stat], "\(stat.stat)") }
+            XCTAssertEqual(equipment.stats.first { $0.stat == .maxHP }?.milli, combat.maxHP * 1000)
+        }
+        XCTAssertEqual(phases, ["combat", "reward"])
+        XCTAssertGreaterThan(shown, 50)
+        XCTAssertGreaterThan(worn, 0, "some gear was worn")
+        XCTAssertGreaterThan(lines, 0, "some gear lines were checked")
+        // A main stat shows even at zero; another only when it is not zero.
+        for stat in HeroStat.allCases {
+            XCTAssertEqual(EquipmentView.shows(stat, milli: 0), stat.isMain, "\(stat)")
+            XCTAssertTrue(EquipmentView.shows(stat, milli: 50), "\(stat)")
+            XCTAssertTrue(EquipmentView.shows(stat, milli: -50), "\(stat)")
+        }
+        // The main stats and the formats.
+        XCTAssertEqual(HeroStat.allCases.filter(\.isMain), [.maxHP, .atk, .def, .speed, .critRate, .critDmg, .evasion])
+        XCTAssertEqual(HeroStat.atk.format(3000, signed: true), "+3")
+        XCTAssertEqual(HeroStat.atk.format(2500, signed: false), "2.5")
+        XCTAssertEqual(HeroStat.def.format(-1000, signed: true), "-1")
+        XCTAssertEqual(HeroStat.maxHP.format(120_000, signed: false), "120")
+        XCTAssertEqual(HeroStat.critRate.format(30, signed: true), "+3%")
+        XCTAssertEqual(HeroStat.evasion.format(55, signed: false), "5.5%")
+        XCTAssertEqual(HeroStat.lifesteal.format(100, signed: true), "+10%")
+        XCTAssertEqual(HeroStat.critDmg.format(1500, signed: false), "×1.5")
+        XCTAssertEqual(HeroStat.speed.format(1000, signed: false), "×1")
+        XCTAssertEqual(HeroStat.speed.format(200, signed: true), "+0.2×")
+        XCTAssertEqual(HeroStat.regen.format(1250, signed: true), "+1.25")
+        XCTAssertEqual(HeroStat.allCases.map(\.unit), [.flat, .flat, .flat, .multiplier, .percent, .multiplier, .percent,
+                                                      .percent, .percent, .flat, .percent, .percent])
+        XCTAssertEqual(Set(HeroStat.allCases.map(\.label)).count, HeroStat.allCases.count, "every stat has its own label")
     }
 }

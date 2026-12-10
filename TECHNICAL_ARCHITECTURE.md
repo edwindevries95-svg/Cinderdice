@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.75
+# CINDERDICE — Technische Architectuur v1.76
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -982,6 +982,8 @@ ander pad muteert `ProfileState` tijdens een run.
   De arena animeert elk gevechtsitem uit de `EventPlayer` (F5-117, `ArenaMoment` in `CombatArena.swift`): uitval,
   slagboog en vonken, terugslag, ontwijken, schudden bij een kritieke treffer, helings- en statuseffecten, rondebanner,
   een vijand die tot sintels vergaat; HP beweegt bij de treffer. Alleen beeld; de waarden komen uit `CombatScreen`.
+  In gevecht en beloning toont de dobbelbak de uitrusting (F5-118, `RunScreen.equipment`, `EquipmentView` en `HeroStat` in
+  `Equipment.swift`; `EquipmentBar.swift` in de app): de vier slots en de stats van `StatModifierStack` (UT-SCR-11).
 - **P2 (app-skelet):** plan in [docs/P2_PLAN.md](docs/P2_PLAN.md). Functionele schermen zonder art; een run stopt
   tot stap 5.9 bij de laatste Poort.
 
@@ -1062,6 +1064,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.76 | F5-118: uitrusting in de dobbelbak (`EquipmentView`, `HeroStat`, §10) |
 | v1.75 | F5-117: gevechtsanimatie (`ArenaMoment`, effecten), gedetailleerde `EnemyFigure`, logregels in de arena (§10) |
 | v1.74 | F5-116: `RunPanel.eventOptions`, `RunPanel.automatic`, `GameSession.eventOptionLabels`; perkamenten kaart (§10) |
 | v1.73 | F5-115: gevechtsscherm als arena (`CombatScreen.swift`, `GameSession.stepMarks`, `EventPlayer.enqueuedCount`, `CombatArena.swift`, `EnemyFigure.swift`; §2, §10) |

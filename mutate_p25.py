@@ -21,6 +21,7 @@ EP="Sources/CinderSession/EventPlayer.swift"
 F="CombatScreenTests"
 RS="Sources/CinderSession/RunScreen.swift"
 FR="RunScreenTests"
+EQ="Sources/CinderSession/Equipment.swift"
 muts=[
 ("C01_noReplayFromMark", CS, "if playing, let first = waiting.map(\\.sequence).min(),", "if false, let first = waiting.map(\\.sequence).min(),", F),
 ("C02_heroStrikeSidesSwapped", CS, "case .hero: heroHP = trace.attackerHPLeft; foeHP = trace.defenderHPLeft", "case .hero: heroHP = trace.defenderHPLeft; foeHP = trace.attackerHPLeft", F),
@@ -54,6 +55,18 @@ muts=[
 ("S04_fullStopKept", RS, '            if label.hasSuffix(".") { label.removeLast() }', "", FR),
 ("S05_anyPartCount", RS, "        guard parts.count == count, !parts.contains(where: \\.isEmpty) else { return nil }", "        guard !parts.contains(where: \\.isEmpty) else { return nil }", FR),
 ("S06_noAutomaticMove", RS, "        kind == .preview && allActions == [.confirmMovement] ? .confirmMovement : nil", "        nil", FR),
+("Q01_equipmentAlwaysShown", EQ, "phase == .combat || phase == .reward }", "phase == .combat || phase == .reward || true }", FR),
+("Q02_equipmentNotInReward", EQ, "phase == .combat || phase == .reward }", "phase == .combat }", FR),
+("Q03_minorStatsAlwaysShown", EQ, "public static func shows(_ stat: HeroStat, milli: Int) -> Bool { stat.isMain || milli != 0 }", "public static func shows(_ stat: HeroStat, milli: Int) -> Bool { stat.isMain || true }", FR),
+("Q04_mainStatsHiddenWhenZero", EQ, "public static func shows(_ stat: HeroStat, milli: Int) -> Bool { stat.isMain || milli != 0 }", "public static func shows(_ stat: HeroStat, milli: Int) -> Bool { milli != 0 }", FR),
+("Q05_wrongSlotMapping", EQ, "Slot(slot: $0, gear: run.hero.gear[$0.rawValue])", "Slot(slot: $0, gear: run.hero.gear[GearSlot.weapon.rawValue])", FR),
+("Q06_maxHPNotScaled", EQ, "case .maxHP: return stats.maxHP * 1000", "case .maxHP: return stats.maxHP", FR),
+("Q07_defIsAtk", EQ, "case .def: return stats.defMilli", "case .def: return stats.atkMilli", FR),
+("Q08_percentWrongScale", EQ, "Double(milli) / 10, decimals: 1", "Double(milli) / 1000, decimals: 1", FR),
+("Q09_noSign", EQ, "let sign = signed && milli >= 0 ? \"+\" : \"\"", "let sign = \"\"", FR),
+("Q10_trailingZerosKept", EQ, "while text.hasSuffix(\"0\") { text.removeLast() }", "", FR),
+("Q11_regenAsPercent", EQ, "case .maxHP, .atk, .def, .regen: return .flat", "case .maxHP, .atk, .def: return .flat\n        case .regen: return .percent", FR),
+("Q12_screenWithoutEquipment", RS, "EquipmentView.isShown(in: run.phase) ?", "false ?", FR),
 ]
 
 args = sys.argv[1:]

@@ -13,7 +13,7 @@ struct TableView: View {
         VStack(spacing: 16) {
             BoardView(model: model, session: session, screen: screen)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            DiceTrayView(model: model, session: session, panel: screen.panel)
+            DiceTrayView(model: model, session: session, panel: screen.panel, equipment: screen.equipment)
                 .frame(maxWidth: 700)
                 .frame(height: 150)
         }
@@ -65,13 +65,16 @@ private struct TableBackground: View {
 }
 
 /// The dice tray in front of the board: a wooden box lined with red felt where the movement dice roll, and on its
-/// right the total and the buttons of the roll (begin, roll, confirm, the last Poort). The dice tumble while the
+/// right the total and the buttons of the roll (begin, roll, confirm, the last Poort). During a fight and its reward
+/// the felt makes way for the hero's equipment (F5-118). The dice tumble while the
 /// EventPlayer plays `movementRolled` (speed, Skip, Instant and Reduce Motion apply) and then rest on the engine's
 /// values. Presentation only: the engine has already rolled.
 struct DiceTrayView: View {
     let model: AppModel
     let session: GameSession
     let panel: RunPanel
+    /// The hero's equipment during a fight and its reward (F5-118); it takes the place of the felt.
+    let equipment: EquipmentView?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The last movement roll, so the dice keep lying in the tray after the move.
     @State private var lastDice: [Int] = []
@@ -90,7 +93,12 @@ struct DiceTrayView: View {
         let rolled = panel.preview?.dice ?? []
         let rolling = rolled.isEmpty ? nil : rollProgress
         HStack(spacing: 14) {
-            felt(dice: rolled.isEmpty ? lastDice : rolled, progress: rolling ?? 1, resting: rolled.isEmpty)
+            if let equipment {
+                EquipmentBar(model: model, session: session, equipment: equipment)
+                    .transition(.opacity)
+            } else {
+                felt(dice: rolled.isEmpty ? lastDice : rolled, progress: rolling ?? 1, resting: rolled.isEmpty)
+            }
             side(rolling: rolling != nil)
                 .frame(width: 190)
         }
