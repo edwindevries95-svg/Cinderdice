@@ -2,8 +2,8 @@ import SwiftUI
 import CinderCore
 import CinderSession
 
-/// The movement roll on the board (P2-4, F5-114): while the EventPlayer plays `movementRolled`, the dice tumble across
-/// the middle of the board and settle on the values the engine rolled. Presentation only: the engine has already
+/// The movement roll in the dice tray (P2-4, F5-114): while the EventPlayer plays `movementRolled`, the dice tumble
+/// across the felt and settle on the values the engine rolled. Presentation only: the engine has already
 /// rolled; the tumbling faces come from a fixed noise of the app, never from a stream of the game. The time comes from
 /// the EventPlayer, so the speed, Skip and Instant apply as to every other moment.
 struct RollingDiceView: View {
@@ -36,7 +36,7 @@ nonisolated struct RollingDiceRenderer {
     func draw(in context: inout GraphicsContext, size: CGSize) {
         guard !values.isEmpty else { return }
         let p = min(max(progress, 0), 1)
-        let edge = min(size.width, size.height) * 0.2
+        let edge = min(size.width * 0.2, size.height * 0.5)
         let count = values.count
         let gap = edge * 0.45
         let row = CGFloat(count) * edge + CGFloat(count - 1) * gap

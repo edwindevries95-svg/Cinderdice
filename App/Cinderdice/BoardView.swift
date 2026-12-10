@@ -2,34 +2,28 @@ import SwiftUI
 import CinderCore
 import CinderSession
 
-/// The square board (P2-4, F5-114): 24 tiles on the ring of a 7 × 7 grid (`RunScreen`, `BoardLayout`), the panel of the
-/// current phase in the empty middle. The board is drawn in code (the user's choice): a dark stone table in a bronze
-/// frame with rivets, a carved track in which the tiles lie as raised stone slabs, an engraved seal with an ember glow
-/// in the middle. Each kind of tile has an accent colour (gold, crimson, purple, blue; GAME_DESIGN §16). Holds no rules:
-/// what a tile shows comes from `RunScreen`.
+/// The board on the table (P2-4, F5-114; user decisions 2026-12-10): a physical board game seen from slightly above
+/// (tilted about 24°), a wooden frame with a bronze inlay, 24 parchment spaces on the ring of a 7 × 7 grid (`RunScreen`,
+/// `BoardLayout`) and the board's own art in the middle. The dice roll in the tray in front of the board
+/// (`DiceTrayView`), never on it. A choice of a tile (blessing, shop, reward, event, Eenentwintig, the fight until P2-5)
+/// lies as a card on the middle of the board, upright so it reads and clicks well. Holds no rules: what a space shows
+/// comes from `RunScreen`.
 struct BoardView: View {
     let model: AppModel
     let session: GameSession
     let screen: RunScreen
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// How far the movement roll has played (0…1) while the EventPlayer plays it; nil otherwise or with Reduce Motion.
-    private var rollProgress: Double? {
-        let player = session.player
-        guard !reduceMotion, let current = player.current, case .run(.movementRolled) = current.event else { return nil }
-        let total = player.duration(of: current.event)
-        guard total > .zero else { return nil }
-        let remaining = max(.zero, player.currentEnd - player.now)
-        return min(max(1 - remaining / total, 0), 1)
-    }
+    /// The tilt of the board, as of a board lying on a table in front of the player.
+    static let tilt = 24.0
 
     /// The centre of the knight: on the hero's tile, or between two tiles with a small hop while the walk plays.
-    private func heroPlace(cell: CGFloat) -> CGPoint? {
+    private func heroPlace(cell: CGFloat, inset: CGFloat) -> CGPoint? {
         let size = screen.tiles.count
         guard size > 0 else { return nil }
         func centre(_ index: Int) -> CGPoint? {
             guard let place = BoardLayout.cell(of: index, boardSize: size) else { return nil }
-            return CGPoint(x: (CGFloat(place.column) + 0.5) * cell, y: (CGFloat(place.row) + 0.5) * cell)
+            return CGPoint(x: inset + (CGFloat(place.column) + 0.5) * cell, y: inset + (CGFloat(place.row) + 0.5) * cell)
         }
         guard let step = session.player.heroStep(boardSize: size) else {
             return screen.tiles.first(where: \.isHero).flatMap { centre($0.index) }
@@ -41,66 +35,111 @@ struct BoardView: View {
         return CGPoint(x: from.x + (to.x - from.x) * eased, y: from.y + (to.y - from.y) * eased - hop)
     }
 
+    /// The panels that lie as a card on the board; roll, preview and begin are played at the dice tray.
+    static func isCard(_ kind: RunPanel.Kind) -> Bool {
+        switch kind {
+        case .begin, .roll, .preview, .waiting: return false
+        case .blessing, .crucible, .reward, .shop, .event, .twentyOne, .combat, .victory, .defeat: return true
+        }
+    }
+
     var body: some View {
         GeometryReader { proxy in
-            let size = min(proxy.size.width, proxy.size.height)
-            let side = max(screen.side, 3)
-            let cell = size / CGFloat(side)
-            let middle = max(cell * CGFloat(side - 2) - 28, 0)
-            ZStack(alignment: .topLeading) {
-                BoardSurface(side: side)
+            // The tilted board looks lower than it is wide; it stands on the bottom edge of this area.
+            let size = min(proxy.size.width * 0.96, proxy.size.height / 0.9)
+            let bottom = proxy.size.height - 6
+            let walking = !screen.tiles.isEmpty && session.player.heroStep(boardSize: screen.tiles.count) != nil
+            ZStack {
+                board(size: size)
                     .frame(width: size, height: size)
+                    .rotation3DEffect(.degrees(Self.tilt), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.45)
+                    .position(x: proxy.size.width / 2, y: bottom - size / 2)
 
-                if screen.tiles.isEmpty {
-                    // Before `beginRun` the board is not drawn yet: empty slabs mark where the tiles will lie.
-                    ForEach(0..<(side - 1) * 4, id: \.self) { index in
-                        if let place = BoardLayout.cell(of: index, boardSize: (side - 1) * 4) {
-                            EmptyTileView()
-                                .frame(width: cell - 6, height: cell - 6)
-                                .position(x: (CGFloat(place.column) + 0.5) * cell, y: (CGFloat(place.row) + 0.5) * cell)
-                        }
-                    }
-                }
-
-                ForEach(screen.tiles) { tile in
-                    TileView(tile: tile, name: session.contentName(tile.content))
-                        .frame(width: cell - 6, height: cell - 6)
-                        .position(x: (CGFloat(tile.column) + 0.5) * cell, y: (CGFloat(tile.row) + 0.5) * cell)
-                }
-
-                if let place = heroPlace(cell: cell) {
-                    // The knight stands on its tile, or hops along the walk the EventPlayer plays (UT-SCR-08).
-                    KnightToken(size: cell * 0.52)
-                        .position(x: place.x, y: place.y)
-                }
-
-                let rolling = rollProgress
-                let walking = !screen.tiles.isEmpty && session.player.heroStep(boardSize: screen.tiles.count) != nil
-                let rolled = screen.panel.preview?.dice ?? []
-                // Hidden while the dice roll, and while the knight walks: what the landing brings shows when it arrives.
-                let hidden = (rolling != nil && !rolled.isEmpty) || walking
-                RunPanelView(model: model, session: session, panel: screen.panel)
-                    .frame(width: middle, height: middle)
-                    .opacity(hidden ? 0 : 1)
-                    .allowsHitTesting(!hidden)
-                    .position(x: size / 2, y: size / 2)
-
-                if let rolling, !rolled.isEmpty {
-                    // The movement roll tumbles across the middle of the board; the panel returns when it has played.
-                    RollingDiceView(values: rolled, progress: rolling)
-                        .frame(width: middle, height: middle)
-                        .position(x: size / 2, y: size / 2)
+                if Self.isCard(screen.panel.kind) {
+                    // The card waits until the knight has arrived: what the landing brings shows when it is there.
+                    RunPanelView(model: model, session: session, panel: screen.panel)
+                        .frame(width: size * 0.64, height: size * 0.62)
+                        .opacity(walking ? 0 : 1)
+                        .allowsHitTesting(!walking)
+                        .position(x: proxy.size.width / 2, y: bottom - size * 0.46)
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
             }
-            .frame(width: size, height: size)
-            .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: Self.isCard(screen.panel.kind))
+        }
+    }
+
+    /// The flat board, before it is tilted: frame, surface, art, spaces and the knight.
+    private func board(size: CGFloat) -> some View {
+        let frame = size * 0.035
+        let inner = size - 2 * frame
+        let side = max(screen.side, 3)
+        let cell = inner / CGFloat(side)
+        return ZStack(alignment: .topLeading) {
+            BoardFrame()
+            BoardSurface(side: side, title: model.text(.appTitle))
+                .frame(width: inner, height: inner)
+                .offset(x: frame, y: frame)
+
+            if screen.tiles.isEmpty {
+                // Before `beginRun` the board is not drawn yet: empty spaces mark where the tiles will lie.
+                ForEach(0..<(side - 1) * 4, id: \.self) { index in
+                    if let place = BoardLayout.cell(of: index, boardSize: (side - 1) * 4) {
+                        EmptyTileView()
+                            .frame(width: cell - 6, height: cell - 6)
+                            .position(x: frame + (CGFloat(place.column) + 0.5) * cell, y: frame + (CGFloat(place.row) + 0.5) * cell)
+                    }
+                }
+            }
+
+            ForEach(screen.tiles) { tile in
+                TileView(tile: tile, name: session.contentName(tile.content))
+                    .frame(width: cell - 6, height: cell - 6)
+                    .position(x: frame + (CGFloat(tile.column) + 0.5) * cell, y: frame + (CGFloat(tile.row) + 0.5) * cell)
+            }
+
+            if let place = heroPlace(cell: cell, inset: frame) {
+                // The knight stands on its space, or hops along the walk the EventPlayer plays (UT-SCR-08).
+                KnightToken(size: cell * 0.6)
+                    .position(x: place.x, y: place.y - cell * 0.12)
+            }
         }
     }
 }
 
-/// The stone table under the tiles; the seal in the middle glows slowly (still with Reduce Motion).
+/// The wooden frame of the board with its bronze inlay and the board's thickness under it.
+private struct BoardFrame: View {
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        ZStack {
+            // The edge of the board seen from the front: its thickness on the table.
+            shape.fill(Color(red: 0x0C / 255, green: 0x07 / 255, blue: 0x04 / 255))
+                .offset(y: 12)
+                .shadow(color: .black.opacity(0.85), radius: 26, y: 18)
+            shape.fill(LinearGradient(colors: [Self.woodLight, Self.wood, Self.woodLight.opacity(0.9)],
+                                      startPoint: .topLeading, endPoint: .bottomTrailing))
+            shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.18), .clear, Color.black.opacity(0.6)],
+                                              startPoint: .top, endPoint: .bottom), lineWidth: 2)
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .strokeBorder(Theme.bronze, lineWidth: 2)
+                .padding(9)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(Self.gold.opacity(0.8), lineWidth: 1)
+                .padding(11)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private static let wood = Color(red: 0x2A / 255, green: 0x1A / 255, blue: 0x10 / 255)
+    private static let woodLight = Color(red: 0x4A / 255, green: 0x2F / 255, blue: 0x1C / 255)
+    private static let gold = Color(red: 0xD9 / 255, green: 0xA4 / 255, blue: 0x41 / 255)
+}
+
+/// The printed surface of the board: dark leather with a faint grain and, in the middle, the board's art (an engraved
+/// seal with an ember glow and the game's name). The glow breathes slowly (still with Reduce Motion).
 private struct BoardSurface: View {
     let side: Int
+    let title: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -110,6 +149,20 @@ private struct BoardSurface: View {
                 BoardSurfaceRenderer(side: side, time: time).draw(in: &context, size: size)
             }
         }
+        .overlay {
+            Text(title.uppercased())
+                .font(.system(size: 30, weight: .semibold, design: .serif))
+                .tracking(6)
+                .foregroundStyle(LinearGradient(colors: [Color(red: 0xF0 / 255, green: 0xC8 / 255, blue: 0x70 / 255),
+                                                         Color(red: 0xB0 / 255, green: 0x7A / 255, blue: 0x2E / 255)],
+                                                startPoint: .top, endPoint: .bottom))
+                .shadow(color: .black.opacity(0.9), radius: 1, y: 2)
+                .shadow(color: Theme.emberHot.opacity(0.5), radius: 14)
+                .minimumScaleFactor(0.4)
+                .lineLimit(1)
+                .padding(.horizontal, 120)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .accessibilityHidden(true)
     }
 }
@@ -119,63 +172,40 @@ nonisolated struct BoardSurfaceRenderer {
     let side: Int
     let time: Double
 
-    private static let stone = Color(red: 0x1C / 255, green: 0x19 / 255, blue: 0x18 / 255)
-    private static let stoneDark = Color(red: 0x0E / 255, green: 0x0C / 255, blue: 0x0B / 255)
+    private static let leather = Color(red: 0x3B / 255, green: 0x2A / 255, blue: 0x1F / 255)
+    private static let leatherDark = Color(red: 0x1A / 255, green: 0x12 / 255, blue: 0x0D / 255)
     private static let gold = Color(red: 0xD9 / 255, green: 0xA4 / 255, blue: 0x41 / 255)
 
     func draw(in context: inout GraphicsContext, size: CGSize) {
         let w = size.width
-        let cell = w / CGFloat(max(side, 1))
         let whole = CGRect(origin: .zero, size: size)
-        let table = Path(roundedRect: whole, cornerRadius: 16)
-
-        // The stone table with a faint speckle, as of old slate.
-        context.fill(table, with: .linearGradient(Gradient(colors: [Self.stone, Self.stoneDark]), startPoint: .zero,
-                                                  endPoint: CGPoint(x: w, y: w)))
-        for index in 0..<900 {
+        let centre = CGPoint(x: w / 2, y: size.height / 2)
+        context.fill(Path(whole), with: .radialGradient(Gradient(colors: [Self.leather, Self.leatherDark]), center: centre,
+                                                         startRadius: 0, endRadius: w * 0.75))
+        // A faint grain, as of printed leather.
+        for index in 0..<700 {
             let i = Double(index)
-            let x = CGFloat(Self.noise(i + 0.11)) * w, y = CGFloat(Self.noise(i + 0.57)) * w
-            let r = 0.4 + 1.2 * CGFloat(Self.noise(i + 0.83))
-            let light = Self.noise(i + 0.29) > 0.5
+            let x = CGFloat(Self.noise(i + 0.11)) * w, y = CGFloat(Self.noise(i + 0.57)) * size.height
+            let r = 0.4 + 1.0 * CGFloat(Self.noise(i + 0.83))
+            let light = Self.noise(i + 0.29) > 0.6
             context.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)),
-                         with: .color((light ? Color.white : Color.black).opacity(light ? 0.035 : 0.25)))
+                         with: .color((light ? Color.white : Color.black).opacity(light ? 0.03 : 0.18)))
         }
-
-        // The carved track: a sunken band under the ring of tiles.
-        var track = Path()
-        track.addRoundedRect(in: whole.insetBy(dx: 4, dy: 4), cornerSize: CGSize(width: 12, height: 12))
-        track.addRect(whole.insetBy(dx: cell - 2, dy: cell - 2))
-        context.fill(track, with: .color(.black.opacity(0.38)), style: FillStyle(eoFill: true))
-        context.stroke(Path(whole.insetBy(dx: cell - 2, dy: cell - 2)), with: .color(Self.gold.opacity(0.25)), lineWidth: 1)
-        context.stroke(Path(whole.insetBy(dx: cell + 3, dy: cell + 3)), with: .color(.black.opacity(0.6)), lineWidth: 3)
-
-        drawSeal(in: context, center: CGPoint(x: w / 2, y: w / 2), radius: cell * CGFloat(side - 2) / 2 - 6)
-
-        // The bronze frame with rivets.
-        context.stroke(table, with: .linearGradient(Gradient(colors: [Self.gold.opacity(0.8), Theme.bronze, Self.gold.opacity(0.5)]),
-                                                    startPoint: .zero, endPoint: CGPoint(x: w, y: w)), lineWidth: 3)
-        context.stroke(Path(roundedRect: whole.insetBy(dx: 5, dy: 5), cornerRadius: 12), with: .color(Theme.bronze.opacity(0.4)),
-                       lineWidth: 1)
-        let rivets = max(side * 2, 2)
-        for k in 0...rivets {
-            let t = CGFloat(k) / CGFloat(rivets) * (w - 24) + 12
-            for p in [CGPoint(x: t, y: 2.5), CGPoint(x: t, y: w - 2.5), CGPoint(x: 2.5, y: t), CGPoint(x: w - 2.5, y: t)] {
-                context.fill(Path(ellipseIn: CGRect(x: p.x - 2, y: p.y - 2, width: 4, height: 4)),
-                             with: .radialGradient(Gradient(colors: [Self.gold, Theme.bronze.opacity(0.6)]), center: p,
-                                                   startRadius: 0, endRadius: 2))
-            }
-        }
+        let cell = w / CGFloat(max(side, 1))
+        drawSeal(in: context, center: centre, radius: cell * CGFloat(side - 2) / 2 - 8)
+        // A thin gold line along the inner edge of the ring of spaces.
+        context.stroke(Path(roundedRect: whole.insetBy(dx: cell + 2, dy: cell + 2), cornerRadius: 4),
+                       with: .color(Self.gold.opacity(0.35)), lineWidth: 1)
     }
 
-    /// The seal in the middle: an ember glow, three engraved rings with rune ticks and a six-pointed star (the die's six
-    /// faces). Mostly under the panel; its edge shows around it.
+    /// The board's art: an ember glow, engraved rings with rune ticks and a six-pointed star (the die's six faces).
     private func drawSeal(in context: GraphicsContext, center: CGPoint, radius: CGFloat) {
+        guard radius > 0 else { return }
         let pulse = 0.75 + 0.25 * sin(time * 2 * .pi / 6)
-        context.fill(Path(ellipseIn: CGRect(x: center.x - radius * 1.1, y: center.y - radius * 1.1, width: radius * 2.2,
-                                            height: radius * 2.2)),
-                     with: .radialGradient(Gradient(colors: [Theme.emberHot.opacity(0.22 * pulse), Theme.glow.opacity(0.25), .clear]),
-                                           center: center, startRadius: 0, endRadius: radius * 1.1))
-        for (factor, opacity) in [(1.0, 0.45), (0.93, 0.25), (0.62, 0.3)] as [(CGFloat, Double)] {
+        context.fill(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
+                     with: .radialGradient(Gradient(colors: [Theme.emberHot.opacity(0.3 * pulse), Theme.glow.opacity(0.35), .clear]),
+                                           center: center, startRadius: 0, endRadius: radius))
+        for (factor, opacity) in [(0.92, 0.5), (0.84, 0.25)] as [(CGFloat, Double)] {
             let r = radius * factor
             context.stroke(Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r)),
                            with: .color(Self.gold.opacity(opacity)), lineWidth: 1.2)
@@ -183,7 +213,7 @@ nonisolated struct BoardSurfaceRenderer {
         var ticks = Path()
         for k in 0..<72 {
             let angle = Double(k) / 72 * 2 * .pi
-            let inner = radius * (k % 6 == 0 ? 0.88 : 0.91), outer = radius * 0.97
+            let inner = radius * (k % 6 == 0 ? 0.86 : 0.88), outer = radius * 0.91
             ticks.move(to: CGPoint(x: center.x + CGFloat(cos(angle)) * inner, y: center.y + CGFloat(sin(angle)) * inner))
             ticks.addLine(to: CGPoint(x: center.x + CGFloat(cos(angle)) * outer, y: center.y + CGFloat(sin(angle)) * outer))
         }
@@ -192,11 +222,11 @@ nonisolated struct BoardSurfaceRenderer {
             var triangle = Path()
             for k in 0..<3 {
                 let angle = offset - .pi / 2 + Double(k) * 2 * .pi / 3
-                let p = CGPoint(x: center.x + CGFloat(cos(angle)) * radius * 0.86, y: center.y + CGFloat(sin(angle)) * radius * 0.86)
+                let p = CGPoint(x: center.x + CGFloat(cos(angle)) * radius * 0.8, y: center.y + CGFloat(sin(angle)) * radius * 0.8)
                 if k == 0 { triangle.move(to: p) } else { triangle.addLine(to: p) }
             }
             triangle.closeSubpath()
-            context.stroke(triangle, with: .color(Theme.ember.opacity(0.22 * pulse)), lineWidth: 1.2)
+            context.stroke(triangle, with: .color(Theme.ember.opacity(0.2 * pulse)), lineWidth: 1.2)
         }
     }
 
@@ -206,75 +236,68 @@ nonisolated struct BoardSurfaceRenderer {
     }
 }
 
-/// The place of a tile before the board is drawn: a dim, empty slab in the track.
+/// The place of a space before the board is drawn: a faint, empty outline printed on the board.
 private struct EmptyTileView: View {
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
-        shape.fill(Color(white: 0.11).opacity(0.8))
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        shape.fill(Color(red: 0xEF / 255, green: 0xE1 / 255, blue: 0xC6 / 255).opacity(0.12))
             .overlay {
-                shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
+                shape.strokeBorder(Color(red: 0xD9 / 255, green: 0xA4 / 255, blue: 0x41 / 255).opacity(0.3), lineWidth: 1)
             }
             .accessibilityHidden(true)
     }
 }
 
-/// One tile: a raised stone slab with an accent of its kind, an icon, the name and the markers (hero, landing, path,
-/// beacon, shadow). Corner tiles carry a glowing rune circle.
+/// One space of the board: a parchment card printed on the board, with a band and an icon in the colour of its kind
+/// and its name; the corners are gilded. The landing space glows, the path is tinted; beacon and shadow markers sit in
+/// the top-left corner.
 private struct TileView: View {
     let tile: BoardTile
     let name: String
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         let accent = Self.accent(tile.content)
         ZStack {
-            shape.fill(LinearGradient(colors: [Color(white: tile.isCorner ? 0.2 : 0.17), Color(white: 0.08)],
+            shape.fill(LinearGradient(colors: tile.isCorner ? [Self.gilt, Self.giltDark] : [Self.parchment, Self.parchmentDark],
                                       startPoint: .topLeading, endPoint: .bottomTrailing))
-            shape.fill(RadialGradient(colors: [accent.opacity(tile.isCorner ? 0.3 : 0.16), .clear], center: .center,
-                                      startRadius: 0, endRadius: 46))
             if tile.isLanding {
-                shape.fill(Theme.emberHot.opacity(0.32))
+                shape.fill(Theme.emberHot.opacity(0.28))
             } else if tile.isOnPath {
-                shape.fill(Theme.ember.opacity(0.12))
+                shape.fill(Theme.ember.opacity(0.16))
             }
-            if tile.isCorner {
-                Circle()
-                    .strokeBorder(accent.opacity(0.55), lineWidth: 1)
-                    .padding(7)
-            }
-            VStack(spacing: 3) {
+            VStack(spacing: 2) {
                 Image(systemName: Self.symbol(tile.content))
-                    .font(.system(size: tile.isCorner ? 20 : 16, weight: .semibold))
+                    .font(.system(size: tile.isCorner ? 24 : 19, weight: .bold))
                     .foregroundStyle(accent)
-                    .shadow(color: accent.opacity(0.6), radius: 4)
+                    .shadow(color: .white.opacity(0.35), radius: 0, y: 1)
+                    .frame(maxHeight: .infinity)
                 Text(name)
-                    .font(.system(size: 9.5, weight: .semibold, design: .serif))
-                    .foregroundStyle(Theme.ash)
+                    .font(.system(size: 9.5, weight: .bold, design: .serif))
+                    .foregroundStyle(Self.ink)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.65)
             }
-            .padding(5)
+            .padding(.top, 10)
+            .padding([.horizontal, .bottom], 4)
             markers
         }
-        .overlay {
-            // A light top-left edge and a dark bottom-right edge: the slab stands up from the track.
-            shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.16), Color.black.opacity(0.7)],
-                                              startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
+        .overlay(alignment: .top) {
+            // The coloured band of the kind of space.
+            UnevenRoundedRectangle(topLeadingRadius: 6, topTrailingRadius: 6, style: .continuous)
+                .fill(accent)
+                .frame(height: 6)
         }
         .overlay {
             if tile.isLanding {
-                shape.strokeBorder(Theme.ember, lineWidth: 2)
+                shape.strokeBorder(Theme.emberHot, lineWidth: 3)
+                    .shadow(color: Theme.emberHot, radius: 8)
             } else {
-                Rectangle()
-                    .fill(accent.opacity(0.7))
-                    .frame(height: 2)
-                    .padding(.horizontal, 10)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .padding(.top, 3)
+                shape.strokeBorder(Color.black.opacity(0.35), lineWidth: 1)
             }
         }
-        .shadow(color: .black.opacity(0.7), radius: 3, x: 1, y: 2)
+        .shadow(color: .black.opacity(0.55), radius: 2, x: 0, y: 2)
         .help(name)
         .accessibilityElement(children: .combine)
     }
@@ -282,7 +305,7 @@ private struct TileView: View {
     private var markers: some View {
         HStack(spacing: 2) {
             if tile.hasBeacon {
-                Image(systemName: "flame.fill").foregroundStyle(Theme.ember)
+                Image(systemName: "flame.fill").foregroundStyle(Self.ember)
             }
             if tile.hasShadow {
                 Image(systemName: "moon.fill").foregroundStyle(Self.purple)
@@ -293,10 +316,18 @@ private struct TileView: View {
         .padding(5)
     }
 
-    private static let gold = Color(red: 0xD9 / 255, green: 0xA4 / 255, blue: 0x41 / 255)
-    private static let crimson = Color(red: 0xC0 / 255, green: 0x3A / 255, blue: 0x3A / 255)
-    private static let purple = Color(red: 0x9B / 255, green: 0x6B / 255, blue: 0xD0 / 255)
-    private static let blue = Color(red: 0x5A / 255, green: 0x9B / 255, blue: 0xD5 / 255)
+    // Printed colours, dark enough to read on parchment.
+    private static let gold = Color(red: 0xB0 / 255, green: 0x7A / 255, blue: 0x1E / 255)
+    private static let crimson = Color(red: 0xA8 / 255, green: 0x26 / 255, blue: 0x26 / 255)
+    private static let purple = Color(red: 0x6E / 255, green: 0x3F / 255, blue: 0xA8 / 255)
+    private static let blue = Color(red: 0x2E / 255, green: 0x66 / 255, blue: 0xA8 / 255)
+    private static let ember = Color(red: 0xC2 / 255, green: 0x55 / 255, blue: 0x1A / 255)
+    private static let ash = Color(red: 0x6B / 255, green: 0x5E / 255, blue: 0x4E / 255)
+    private static let parchment = Color(red: 0xEF / 255, green: 0xE1 / 255, blue: 0xC6 / 255)
+    private static let parchmentDark = Color(red: 0xCD / 255, green: 0xB8 / 255, blue: 0x94 / 255)
+    private static let gilt = Color(red: 0xF3 / 255, green: 0xD9 / 255, blue: 0xA2 / 255)
+    private static let giltDark = Color(red: 0xC9 / 255, green: 0x9A / 255, blue: 0x55 / 255)
+    private static let ink = Color(red: 0x2A / 255, green: 0x1A / 255, blue: 0x10 / 255)
 
     /// The accent of a kind of tile: gold for blessings and good fortune, crimson for fights, purple for doom and
     /// shadow, blue for the games of chance, ember for trade and the forge; ash for a quiet tile.
@@ -306,8 +337,8 @@ private struct TileView: View {
         case "tile.duel_ring", "tile.blood_path", "tile.elite_camp": return crimson
         case "tile.doom", "tile.boss_shadow": return purple
         case "tile.gamblers_crypt", "tile.fortune_wheel", "tile.builder_field": return blue
-        case "tile.shop", "tile.night_market", "tile.crucible": return Theme.ember
-        default: return Theme.ash.opacity(0.8)
+        case "tile.shop", "tile.night_market", "tile.crucible": return ember
+        default: return ash
         }
     }
 
@@ -334,7 +365,6 @@ private struct TileView: View {
     }
 }
 
-/// The hero's pawn: an ember with a slow pulsing glow (still with Reduce Motion).
 /// The hero on the board: a bronze medallion with the knight of the user's own start art (F5-114). It breathes with
 /// an ember glow (still with Reduce Motion); while walking it hops from tile to tile.
 private struct KnightToken: View {

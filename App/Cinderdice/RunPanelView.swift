@@ -2,7 +2,7 @@ import SwiftUI
 import CinderCore
 import CinderSession
 
-/// The panel in the middle of the board (P2-4, F5-114): the title of the phase, what it is about, the offers, the dice
+/// The card on the board (P2-4, F5-114): the title of the phase, what it is about, the offers, the dice
 /// with their operations, Eenentwintig, and the remaining actions. Every button performs one action of
 /// `legalActions()` (UX-02); an offer that cannot be taken shows no button. Holds no rules.
 struct RunPanelView: View {

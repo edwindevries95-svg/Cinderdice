@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.71
+# CINDERDICE — Technische Architectuur v1.72
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -36,7 +36,7 @@ Cinderdice/
 ├─ App/                                    # macOS SwiftUI-app (presentatie, §10); alleen schermen, geen regels (F5-109 T-2)
 │  ├─ Cinderdice.xcodeproj                 # project.xcproj (JSON, Xcode 27); bundle-ID nl.cinderdice.app, macOS 14, Swift 6, App Sandbox zonder netwerk
 │  └─ Cinderdice/                          # gesynchroniseerde map (T-3)
-│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift · CampView.swift · SettingsPanel.swift · Theme.swift · EmberDie.swift · ArtBackdrop.swift · BoardView.swift · RunPanelView.swift · RollingDice.swift · Assets.xcassets/StartKnight, CampKnight, KnightToken (P2-3, P2-4; RunView tijdelijk tot P2-4)
+│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift · CampView.swift · SettingsPanel.swift · Theme.swift · EmberDie.swift · ArtBackdrop.swift · BoardView.swift · RunPanelView.swift · RollingDice.swift · DiceTray.swift · Assets.xcassets/StartKnight, CampKnight, KnightToken (P2-3, P2-4; RunView tijdelijk tot P2-4)
 │     ├─ Screens/ · Components/ · Rendering/ (SpriteKit-deeltjes) · Audio/ · Theme/
 │     └─ Assets, fonts, audio; de app-teksten staan in CinderSession (F5-108 S-1)
 ├─ Packages/CinderCore/
@@ -964,8 +964,9 @@ ander pad muteert `ProfileState` tijdens een run.
   bestaande run, S-3) en Settings (`SettingsPanel`, ook vanuit de run); `RunView` (P2-4, F5-114) toont de HUD-balk, het bord (`BoardView`, raster 7 × 7, in code getekend: stenen tafel, looprand, platen met accentkleur, zegel) met in het midden het paneel van de fase (`RunPanelView`) en rechts het log via de
   `EventPlayer` (snelheid, overslaan; `EventPlayerDriver` met `ContinuousClock` zolang het scherm zichtbaar is) en
   "opnieuw opslaan" na `SaveFailed` (S-4). Schermteksten via `UIKey`/`UITexts` (`loc/ui`), meldingen via `UIMessages`.
-  Animatie op het bord, alleen beeld en getimed door de `EventPlayer`: de bewegingsworp rolt over het midden
-  (`RollingDice`), en de held (een medaillon uit de eigen ridder-art, `KnightToken`) loopt vakje voor vakje mee met de
+  Het bord ligt als spelbord licht schuin op een tafel (`TableView`, `BoardView`); de keuzes van een vakje liggen als
+  kaart op het bord; vóór het bord staat de dobbelbak (`DiceTrayView`) met Begin, Roll en Bevestigen. Animatie, alleen
+  beeld en getimed door de `EventPlayer`: de bewegingsworp rolt in de dobbelbak (`RollingDice`), en de held (een medaillon uit de eigen ridder-art, `KnightToken`) loopt vakje voor vakje mee met de
   bewegingsevents (`EventPlayer.heroStep`, UT-SCR-08); zolang dat speelt is het paneel verborgen.
 - **P2 (app-skelet):** plan in [docs/P2_PLAN.md](docs/P2_PLAN.md). Functionele schermen zonder art; een run stopt
   tot stap 5.9 bij de laatste Poort.
@@ -1047,6 +1048,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.72 | F5-114 (8): bord op tafel, `DiceTray.swift` (`TableView`, `DiceTrayView`), keuzes als kaart (§2, §10) |
 | v1.71 | F5-114: bewegingsworp en lopende held op het bord (`RollingDice`, `HeroWalk.swift`, `KnightToken`); `RunScreen.swift` in de bestandslijst (§2, §10) |
 | v1.70 | F5-114: bordscherm (`RunScreen` in CinderSession, `BoardView`, `RunPanelView`), alleen-lezende winkelprijzen in `ShopPrices.swift` (§2, §10) |
 | v1.69 | F5-113: kampvuur-afbeelding als achtergrond van het kamp, `ArtBackdrop.swift` (`PortraitBackdrop`, `CornerOrnaments`) gedeeld door start en kamp (§2, §10) |

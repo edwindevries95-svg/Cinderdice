@@ -2,8 +2,8 @@ import SwiftUI
 import CinderCore
 import CinderSession
 
-/// The run screen (P2-4, F5-114): the HUD bar at the top, the square board with the panel of the current phase in its
-/// middle, and the event log on the right, played by the EventPlayer (speed, skip). The fight keeps its buttons in the
+/// The run screen (P2-4, F5-114): the HUD bar at the top, the table with the board and the dice tray in front of it
+/// (`TableView`), and the event log on the right, played by the EventPlayer (speed, skip). The fight keeps its buttons in the
 /// panel and its lines in the log until the combat screen of P2-5. Holds no gameplay rules: what it shows comes from
 /// `RunScreen`, every button is one legal action (UX-02).
 struct RunView: View {
@@ -18,16 +18,15 @@ struct RunView: View {
             HStack(spacing: 0) {
                 Group {
                     if let screen {
-                        BoardView(model: model, session: session, screen: screen)
+                        TableView(model: model, session: session, screen: screen)
                     } else {
                         Text(model.text(.startNoRun))
                             .foregroundStyle(Theme.ash)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
-                .padding(20)
                 log
-                    .frame(width: 330)
+                    .frame(width: 300)
             }
         }
         .background(EmberBackground())
