@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.69
+# CINDERDICE — Technische Architectuur v1.70
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -36,7 +36,7 @@ Cinderdice/
 ├─ App/                                    # macOS SwiftUI-app (presentatie, §10); alleen schermen, geen regels (F5-109 T-2)
 │  ├─ Cinderdice.xcodeproj                 # project.xcproj (JSON, Xcode 27); bundle-ID nl.cinderdice.app, macOS 14, Swift 6, App Sandbox zonder netwerk
 │  └─ Cinderdice/                          # gesynchroniseerde map (T-3)
-│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift · CampView.swift · SettingsPanel.swift · Theme.swift · EmberDie.swift · ArtBackdrop.swift · Assets.xcassets/StartKnight, CampKnight (P2-3; RunView tijdelijk tot P2-4)
+│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift · CampView.swift · SettingsPanel.swift · Theme.swift · EmberDie.swift · ArtBackdrop.swift · BoardView.swift · RunPanelView.swift · Assets.xcassets/StartKnight, CampKnight (P2-3, P2-4; RunView tijdelijk tot P2-4)
 │     ├─ Screens/ · Components/ · Rendering/ (SpriteKit-deeltjes) · Audio/ · Theme/
 │     └─ Assets, fonts, audio; de app-teksten staan in CinderSession (F5-108 S-1)
 ├─ Packages/CinderCore/
@@ -959,7 +959,7 @@ ander pad muteert `ProfileState` tijdens een run.
   gloed, mist en hoekornamenten, en daarvoor de getekende gouden dobbelsteen `EmberDieView` uit `EmberDie.swift`; F5-110, F5-112) is altijd Engels en heeft één knop, Enter, naar het kamp; `CampView`
   (F5-111, F5-113; de kampvuur-afbeelding `CampKnight` met vuurgloed en vonken, via `PortraitBackdrop` zoals het
   startscherm) toont als schildjes de vergrendelde onderdelen van Fase 7, de stand van de run, Doorgaan, Nieuwe run (met bevestiging bij een
-  bestaande run, S-3) en Settings (`SettingsPanel`, ook vanuit de run); `RunView` (tijdelijk, tot het bord en de HUD van P2-4) toont de legale acties als knoppen, het log via de
+  bestaande run, S-3) en Settings (`SettingsPanel`, ook vanuit de run); `RunView` (P2-4, F5-114) toont de HUD-balk, het bord (`BoardView`, raster 7 × 7, in code getekend: stenen tafel, looprand, platen met accentkleur, zegel) met in het midden het paneel van de fase (`RunPanelView`) en rechts het log via de
   `EventPlayer` (snelheid, overslaan; `EventPlayerDriver` met `ContinuousClock` zolang het scherm zichtbaar is) en
   "opnieuw opslaan" na `SaveFailed` (S-4). Schermteksten via `UIKey`/`UITexts` (`loc/ui`), meldingen via `UIMessages`.
 - **P2 (app-skelet):** plan in [docs/P2_PLAN.md](docs/P2_PLAN.md). Functionele schermen zonder art; een run stopt
@@ -1042,6 +1042,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.70 | F5-114: bordscherm (`RunScreen` in CinderSession, `BoardView`, `RunPanelView`), alleen-lezende winkelprijzen in `ShopPrices.swift` (§2, §10) |
 | v1.69 | F5-113: kampvuur-afbeelding als achtergrond van het kamp, `ArtBackdrop.swift` (`PortraitBackdrop`, `CornerOrnaments`) gedeeld door start en kamp (§2, §10) |
 | v1.68 | F5-112: ridder-afbeelding als achtergrond van het startscherm, `EmberDieView`, `KnightScene.swift` vervalt (§2, §10) |
 | v1.67 | F5-111: kamp tussen startscherm en run, `CampView.swift`, `SettingsPanel.swift` (§2, §10) |

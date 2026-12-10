@@ -1,0 +1,233 @@
+import Foundation
+import XCTest
+@testable import CinderCore
+@testable import CinderSession
+
+/// The board screen (P2-4, F5-114): UT-BRD-01..06. The screen only reads the run; these tests hold it against the
+/// engine itself: the layout of the square board, the movement preview against `confirmMovement`, the HUD against the
+/// run, the shop prices against the gold a purchase takes, the panel's buttons against `legalActions()`, and that
+/// reading the screen changes nothing.
+final class RunScreenTests: SessionTestCase, @unchecked Sendable {
+
+    /// Plays runs of profile core with both policies and calls `visit` in every state before the next action.
+    private func walk(_ w: SessionWorld, seeds: ClosedRange<UInt64> = 1...12, steps: Int = 260,
+                      _ visit: (RunManager, [GameAction]) throws -> Void) throws {
+        for policy in SessionPolicy.allCases {
+            for seed in seeds {
+                var manager = try reference(w, try factoryRun(w, seed: seed))
+                for step in 0..<steps {
+                    let legal = manager.legalActions()
+                    try visit(manager, legal)
+                    guard let action = policy.pick(legal, step: step) else { break }
+                    _ = try manager.apply(action)
+                }
+            }
+        }
+    }
+
+    // UT-BRD-01: the 24 tiles lie on the ring of a 7 × 7 grid, each in its own cell; the corners are 0, 6, 12, 18 in the
+    // corners of the grid (de Poort bottom left); consecutive tiles (23 → 0 too) are neighbours.
+    func test_UT_BRD_01_theBoardIsASquareRing() throws {
+        let size = 24
+        XCTAssertEqual(BoardLayout.side(boardSize: size), 7)
+        var cells = Set<[Int]>()
+        for index in 0..<size {
+            let cell = try XCTUnwrap(BoardLayout.cell(of: index, boardSize: size))
+            XCTAssertTrue(cell.row == 0 || cell.row == 6 || cell.column == 0 || cell.column == 6, "tile \(index) is on the ring")
+            XCTAssertTrue((0...6).contains(cell.row) && (0...6).contains(cell.column))
+            cells.insert([cell.row, cell.column])
+            let next = try XCTUnwrap(BoardLayout.cell(of: (index + 1) % size, boardSize: size))
+            XCTAssertEqual(abs(next.row - cell.row) + abs(next.column - cell.column), 1, "tile \(index) and the next are neighbours")
+        }
+        XCTAssertEqual(cells.count, size, "every tile has its own cell")
+        let corners = [0, 6, 12, 18].map { BoardLayout.cell(of: $0, boardSize: size).map { [$0.row, $0.column] } }
+        XCTAssertEqual(corners, [[6, 0], [0, 0], [0, 6], [6, 6]])
+        XCTAssertEqual((0..<size).filter { BoardLayout.isCorner($0, boardSize: size) }, [0, 6, 12, 18])
+        XCTAssertNil(BoardLayout.cell(of: 24, boardSize: size))
+        XCTAssertNil(BoardLayout.cell(of: -1, boardSize: size))
+        XCTAssertNil(BoardLayout.cell(of: 0, boardSize: 22), "no square board of 22 tiles")
+
+        let w = try world()
+        var manager = try reference(w, try factoryRun(w, seed: 3))
+        _ = try manager.apply(.beginRun)
+        let screen = RunScreen(run: manager.run, legal: manager.legalActions(), database: w.db, balance: w.balance)
+        XCTAssertEqual(screen.tiles.map(\.index), Array(0..<size))
+        XCTAssertEqual(screen.tiles.map(\.content), manager.run.board.tiles)
+        XCTAssertEqual(screen.tiles.filter(\.isHero).map(\.index), [manager.run.board.position])
+        XCTAssertEqual(screen.tiles.filter(\.isShop).map(\.index), [try XCTUnwrap(manager.run.board.shopIndex)])
+        XCTAssertEqual(screen.tiles.filter(\.isCorner).map(\.content), BoardGenerator.cornerTiles)
+        XCTAssertEqual(screen.side, 7)
+    }
+
+    // UT-BRD-02: the preview shows what `confirmMovement` walks: the same landing tile and floor, every tile entered,
+    // the dice that count for movement; only the landing tile is marked as such, the tiles before it as path.
+    func test_UT_BRD_02_thePreviewIsTheMoveTheEngineMakes() throws {
+        let w = try world()
+        var previews = 0, floorsCompleted = 0
+        try walk(w) { manager, legal in
+            guard manager.run.phase == .movementPreview else { return }
+            let screen = RunScreen(run: manager.run, legal: legal, database: w.db, balance: w.balance)
+            let preview = try XCTUnwrap(screen.panel.preview)
+            XCTAssertEqual(screen.panel.kind, .preview)
+            let roll = try XCTUnwrap(manager.run.pendingMove).roll
+            XCTAssertEqual(preview.total, roll.movementTotal)
+            XCTAssertEqual(preview.dice.reduce(0, +), roll.movementTotal)
+            XCTAssertEqual(preview.path.last, preview.landing)
+            XCTAssertEqual(screen.tiles.filter(\.isLanding).map(\.index), [preview.landing])
+            XCTAssertEqual(Set(screen.tiles.filter(\.isOnPath).map(\.index)), Set(preview.path.dropLast()).subtracting([preview.landing]))
+            guard legal.contains(.confirmMovement) else {
+                XCTAssertTrue(preview.reachesFinalGate, "without confirm only at the last Poort")
+                return
+            }
+            XCTAssertEqual(preview.path.count, roll.movementTotal, "one tile per step")
+            var copy = manager
+            let events = try copy.apply(.confirmMovement)
+            let walked = events.compactMap { event -> MovementEvent? in
+                if case .movement(let move) = event { return move }
+                return nil
+            }
+            let entered = walked.compactMap { event -> Int? in
+                switch event {
+                case .passed(let i), .landed(let i): return i
+                default: return nil
+                }
+            }
+            XCTAssertEqual(entered, preview.path)
+            XCTAssertEqual(walked.contains { if case .completedFloor = $0 { return true } else { return false } },
+                           preview.completesFloor)
+            if case .landed(let index) = walked.last { XCTAssertEqual(index, preview.landing) } else { XCTFail("no landing") }
+            previews += 1
+            if preview.completesFloor { floorsCompleted += 1 }
+        }
+        XCTAssertGreaterThan(previews, 50)
+        XCTAssertGreaterThan(floorsCompleted, 0, "a preview over de Poort was checked")
+    }
+
+    // UT-BRD-03: the HUD shows the run's own values; max HP is the hero's frozen stat of the engine.
+    func test_UT_BRD_03_theHUDShowsTheRun() throws {
+        let w = try world()
+        var seen = 0
+        try walk(w, seeds: 1...4) { manager, legal in
+            let run = manager.run
+            let hud = RunScreen(run: run, legal: legal, database: w.db, balance: w.balance).hud
+            XCTAssertEqual(hud.hp, run.hero.hp)
+            XCTAssertEqual(hud.maxHP, StatModifierStack(database: w.db, balance: w.balance).hero(run).combatStats.maxHP)
+            XCTAssertGreaterThanOrEqual(hud.maxHP, 1)
+            XCTAssertEqual(hud.gold, run.hero.gold)
+            XCTAssertEqual(hud.potions, run.hero.potionCharges)
+            XCTAssertEqual(hud.potionCapacity, run.hero.potionCapacity)
+            XCTAssertEqual(hud.engravingTokens, run.hero.engravingTokens)
+            XCTAssertEqual(hud.engravingTokensMax, w.balance.caps.engravingTokensMax)
+            XCTAssertEqual(hud.floor, run.floor)
+            XCTAssertEqual(hud.floors, w.balance.structure.floorsPerStage)
+            XCTAssertEqual(hud.rowDice, run.hero.dice.filter { $0.location.area == .row }.count)
+            XCTAssertEqual(hud.combatSlots, run.hero.combatSlots)
+            seen += 1
+        }
+        XCTAssertGreaterThan(seen, 100)
+    }
+
+    // UT-BRD-04: every price the shop shows is the gold the purchase takes (F5-114); a sold or empty slot shows none.
+    func test_UT_BRD_04_shopPricesAreWhatAPurchaseCosts() throws {
+        let w = try world()
+        var checked: Set<String> = []
+        try walk(w, seeds: 1...20, steps: 320) { manager, legal in
+            guard manager.run.phase == .shop, let shop = manager.run.pendingShop else { return }
+            let panel = RunScreen(run: manager.run, legal: legal, database: w.db, balance: w.balance).panel
+            XCTAssertEqual(panel.kind, .shop)
+            for (i, slot) in shop.dice.enumerated() where slot.sold || slot.die == nil { XCTAssertNil(shop.dieSlotPrice(i)) }
+            for (i, slot) in shop.gear.enumerated() where slot.sold { XCTAssertNil(shop.gearSlotPrice(i)) }
+            if !shop.potion || shop.potionSold { XCTAssertNil(shop.potionChargePrice) }
+            if shop.kind == .nightMarket { XCTAssertNil(shop.nextRerollPrice) }
+            for action in legal {
+                let shown: Int?
+                let name: String
+                switch action {
+                case .buyDie(let i): shown = shop.dieSlotPrice(i); name = "die"
+                case .buyGear(let i): shown = shop.gearSlotPrice(i); name = "gear"
+                case .buyPotion: shown = shop.potionChargePrice; name = "potion"
+                case .rerollShop: shown = shop.nextRerollPrice; name = "reroll"
+                case .buyEngraving(let die, _):
+                    let instance = try XCTUnwrap(manager.run.hero.dice.first { $0.iid == die })
+                    shown = shop.engravingPrice(existingEngravings: instance.engravings.reduce(0, +))
+                    XCTAssertEqual(panel.dice.first { $0.iid == die }?.engravingPrice, shown)
+                    name = "engraving"
+                default: continue
+                }
+                XCTAssertTrue(panel.offers.contains { $0.action == action } || panel.dice.contains { $0.actions.contains(action) },
+                              "a purchase is shown with its item: \(action)")
+                var copy = manager
+                _ = try copy.apply(action)
+                XCTAssertEqual(shown, manager.run.hero.gold - copy.run.hero.gold, "\(action)")
+                if let offer = panel.offers.first(where: { $0.action == action }) { XCTAssertEqual(offer.price, shown) }
+                checked.insert(name)
+            }
+        }
+        XCTAssertEqual(checked, ["die", "gear", "potion", "reroll", "engraving"], "every kind of price was checked")
+    }
+
+    // UT-BRD-05: the panel offers exactly the legal actions, each once, and its kind follows the phase; every kind of
+    // panel of a playable run is met.
+    func test_UT_BRD_05_everyButtonIsALegalAction() throws {
+        let w = try world()
+        var kinds: Set<RunPanel.Kind> = []
+        try walk(w, seeds: 1...20, steps: 320) { manager, legal in
+            let panel = RunScreen(run: manager.run, legal: legal, database: w.db, balance: w.balance).panel
+            XCTAssertEqual(panel.allActions.count, Set(panel.allActions).count, "no action twice")
+            XCTAssertEqual(Set(panel.allActions), Set(legal), "\(manager.run.phase)")
+            XCTAssertEqual(panel.allActions.count, legal.count)
+            for offer in panel.offers where offer.sold { XCTAssertNil(offer.action, "a sold item cannot be bought") }
+            let expected: [RunPhase: [RunPanel.Kind]] = [
+                .awaitingRoll: [.begin, .roll], .movementPreview: [.preview], .choice: [.blessing, .crucible],
+                .reward: [.reward], .shop: [.shop], .event: [.event], .minigame: [.twentyOne], .combat: [.combat],
+                .victory: [.victory], .defeat: [.defeat],
+            ]
+            XCTAssertTrue(expected[manager.run.phase]?.contains(panel.kind) ?? false, "\(manager.run.phase) → \(panel.kind)")
+            if panel.kind == .twentyOne {
+                let info = try XCTUnwrap(panel.twentyOne)
+                XCTAssertEqual(info.total, info.draws.reduce(0, +))
+                XCTAssertEqual(info.target, 21)
+            }
+            kinds.insert(panel.kind)
+        }
+        let playable: Set<RunPanel.Kind> = [.begin, .roll, .preview, .blessing, .crucible, .reward, .shop, .event, .twentyOne,
+                                            .combat]
+        XCTAssertEqual(kinds.intersection(playable), playable, "missing: \(playable.subtracting(kinds))")
+
+        // Each kind of panel has its own title.
+        XCTAssertEqual(Set(RunPanel.Kind.allCases.map(\.title)).count, RunPanel.Kind.allCases.count)
+
+        // Without legal actions (a save to retry, S-4) the panel offers nothing.
+        var manager = try reference(w, try factoryRun(w, seed: 5))
+        _ = try manager.apply(.beginRun)
+        let blocked = RunScreen(run: manager.run, legal: [], database: w.db, balance: w.balance).panel
+        XCTAssertEqual(blocked.kind, .waiting)
+        XCTAssertTrue(blocked.allActions.isEmpty)
+    }
+
+    // UT-BRD-06: reading the screen changes nothing: the session's run, its legal actions and the save stay as they were;
+    // the screen of a resumed session is the same screen.
+    @MainActor
+    func test_UT_BRD_06_readingTheScreenChangesNothing() async throws {
+        let w = try world()
+        let store = saves("brd06")
+        let session = session(w, store)
+        try session.startNewRun(seed: RunSeed(9), runID: Self.runID)
+        for step in 0..<60 {
+            guard let action = SessionPolicy.mixed.pick(session.legalActions, step: step) else { break }
+            session.perform(action)
+        }
+        let run = try XCTUnwrap(session.run)
+        let legal = session.legalActions
+        let saved = try bytes(store)
+        let screen = try XCTUnwrap(session.screen)
+        _ = session.screen
+        XCTAssertEqual(session.run, run)
+        XCTAssertEqual(session.legalActions, legal)
+        XCTAssertEqual(try bytes(store), saved)
+
+        let resumed = self.session(w, try copy(store, as: "brd06b"))
+        XCTAssertTrue(resumed.resume())
+        XCTAssertEqual(resumed.screen, screen)
+    }
+}
