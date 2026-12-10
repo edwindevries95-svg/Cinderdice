@@ -95,7 +95,8 @@ struct BoardView: View {
                         .opacity(walking ? 0 : 1)
                         .allowsHitTesting(!walking)
                         .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-                        .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.92, anchor: .bottom)),
+                        // #51: the card rises out of the board's stone, from lying flat to upright.
+                        .transition(.asymmetric(insertion: .modifier(active: RiseFromStone(lift: 0), identity: RiseFromStone(lift: 1)),
                                                 removal: .opacity))
                 }
 
@@ -104,6 +105,13 @@ struct BoardView: View {
                     FortuneWheelView(face: fortune.face, line: fortune.line, progress: reduceMotion ? 1 : fortune.progress,
                                      diameter: size * 0.34)
                         .position(x: proxy.size.width / 2, y: bottom - size * 0.58)
+                        .allowsHitTesting(false)
+                }
+
+                if let flight = itemFlight {
+                    // #51: a gear piece, stone or potion just taken flies from the card to the HUD or the equipment bar.
+                    FlyingItem(item: flight.item, progress: flight.progress)
+                        .position(FlyingItem.point(progress: flight.progress, toHUD: flight.toHUD, in: proxy.size))
                         .allowsHitTesting(false)
                 }
 
@@ -201,6 +209,18 @@ struct BoardView: View {
         guard let playing, case .run(let event) = playing.event, case .fortuneWheel(let face, _) = event else { return nil }
         let line = session.lines(for: event).map { session.text($0) }.joined(separator: " ")
         return (face, line, playing.progress)
+    }
+
+    /// #51: the item a reward or shop choice hands over while the EventPlayer plays it: gear and stones fly down to the
+    /// equipment bar and the tray, a potion up to the HUD. Nil with Reduce Motion: the item is simply where it belongs.
+    private var itemFlight: (item: FlyingItem.Item, toHUD: Bool, progress: Double)? {
+        guard !reduceMotion, let playing, case .run(let event) = playing.event else { return nil }
+        switch event {
+        case .gearEquipped(let slot, _, _), .gearPurchased(let slot, _, _, _): return (.gear(slot), false, playing.progress)
+        case .dieTaken(let id, _), .diePurchased(let id, _, _): return (.die(id), false, playing.progress)
+        case .potionPurchased: return (.potion, true, playing.progress)
+        default: return nil
+        }
     }
 
     /// The floor the EventPlayer is announcing and how far it has played; nil otherwise.
@@ -720,6 +740,70 @@ nonisolated private struct PawnBody: Shape {
 
 /// The banner of a new floor (P2-4 §2.5): an obsidian ribbon with gold rules and the floor in engraved gold. Fades in,
 /// holds and fades out over the event's `progress` (0…1); 0.5 shows it fully (Reduce Motion).
+/// #51: a card that rises out of the stone: at `lift` 0 it lies flat on the board, below its place and unseen; at 1 it
+/// stands upright where it belongs.
+private struct RiseFromStone: ViewModifier {
+    let lift: Double
+
+    func body(content: Content) -> some View {
+        content
+            .rotation3DEffect(.degrees(72 * (1 - lift)), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.5)
+            .offset(y: 90 * (1 - lift))
+            .opacity(lift)
+    }
+}
+
+/// #51: the item a choice hands over, on its way from the card (the middle of the board area) to the HUD above or to
+/// the equipment bar and tray below; it shrinks on the way and fades in the last part. Art only.
+private struct FlyingItem: View {
+    enum Item { case gear(GearSlot), die(ContentID), potion }
+    let item: Item
+    let progress: Double
+
+    /// Where the item is at `progress`: eased, on a slight arc, leaving the area at the top or the bottom edge.
+    static func point(progress: Double, toHUD: Bool, in size: CGSize) -> CGPoint {
+        let t = progress * progress * (3 - 2 * progress)
+        let start = CGPoint(x: size.width / 2, y: size.height / 2)
+        let end = CGPoint(x: size.width / 2 + (toHUD ? 0.18 : -0.12) * size.width, y: toHUD ? -24 : size.height + 24)
+        let arc = sin(t * .pi) * size.width * 0.06
+        return CGPoint(x: start.x + (end.x - start.x) * t + arc, y: start.y + (end.y - start.y) * t)
+    }
+
+    var body: some View {
+        let fade = progress < 0.85 ? 1 : max(0, (1 - progress) / 0.15)
+        Group {
+            switch item {
+            case .gear(let slot):
+                GlyphView(glyph: glyph(slot), color: Theme.goldHighlight, weight: 1.9)
+                    .frame(width: 26, height: 26)
+                    .padding(7)
+                    .background(Circle().fill(Theme.obsidian).overlay(Circle().strokeBorder(Theme.gold, lineWidth: 1.2)))
+            case .die(let id):
+                DieView(kind: id, value: nil)
+                    .frame(width: 38, height: 38)
+            case .potion:
+                GlyphView(glyph: .flask, color: Theme.heal, weight: 1.9)
+                    .frame(width: 26, height: 26)
+                    .padding(7)
+                    .background(Circle().fill(Theme.obsidian))
+            }
+        }
+        .shadow(color: Theme.emberHot.opacity(0.7), radius: 10)
+        .scaleEffect(1 - 0.4 * progress)
+        .opacity(fade)
+        .accessibilityHidden(true)
+    }
+
+    private func glyph(_ slot: GearSlot) -> Glyph {
+        switch slot {
+        case .weapon: return .weapon
+        case .shield: return .shield
+        case .gloves: return .glove
+        case .boots: return .boot
+        }
+    }
+}
+
 private struct FloorBanner: View {
     let text: String
     let progress: Double
