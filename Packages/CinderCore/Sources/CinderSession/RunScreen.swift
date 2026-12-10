@@ -205,6 +205,34 @@ public struct RunPanel: Equatable, Sendable {
     }
 }
 
+/// What lasts in the run (F5-119): the blessings, the curses with the floors they still last, the hero's statuses and
+/// the dice of the Slagrij in slot order. Read-only; the side panel and the tray show it.
+public struct RunEffectsView: Equatable, Sendable {
+    public struct Curse: Equatable, Sendable {
+        public let modifier: ContentID
+        public let floorsLeft: Int
+    }
+    public struct Status: Equatable, Sendable {
+        /// The status id as the engine stores it ("scorch", "curse_slow" …).
+        public let status: String
+        public let stacks: Int
+    }
+    public let blessings: [ContentID]
+    public let curses: [Curse]
+    public let statuses: [Status]
+    /// The kind of the die in each Slagrij slot, by slot index; empty slots are left out.
+    public let rowDice: [ContentID]
+
+    public init(run: RunState) {
+        blessings = run.hero.blessings
+        curses = (run.curses ?? []).map { Curse(modifier: $0.modifier, floorsLeft: $0.floorsLeft) }
+        statuses = run.hero.statuses.map { Status(status: $0.status, stacks: $0.stacks) }
+        rowDice = run.hero.dice.filter { $0.location.area == .row }.sorted { $0.location.index < $1.location.index }.map(\.defID)
+    }
+
+    public var isEmpty: Bool { blessings.isEmpty && curses.isEmpty && statuses.isEmpty }
+}
+
 /// The whole board screen of one state.
 public struct RunScreen: Equatable, Sendable {
     /// The tiles of the board; empty before `beginRun` draws the board.
@@ -216,6 +244,8 @@ public struct RunScreen: Equatable, Sendable {
     public let panel: RunPanel
     /// The equipment and stats, during a fight and its reward (F5-118); nil otherwise.
     public let equipment: EquipmentView?
+    /// The lasting effects of the run and the dice of the Slagrij, for the side panel and the tray (F5-119).
+    public let effects: RunEffectsView
 
     /// Reads the screen of `run` with the legal actions `legal` (the session's, so none while a save is missing).
     public init(run: RunState, legal: [GameAction], database: ContentDatabase, balance: BalanceConfig) {
@@ -234,6 +264,7 @@ public struct RunScreen: Equatable, Sendable {
         hud = Self.hud(run, database: database, balance: balance)
         panel = Self.panel(run, legal: legal, preview: preview, database: database, balance: balance)
         equipment = EquipmentView.isShown(in: run.phase) ? EquipmentView(run: run, database: database, balance: balance) : nil
+        effects = RunEffectsView(run: run)
     }
 
     // MARK: Preview

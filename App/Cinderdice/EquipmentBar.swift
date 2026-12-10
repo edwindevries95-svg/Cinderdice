@@ -25,7 +25,7 @@ struct EquipmentBar: View {
 
     private func plate(_ slot: EquipmentView.Slot) -> some View {
         let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
-        let tint = slot.gear.map { Self.color(of: $0.rarity) } ?? Theme.bronze.opacity(0.4)
+        let tint = slot.gear.map { Self.color(of: $0.rarity) } ?? Theme.brass.opacity(0.45)
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 GlyphView(glyph: Self.glyph(of: slot.slot), color: tint, weight: 2)
@@ -91,7 +91,7 @@ struct EquipmentBar: View {
                         .foregroundStyle(Theme.ash.opacity(0.6))
                     Text(stat.stat.format(stat.milli, signed: false))
                         .font(.system(size: 11, weight: .bold, design: .serif))
-                        .foregroundStyle(stat.stat.isMain ? Theme.ember : Theme.ash)
+                        .foregroundStyle(stat.stat.isMain ? Theme.goldHighlight : Theme.ash)
                 }
                 .fixedSize()
             }
@@ -101,7 +101,7 @@ struct EquipmentBar: View {
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, minHeight: 22)
         .background(Capsule().fill(Color.black.opacity(0.35)))
-        .overlay(Capsule().strokeBorder(Theme.bronze.opacity(0.45), lineWidth: 1))
+        .overlay(Capsule().strokeBorder(Theme.gold.opacity(0.45), lineWidth: 1))
     }
 
     // MARK: Style
@@ -134,6 +134,6 @@ struct EquipmentBar: View {
         }
     }
 
-    private static let plateLight = Color(red: 0x2A / 255, green: 0x1C / 255, blue: 0x13 / 255)
-    private static let plateDark = Color(red: 0x15 / 255, green: 0x0D / 255, blue: 0x09 / 255)
+    private static let plateLight = Theme.stone
+    private static let plateDark = Theme.obsidian
 }

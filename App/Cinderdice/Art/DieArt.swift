@@ -63,7 +63,8 @@ nonisolated struct DieRenderer {
     /// A texture that replaces the drawn material (`art_die_<kind>`), resolved by the view.
     var texture: Image? = nil
 
-    func draw(in context: GraphicsContext, edge: CGFloat, value: Int, glow: Double = 0, state: DieState = .normal) {
+    /// `value` nil draws the bare die (the Slagrij at rest, where no face is rolled).
+    func draw(in context: GraphicsContext, edge: CGFloat, value: Int?, glow: Double = 0, state: DieState = .normal) {
         var c = context
         if state == .disabled { c.opacity = 0.38 }
         let body = CGRect(x: -edge / 2, y: -edge / 2, width: edge, height: edge)
@@ -92,7 +93,7 @@ nonisolated struct DieRenderer {
                     cornerRadius: radius * 0.8), with: .color(.white.opacity(0.13)))
         c.stroke(shape, with: .color(state == .selected ? Theme.goldHighlight : Color.black.opacity(0.55)),
                  lineWidth: state == .selected ? max(2, edge * 0.05) : max(0.8, edge * 0.02))
-        drawValue(in: c, edge: edge, value: value)
+        if let value { drawValue(in: c, edge: edge, value: value) }
     }
 
     private func drawFeature(in context: GraphicsContext, body: CGRect, shape: Path, edge: CGFloat) {
@@ -211,7 +212,8 @@ nonisolated struct DieRenderer {
 /// One resting die as a view (panels, the Slagrij, the arena): its kind's material and the engine's value.
 struct DieView: View {
     let kind: ContentID?
-    let value: Int
+    /// The engine's value; nil shows the bare die.
+    let value: Int?
     var state: DieState = .normal
     var glow: Double = 0
 
@@ -225,6 +227,6 @@ struct DieView: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(value)"))
+        .accessibilityLabel(Text(verbatim: value.map { "\($0)" } ?? ""))
     }
 }

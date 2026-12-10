@@ -12,8 +12,9 @@ struct BoardView: View {
     let model: AppModel
     let session: GameSession
     let screen: RunScreen
+    /// The tile under the pointer; the side panel's Tile tab shows it too (F5-119).
+    @Binding var hovered: Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var hovered: Int?
 
     /// The tilt of the board, as of a board lying on a table in front of the player.
     static let tilt = 24.0

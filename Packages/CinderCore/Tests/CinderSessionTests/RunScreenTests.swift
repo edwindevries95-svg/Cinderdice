@@ -3,7 +3,7 @@ import XCTest
 @testable import CinderCore
 @testable import CinderSession
 
-/// The board screen (P2-4, F5-114, F5-116, F5-118, F5-119): UT-SCR-01..13. The screen only reads the run; these tests hold it against the
+/// The board screen (P2-4, F5-114, F5-116, F5-118, F5-119): UT-SCR-01..14. The screen only reads the run; these tests hold it against the
 /// engine itself: the layout of the square board, the movement preview against `confirmMovement`, the HUD against the
 /// run, the shop prices against the gold a purchase takes, the panel's buttons against `legalActions()`, and that
 /// reading the screen changes nothing.
@@ -519,5 +519,29 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
             previews += 1
         }
         XCTAssertGreaterThan(previews, 50)
+    }
+
+    // UT-SCR-14: the effects of the screen are those of the run: blessings and curses as the run holds them, the hero's
+    // statuses, and the Slagrij dice by slot (F5-119).
+    func test_UT_SCR_14_theEffectsAreThoseOfTheRun() throws {
+        let w = try world()
+        var blessed = 0, rows = 0
+        try walk(w) { manager, legal in
+            let run = manager.run
+            let effects = RunScreen(run: run, legal: legal, database: w.db, balance: w.balance).effects
+            XCTAssertEqual(effects.blessings, run.hero.blessings)
+            XCTAssertEqual(effects.curses.map(\.modifier), (run.curses ?? []).map(\.modifier))
+            XCTAssertEqual(effects.curses.map(\.floorsLeft), (run.curses ?? []).map(\.floorsLeft))
+            XCTAssertEqual(effects.statuses.map(\.status), run.hero.statuses.map(\.status))
+            XCTAssertEqual(effects.statuses.map(\.stacks), run.hero.statuses.map(\.stacks))
+            var slots: [Int: ContentID] = [:]
+            for die in run.hero.dice where die.location.area == .row { slots[die.location.index] = die.defID }
+            XCTAssertEqual(effects.rowDice, slots.keys.sorted().compactMap { slots[$0] })
+            XCTAssertEqual(effects.rowDice.count, run.hero.dice.filter { $0.location.area == .row }.count)
+            if !effects.blessings.isEmpty { blessed += 1 }
+            if !effects.rowDice.isEmpty { rows += 1 }
+        }
+        XCTAssertGreaterThan(blessed, 0)
+        XCTAssertGreaterThan(rows, 0)
     }
 }

@@ -8,14 +8,16 @@ struct TableView: View {
     let model: AppModel
     let session: GameSession
     let screen: RunScreen
+    @Binding var pointed: Int?
 
     var body: some View {
-        VStack(spacing: 16) {
-            BoardView(model: model, session: session, screen: screen)
+        VStack(spacing: 14) {
+            BoardView(model: model, session: session, screen: screen, hovered: $pointed)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            DiceTrayView(model: model, session: session, panel: screen.panel, equipment: screen.equipment)
-                .frame(maxWidth: 700)
-                .frame(height: 150)
+            DiceTrayView(model: model, session: session, panel: screen.panel, equipment: screen.equipment,
+                         row: screen.effects.rowDice, slots: screen.hud.combatSlots)
+                .frame(maxWidth: 720)
+                .frame(height: screen.equipment == nil ? 186 : 150)
         }
         .padding(.horizontal, 24)
         .padding(.top, 14)
@@ -24,43 +26,42 @@ struct TableView: View {
     }
 }
 
-/// The wooden table: long grain, a warm pool of lamplight on the board and dark edges.
+/// The table (F5-119): dark basalt with a fine grain, the warm light of the brazier falling on the board, and the
+/// room falling away into black at the edges.
 private struct TableBackground: View {
     var body: some View {
         Canvas { context, size in
-            let whole = CGRect(origin: .zero, size: size)
-            context.fill(Path(whole), with: .linearGradient(Gradient(colors: [Self.woodTop, Self.woodBottom]),
-                                                            startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-            // The grain: thin, slightly wavering lines across the table.
-            for index in 0..<120 {
-                let i = Double(index)
-                let y = CGFloat(Self.noise(i + 0.31)) * size.height
-                var line = Path()
-                line.move(to: CGPoint(x: 0, y: y))
-                let wave = CGFloat(Self.noise(i + 0.77) * 6 - 3)
-                line.addCurve(to: CGPoint(x: size.width, y: y + wave),
-                              control1: CGPoint(x: size.width * 0.33, y: y - wave * 2),
-                              control2: CGPoint(x: size.width * 0.66, y: y + wave * 2))
-                let dark = Self.noise(i + 0.13) > 0.35
-                context.stroke(line, with: .color((dark ? Color.black : Color(red: 1, green: 0.8, blue: 0.6))
-                    .opacity(dark ? 0.22 : 0.03)), lineWidth: dark ? 1.4 : 0.8)
-            }
-            // The lamp above the board, and the dark edges of the room.
-            let lamp = CGPoint(x: size.width / 2, y: size.height * 0.4)
-            context.fill(Path(whole), with: .radialGradient(Gradient(colors: [Color(red: 1, green: 0.66, blue: 0.35).opacity(0.16), .clear]),
-                                                            center: lamp, startRadius: 0, endRadius: max(size.width, size.height) * 0.55))
-            context.fill(Path(whole), with: .radialGradient(Gradient(colors: [.clear, .clear, Color.black.opacity(0.75)]),
-                                                            center: lamp, startRadius: 0, endRadius: max(size.width, size.height) * 0.8))
+            TableRenderer().draw(in: &context, size: size)
         }
         .accessibilityHidden(true)
     }
+}
 
-    private static let woodTop = Color(red: 0x24 / 255, green: 0x16 / 255, blue: 0x0E / 255)
-    private static let woodBottom = Color(red: 0x16 / 255, green: 0x0D / 255, blue: 0x08 / 255)
-
-    private static func noise(_ value: Double) -> Double {
-        let x = sin(value * 12.9898 + 78.233) * 43758.5453
-        return x - x.rounded(.down)
+nonisolated struct TableRenderer {
+    func draw(in context: inout GraphicsContext, size: CGSize) {
+        let whole = CGRect(origin: .zero, size: size)
+        context.fill(Path(whole), with: .linearGradient(Gradient(colors: [Theme.anthracite, Theme.obsidian]),
+                                                        startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+        // The basalt: faint light and dark flecks, and a few long hairline veins.
+        StoneGrainRenderer(opacity: 0.05).draw(in: &context, size: size)
+        for index in 0..<14 {
+            let i = Double(index)
+            let y = CGFloat(StoneGrainRenderer.noise(i * 7.31 + 0.4)) * size.height
+            var vein = Path()
+            vein.move(to: CGPoint(x: -10, y: y))
+            let wave = CGFloat(StoneGrainRenderer.noise(i * 3.7 + 1.1) * 40 - 20)
+            vein.addCurve(to: CGPoint(x: size.width + 10, y: y + wave * 1.5),
+                          control1: CGPoint(x: size.width * 0.3, y: y - wave * 2),
+                          control2: CGPoint(x: size.width * 0.7, y: y + wave * 2))
+            context.stroke(vein, with: .color(Color.white.opacity(0.018)), lineWidth: 0.7)
+        }
+        // The brazier's light on the board, and the dark of the room.
+        let lamp = CGPoint(x: size.width / 2, y: size.height * 0.4)
+        let reach = max(size.width, size.height)
+        context.fill(Path(whole), with: .radialGradient(Gradient(colors: [Theme.emberHot.opacity(0.10), .clear]),
+                                                        center: lamp, startRadius: 0, endRadius: reach * 0.5))
+        context.fill(Path(whole), with: .radialGradient(Gradient(colors: [.clear, .clear, Color.black.opacity(0.8)]),
+                                                        center: lamp, startRadius: 0, endRadius: reach * 0.8))
     }
 }
 
@@ -75,6 +76,9 @@ struct DiceTrayView: View {
     let panel: RunPanel
     /// The hero's equipment during a fight and its reward (F5-118); it takes the place of the felt.
     let equipment: EquipmentView?
+    /// The kinds of the Slagrij dice in slot order and the slots the hero has, for the read-only strap under the felt.
+    let row: [ContentID]
+    let slots: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The last movement roll, so the dice keep lying in the tray after the move.
     @State private var lastDice: [Int] = []
@@ -98,8 +102,12 @@ struct DiceTrayView: View {
                 EquipmentBar(model: model, session: session, equipment: equipment)
                     .transition(.opacity)
             } else {
-                felt(dice: rolled.isEmpty ? lastDice : rolled, kinds: rolled.isEmpty ? lastKinds : panel.preview?.diceIDs,
-                     progress: rolling ?? 1, resting: rolled.isEmpty)
+                VStack(spacing: 8) {
+                    felt(dice: rolled.isEmpty ? lastDice : rolled, kinds: rolled.isEmpty ? lastKinds : panel.preview?.diceIDs,
+                         progress: rolling ?? 1, resting: rolled.isEmpty)
+                    SlagrijStrap(model: model, session: session, row: row, slots: slots)
+                        .frame(height: 30)
+                }
             }
             side(rolling: rolling != nil)
                 .frame(width: 190)
@@ -205,26 +213,62 @@ struct DiceTrayView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// The wooden box of the tray, with its shadow on the table.
+    /// The box of the tray (F5-119): obsidian with a weathered gold rim and a brass inner line, its shadow on the table.
     private var box: some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-        return shape
-            .fill(LinearGradient(colors: [Self.boxLight, Self.boxDark], startPoint: .top, endPoint: .bottom))
-            .overlay {
-                shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.16), Color.black.opacity(0.6)],
-                                                  startPoint: .top, endPoint: .bottom), lineWidth: 1.5)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(Theme.bronze.opacity(0.55), lineWidth: 1)
-                    .padding(5)
-            }
-            .shadow(color: .black.opacity(0.85), radius: 22, y: 14)
+        ObsidianPanel(cornerRadius: 18)
     }
 
-    private static let felt = Color(red: 0x4A / 255, green: 0x10 / 255, blue: 0x12 / 255)
-    private static let feltLight = Color(red: 0x5E / 255, green: 0x1A / 255, blue: 0x1A / 255)
-    private static let feltDark = Color(red: 0x25 / 255, green: 0x07 / 255, blue: 0x08 / 255)
-    private static let boxLight = Color(red: 0x5A / 255, green: 0x3A / 255, blue: 0x22 / 255)
-    private static let boxDark = Color(red: 0x2E / 255, green: 0x1D / 255, blue: 0x11 / 255)
+    // The felt: deep oxblood, darker towards the rim.
+    private static let felt = Color(red: 0x3A / 255, green: 0x0E / 255, blue: 0x10 / 255)
+    private static let feltLight = Color(red: 0x4C / 255, green: 0x16 / 255, blue: 0x16 / 255)
+    private static let feltDark = Color(red: 0x18 / 255, green: 0x05 / 255, blue: 0x06 / 255)
+}
+
+/// The Slagrij under the felt (P2-4 §3, F5-119): a leather strap with one sunk slot per active slot, each holding the
+/// die of that slot in its own material. Read-only until the Slagrij can be arranged (P2-6a); no face is shown, since
+/// the row is not rolled here.
+private struct SlagrijStrap: View {
+    let model: AppModel
+    let session: GameSession
+    let row: [ContentID]
+    let slots: Int
+
+    var body: some View {
+        let shape = Capsule(style: .continuous)
+        HStack(spacing: 8) {
+            EngravedTitle(text: model.text(.hudRow), size: 11, color: Theme.gold)
+                .padding(.leading, 12)
+            HStack(spacing: 6) {
+                ForEach(0..<max(slots, row.count), id: \.self) { index in
+                    slot(index < row.count ? row[index] : nil)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxHeight: .infinity)
+        .background {
+            shape.fill(LinearGradient(colors: [Theme.leather, Theme.leatherDark], startPoint: .top, endPoint: .bottom))
+                .overlay {
+                    shape.inset(by: 3)
+                        .stroke(Theme.brass.opacity(0.5), style: StrokeStyle(lineWidth: 0.8, dash: [3, 3]))
+                }
+                .overlay { shape.strokeBorder(Color.black.opacity(0.6), lineWidth: 1) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(model.text(.hudRow)): "
+            + row.map { session.contentName($0) }.joined(separator: ", ")))
+    }
+
+    private func slot(_ kind: ContentID?) -> some View {
+        ZStack {
+            Circle().fill(Color.black.opacity(0.55))
+                .overlay { Circle().strokeBorder(Theme.goldDeep.opacity(0.7), lineWidth: 0.8) }
+            if let kind {
+                DieView(kind: kind, value: nil)
+                    .padding(2)
+                    .help(session.contentName(kind))
+            }
+        }
+        .frame(width: 26, height: 26)
+    }
 }
