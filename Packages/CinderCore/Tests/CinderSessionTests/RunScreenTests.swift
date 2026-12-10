@@ -3,7 +3,7 @@ import XCTest
 @testable import CinderCore
 @testable import CinderSession
 
-/// The board screen (P2-4, F5-114, F5-116, F5-118): UT-SCR-01..11. The screen only reads the run; these tests hold it against the
+/// The board screen (P2-4, F5-114, F5-116, F5-118, F5-119): UT-SCR-01..12. The screen only reads the run; these tests hold it against the
 /// engine itself: the layout of the square board, the movement preview against `confirmMovement`, the HUD against the
 /// run, the shop prices against the gold a purchase takes, the panel's buttons against `legalActions()`, and that
 /// reading the screen changes nothing.
@@ -459,5 +459,48 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
         XCTAssertEqual(HeroStat.allCases.map(\.unit), [.flat, .flat, .flat, .multiplier, .percent, .multiplier, .percent,
                                                       .percent, .percent, .flat, .percent, .percent])
         XCTAssertEqual(Set(HeroStat.allCases.map(\.label)).count, HeroStat.allCases.count, "every stat has its own label")
+    }
+
+    // UT-SCR-12: the Ember Circle (F5-119): the tiles lie evenly on the circle, De Poort at the bottom, the corners on the
+    // compass points, clockwise on screen (the left side first); a step over De Poort runs on clockwise. A tile is passed
+    // exactly when it lies between De Poort and the hero on this floor, never De Poort itself.
+    func test_UT_SCR_12_theEmberCircleAndThePassedTiles() throws {
+        let count = 24, step = 2 * Double.pi / 24
+        let angles = (0..<count).map { BoardRing.angle(of: $0, count: count) }
+        XCTAssertEqual(angles[0], .pi / 2, accuracy: 1e-9, "De Poort at the bottom")
+        XCTAssertEqual(angles[6], .pi, accuracy: 1e-9, "the left compass point")
+        XCTAssertEqual(angles[12], 3 * .pi / 2, accuracy: 1e-9, "the top")
+        XCTAssertEqual(angles[18], 2 * .pi, accuracy: 1e-9, "the right")
+        for index in 1..<count { XCTAssertEqual(angles[index] - angles[index - 1], step, accuracy: 1e-9) }
+        // Clockwise on screen (y down): the first step from the bottom goes to the left.
+        let first = BoardRing.point(angle: angles[1], radius: 1, centre: (0, 0))
+        XCTAssertLessThan(first.x, 0)
+        XCTAssertGreaterThan(first.y, 0)
+        XCTAssertEqual(BoardRing.angle(of: count, count: count), angles[0], accuracy: 1e-9)
+        XCTAssertEqual(BoardRing.angle(of: -1, count: count), angles[23], accuracy: 1e-9)
+        // A step: from its start to its end, half-way in between; over De Poort it runs on clockwise.
+        XCTAssertEqual(BoardRing.angle(from: 3, to: 4, progress: 0, count: count), angles[3], accuracy: 1e-9)
+        XCTAssertEqual(BoardRing.angle(from: 3, to: 4, progress: 1, count: count), angles[4], accuracy: 1e-9)
+        XCTAssertEqual(BoardRing.angle(from: 3, to: 4, progress: 0.5, count: count), angles[3] + step / 2, accuracy: 1e-9)
+        XCTAssertEqual(BoardRing.angle(from: 23, to: 0, progress: 0.5, count: count), angles[23] + step / 2, accuracy: 1e-9)
+        XCTAssertEqual(BoardRing.angle(from: 5, to: 5, progress: 0.7, count: count), angles[5], accuracy: 1e-9)
+        // Passed tiles, also against every state of real runs.
+        XCTAssertEqual((0..<count).filter { BoardTile.isPassed($0, hero: 5) }, [1, 2, 3, 4])
+        XCTAssertEqual((0..<count).filter { BoardTile.isPassed($0, hero: 0) }, [])
+        XCTAssertEqual((0..<count).filter { BoardTile.isPassed($0, hero: 1) }, [])
+        let w = try world()
+        var seen = 0, passed = 0
+        try walk(w, seeds: 1...6) { manager, legal in
+            let screen = RunScreen(run: manager.run, legal: legal, database: w.db, balance: w.balance)
+            let hero = manager.run.board.position
+            for tile in screen.tiles {
+                XCTAssertEqual(tile.isPassed, tile.index > 0 && tile.index < hero, "tile \(tile.index), hero \(hero)")
+                if tile.isPassed { passed += 1 }
+                XCTAssertFalse(tile.isPassed && tile.isHero)
+            }
+            seen += 1
+        }
+        XCTAssertGreaterThan(seen, 100)
+        XCTAssertGreaterThan(passed, 0)
     }
 }

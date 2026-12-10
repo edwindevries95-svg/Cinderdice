@@ -45,7 +45,7 @@ struct RunPanelView: View {
         return run.board.tiles.indices.contains(run.board.position) ? run.board.tiles[run.board.position] : nil
     }
 
-    private var accent: Color { tile.map(TileView.accent) ?? Ink.ember }
+    private var accent: Color { tile.map(TileArt.color) ?? Ink.ember }
 
     private var header: some View {
         VStack(spacing: 6) {
@@ -55,9 +55,8 @@ struct RunPanelView: View {
                                          endRadius: 60))
                 Circle().strokeBorder(Ink.gilt, lineWidth: 2)
                 Circle().strokeBorder(accent.opacity(0.6), lineWidth: 1).padding(5)
-                Image(systemName: tile.map(TileView.symbol) ?? "sparkles")
-                    .font(.system(size: 26, weight: .semibold))
-                    .foregroundStyle(accent)
+                GlyphView(glyph: tile.map(TileArt.glyph) ?? .seal, color: accent, weight: 2)
+                    .frame(width: 30, height: 30)
             }
             .frame(width: 58, height: 58)
             .shadow(color: .black.opacity(0.35), radius: 3, y: 2)

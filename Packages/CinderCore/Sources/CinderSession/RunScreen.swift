@@ -34,6 +34,34 @@ public enum BoardLayout {
     }
 }
 
+/// Where a tile lies on the round board of the app, the Ember Circle (F5-119, `docs/design/P2_4_VISUAL_DESIGN.md` §2):
+/// the tiles lie evenly on a circle, De Poort (index 0) at the bottom, and the hero walks clockwise as seen on screen
+/// (up the left side first, as on the square board). Angles are in radians in screen coordinates (y down): π/2 is the
+/// bottom, π the left, 3π/2 the top. The four corner tiles lie on the compass points. Geometry only.
+public enum BoardRing {
+    /// The angle of tile `index` on a board of `count` tiles.
+    public static func angle(of index: Int, count: Int) -> Double {
+        guard count > 0 else { return .pi / 2 }
+        let step = 2 * Double.pi / Double(count)
+        return .pi / 2 + Double(((index % count) + count) % count) * step
+    }
+
+    /// The angle `progress` (0…1) of the way from tile `from` to tile `to`, along the shorter way round (a step
+    /// forward over De Poort runs on clockwise, it does not turn back).
+    public static func angle(from: Int, to: Int, progress: Double, count: Int) -> Double {
+        let start = angle(of: from, count: count)
+        var delta = angle(of: to, count: count) - start
+        while delta > .pi { delta -= 2 * .pi }
+        while delta <= -.pi { delta += 2 * .pi }
+        return start + delta * min(max(progress, 0), 1)
+    }
+
+    /// A point on a circle of radius `radius` around `centre` at `angle`.
+    public static func point(angle: Double, radius: Double, centre: (x: Double, y: Double)) -> (x: Double, y: Double) {
+        (centre.x + radius * cos(angle), centre.y + radius * sin(angle))
+    }
+}
+
 /// One tile of the board as the screen shows it.
 public struct BoardTile: Equatable, Sendable, Identifiable {
     public let index: Int
@@ -49,7 +77,14 @@ public struct BoardTile: Equatable, Sendable, Identifiable {
     public let isLanding: Bool
     /// A tile the previewed roll walks over (not the landing tile).
     public let isOnPath: Bool
+    /// A tile the hero has already passed on this floor (F5-119 (3)): derived from the hero's position, no history.
+    public let isPassed: Bool
     public var id: Int { index }
+
+    /// Whether tile `index` lies behind a hero on tile `hero` on the current floor. The hero only walks forward and
+    /// starts every floor at De Poort (index 0), so these are the tiles between De Poort and the hero; De Poort itself
+    /// never counts as passed. A new floor (or a redrawn board) starts with nothing passed.
+    public static func isPassed(_ index: Int, hero: Int) -> Bool { index > 0 && index < hero }
 }
 
 /// The previewed movement roll (phase `movementPreview`, GAME_DESIGN §4.2).
@@ -191,7 +226,7 @@ public struct RunScreen: Equatable, Sendable {
                              isCorner: BoardLayout.isCorner(index, boardSize: size), isHero: index == run.board.position,
                              hasBeacon: run.board.beacons.contains(index), hasShadow: run.board.shadows.contains(index),
                              isShop: index == run.board.shopIndex, isLanding: index == preview?.landing,
-                             isOnPath: path.contains(index))
+                             isOnPath: path.contains(index), isPassed: BoardTile.isPassed(index, hero: run.board.position))
         }
         side = BoardLayout.side(boardSize: size > 0 ? size : balance.structure.boardSize)
         hud = Self.hud(run, database: database, balance: balance)

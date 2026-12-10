@@ -2,38 +2,21 @@ import SwiftUI
 import CinderCore
 import CinderSession
 
-/// The board on the table (P2-4, F5-114; user decisions 2026-12-10): a physical board game seen from slightly above
-/// (tilted about 24°), a wooden frame with a bronze inlay, 24 parchment spaces on the ring of a 7 × 7 grid (`RunScreen`,
-/// `BoardLayout`) and the board's own art in the middle. The dice roll in the tray in front of the board
-/// (`DiceTrayView`), never on it. A choice of a tile (blessing, shop, reward, event, Eenentwintig, the fight until P2-5)
-/// lies as a card on the middle of the board, upright so it reads and clicks well. Holds no rules: what a space shows
-/// comes from `RunScreen`.
+/// The board on the table: the Ember Circle (P2-4, F5-119; `docs/design/P2_4_VISUAL_DESIGN.md` §2). A round obsidian
+/// plate with a gold rim, seen from slightly above (tilted 24°); the 24 tile stones lie on a sunken leather ring path
+/// with brass arrows in the walking direction, the four corner tiles as larger keystones on the compass points (De Poort
+/// at the bottom), and a burning brazier with the seal of Cinderdice in the middle, the board's only light. The hero's
+/// pawn walks along the ring as the EventPlayer plays the walk. A choice lies as a card over the middle of the board and
+/// a fight as an arena. Holds no rules: what a tile shows comes from `RunScreen` (`BoardTile`, `BoardRing`).
 struct BoardView: View {
     let model: AppModel
     let session: GameSession
     let screen: RunScreen
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovered: Int?
 
     /// The tilt of the board, as of a board lying on a table in front of the player.
     static let tilt = 24.0
-
-    /// The centre of the knight: on the hero's tile, or between two tiles with a small hop while the walk plays.
-    private func heroPlace(cell: CGFloat, inset: CGFloat) -> CGPoint? {
-        let size = screen.tiles.count
-        guard size > 0 else { return nil }
-        func centre(_ index: Int) -> CGPoint? {
-            guard let place = BoardLayout.cell(of: index, boardSize: size) else { return nil }
-            return CGPoint(x: inset + (CGFloat(place.column) + 0.5) * cell, y: inset + (CGFloat(place.row) + 0.5) * cell)
-        }
-        guard let step = session.player.heroStep(boardSize: size) else {
-            return screen.tiles.first(where: \.isHero).flatMap { centre($0.index) }
-        }
-        guard let from = centre(step.from), let to = centre(step.to) else { return nil }
-        let p = reduceMotion ? 1 : CGFloat(step.progress)
-        let eased = p * p * (3 - 2 * p)
-        let hop = step.from == step.to ? 0 : sin(p * .pi) * cell * 0.28
-        return CGPoint(x: from.x + (to.x - from.x) * eased, y: from.y + (to.y - from.y) * eased - hop)
-    }
 
     /// The panels that lie as a card on the board; roll, preview and begin are played at the dice tray.
     static func isCard(_ kind: RunPanel.Kind) -> Bool {
@@ -43,14 +26,55 @@ struct BoardView: View {
         }
     }
 
+    // MARK: Geometry (fractions of the board's diameter)
+
+    nonisolated static let ringRadius: CGFloat = 0.415
+    nonisolated static let stoneSize: CGFloat = 0.074
+    nonisolated static let keystoneSize: CGFloat = 0.106
+
+    private var count: Int { screen.tiles.isEmpty ? max(screen.side - 1, 2) * 4 : screen.tiles.count }
+
+    private func centre(of index: Int, diameter: CGFloat) -> CGPoint {
+        point(angle: BoardRing.angle(of: index, count: count), diameter: diameter)
+    }
+
+    private func point(angle: Double, diameter: CGFloat) -> CGPoint {
+        let p = BoardRing.point(angle: angle, radius: Double(diameter * Self.ringRadius),
+                                centre: (Double(diameter / 2), Double(diameter / 2)))
+        return CGPoint(x: p.x, y: p.y)
+    }
+
+    /// The event the EventPlayer is playing and how far it has played (0…1); nil when idle.
+    private var playing: (event: PlayedEvent, progress: Double)? {
+        let player = session.player
+        guard let current = player.current else { return nil }
+        let total = player.duration(of: current.event)
+        guard total > .zero else { return nil }
+        let remaining = max(.zero, player.currentEnd - player.now)
+        return (current.event, min(max(1 - remaining / total, 0), 1))
+    }
+
+    /// The pawn's angle on the ring and its hop (0…1): on the hero's tile, or between two tiles while the walk plays.
+    private var heroPlace: (angle: Double, hop: Double, tile: Int)? {
+        guard !screen.tiles.isEmpty else { return nil }
+        guard let step = session.player.heroStep(boardSize: count) else {
+            guard let hero = screen.tiles.first(where: \.isHero) else { return nil }
+            return (BoardRing.angle(of: hero.index, count: count), 0, hero.index)
+        }
+        let p = reduceMotion ? 1 : step.progress
+        let eased = p * p * (3 - 2 * p)
+        return (BoardRing.angle(from: step.from, to: step.to, progress: eased, count: count),
+                step.from == step.to ? 0 : sin(p * .pi), p < 0.5 ? step.from : step.to)
+    }
+
     var body: some View {
         GeometryReader { proxy in
             // The tilted board looks lower than it is wide; it stands on the bottom edge of this area.
             let size = min(proxy.size.width * 0.96, proxy.size.height / 0.9)
             let bottom = proxy.size.height - 6
-            let walking = !screen.tiles.isEmpty && session.player.heroStep(boardSize: screen.tiles.count) != nil
+            let walking = !screen.tiles.isEmpty && session.player.heroStep(boardSize: count) != nil
             ZStack {
-                board(size: size)
+                board(diameter: size, walking: walking)
                     .frame(width: size, height: size)
                     .rotation3DEffect(.degrees(Self.tilt), axis: (x: 1, y: 0, z: 0), anchor: .bottom, perspective: 0.45)
                     .position(x: proxy.size.width / 2, y: bottom - size / 2)
@@ -62,340 +86,580 @@ struct BoardView: View {
                         .position(x: proxy.size.width / 2, y: bottom - size * 0.45)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 } else if Self.isCard(screen.panel.kind) && screen.panel.kind != .combat {
-                    // The card waits until the knight has arrived: what the landing brings shows when it is there.
+                    // The card waits until the pawn has arrived: what the landing brings shows when it is there.
                     RunPanelView(model: model, session: session, panel: screen.panel)
                         .frame(width: size * 0.64, height: size * 0.62)
                         .opacity(walking ? 0 : 1)
                         .allowsHitTesting(!walking)
                         .position(x: proxy.size.width / 2, y: bottom - size * 0.46)
-                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                        .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.92, anchor: .bottom)),
+                                                removal: .opacity))
                 }
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: Self.isCard(screen.panel.kind))
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.28), value: Self.isCard(screen.panel.kind))
             .animation(reduceMotion ? nil : .spring(duration: 0.45), value: !walking && session.run?.combat != nil)
         }
     }
 
-    /// The flat board, before it is tilted: frame, surface, art, spaces and the knight.
-    private func board(size: CGFloat) -> some View {
-        let frame = size * 0.035
-        let inner = size - 2 * frame
-        let side = max(screen.side, 3)
-        let cell = inner / CGFloat(side)
+    // MARK: The flat board, before it is tilted
+
+    private func board(diameter d: CGFloat, walking: Bool) -> some View {
+        let place = heroPlace
+        let playing = playing
+        let path = screen.panel.preview?.path ?? []
         return ZStack(alignment: .topLeading) {
-            BoardFrame()
-            BoardSurface(side: side, title: model.text(.appTitle))
-                .frame(width: inner, height: inner)
-                .offset(x: frame, y: frame)
+            ArtSlot("art_board_plate") {
+                Canvas { context, size in
+                    EmberCircleRenderer(count: count).draw(in: &context, size: size)
+                }
+            }
+            .frame(width: d, height: d)
+            .background {
+                // The plate's thickness and its shadow on the table.
+                Circle().fill(Color.black).offset(y: d * 0.022).blur(radius: d * 0.012)
+                    .shadow(color: .black.opacity(0.9), radius: d * 0.05, y: d * 0.04)
+            }
+
+            Brazier(diameter: d * 0.34)
+                .position(x: d / 2, y: d * 0.455)
+
+            centreText(diameter: d)
+                .frame(width: d * 0.5)
+                .position(x: d / 2, y: d * 0.665)
+
+            BoardEffects(diameter: d, count: count, path: path,
+                         landing: screen.panel.preview?.landing, playing: playing.map { ($0.event, $0.progress) })
+                .frame(width: d, height: d)
+                .allowsHitTesting(false)
 
             if screen.tiles.isEmpty {
-                // Before `beginRun` the board is not drawn yet: empty spaces mark where the tiles will lie.
-                ForEach(0..<(side - 1) * 4, id: \.self) { index in
-                    if let place = BoardLayout.cell(of: index, boardSize: (side - 1) * 4) {
-                        EmptyTileView()
-                            .frame(width: cell - 6, height: cell - 6)
-                            .position(x: frame + (CGFloat(place.column) + 0.5) * cell, y: frame + (CGFloat(place.row) + 0.5) * cell)
-                    }
+                // Before `beginRun` the board is not drawn yet: empty sockets mark where the tiles will lie.
+                ForEach(0..<count, id: \.self) { index in
+                    let size = d * (index % max(count / 4, 1) == 0 ? Self.keystoneSize : Self.stoneSize)
+                    Circle().strokeBorder(Theme.gold.opacity(0.28), lineWidth: 1)
+                        .background(Circle().fill(Color.black.opacity(0.35)))
+                        .frame(width: size, height: size)
+                        .position(centre(of: index, diameter: d))
                 }
             }
 
             ForEach(screen.tiles) { tile in
-                TileView(tile: tile, name: session.contentName(tile.content))
-                    .frame(width: cell - 6, height: cell - 6)
-                    .position(x: frame + (CGFloat(tile.column) + 0.5) * cell, y: frame + (CGFloat(tile.row) + 0.5) * cell)
+                let size = d * (tile.isCorner ? Self.keystoneSize : Self.stoneSize)
+                let shownHero = place?.tile ?? -1
+                TileStone(tile: tile, name: session.contentName(tile.content),
+                          passed: walking ? BoardTile.isPassed(tile.index, hero: shownHero) : tile.isPassed,
+                          hovered: hovered == tile.index, bounce: bounce(of: tile.index, playing: playing))
+                    .frame(width: size, height: size)
+                    .position(centre(of: tile.index, diameter: d))
+                    .onHover { inside in
+                        if inside { hovered = tile.index } else if hovered == tile.index { hovered = nil }
+                    }
             }
 
-            if let place = heroPlace(cell: cell, inset: frame) {
-                // The knight stands on its space, or hops along the walk the EventPlayer plays (UT-SCR-08).
-                KnightToken(size: cell * 0.6)
-                    .position(x: place.x, y: place.y - cell * 0.12)
+            if let place {
+                // The pawn stands on its stone, or hops along the ring while the walk plays (UT-SCR-08).
+                let p = point(angle: place.angle, diameter: d)
+                HeroPawn(size: d * 0.085)
+                    .position(x: p.x, y: p.y - d * 0.03 - CGFloat(place.hop) * d * 0.035)
             }
         }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: hovered)
+    }
+
+    /// How far a tile springs up as the pawn lands on it (0…1): while `tileReached` of that tile plays.
+    private func bounce(of index: Int, playing: (event: PlayedEvent, progress: Double)?) -> Double {
+        guard !reduceMotion, let playing, case .run(.tileReached(let reached, _)) = playing.event, reached == index else { return 0 }
+        return sin(playing.progress * .pi)
+    }
+
+    /// The text under the brazier: the tile under the pointer, else the landing of the previewed roll, else the board's
+    /// title and the floor.
+    @ViewBuilder
+    private func centreText(diameter d: CGFloat) -> some View {
+        let tile = hovered.flatMap { index in screen.tiles.first { $0.index == index } }
+            ?? screen.panel.preview.flatMap { preview in screen.tiles.first { $0.index == preview.landing } }
+        VStack(spacing: d * 0.006) {
+            if let tile {
+                let family = TileArt.family(tile.content)
+                Text(session.contentName(tile.content))
+                    .font(.system(size: max(12, d * 0.032), weight: .semibold, design: .serif).smallCaps())
+                    .tracking(1.5)
+                    .foregroundStyle(family.color)
+                if let description = session.contentDescription(tile.content) {
+                    Text(description)
+                        .font(.system(size: max(9, d * 0.018), design: .serif))
+                        .foregroundStyle(Theme.ash.opacity(0.85))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.8)
+                }
+            } else {
+                Text(model.text(.appTitle).uppercased())
+                    .font(.system(size: max(13, d * 0.036), weight: .semibold, design: .serif))
+                    .tracking(d * 0.008)
+                    .foregroundStyle(Theme.goldGradient)
+                    .shadow(color: Theme.emberHot.opacity(0.45), radius: 10)
+                if !screen.tiles.isEmpty {
+                    Text(model.text(UILine(.hudFloor, ["floor": "\(screen.hud.floor)", "floors": "\(screen.hud.floors)"])))
+                        .font(.system(size: max(10, d * 0.02), design: .serif).smallCaps())
+                        .tracking(1.2)
+                        .foregroundStyle(Theme.ashDim)
+                }
+            }
+        }
+        .shadow(color: .black.opacity(0.9), radius: 2, y: 1)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: tile?.index)
+        .allowsHitTesting(false)
     }
 }
 
-/// The wooden frame of the board with its bronze inlay and the board's thickness under it.
-private struct BoardFrame: View {
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        ZStack {
-            // The edge of the board seen from the front: its thickness on the table.
-            shape.fill(Color(red: 0x0C / 255, green: 0x07 / 255, blue: 0x04 / 255))
-                .offset(y: 12)
-                .shadow(color: .black.opacity(0.85), radius: 26, y: 18)
-            shape.fill(LinearGradient(colors: [Self.woodLight, Self.wood, Self.woodLight.opacity(0.9)],
-                                      startPoint: .topLeading, endPoint: .bottomTrailing))
-            shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.18), .clear, Color.black.opacity(0.6)],
-                                              startPoint: .top, endPoint: .bottom), lineWidth: 2)
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .strokeBorder(Theme.bronze, lineWidth: 2)
-                .padding(9)
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(Self.gold.opacity(0.8), lineWidth: 1)
-                .padding(11)
-        }
-        .accessibilityHidden(true)
-    }
+// MARK: - The plate
 
-    private static let wood = Color(red: 0x2A / 255, green: 0x1A / 255, blue: 0x10 / 255)
-    private static let woodLight = Color(red: 0x4A / 255, green: 0x2F / 255, blue: 0x1C / 255)
-    private static let gold = Color(red: 0xD9 / 255, green: 0xA4 / 255, blue: 0x41 / 255)
+/// Pure drawing code for the Ember Circle's plate (replaceable as `art_board_plate`): obsidian disc, gold rim, an
+/// engraved band with ticks and compass marks, the sunken leather ring path with its stitching and brass arrows in the
+/// walking direction, and the inner field.
+nonisolated struct EmberCircleRenderer {
+    let count: Int
+
+    func draw(in context: inout GraphicsContext, size: CGSize) {
+        let d = min(size.width, size.height)
+        let c = CGPoint(x: size.width / 2, y: size.height / 2)
+        func disc(_ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)) }
+        func at(_ angle: Double, _ r: CGFloat) -> CGPoint { CGPoint(x: c.x + CGFloat(cos(angle)) * r, y: c.y + CGFloat(sin(angle)) * r) }
+        let outer = d / 2 - 1
+
+        // Obsidian, lit from the brazier in the middle.
+        context.fill(disc(outer), with: .radialGradient(
+            Gradient(colors: [Color(red: 0.17, green: 0.14, blue: 0.12), Color(red: 0.08, green: 0.067, blue: 0.06),
+                              Color(red: 0.03, green: 0.027, blue: 0.024)]),
+            center: c, startRadius: 0, endRadius: outer))
+        var grain = context
+        grain.clip(to: disc(outer))
+        StoneGrainRenderer(opacity: 0.05).draw(in: &grain, size: size)
+
+        // The gold rim and a brass inner line.
+        context.stroke(disc(outer - d * 0.006), with: .linearGradient(
+            Gradient(colors: [Theme.goldHighlight, Theme.gold, Theme.goldDeep]), startPoint: CGPoint(x: c.x, y: c.y - outer),
+            endPoint: CGPoint(x: c.x, y: c.y + outer)), lineWidth: d * 0.012)
+        context.stroke(disc(outer - d * 0.02), with: .color(Theme.brass.opacity(0.6)), lineWidth: 1)
+
+        // The engraved band between the rim and the ring path: ticks, and a diamond at each compass point.
+        let ring = d * BoardView.ringRadius
+        let half = d * 0.047
+        let bandIn = ring + half + d * 0.008, bandOut = outer - d * 0.026
+        var ticks = Path()
+        for k in 0..<96 {
+            let angle = Double(k) / 96 * 2 * .pi
+            let long = k % 4 == 0
+            ticks.move(to: at(angle, bandOut - (long ? d * 0.012 : d * 0.006)))
+            ticks.addLine(to: at(angle, bandOut))
+        }
+        context.stroke(ticks, with: .color(Theme.gold.opacity(0.32)), lineWidth: 0.8)
+        context.stroke(disc(bandIn), with: .color(Theme.gold.opacity(0.25)), lineWidth: 0.8)
+        for quarter in 0..<4 {
+            let angle = Double.pi / 2 + Double(quarter) * .pi / 2
+            let m = at(angle, (bandIn + bandOut) / 2), s = d * 0.009
+            var diamond = Path()
+            diamond.move(to: CGPoint(x: m.x, y: m.y - s)); diamond.addLine(to: CGPoint(x: m.x + s, y: m.y))
+            diamond.addLine(to: CGPoint(x: m.x, y: m.y + s)); diamond.addLine(to: CGPoint(x: m.x - s, y: m.y))
+            diamond.closeSubpath()
+            context.fill(diamond, with: .color(Theme.gold.opacity(0.8)))
+        }
+
+        // The ring path: dark leather sunk into the plate, stitched along both edges.
+        var band = disc(ring + half)
+        band.addPath(disc(ring - half))
+        context.fill(band, with: .radialGradient(
+            Gradient(stops: [.init(color: Theme.leatherDark, location: 0), .init(color: Theme.leatherDark, location: 0.80),
+                             .init(color: Theme.leather, location: 0.9), .init(color: Theme.leatherDark, location: 1)]),
+            center: c, startRadius: 0, endRadius: ring + half), style: FillStyle(eoFill: true))
+        context.stroke(disc(ring + half), with: .color(Color.black.opacity(0.8)), lineWidth: 2)
+        context.stroke(disc(ring - half), with: .color(Theme.gold.opacity(0.35)), lineWidth: 1)
+        let stitch = StrokeStyle(lineWidth: 0.9, lineCap: .round, dash: [d * 0.006, d * 0.006])
+        context.stroke(disc(ring + half - d * 0.008), with: .color(Theme.brass.opacity(0.55)), style: stitch)
+        context.stroke(disc(ring - half + d * 0.008), with: .color(Theme.brass.opacity(0.55)), style: stitch)
+
+        // Brass arrows between the stones, pointing the way the hero walks (clockwise on screen).
+        let n = max(count, 1)
+        for index in 0..<n {
+            let angle = BoardRing.angle(of: index, count: n) + .pi / Double(n)
+            let m = at(angle, ring)
+            let tangent = CGPoint(x: -CGFloat(sin(angle)), y: CGFloat(cos(angle)))
+            let normal = CGPoint(x: CGFloat(cos(angle)), y: CGFloat(sin(angle)))
+            let s = d * 0.009
+            var arrow = Path()
+            arrow.move(to: CGPoint(x: m.x - tangent.x * s + normal.x * s, y: m.y - tangent.y * s + normal.y * s))
+            arrow.addLine(to: CGPoint(x: m.x + tangent.x * s, y: m.y + tangent.y * s))
+            arrow.addLine(to: CGPoint(x: m.x - tangent.x * s - normal.x * s, y: m.y - tangent.y * s - normal.y * s))
+            context.stroke(arrow, with: .color(Theme.gold.opacity(0.7)), style: StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round))
+        }
+
+        // The inner field: a gold line and a faint warmer floor towards the brazier.
+        let field = ring - half - d * 0.014
+        context.stroke(disc(field), with: .linearGradient(Gradient(colors: [Theme.gold.opacity(0.6), Theme.goldDeep.opacity(0.4)]),
+                                                         startPoint: CGPoint(x: c.x, y: c.y - field), endPoint: CGPoint(x: c.x, y: c.y + field)),
+                       lineWidth: 1.2)
+        context.stroke(disc(field - d * 0.012), with: .color(Theme.brass.opacity(0.25)), lineWidth: 0.8)
+        context.fill(disc(field - d * 0.012), with: .radialGradient(
+            Gradient(colors: [Theme.emberHot.opacity(0.10), Theme.glow.opacity(0.12), .clear]),
+            center: CGPoint(x: c.x, y: c.y - d * 0.045), startRadius: 0, endRadius: field))
+    }
 }
 
-/// The printed surface of the board: dark leather with a faint grain and, in the middle, the board's art (an engraved
-/// seal with an ember glow and the game's name). The glow breathes slowly (still with Reduce Motion).
-private struct BoardSurface: View {
-    let side: Int
-    let title: String
+// MARK: - The brazier
+
+/// The brazier in the middle of the board (replaceable as `art_board_brazier`): a bronze bowl of glowing coals behind the
+/// engraved hexagon seal (the die), a flickering flame and rising sparks. Still, unlit flame with Reduce Motion.
+private struct Brazier: View {
+    let diameter: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion)) { timeline in
-            let time = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            Canvas { context, size in
-                BoardSurfaceRenderer(side: side, time: time).draw(in: &context, size: size)
+        ArtSlot("art_board_brazier") {
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
+                let time = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
+                Canvas { context, size in
+                    BrazierRenderer(time: time).draw(in: &context, size: size)
+                }
             }
         }
-        .overlay {
-            Text(title.uppercased())
-                .font(.system(size: 30, weight: .semibold, design: .serif))
-                .tracking(6)
-                .foregroundStyle(LinearGradient(colors: [Color(red: 0xF0 / 255, green: 0xC8 / 255, blue: 0x70 / 255),
-                                                         Color(red: 0xB0 / 255, green: 0x7A / 255, blue: 0x2E / 255)],
-                                                startPoint: .top, endPoint: .bottom))
-                .shadow(color: .black.opacity(0.9), radius: 1, y: 2)
-                .shadow(color: Theme.emberHot.opacity(0.5), radius: 14)
-                .minimumScaleFactor(0.4)
-                .lineLimit(1)
-                .padding(.horizontal, 120)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .frame(width: diameter, height: diameter)
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
 
-/// Pure drawing code for `BoardSurface`, independent of the main actor.
-nonisolated struct BoardSurfaceRenderer {
-    let side: Int
+nonisolated struct BrazierRenderer {
     let time: Double
 
-    private static let leather = Color(red: 0x3B / 255, green: 0x2A / 255, blue: 0x1F / 255)
-    private static let leatherDark = Color(red: 0x1A / 255, green: 0x12 / 255, blue: 0x0D / 255)
-    private static let gold = Color(red: 0xD9 / 255, green: 0xA4 / 255, blue: 0x41 / 255)
+    func draw(in context: inout GraphicsContext, size: CGSize) {
+        let b = min(size.width, size.height)
+        let c = CGPoint(x: size.width / 2, y: size.height / 2)
+        func disc(_ r: CGFloat, _ centre: CGPoint? = nil) -> Path {
+            let m = centre ?? c
+            return Path(ellipseIn: CGRect(x: m.x - r, y: m.y - r, width: 2 * r, height: 2 * r))
+        }
+        let flicker = 0.86 + 0.09 * sin(time * 3.7) + 0.05 * sin(time * 7.9 + 1.3)
+
+        // The glow on the plate.
+        context.fill(disc(b / 2), with: .radialGradient(
+            Gradient(colors: [Theme.emberHot.opacity(0.42 * flicker), Theme.emberDeep.opacity(0.16 * flicker), .clear]),
+            center: c, startRadius: 0, endRadius: b / 2))
+
+        // The bowl: dark bronze with a gold rim and a stitched brass inner line.
+        let bowl = b * 0.33
+        context.fill(disc(bowl), with: .radialGradient(Gradient(colors: [Color(red: 0.16, green: 0.06, blue: 0.03), Color(red: 0.04, green: 0.025, blue: 0.02)]),
+                                                     center: c, startRadius: 0, endRadius: bowl))
+        // Glowing coals.
+        for k in 0..<22 {
+            let a = Self.noise(Double(k) * 1.7) * 2 * .pi
+            let r = sqrt(Self.noise(Double(k) * 3.1)) * bowl * 0.62
+            let p = CGPoint(x: c.x + CGFloat(cos(a)) * r, y: c.y + CGFloat(sin(a)) * r)
+            let heat = 0.55 + 0.45 * sin(time * (1.5 + Self.noise(Double(k)) * 2) + Double(k))
+            let s = bowl * (0.07 + 0.05 * Self.noise(Double(k) * 7.3))
+            context.fill(disc(s, p), with: .radialGradient(Gradient(colors: [Color(red: 1, green: 0.7, blue: 0.35).opacity(heat),
+                                                                          Theme.emberDeep.opacity(0.6 * heat), .clear]),
+                                                       center: p, startRadius: 0, endRadius: s))
+        }
+        context.stroke(disc(bowl), with: .linearGradient(Gradient(colors: [Theme.goldHighlight, Theme.gold, Theme.goldDeep]),
+                                                       startPoint: CGPoint(x: c.x, y: c.y - bowl), endPoint: CGPoint(x: c.x, y: c.y + bowl)),
+                       lineWidth: b * 0.018)
+        context.stroke(disc(bowl * 0.84), with: .color(Theme.brass.opacity(0.6)),
+                       style: StrokeStyle(lineWidth: 0.9, dash: [b * 0.012, b * 0.014]))
+
+        // The seal: a hexagon (the die seen on its corner) with its three edges to the middle.
+        let s = bowl * 0.62
+        var hex = Path()
+        for k in 0..<6 {
+            let a = -Double.pi / 2 + Double(k) * .pi / 3
+            let p = CGPoint(x: c.x + CGFloat(cos(a)) * s, y: c.y + CGFloat(sin(a)) * s)
+            if k == 0 { hex.move(to: p) } else { hex.addLine(to: p) }
+        }
+        hex.closeSubpath()
+        var edges = Path()
+        for a in [Double.pi / 2, -Double.pi / 6, -5 * Double.pi / 6] {
+            edges.move(to: c)
+            edges.addLine(to: CGPoint(x: c.x + CGFloat(cos(a)) * s, y: c.y + CGFloat(sin(a)) * s))
+        }
+        context.stroke(hex, with: .color(Color.black.opacity(0.6)), lineWidth: b * 0.016)
+        context.stroke(hex, with: .linearGradient(Gradient(colors: [Theme.goldHighlight, Theme.gold]), startPoint: CGPoint(x: c.x, y: c.y - s),
+                                                  endPoint: CGPoint(x: c.x, y: c.y + s)), lineWidth: b * 0.011)
+        context.stroke(edges, with: .color(Theme.gold.opacity(0.7)), lineWidth: b * 0.007)
+
+        // The flame: three layered tongues that sway and breathe.
+        let sway = CGFloat(sin(time * 2.3) * 0.06 + sin(time * 5.1) * 0.03)
+        for (height, width, colour) in [(0.62, 0.17, Theme.emberDeep.opacity(0.9)), (0.48, 0.12, Theme.emberHot),
+                                        (0.32, 0.075, Theme.goldHighlight), (0.16, 0.04, Color.white.opacity(0.9))]
+            as [(CGFloat, CGFloat, Color)] {
+            let h = b * height * CGFloat(flicker), w = b * width
+            let base = CGPoint(x: c.x, y: c.y + b * 0.04)
+            let tip = CGPoint(x: c.x + sway * h, y: base.y - h)
+            var tongue = Path()
+            tongue.move(to: tip)
+            tongue.addCurve(to: CGPoint(x: base.x, y: base.y), control1: CGPoint(x: tip.x + w * 0.6, y: tip.y + h * 0.45),
+                            control2: CGPoint(x: base.x + w * 1.15, y: base.y))
+            tongue.addCurve(to: tip, control1: CGPoint(x: base.x - w * 1.15, y: base.y),
+                            control2: CGPoint(x: tip.x - w * 0.6, y: tip.y + h * 0.45))
+            context.fill(tongue, with: .color(colour))
+        }
+
+        // Sparks rising out of the flame.
+        for k in 0..<14 {
+            let seed = Double(k) * 0.37
+            let phase = (time * (0.28 + Self.noise(seed) * 0.2) + Self.noise(seed + 4)).truncatingRemainder(dividingBy: 1)
+            let x = c.x + CGFloat(sin(seed * 20 + time * 1.3)) * b * 0.07 * CGFloat(phase) + CGFloat(Self.noise(seed + 9) - 0.5) * b * 0.08
+            let y = c.y - CGFloat(phase) * b * 0.48
+            let r = b * 0.006 * CGFloat(1 - phase * 0.5)
+            context.fill(disc(r, CGPoint(x: x, y: y)), with: .color(Color(red: 1, green: 0.75, blue: 0.4).opacity((1 - phase) * 0.9)))
+        }
+    }
+
+    static func noise(_ value: Double) -> Double {
+        let s = sin(value * 12.9898 + 78.233) * 43758.5453
+        return s - s.rounded(.down)
+    }
+}
+
+// MARK: - Effects on the board
+
+/// The board's moving light, drawn over the plate: the previewed path pulses stone by stone, the landing stone glows,
+/// a stone the pawn lands on sends out a ring and sparks (`tileReached`), and passing De Poort sends a wave of gold
+/// round the ring (`gatePassed`, `newFloor`). Timed by the EventPlayer; nothing with Reduce Motion but the steady marks.
+private struct BoardEffects: View {
+    let diameter: CGFloat
+    let count: Int
+    let path: [Int]
+    let landing: Int?
+    let playing: (PlayedEvent, Double)?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || (path.isEmpty && playing == nil))) { timeline in
+            let time = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
+            Canvas { context, size in
+                BoardEffectsRenderer(count: count, path: path, landing: landing, event: playing?.0, progress: playing?.1 ?? 0,
+                                     time: time, still: reduceMotion).draw(in: &context, size: size)
+            }
+        }
+    }
+}
+
+nonisolated struct BoardEffectsRenderer {
+    let count: Int
+    let path: [Int]
+    let landing: Int?
+    let event: PlayedEvent?
+    let progress: Double
+    let time: Double
+    let still: Bool
 
     func draw(in context: inout GraphicsContext, size: CGSize) {
-        let w = size.width
-        let whole = CGRect(origin: .zero, size: size)
-        let centre = CGPoint(x: w / 2, y: size.height / 2)
-        context.fill(Path(whole), with: .radialGradient(Gradient(colors: [Self.leather, Self.leatherDark]), center: centre,
-                                                         startRadius: 0, endRadius: w * 0.75))
-        // A faint grain, as of printed leather.
-        for index in 0..<700 {
-            let i = Double(index)
-            let x = CGFloat(Self.noise(i + 0.11)) * w, y = CGFloat(Self.noise(i + 0.57)) * size.height
-            let r = 0.4 + 1.0 * CGFloat(Self.noise(i + 0.83))
-            let light = Self.noise(i + 0.29) > 0.6
-            context.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)),
-                         with: .color((light ? Color.white : Color.black).opacity(light ? 0.03 : 0.18)))
-        }
-        let cell = w / CGFloat(max(side, 1))
-        drawSeal(in: context, center: centre, radius: cell * CGFloat(side - 2) / 2 - 8)
-        // A thin gold line along the inner edge of the ring of spaces.
-        context.stroke(Path(roundedRect: whole.insetBy(dx: cell + 2, dy: cell + 2), cornerRadius: 4),
-                       with: .color(Self.gold.opacity(0.35)), lineWidth: 1)
-    }
+        let d = min(size.width, size.height)
+        let c = CGPoint(x: size.width / 2, y: size.height / 2)
+        let ring = d * BoardView.ringRadius
+        func at(_ angle: Double, _ r: CGFloat) -> CGPoint { CGPoint(x: c.x + CGFloat(cos(angle)) * r, y: c.y + CGFloat(sin(angle)) * r) }
+        func disc(_ r: CGFloat, _ m: CGPoint) -> Path { Path(ellipseIn: CGRect(x: m.x - r, y: m.y - r, width: 2 * r, height: 2 * r)) }
+        let n = max(count, 1)
 
-    /// The board's art: an ember glow, engraved rings with rune ticks and a six-pointed star (the die's six faces).
-    private func drawSeal(in context: GraphicsContext, center: CGPoint, radius: CGFloat) {
-        guard radius > 0 else { return }
-        let pulse = 0.75 + 0.25 * sin(time * 2 * .pi / 6)
-        context.fill(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
-                     with: .radialGradient(Gradient(colors: [Theme.emberHot.opacity(0.3 * pulse), Theme.glow.opacity(0.35), .clear]),
-                                           center: center, startRadius: 0, endRadius: radius))
-        for (factor, opacity) in [(0.92, 0.5), (0.84, 0.25)] as [(CGFloat, Double)] {
-            let r = radius * factor
-            context.stroke(Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r)),
-                           with: .color(Self.gold.opacity(opacity)), lineWidth: 1.2)
+        // The path of the previewed roll: a gold ring round each stone, lighting up one after the other.
+        for (order, index) in path.enumerated() where index != landing {
+            let m = at(BoardRing.angle(of: index, count: n), ring)
+            let pulse = still ? 0.7 : 0.45 + 0.4 * (0.5 + 0.5 * sin(time * 3.2 - Double(order) * 0.7))
+            context.stroke(disc(d * 0.046, m), with: .color(Theme.goldHighlight.opacity(pulse)),
+                           style: StrokeStyle(lineWidth: 1.3, dash: [3, 3]))
         }
-        var ticks = Path()
-        for k in 0..<72 {
-            let angle = Double(k) / 72 * 2 * .pi
-            let inner = radius * (k % 6 == 0 ? 0.86 : 0.88), outer = radius * 0.91
-            ticks.move(to: CGPoint(x: center.x + CGFloat(cos(angle)) * inner, y: center.y + CGFloat(sin(angle)) * inner))
-            ticks.addLine(to: CGPoint(x: center.x + CGFloat(cos(angle)) * outer, y: center.y + CGFloat(sin(angle)) * outer))
+        // The landing stone: a glow that breathes.
+        if let landing {
+            let m = at(BoardRing.angle(of: landing, count: n), ring)
+            let breathe = still ? 0.8 : 0.65 + 0.35 * sin(time * 2.6)
+            context.fill(disc(d * 0.085, m), with: .radialGradient(Gradient(colors: [Theme.emberHot.opacity(0.55 * breathe), .clear]),
+                                                                    center: m, startRadius: 0, endRadius: d * 0.085))
+            context.stroke(disc(d * 0.05, m), with: .color(Theme.goldHighlight.opacity(0.9 * breathe)), lineWidth: 2)
         }
-        context.stroke(ticks, with: .color(Self.gold.opacity(0.35)), lineWidth: 1)
-        for offset in [0.0, Double.pi / 3] {
-            var triangle = Path()
-            for k in 0..<3 {
-                let angle = offset - .pi / 2 + Double(k) * 2 * .pi / 3
-                let p = CGPoint(x: center.x + CGFloat(cos(angle)) * radius * 0.8, y: center.y + CGFloat(sin(angle)) * radius * 0.8)
-                if k == 0 { triangle.move(to: p) } else { triangle.addLine(to: p) }
+
+        guard !still, let event else { return }
+        switch event {
+        case .run(.tileReached(let index, _)):
+            // A ring and sparks out of the stone the pawn lands on.
+            let m = at(BoardRing.angle(of: index, count: n), ring)
+            let p = CGFloat(progress)
+            context.stroke(disc(d * (0.04 + 0.09 * p), m), with: .color(Theme.goldHighlight.opacity(Double(1 - p))), lineWidth: 2.5 * (1 - p) + 0.5)
+            for k in 0..<10 {
+                let a = Double(k) / 10 * 2 * .pi + Double(index)
+                let r = d * (0.03 + 0.08 * p)
+                let q = CGPoint(x: m.x + CGFloat(cos(a)) * r, y: m.y + CGFloat(sin(a)) * r)
+                context.fill(disc(d * 0.004 * (1 - p) + 0.5, q), with: .color(Color(red: 1, green: 0.8, blue: 0.45).opacity(Double(1 - p))))
             }
-            triangle.closeSubpath()
-            context.stroke(triangle, with: .color(Theme.ember.opacity(0.2 * pulse)), lineWidth: 1.2)
+        case .run(.gatePassed), .run(.newFloor):
+            // A wave of gold that runs once round the ring from De Poort.
+            let head = BoardRing.angle(of: 0, count: n) + progress * 2 * .pi
+            for k in 0..<28 {
+                let a = head - Double(k) * 0.045
+                let fade = (1 - Double(k) / 28) * (1 - progress * 0.4)
+                context.fill(disc(d * 0.02 * CGFloat(fade) + 1, at(a, ring)), with: .color(Theme.goldHighlight.opacity(fade * 0.9)))
+            }
+        default:
+            break
         }
-    }
-
-    private static func noise(_ value: Double) -> Double {
-        let x = sin(value * 12.9898 + 78.233) * 43758.5453
-        return x - x.rounded(.down)
     }
 }
 
-/// The place of a space before the board is drawn: a faint, empty outline printed on the board.
-private struct EmptyTileView: View {
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-        shape.fill(Color(red: 0xEF / 255, green: 0xE1 / 255, blue: 0xC6 / 255).opacity(0.12))
-            .overlay {
-                shape.strokeBorder(Color(red: 0xD9 / 255, green: 0xA4 / 255, blue: 0x41 / 255).opacity(0.3), lineWidth: 1)
-            }
-            .accessibilityHidden(true)
-    }
-}
+// MARK: - Tile stones
 
-/// One space of the board: a parchment card printed on the board, with a band and an icon in the colour of its kind
-/// and its name; the corners are gilded. The landing space glows, the path is tinted; beacon and shadow markers sit in
-/// the top-left corner.
-struct TileView: View {
+/// One tile of the board: a round stone with a gold rim, an inner ring in the colour of its family and its engraved glyph
+/// (replaceable as `art_<content id>`, e.g. `art_tile_blood_path`). Keystones (the corner tiles) are larger with gold
+/// studs. Passed stones are dimmed; the stone under the pointer and the one the pawn lands on lift a little; a beacon
+/// stands on its edge as a small brass tower, a shadow lies round it as violet smoke.
+private struct TileStone: View {
     let tile: BoardTile
     let name: String
+    let passed: Bool
+    let hovered: Bool
+    /// 0…1 while the pawn lands on it.
+    let bounce: Double
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-        let accent = Self.accent(tile.content)
-        ZStack {
-            shape.fill(LinearGradient(colors: tile.isCorner ? [Self.gilt, Self.giltDark] : [Self.parchment, Self.parchmentDark],
-                                      startPoint: .topLeading, endPoint: .bottomTrailing))
-            if tile.isLanding {
-                shape.fill(Theme.emberHot.opacity(0.28))
-            } else if tile.isOnPath {
-                shape.fill(Theme.ember.opacity(0.16))
+        GeometryReader { proxy in
+            let s = min(proxy.size.width, proxy.size.height)
+            let family = TileArt.family(tile.content)
+            ZStack {
+                // Its shadow on the leather.
+                Circle().fill(Color.black.opacity(0.7))
+                    .offset(x: s * 0.04, y: s * 0.1)
+                    .blur(radius: s * 0.05)
+                if tile.hasShadow {
+                    Circle().stroke(Theme.violet.opacity(0.75), lineWidth: s * 0.1)
+                        .blur(radius: s * 0.06)
+                        .padding(-s * 0.1)
+                }
+                ArtSlot(ArtLibrary.name(for: tile.content)) {
+                    StoneFace(glyph: TileArt.glyph(tile.content), color: family.color, keystone: tile.isCorner)
+                }
+                .saturation(passed ? 0.15 : 1)
+                .overlay {
+                    if passed { Circle().fill(Color.black.opacity(0.45)) }
+                }
+                if hovered {
+                    Circle().strokeBorder(Theme.goldHighlight, lineWidth: 1.5).padding(-s * 0.06)
+                        .shadow(color: family.color, radius: 6)
+                }
+                if tile.hasBeacon {
+                    ZStack {
+                        Circle().fill(Theme.obsidian)
+                        Circle().strokeBorder(Theme.gold, lineWidth: 1)
+                        GlyphView(glyph: .beacon, color: Theme.emberHot, weight: 2.2).padding(s * 0.05)
+                    }
+                    .frame(width: s * 0.42, height: s * 0.42)
+                    .offset(x: s * 0.36, y: -s * 0.36)
+                }
+                if tile.hasShadow {
+                    ZStack {
+                        Circle().fill(Theme.obsidian)
+                        Circle().strokeBorder(Theme.violet, lineWidth: 1)
+                        GlyphView(glyph: .eclipse, color: Theme.violet, weight: 2.2).padding(s * 0.05)
+                    }
+                    .frame(width: s * 0.42, height: s * 0.42)
+                    .offset(x: -s * 0.36, y: -s * 0.36)
+                }
             }
-            VStack(spacing: 2) {
-                Image(systemName: Self.symbol(tile.content))
-                    .font(.system(size: tile.isCorner ? 24 : 19, weight: .bold))
-                    .foregroundStyle(accent)
-                    .shadow(color: .white.opacity(0.35), radius: 0, y: 1)
-                    .frame(maxHeight: .infinity)
-                Text(name)
-                    .font(.system(size: 9.5, weight: .bold, design: .serif))
-                    .foregroundStyle(Self.ink)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.65)
-            }
-            .padding(.top, 10)
-            .padding([.horizontal, .bottom], 4)
-            markers
+            .frame(width: s, height: s)
+            .scaleEffect(hovered ? 1.1 : 1)
+            .offset(y: -CGFloat(bounce) * s * 0.22 - (hovered ? s * 0.06 : 0))
         }
-        .overlay(alignment: .top) {
-            // The coloured band of the kind of space.
-            UnevenRoundedRectangle(topLeadingRadius: 6, topTrailingRadius: 6, style: .continuous)
-                .fill(accent)
-                .frame(height: 6)
-        }
-        .overlay {
-            if tile.isLanding {
-                shape.strokeBorder(Theme.emberHot, lineWidth: 3)
-                    .shadow(color: Theme.emberHot, radius: 8)
-            } else {
-                shape.strokeBorder(Color.black.opacity(0.35), lineWidth: 1)
-            }
-        }
-        .shadow(color: .black.opacity(0.55), radius: 2, x: 0, y: 2)
         .help(name)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(name))
     }
+}
 
-    private var markers: some View {
-        HStack(spacing: 2) {
-            if tile.hasBeacon {
-                Image(systemName: "flame.fill").foregroundStyle(Self.ember)
+/// The face of a tile stone, drawn in code.
+private struct StoneFace: View {
+    let glyph: Glyph
+    let color: Color
+    let keystone: Bool
+
+    var body: some View {
+        GeometryReader { proxy in
+            let s = min(proxy.size.width, proxy.size.height)
+            ZStack {
+                Circle().fill(RadialGradient(colors: [Theme.stoneLight, Theme.stone, Theme.obsidian], center: UnitPoint(x: 0.38, y: 0.3),
+                                             startRadius: 0, endRadius: s * 0.75))
+                StoneGrain(opacity: 0.07).clipShape(Circle())
+                // A faint light on the top of the stone.
+                Ellipse().fill(Color.white.opacity(0.07)).frame(width: s * 0.6, height: s * 0.28).offset(y: -s * 0.26)
+                Circle().strokeBorder(color.opacity(0.75), lineWidth: max(1, s * 0.03)).padding(s * 0.12)
+                GlyphView(glyph: glyph, color: color, weight: keystone ? 1.9 : 2.1).padding(s * (keystone ? 0.22 : 0.23))
+                Circle().strokeBorder(Theme.goldGradient, lineWidth: max(1.2, s * (keystone ? 0.075 : 0.055)))
+                if keystone {
+                    // Four gold studs on the rim.
+                    ForEach(0..<4, id: \.self) { k in
+                        Circle().fill(Theme.goldHighlight)
+                            .frame(width: s * 0.08, height: s * 0.08)
+                            .offset(y: -s * 0.462)
+                            .rotationEffect(.degrees(45 + Double(k) * 90))
+                    }
+                }
             }
-            if tile.hasShadow {
-                Image(systemName: "moon.fill").foregroundStyle(Self.purple)
-            }
-        }
-        .font(.system(size: 10))
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(5)
-    }
-
-    // Printed colours, dark enough to read on parchment.
-    private static let gold = Color(red: 0xB0 / 255, green: 0x7A / 255, blue: 0x1E / 255)
-    private static let crimson = Color(red: 0xA8 / 255, green: 0x26 / 255, blue: 0x26 / 255)
-    private static let purple = Color(red: 0x6E / 255, green: 0x3F / 255, blue: 0xA8 / 255)
-    private static let blue = Color(red: 0x2E / 255, green: 0x66 / 255, blue: 0xA8 / 255)
-    private static let ember = Color(red: 0xC2 / 255, green: 0x55 / 255, blue: 0x1A / 255)
-    private static let ash = Color(red: 0x6B / 255, green: 0x5E / 255, blue: 0x4E / 255)
-    private static let parchment = Color(red: 0xEF / 255, green: 0xE1 / 255, blue: 0xC6 / 255)
-    private static let parchmentDark = Color(red: 0xCD / 255, green: 0xB8 / 255, blue: 0x94 / 255)
-    private static let gilt = Color(red: 0xF3 / 255, green: 0xD9 / 255, blue: 0xA2 / 255)
-    private static let giltDark = Color(red: 0xC9 / 255, green: 0x9A / 255, blue: 0x55 / 255)
-    private static let ink = Color(red: 0x2A / 255, green: 0x1A / 255, blue: 0x10 / 255)
-
-    /// The accent of a kind of tile: gold for blessings and good fortune, crimson for fights, purple for doom and
-    /// shadow, blue for the games of chance, ember for trade and the forge; ash for a quiet tile.
-    static func accent(_ id: ContentID) -> Color {
-        switch id.rawValue {
-        case "tile.gate", "tile.blessing_shrine", "tile.omen": return gold
-        case "tile.duel_ring", "tile.blood_path", "tile.elite_camp": return crimson
-        case "tile.doom", "tile.boss_shadow": return purple
-        case "tile.gamblers_crypt", "tile.fortune_wheel", "tile.builder_field": return blue
-        case "tile.shop", "tile.night_market", "tile.crucible": return ember
-        default: return ash
-        }
-    }
-
-    /// An icon per kind of tile; a plain square for a tile without one.
-    static func symbol(_ id: ContentID) -> String {
-        switch id.rawValue {
-        case "tile.gate": return "door.left.hand.closed"
-        case "tile.builder_field": return "hammer.fill"
-        case "tile.night_market": return "moon.stars.fill"
-        case "tile.gamblers_crypt": return "suit.spade.fill"
-        case "tile.shop": return "bag.fill"
-        case "tile.quiet_road": return "leaf.fill"
-        case "tile.blessing_shrine": return "sparkles"
-        case "tile.blood_path": return "drop.fill"
-        case "tile.crucible": return "flame"
-        case "tile.omen": return "eye.fill"
-        case "tile.doom": return "exclamationmark.triangle.fill"
-        case "tile.fortune_wheel": return "circle.dashed"
-        case "tile.duel_ring": return "figure.fencing"
-        case "tile.boss_shadow": return "moon.fill"
-        case "tile.elite_camp": return "shield.lefthalf.filled"
-        default: return "square"
+            .frame(width: s, height: s)
         }
     }
 }
 
-/// The hero on the board: a bronze medallion with the knight of the user's own start art (F5-114). It breathes with
-/// an ember glow (still with Reduce Motion); while walking it hops from tile to tile.
-private struct KnightToken: View {
+// MARK: - The pawn
+
+/// The hero on the board: a gold pawn on a round foot, crowned with a medallion of the knight of the user's own art
+/// (`KnightToken`); replaceable as a whole by `art_hero_pawn`. It breathes with an ember glow (still with Reduce Motion).
+private struct HeroPawn: View {
     let size: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var glowing = false
 
     var body: some View {
-        Image("KnightToken")
-            .resizable()
-            .scaledToFill()
-            .frame(width: size, height: size)
-            .clipShape(Circle())
-            .overlay {
-                Circle().strokeBorder(LinearGradient(colors: [Color(red: 0xD9 / 255, green: 0xA4 / 255, blue: 0x41 / 255), Theme.bronze,
-                                                            Theme.emberDeep], startPoint: .top, endPoint: .bottom),
-                                      lineWidth: max(2, size * 0.07))
+        ArtSlot("art_hero_pawn") {
+            ZStack(alignment: .bottom) {
+                // Its shadow and foot.
+                Ellipse().fill(Color.black.opacity(0.7)).frame(width: size * 0.95, height: size * 0.3).blur(radius: size * 0.05)
+                    .offset(y: size * 0.08)
+                Ellipse().fill(Theme.goldGradient).frame(width: size * 0.8, height: size * 0.24)
+                    .overlay(Ellipse().strokeBorder(Theme.goldDeep, lineWidth: 1))
+                // The body: a tapered gold column.
+                PawnBody()
+                    .fill(LinearGradient(colors: [Theme.goldDeep, Theme.goldHighlight, Theme.gold, Theme.goldDeep],
+                                         startPoint: .leading, endPoint: .trailing))
+                    .frame(width: size * 0.56, height: size * 0.62)
+                    .offset(y: -size * 0.1)
+                // The medallion with the knight.
+                Image("KnightToken")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size * 0.62, height: size * 0.62)
+                    .clipShape(Circle())
+                    .overlay(Circle().strokeBorder(Theme.goldGradient, lineWidth: max(1.5, size * 0.06)))
+                    .shadow(color: Theme.emberHot.opacity(glowing ? 0.9 : 0.45), radius: glowing ? 10 : 5)
+                    .offset(y: -size * 0.66)
             }
-            .shadow(color: Theme.emberHot.opacity(glowing ? 0.95 : 0.45), radius: glowing ? 12 : 6)
-            .shadow(color: .black.opacity(0.8), radius: 3, x: 1, y: 3)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { glowing = true }
-            }
-            .accessibilityHidden(true)
+            .frame(width: size, height: size * 1.4, alignment: .bottom)
+        }
+        .frame(width: size, height: size * 1.4)
+        .shadow(color: .black.opacity(0.6), radius: 2, y: 2)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { glowing = true }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+nonisolated private struct PawnBody: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let w = rect.width, h = rect.height
+        p.move(to: CGPoint(x: rect.minX + w * 0.05, y: rect.maxY))
+        p.addQuadCurve(to: CGPoint(x: rect.minX + w * 0.32, y: rect.minY + h * 0.18), control: CGPoint(x: rect.minX + w * 0.3, y: rect.minY + h * 0.6))
+        p.addLine(to: CGPoint(x: rect.maxX - w * 0.32, y: rect.minY + h * 0.18))
+        p.addQuadCurve(to: CGPoint(x: rect.maxX - w * 0.05, y: rect.maxY), control: CGPoint(x: rect.maxX - w * 0.3, y: rect.minY + h * 0.6))
+        p.closeSubpath()
+        return p
     }
 }
