@@ -581,7 +581,9 @@ struct Turn {
         // Step 5.8 (F5-121 S-5): a duel (Kampioen) stops at 1 HP. A hero brought to 0 keeps 1 HP and loses the duel,
         // unless the champion fell in the same damage; Laatste Wake is not asked (nothing to rescue).
         if c.encounter == .duel, hp(.hero) == 0 {
+            // The 1 HP is an event too, so a replay of the events ends on the engine's hit points.
             setHP(.hero, 1)
+            try emit(.heal(side: .hero, source: "duel", amount: 1, wanted: 1, hpLeft: hp(.hero)))
             if hp(.enemy) > 0 {
                 outcome = .defeat
                 return true
