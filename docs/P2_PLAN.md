@@ -1,7 +1,8 @@
 # P2 — App-skelet: plan
 
 Status: **plan v1.0, goedgekeurd** · 2026-12-10 (P2-1; ook bevestigd: de Slagrij-editor is een scherm binnen `awaitingRoll`,
-zonder eigen fase `rowEditor`). Besluiten: DECISION_LOG §3.3 (F5-107, A1–A4).
+zonder eigen fase `rowEditor`). Besluiten: DECISION_LOG §3.3 (F5-107, A1–A4; F5-108, S-1..S-6 voor P2-2).
+**Voortgang:** P2-1 gereed (`4b29754`); P2-2 (`CinderSession`) uitgevoerd op Linux, wacht op macOS en beoordeling.
 Basis: DEVELOPMENT_ROADMAP (Fase 5, rij P2), TECHNICAL_ARCHITECTURE §2, §5.1, §10, §13, GAME_DESIGN §15,
 TEST_STRATEGY §4 en §9, en de code van Fase 2–5 (`Packages/CinderCore`, `main` = `6d960d3`).
 
@@ -83,11 +84,14 @@ Cinderdice/
 ├─ App/                                 # alleen SwiftUI-schermen en app-teksten
 │  ├─ CinderdiceApp.swift
 │  ├─ Screens/ (Start, Board, Combat, Choice, Reward, Shop, Event, Minigame, RowEditor)
-│  └─ Resources/Localizable.xcstrings   # app-teksten NL + EN (nieuw bestand)
+│  └─ Resources/                        # assets; de app-teksten staan in CinderSession (F5-108 S-1 B)
 └─ Packages/CinderCore/
    ├─ Sources/CinderSession/            # nieuw library-target: Foundation + Observation, geen SwiftUI
    │  ├─ GameSession.swift              # @MainActor @Observable
-   │  └─ EventPlayer.swift              # wachtrij, snelheid, overslaan, vervangbare klok
+   │  ├─ EventPlayer.swift              # wachtrij, snelheid, overslaan, tijd van buiten (EventPlayerDriver)
+   │  ├─ EventTiming.swift              # vaste duur per eventsoort (S-2)
+   │  ├─ SessionText.swift              # TextKey, SessionLine (S-1)
+   │  └─ Resources/loc/nl.json, en.json # app-teksten NL + EN
    └─ Tests/CinderSessionTests/         # draait in Tools/ci_fast.sh op Linux en macOS
 ```
 
@@ -108,8 +112,8 @@ Cinderdice/
 - **Teksten (A4):**
   - content-namen en -beschrijvingen komen via `ContentDatabase.text` uit de bestaande `loc/nl.json` en
     `loc/en.json`; die blijven byte-identiek;
-  - de teksten van de app zelf (knoppen, koppen, meldingen) komen in een nieuw `Localizable.xcstrings`
-    (NL + EN) in `App/`;
+  - de teksten van de app zelf (acties, events, waarden) staan in `CinderSession/Resources/loc/nl.json` en
+    `en.json`, los van de content-loc (F5-108 S-1 B; eerder gepland: `Localizable.xcstrings` in `App/`);
   - de stabiele sleutel per actie en per event bepaalt CinderSession (testbaar); de SwiftUI-laag zoekt alleen de
     tekst op.
 - **Knoppen:** een knop is alleen actief als zijn actie in `legalActions()` staat (GAME_DESIGN §15, UX-02).
@@ -119,7 +123,7 @@ Cinderdice/
 | Stap | Inhoud | Controle |
 |---|---|---|
 | **P2-1** | Docs: dit plan; TECH §2, §5.1, §10 en §13; DECISION_LOG F5-107; TEST_STRATEGY (test-ID's P2); ROADMAP, README en PHASE5_PLAN | Linux (`check_doc_refs`, CI) |
-| **P2-2** | `CinderSession`: `GameSession` en `EventPlayer` met tests (UT-SES, UT-EVP); `Package.swift` krijgt een target; `ci_fast.sh` neemt de nieuwe testbundel op | Linux en Mac (CI) |
+| **P2-2** | `CinderSession`: `GameSession` en `EventPlayer` met tests (UT-SES, UT-EVP); `Package.swift` krijgt een target; `ci_fast.sh` vindt de nieuwe testklassen zelf (geen scriptwijziging) · **uitgevoerd** (F5-108) | Linux en Mac (CI, mutaties) |
 | **P2-3** | Stappenlijst voor het Xcode-project (A1); app-schil: venster ≥ 1100×720, start met Nieuwe Run en Doorgaan, opslagmap in Application Support (sandbox), taalkeuze NL/EN | Mac (`xcodebuild`, UX-07) |
 | **P2-4** | Bord en HUD; panelen voor keuze, beloning, winkel, event en Eenentwintig | Mac (UX-02, UX-07) |
 | **P2-5** | Gevechtsscherm met de `EventPlayer` (worpen, rite-label, slag-trace, log, beslispunten, snelheid) | Mac (UX-05 deels, UX-07) |
@@ -132,9 +136,9 @@ stoppen. Engine-werk (P2-6a) komt vóór de editor (P2-6b). De volgorde P2-2 →
 voren mag als de gebruiker dat wil.
 
 ### Open punten, te beslissen in de stap zelf
-- **P2-2:** de vorm van de stabiele tekstsleutels per actie en event; de vaste duur per eventsoort in de
-  EventPlayer (een presentatiewaarde, geen balanswaarde); wat de sessie doet na `SaveFailed` (opnieuw
-  `persist` aanbieden).
+- **P2-2 (besloten, F5-108):** tekstsleutels en app-teksten in CinderSession (S-1 B); vaste duur per eventsoort
+  (S-2); nieuwe run alleen met bevestiging, nooit over een nieuwer schema (S-3); na `SaveFailed` geen acties tot
+  `retrySave()` slaagt (S-4 A); profiel `core`, `stage.gravefields` (S-5); geen automatische acties (S-6).
 - **P2-3:** de bundle-ID en de naam van de opslagmap; de minimale macOS-versie (`Package.swift` zegt 14, TECH §13
   ook); hoe `App/` en het project in git komen (`xcuserdata/` en `DerivedData/` staan al in `.gitignore`).
 - **P2-6a:** welke verplaatsingen legaal zijn: rij ↔ reserve ↔ Padslots, capaciteit (Tweeling telt 2 slots), alleen
@@ -151,7 +155,8 @@ voren mag als de gebruiker dat wil.
   RNG-verschuiving, een crash bij elke schrijfstap, geen schemawijziging.
 - **UX-02, UX-04, UX-05 (deels), UX-07 (P2-3..P2-7):** op de Mac, met een handmatige checklist; UX-01 (XCUITest)
   volgt in P3.
-- **Mutatietests:** voor P2-2 en P2-6a, met een script dat de gebruiker op de Mac draait (zoals `mutate_57b.py`).
+- **Mutatietests:** voor P2-2 en P2-6a, met een script dat de gebruiker op de Mac draait (zoals `mutate_57b.py`);
+  P2-2: `mutate_p22.py` (27 mutaties op CinderSession).
 
 ## 7. Risico's
 

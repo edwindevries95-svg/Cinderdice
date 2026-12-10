@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.62
+# CINDERDICE — Technische Architectuur v1.63
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -37,7 +37,7 @@ Cinderdice/
 ├─ App/                                    # macOS SwiftUI-app (presentatie, §10); alleen schermen, geen regels
 │  ├─ CinderdiceApp.swift · AppModel.swift
 │  ├─ Screens/ · Components/ · Rendering/ (SpriteKit-deeltjes) · Audio/ · Theme/
-│  └─ Resources/ (Assets, fonts, audio, Localizable.xcstrings: EN + NL)
+│  └─ Resources/ (Assets, fonts, audio; de app-teksten staan in CinderSession, F5-108 S-1)
 ├─ Packages/CinderCore/
 │  ├─ Sources/CinderCore/
 │  │  ├─ Random/        SeededRNG (Xoshiro256**), RNGStreams
@@ -61,7 +61,10 @@ Cinderdice/
 │  │  └─ Extension/     RunExtension-protocol, ExtensionRegistry, ExtensionStateBlob
 │  ├─ Sources/CinderSession/                # sessielogica van de app (P2, F5-107): Foundation + Observation, geen SwiftUI
 │  │  ├─ GameSession.swift                  # @MainActor @Observable: acties → engine, events → EventPlayer, autosave
-│  │  └─ EventPlayer.swift                  # event-queue, snelheid 1×/2×/4×/direct, overslaan, vervangbare klok
+│  │  ├─ EventPlayer.swift                  # event-queue, snelheid 1×/2×/4×/direct, overslaan; tijd van buiten (driver met Clock)
+│  │  ├─ EventTiming.swift                  # vaste duur per eventsoort (F5-108 S-2)
+│  │  ├─ SessionText.swift                  # TextKey per actie en event, SessionLine met argumenten (F5-108 S-1)
+│  │  └─ Resources/loc/nl.json · en.json    # app-teksten NL + EN; los van de content-loc
 │  ├─ Sources/CinderExpansion/              # EXPANSION + Lab (afhankelijk van CinderCore)
 │  │  ├─ PathDice/ (X1) · Ember/ (X2) · WayRites/ (X3) · Omen/ (X4) · Elements/ (X5)
 │  │  ├─ Resonance/ (X7) · Challenges/ (X8: Asniveaus, elites, modifiers) · LongTerm/ (X9: prestaties,
@@ -933,8 +936,17 @@ ander pad muteert `ProfileState` tijdens een run.
 - **Deeltjes:** SpriteKit `SKEmitterNode` als achtergrondlaag; respecteert Reduce Motion.
 - **Audio:** `AudioManager` (AVAudioEngine) met de mapping `GameEvent → SoundID`.
 - Venster minimaal 1100×720, volledig scherm, sneltoetsen via `Commands`. Taal EN/NL vanaf P2 (F5-107 A4):
-  content-teksten via `ContentDatabase.text` uit de bestaande `loc/nl.json` en `loc/en.json`; de teksten van de app
-  zelf in `App/Resources/Localizable.xcstrings`.
+  content-teksten via `ContentDatabase.text` uit de bestaande `loc/nl.json` en `loc/en.json` (byte-identiek); de
+  teksten van de app zelf (acties, events, waarden) in `CinderSession/Resources/loc/nl.json` en `en.json`, met een
+  stabiele `TextKey` per actie en per event (F5-108 S-1 B). Een `SessionLine` draagt de sleutel en de argumenten
+  (getal, content-ID, steen, waarde-sleutel); de sessie vult de namen in de gekozen taal in.
+- **P2-2 (F5-108):** `GameSession` voert alleen acties uit `legalActions` uit, slaat elke stap op
+  (`apply(_:savingTo:)`) en blokkeert na `SaveFailed` alle acties tot `retrySave()` slaagt (S-4 A); een nieuwe run
+  vervangt een bestaande alleen met bevestiging en een save van een nieuwer schema nooit (S-3); profiel `core`,
+  stage `stage.gravefields` (S-5); geen automatische acties (S-6). De `EventPlayer` krijgt de tijd van buiten
+  (`advance(to:)`; in de app via `EventPlayerDriver` met een `Clock`) en gebruikt de vaste duur uit `EventTiming`
+  (S-2: worp en slag 600 ms, beweging, landen en beloning 400 ms, ronde-begin en -einde en effect 250 ms,
+  `suppressed` 0 ms); 2× en 4× delen de duur, direct speelt alles meteen.
 - **P2 (app-skelet):** plan in [docs/P2_PLAN.md](docs/P2_PLAN.md). Functionele schermen zonder art; een run stopt
   tot stap 5.9 bij de laatste Poort.
 
@@ -973,8 +985,8 @@ ander pad muteert `ProfileState` tijdens een run.
   **zonder** netwerk-entitlement (de app kan technisch niet online). Signing: "Sign to Run Locally".
 - CI (T8): `swift test` voor CinderCore + CinderExpansion (macOS en Linux); `xcodebuild test` voor de app
   (alleen macOS); de ContentValidator en het ID-script draaien in elke build. **P2:** de testbundel van
-  CinderSession komt in `Tools/ci_fast.sh` (P2-2); `xcodebuild build` van de app komt erbij in P2-7, alleen op macOS
-  (F5-107).
+  CinderSession draait in `Tools/ci_fast.sh` (P2-2; het script vindt de testklassen zelf, geen wijziging nodig);
+  `xcodebuild build` van de app komt erbij in P2-7, alleen op macOS (F5-107).
 - **CI** is `Tools/ci_fast.sh` (F5-27, goedgekeurd; sinds F5-28 de enige CI): documentreferenties, catalogus-ID's =
   pack-ID's, één build van de tests in release, alle tests parallel per testklasse met een volledige
   inventariscontrole, en `cinder-tool validate` voor core, expanded en lab (+ catalogusvergelijking), in ongeveer
@@ -1011,6 +1023,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.63 | P2-2 (F5-108): §2 bestanden van CinderSession, §10 tekstbron van de app (S-1 B), gedrag van GameSession en EventPlayer, §13 CI zonder scriptwijziging |
 | v1.62 | P2-1 (F5-107): §2 target CinderSession en afhankelijkheden, §5.1 stap 5.7 en de stand van de code (doelset versus gebouwd, `moveDie` gepland), §10 GameSession en talen, §13 CI voor P2 |
 | v1.61 | §5.1 stap 5.6-5: events gespeeld door de RunManager, smalle Smeltkroes-bron voor fase `event` (F5-95) |
 | v1.60 | §5.1 `db37ccb` op macOS groen; issue #44 eerste stap: alleen lokalisatie (F5-94) |
