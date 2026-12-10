@@ -35,7 +35,8 @@ struct RootView: View {
                     .background(EmberBackground())
             case .ready(let session):
                 switch model.screen {
-                case .start: StartView(model: model, session: session)
+                case .start: StartView(model: model)
+                case .camp: CampView(model: model, session: session)
                 case .run: RunView(model: model, session: session)
                 }
             }

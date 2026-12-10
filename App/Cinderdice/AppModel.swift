@@ -14,7 +14,8 @@ final class AppModel {
         case ready(GameSession)
     }
 
-    enum Screen { case start, run }
+    /// Start (title, knight, Enter) → camp (buildings, Continue, New run, Settings) → run (F5-111).
+    enum Screen { case start, camp, run }
 
     enum NewRunResult { case started, needsConfirmation, refused }
 

@@ -55,28 +55,13 @@ struct RunView: View {
             }
             Spacer(minLength: 0)
             HStack {
-                Button(model.text(.runBackToStart)) { model.screen = .start }
+                Button(model.text(.runBackToCamp)) { model.screen = .camp }
                 Spacer()
                 Button(model.text(.settings)) { showSettings = true }
-                    .popover(isPresented: $showSettings, arrowEdge: .top) { settings }
+                    .keyboardShortcut(",", modifiers: .command)
+                    .popover(isPresented: $showSettings, arrowEdge: .top) { SettingsPanel(model: model) }
             }
         }
-    }
-
-    /// Settings (F5-110): for now only the language of the game; the start screen stays English.
-    private var settings: some View {
-        @Bindable var model = model
-        return VStack(alignment: .leading, spacing: 12) {
-            Text(model.text(.settings))
-                .font(.headline)
-            Picker(model.text(.language), selection: $model.languageChoice) {
-                Text(model.text(.languageNL)).tag(Language.nl)
-                Text(model.text(.languageEN)).tag(Language.en)
-            }
-            .pickerStyle(.segmented)
-            .frame(width: 300)
-        }
-        .padding(20)
     }
 
     private var log: some View {

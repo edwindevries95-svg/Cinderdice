@@ -272,21 +272,46 @@ nonisolated struct KnightRenderer {
                                            startPoint: CGPoint(x: 152, y: 112), endPoint: CGPoint(x: 188, y: 128)))
     }
 
+    /// Two-part arms: upper arm, elbow, forearm and gauntlet. The elbow follows from the shoulder and the grip (two-bone
+    /// inverse kinematics) and always bends downwards.
     private func drawArms(in context: GraphicsContext, grip: CGPoint) {
+        let upper: CGFloat = 38, lower: CGFloat = 38
         for shoulder in [Self.leftShoulder, Self.rightShoulder] {
+            let dx = grip.x - shoulder.x, dy = grip.y - shoulder.y
+            let distance = min(max(hypot(dx, dy), 1), upper + lower - 0.5)
+            let cosine = (upper * upper + distance * distance - lower * lower) / (2 * upper * distance)
+            let bend = acos(min(1, max(-1, Double(cosine))))
+            let base = atan2(Double(dy), Double(dx))
+            func elbow(_ sign: Double) -> CGPoint {
+                CGPoint(x: shoulder.x + upper * CGFloat(cos(base + sign * bend)),
+                        y: shoulder.y + upper * CGFloat(sin(base + sign * bend)))
+            }
+            let first = elbow(1), second = elbow(-1)
+            let joint = first.y >= second.y ? first : second
+
             var arm = Path()
             arm.move(to: shoulder)
+            arm.addLine(to: joint)
             arm.addLine(to: grip)
-            context.stroke(arm, with: .color(Self.rgb(0x2E2A26)), style: StrokeStyle(lineWidth: 15, lineCap: .round))
-            context.stroke(arm, with: .color(Self.rgb(0x7A6A50).opacity(0.55)),
-                           style: StrokeStyle(lineWidth: 5, lineCap: .round))
-            // A gold band on the vambrace, near the hands.
-            let band = CGPoint(x: grip.x + (shoulder.x - grip.x) * 0.3, y: grip.y + (shoulder.y - grip.y) * 0.3)
-            context.fill(Path(ellipseIn: CGRect(x: band.x - 6, y: band.y - 6, width: 12, height: 12)),
-                         with: .color(Self.gold.opacity(0.75)))
+            context.stroke(arm, with: .color(Self.rgb(0x1C1916)),
+                           style: StrokeStyle(lineWidth: 14, lineCap: .round, lineJoin: .round))
+            context.stroke(arm, with: .color(Self.rgb(0x3A332B)),
+                           style: StrokeStyle(lineWidth: 11, lineCap: .round, lineJoin: .round))
+            context.stroke(arm, with: .color(Self.rgb(0x8A7A5E).opacity(0.45)),
+                           style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+            // Elbow cop and a gold band on the vambrace.
+            let cop = CGRect(x: joint.x - 7, y: joint.y - 7, width: 14, height: 14)
+            context.fill(Path(ellipseIn: cop), with: .linearGradient(Self.bronze, startPoint: cop.origin,
+                                                                     endPoint: CGPoint(x: cop.maxX, y: cop.maxY)))
+            context.stroke(Path(ellipseIn: cop), with: .color(Self.gold), lineWidth: 1.1)
+            let band = CGPoint(x: grip.x + (joint.x - grip.x) * 0.35, y: grip.y + (joint.y - grip.y) * 0.35)
+            var cuff = Path()
+            cuff.move(to: CGPoint(x: band.x, y: band.y))
+            cuff.addLine(to: CGPoint(x: band.x + (joint.x - grip.x) * 0.12, y: band.y + (joint.y - grip.y) * 0.12))
+            context.stroke(cuff, with: .color(Self.gold.opacity(0.85)), style: StrokeStyle(lineWidth: 12, lineCap: .butt))
         }
-        let fist = CGRect(x: grip.x - 9, y: grip.y - 9, width: 18, height: 18)
-        context.fill(Path(ellipseIn: fist), with: .color(Self.rgb(0x3A342C)))
+        let fist = CGRect(x: grip.x - 8, y: grip.y - 8, width: 16, height: 16)
+        context.fill(Path(ellipseIn: fist), with: .color(Self.rgb(0x2E2924)))
         context.stroke(Path(ellipseIn: fist), with: .color(Self.gold), lineWidth: 1.2)
     }
 
