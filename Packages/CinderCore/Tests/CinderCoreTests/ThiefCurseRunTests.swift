@@ -98,6 +98,7 @@ final class ThiefCurseRunTests: XCTestCase {
         let target = try XCTUnwrap(generator.sideIndices.first { $0 >= total && $0 != r.board.shopIndex })
         r.board.position = target - total
         r.board.tiles[target] = TileRules.bloodPath
+        r.board.shadows.removeAll { $0 == target }   // step 5.8: a shadow on the target would start the shadow fight
         var landing = try runManager(r)
         _ = try landing.apply(.confirmMovement)
         XCTAssertEqual(landing.run.phase, .combat)

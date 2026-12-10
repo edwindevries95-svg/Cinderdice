@@ -90,6 +90,7 @@ final class RunManagerTests: XCTestCase {
         case TileRules.bloodPath: XCTAssertEqual(m.run.phase, .combat); XCTAssertEqual(m.legalActions(), [.combatStep])
         case TileRules.crucible: XCTAssertEqual(m.run.phase, .choice); XCTAssertEqual(m.legalActions().last, .skipChoice)
         case TileRules.blessingShrine: XCTAssertEqual(m.run.phase, .choice); XCTAssertEqual(m.legalActions().last, .skipChoice)
+        case ShadowDuelRules.duelRing: XCTAssertEqual(m.run.phase, .combat); XCTAssertEqual(m.legalActions(), [.combatStep])
         default: XCTAssertEqual(m.run.phase, .awaitingRoll); XCTAssertEqual(m.legalActions(), [.rollMovement])
         }
 
@@ -97,6 +98,7 @@ final class RunManagerTests: XCTestCase {
         for phase in [RunPhase.victory, .defeat] {
             var r = m.run
             r.phase = phase
+            r.combat = nil   // a landing fight (Bloedpad, Duelkring) is not part of these phases
             XCTAssertEqual(try runManager(r).legalActions(), [], "\(phase)")
         }
     }
@@ -261,7 +263,8 @@ final class RunManagerTests: XCTestCase {
         withoutVersion["schemaVersion"] = nil; v2WithoutVersion["schemaVersion"] = nil
         XCTAssertEqual(withoutVersion, v2WithoutVersion)
         XCTAssertEqual(Set(RunMigrations.v2ToV3Changes.map(\.path)), ["board.shopIndex", "pendingMove", "pendingChoice", "pendingReward", "pendingShop",
-                                                                         "pendingEvent", "eventCycles", "curses", "combat.stolenGold", "pendingMinigame", "phase"])
+                                                                         "pendingEvent", "eventCycles", "curses", "combat.stolenGold", "pendingMinigame", "phase",
+                                                                         "duelStreak"])
 
         // The whole chain v1 → v3 works too.
         let v1 = try SaveEnvelope.parse(try bundled("saves/run_v1.json")).payload

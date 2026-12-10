@@ -624,12 +624,16 @@ final class RewardTests: XCTestCase {
         }
     }
 
-    // MARK: UT-RWD-06 — only `normal` gives a reward (F5-37)
+    // MARK: UT-RWD-06 — only `normal` and, since step 5.8, `shadow` give a reward (F5-37, F5-121 S-4)
 
     func test_UT_RWD_06_encounterTypes() throws {
         for seed: UInt64 in [1, 2, 3] {
             let run = try newRun(seed: seed)
-            for encounter in [CombatState.Encounter.shadow, .champion, .elite, .boss] {
+            // A won shadow fight is rewarded with the shadow gold (× drops.shadowGoldMult); details in ShadowDuelTests.
+            var shadow = run
+            let shadowReward = try XCTUnwrap(try generator.generate(encounter: .shadow, &shadow))
+            XCTAssertGreaterThanOrEqual(shadowReward.gold, Self.goldTable[0][run.floor - 1])
+            for encounter in [CombatState.Encounter.champion, .elite, .boss, .duel] {
                 var copy = run
                 XCTAssertNil(try generator.generate(encounter: encounter, &copy), "\(encounter)")
                 XCTAssertEqual(copy, run, "\(encounter): no reward and no draw from any stream")

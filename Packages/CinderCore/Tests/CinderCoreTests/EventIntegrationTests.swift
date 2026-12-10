@@ -413,7 +413,9 @@ final class EventIntegrationTests: XCTestCase {
         var landings = 0, choices = 0, otherSteps = 0, shifts: [RNGStream: Int] = [:], chosen: Set<ContentID> = []
         for w in Self.worlds {
             for policy in Policy.allCases {
-                for seed in UInt64(0x56_7501)...UInt64(0x56_7503) {
+                // Seeds 1-3 always; since step 5.8 (shadows change the runs from floor 5) further seeds follow, up to
+                // 12, until a choice of every ready event was compared.
+                for seed in UInt64(0x56_7501)...UInt64(0x56_750C) where seed <= 0x56_7503 || chosen != Self.readyEvents {
                     var m = try newRun(w, seed: seed)
                     var step = 0
                     while step < 6000, let action = policy.pick(m.legalActions(), step: step) {

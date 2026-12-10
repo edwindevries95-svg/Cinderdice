@@ -133,14 +133,16 @@ final class RewardRunTests: XCTestCase {
 
     /// Strict guard (F5-32, F5-37, F5-53 point 3): only a won `normal` fight reaches the generator. A defeat, a fled
     /// fight and a won fight of every other encounter type end with only `combatFinished`: no gold, no reward, no draw.
+    /// Since step 5.8 a won shadow fight is rewarded too (F5-121 S-4, `ShadowDuelTests` UT-ENC-10) and a duel has its
+    /// own streak reward (S-6, UT-ENC-12); a fled duel changes nothing.
     func test_UT_RWD_06_onlyAWonNormalFightIsRewardedInTheRun() throws {
         let won = try wonFight()
         // A boss fight cannot be set up on the board before step 5.9 (invariant A9: a boss fight needs a boss); the
         // boss is covered by the generator (UT-RWD-06) and by the same `encounter == .normal` guard.
         let cases: [(CombatState.Encounter, CombatOutcome)] = [
             (.normal, .defeat), (.normal, .fled),
-            (.shadow, .victory), (.champion, .victory), (.elite, .victory),
-            (.shadow, .defeat), (.champion, .fled), (.elite, .defeat), (.elite, .fled),
+            (.champion, .victory), (.elite, .victory),
+            (.shadow, .defeat), (.champion, .fled), (.elite, .defeat), (.elite, .fled), (.duel, .fled),
         ]
         for (encounter, outcome) in cases {
             var r = won.run

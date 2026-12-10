@@ -79,6 +79,7 @@ final class SaveV2FreezeTests: XCTestCase {
         "pendingMinigame": "a fight in progress has no game of Eenentwintig; filled in phase minigame (step 5.7 block 2, TwentyOneTests)",
         "eventCycles": "a v2 run has drawn no event; filled once a Voorteken or Onheil is drawn (step 5.6-3, EventSaveTests)",
         "curses": "a v2 run has no Ketenvloek; filled by its option A (step 5.6-3, EventSaveTests)",
+        "duelStreak": "a v2 run has won no duel; filled by a won duel on the Duelkring (step 5.8, F5-121, ShadowDuelTests)",
         "combat.stolenGold": "the fixture fights a boss; only a Thief fight holds stolen gold (step 5.6-3, F5-85, EventSaveTests)",
         "combat.enemy.traits": "bosses have no traits (F4-77, CV-03); [ContentID] as in hero.blessings",
         "combat.enemySide.modifiers[].roundsLeft": "a boss only has permanent phase modifiers; the same TimedModifier is timed in combat.hero.modifiers[]",
@@ -176,6 +177,7 @@ final class SaveV2FreezeTests: XCTestCase {
         run.curses = [RunCurse(modifier: "modifier.curse_slow", floorsLeft: 2)]
         run.combat!.stolenGold = 17
         run.pendingMinigame = PendingMinigame(tile: 7, stage: .drawing, bet: 20, draws: [TwentyOneDraw(die: crown, value: 6)])
+        run.duelStreak = 2
         return run
     }
 

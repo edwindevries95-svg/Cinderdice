@@ -93,7 +93,9 @@ final class BoardTileTests: XCTestCase {
         XCTAssertEqual(m.run.hero.combatSlots, before.hero.combatSlots, "the Slagrij grows only on floors 4 and 8")
         XCTAssertTrue(events.contains(.gatePassed(combatSlots: 0, potionCharges: 1, healed: heal)), "\(events)")
         XCTAssertFalse(events.contains { if case .gateGold = $0 { return true }; return false })
-        XCTAssertEqual(m.run.phase, .awaitingRoll)
+        // The new floor's board decides the landing tile; since step 5.8 (F5-121 S-5) a Duelkring starts a duel.
+        let landed = m.run.board.tiles[m.run.board.position]
+        XCTAssertEqual(m.run.phase, landed == ShadowDuelRules.duelRing ? .combat : .awaitingRoll, "\(landed)")
     }
 
     func test_UT_TILE_01_landingOnThePoortAddsGoldButNoMore() throws {
@@ -137,11 +139,11 @@ final class BoardTileTests: XCTestCase {
         XCTAssertEqual(m.legalActions(), [.rollMovement])
     }
 
-    /// F5-24: a tile that is not built yet does nothing. Since step 5.7 the Duelkring (a stub until 5.8) plays this part:
-    /// the Fortuinrad is ready (F5-99 M-1).
+    /// F5-24: a tile that is not built yet does nothing. Since step 5.8 the Vervloekt Schrijn plays this part: the
+    /// Fortuinrad is ready (F5-99 M-1) and the Duelkring starts a duel (F5-121 S-5).
     func test_UT_TILE_02_aTileThatIsNotBuiltYetDoesNothing() throws {
-        var m = try landingOn("tile.duel_ring")
-        XCTAssertFalse(try XCTUnwrap(db["tile.duel_ring"]).isReady)
+        var m = try landingOn("tile.cursed_shrine")
+        XCTAssertFalse(try XCTUnwrap(db["tile.cursed_shrine"]).isReady)
         _ = try m.apply(.confirmMovement)
         XCTAssertEqual(m.run.phase, .awaitingRoll)
         XCTAssertEqual(m.legalActions(), [.rollMovement])

@@ -99,7 +99,8 @@ final class RewardIntegrationTests: XCTestCase {
     }
 
     /// Plays a whole run with `policy` and audits every step (F5-32, F5-35, F5-38, F5-43, F5-44, F5-49):
-    /// - `finishCombat` draws from `rewards` only for a won `normal` fight and changes no other stream; the only other
+    /// - `finishCombat` draws from `rewards` only for a won `normal` or `shadow` fight or a won duel (step 5.8) and changes
+    ///   no other stream; the only other
     ///   step that draws from `rewards` is a Zegenschrijn offer (F5-18);
     /// - a reward choice draws from no stream and changes no gold;
     /// - gold: every gold gain is counted in `goldEarned` and is trigger gold, combat gold, or the gold of de Poort or the
@@ -135,13 +136,19 @@ final class RewardIntegrationTests: XCTestCase {
 
             switch action {
             case .finishCombat:
-                let rewarded = outcome == .victory && encounter == .normal
-                XCTAssertEqual(combatGold > 0, rewarded, "step \(step): only a won normal fight is rewarded")
-                XCTAssertEqual(rewardsChanged, rewarded, "step \(step): rewards draws only for the reward")
+                // Step 5.8 (F5-121): a won shadow fight is rewarded like a normal one (shadow gold, S-4); a won duel
+                // draws its streak reward from `rewards` without combat gold (S-6).
+                let rewarded = outcome == .victory && (encounter == .normal || encounter == .shadow)
+                let duelWon = outcome == .victory && encounter == .duel
+                XCTAssertEqual(combatGold > 0, rewarded, "step \(step): only a won normal or shadow fight is rewarded")
+                XCTAssertEqual(rewardsChanged, rewarded || duelWon, "step \(step): rewards draws only for the reward")
                 XCTAssertFalse(othersChanged, "step \(step): finishCombat draws from no other stream")
                 if rewarded {
-                    p.wonNormalFights += 1
-                    XCTAssertEqual(combatGold, try RewardRules.normalCombatGold(floor: before.floor, stage: 1, balance: balance))
+                    if encounter == .normal { p.wonNormalFights += 1 }
+                    let gold = encounter == .shadow
+                        ? try RewardRules.shadowCombatGold(floor: before.floor, stage: 1, balance: balance)
+                        : try RewardRules.normalCombatGold(floor: before.floor, stage: 1, balance: balance)
+                    XCTAssertEqual(combatGold, gold)
                     XCTAssertEqual(after.counters.resources.goldFromTriggersThisFloor,
                                    before.counters.resources.goldFromTriggersThisFloor, "combat gold is not trigger gold")
                 }

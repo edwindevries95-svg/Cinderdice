@@ -66,6 +66,8 @@ final class SessionTextTests: SessionTestCase, @unchecked Sendable {
             .beaconsBuilt(roll: [3, 4], placed: [5, 6, 7]), .beaconGold(tile: 5, gold: 2),
             .curseApplied(modifier: "modifier.curse_slow", floorsLeft: 2), .cursesCountedDown(remaining: []),
             .dieMelted(die: die, gold: 6), .potionPurchased(price: 25),
+            // Since step 5.8 the seeded runs below no longer reach a Smeltkroes rearrangement.
+            .dieRearranged(die: die, faceA: 0, faceB: 5),
             .combat(.statusTick(tick: StatusTick(side: .enemy, status: "scorch", stacks: 2, damage: 4, absorbed: 1, hpLeft: 30)))]
         lines += events.map(SessionLines.line(for:))
 

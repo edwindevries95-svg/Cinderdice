@@ -207,6 +207,7 @@ curses: array
 curses[]: object
 curses[].floorsLeft: int
 curses[].modifier: string
+duelStreak: int
 eventCycles: object
 eventCycles.bad: object
 eventCycles.bad.last: string
