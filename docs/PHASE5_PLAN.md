@@ -894,7 +894,7 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
 - Daarna komen de balansvragen O-3, O-16 en O-17 met echte runs aan bod, als aparte besluiten.
 
 ### P2 en P3 (Mac, parallel)
-- **P2:** het app-skelet. Kan beginnen na 5.2.
+- **P2:** het app-skelet. Kan beginnen na 5.2. Plan: [P2_PLAN.md](P2_PLAN.md) (F5-107, gestart 2026-12-10).
 - **P3:** de vertical slice van Stage 1. Kan beginnen na 5.9.
 - Beide alleen op de Mac van de gebruiker; resultaten pas melden als de gebruiker ze heeft gestuurd.
 

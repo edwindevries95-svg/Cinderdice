@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.61
+# CINDERDICE — Technische Architectuur v1.62
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -34,10 +34,8 @@ dependencies.
 ```
 Cinderdice/
 ├─ Cinderdice.xcodeproj
-├─ App/                                    # macOS SwiftUI-app (presentatie, §10)
+├─ App/                                    # macOS SwiftUI-app (presentatie, §10); alleen schermen, geen regels
 │  ├─ CinderdiceApp.swift · AppModel.swift
-│  ├─ Session/GameSession.swift            # @MainActor: acties → engine, events → EventPlayer, autosave
-│  ├─ Presentation/EventPlayer.swift       # event-queue, snelheid 1×/2×/4×/direct, overslaan
 │  ├─ Screens/ · Components/ · Rendering/ (SpriteKit-deeltjes) · Audio/ · Theme/
 │  └─ Resources/ (Assets, fonts, audio, Localizable.xcstrings: EN + NL)
 ├─ Packages/CinderCore/
@@ -61,6 +59,9 @@ Cinderdice/
 │  │  ├─ Model/         RunState, HeroState, DieInstance, CombatState (schema), ProfileState, Settings, RunFactory
 │  │  ├─ Foundation/    JSONValue (canonieke JSON), SHA256
 │  │  └─ Extension/     RunExtension-protocol, ExtensionRegistry, ExtensionStateBlob
+│  ├─ Sources/CinderSession/                # sessielogica van de app (P2, F5-107): Foundation + Observation, geen SwiftUI
+│  │  ├─ GameSession.swift                  # @MainActor @Observable: acties → engine, events → EventPlayer, autosave
+│  │  └─ EventPlayer.swift                  # event-queue, snelheid 1×/2×/4×/direct, overslaan, vervangbare klok
 │  ├─ Sources/CinderExpansion/              # EXPANSION + Lab (afhankelijk van CinderCore)
 │  │  ├─ PathDice/ (X1) · Ember/ (X2) · WayRites/ (X3) · Omen/ (X4) · Elements/ (X5)
 │  │  ├─ Resonance/ (X7) · Challenges/ (X8: Asniveaus, elites, modifiers) · LongTerm/ (X9: prestaties,
@@ -75,8 +76,10 @@ Cinderdice/
 │  (cinder-tool: Swift-CLI in Packages/CinderCore: validate, seed, daily, make-fixtures, make-golden, simulate-combat)
 └─ *.md (documentenset) · docs/history/
 ```
-**Afhankelijkheidsregel:** `App → CinderExpansion → CinderCore`. CinderCore importeert nooit
-CinderExpansion. De app spreekt de engine alleen aan via `GameSession`.
+**Afhankelijkheidsregel:** `App → CinderSession → CinderExpansion → CinderCore`. CinderCore importeert nooit
+CinderExpansion. De app spreekt de engine alleen aan via `GameSession`. In P2 importeert CinderSession alleen
+CinderCore; CinderExpansion komt erbij met de EXP-schermen. CinderSession bevat geen SwiftUI, zodat de sessielogica
+op Linux en macOS getest wordt (F5-107).
 
 ---
 
@@ -370,6 +373,20 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   bewaard met het gevecht, dus een lopend gevecht houdt zijn stats (R-4, F5-86 c); `StatusSystem.modifiers` voegt voor
   de status `curse_slow` niets toe als die wijziger er al is (niet stapelen). Geen schemawijziging.
 - **Stap 5.6-7 (gereed, Linux, F5-97):** alleen tests, geen architectuurwijziging. INT-EVT-04 bevestigt dat een eventstap één atomair opgeslagen stap is (een crash geeft de stap ervoor of erna, nooit dubbel); INT-EVT-05 en DT-05 bevestigen dat `events` geen andere stream voedt en dat een eventkeuze van geen andere stream afhangt. Linux en macOS groen bij `819eaca` (642/642).
+- **Stap 5.7 (F5-99..F5-106):** de minigames in `Minigames/MinigameRules.swift`, alleen uit de stream `minigame`.
+  Bouwveld en Fortuinrad werken bij het landen in dezelfde stap (bakens; goud, drankjes, of fase `reward`/`choice`).
+  Eenentwintig speelt in de nieuwe fase `minigame` met het optionele v3-veld `pendingMinigame` en de actie
+  `twentyOne(bet/leave/draw/stand/takeGold/takeGear)`, elke actie een eigen opgeslagen stap (F5-106).
+- **Stand van de code (2026-12-10, `6d960d3`):** de doelset hierboven is nog niet helemaal gebouwd.
+  - **Fasen in de code:** `awaitingRoll`, `movementPreview`, `choice`, `reward`, `shop`, `event`, `minigame`,
+    `combat`, `victory`, `defeat`.
+  - **Acties in de code:** `beginRun`, `rollMovement`, `confirmMovement`, `choose`, `skipChoice`, `engrave`,
+    `rearrange`, `melt`, `combatStep`, `combatDecide`, `finishCombat`, `equipGear`, `discardGear`, `takeDie`,
+    `skipDie`, `buyDie`, `buyGear`, `buyPotion`, `buyEngraving`, `rerollShop`, `leaveShop`, `resolveEvent`, `twentyOne`.
+  - **Nog niet gebouwd uit de doelset:** `moveDie` (gepland in P2-6a, F5-107 A3: alleen in `awaitingRoll`, geen
+    schemawijziging, trekt niets), `usePotion` buiten het gevecht, `useEngravingToken`, `sell`, `abandonRun`, `ext`,
+    en de fasen `rowEditor` en `bossIntro`. De Slagrij-editor wordt in P2 geen eigen fase: het is een scherm in fase
+    `awaitingRoll` dat `moveDie` gebruikt.
 - **Nog niet:** de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
   geen legale actie (F5-03, F5-07, F5-12).
 
@@ -905,8 +922,9 @@ ander pad muteert `ProfileState` tijdens een run.
 
 ## 10. Presentatielaag (app)
 - **SwiftUI** voor alle schermen (GAME_DESIGN §15); `AppModel.screen` voor de navigatie.
-- **GameSession** (`@MainActor @Observable`): roept `legalActions()` aan, stuurt acties, zet events in de
-  **EventPlayer**, triggert autosave en audio.
+- **GameSession** (`@MainActor @Observable`, target `CinderSession`): roept `legalActions()` aan, stuurt acties via
+  `apply(_:savingTo:)`, zet events in de **EventPlayer**, triggert autosave en audio. Gameplayregels en sessielogica
+  zitten in de engine of in CinderSession; de SwiftUI-laag blijft dun (F5-107).
 - **EventPlayer:** speelt `GameEvent`s af als animaties (snelheid 1×/2×/4×/direct, overslaan). De UI-state
   wordt afgeleid van de engine-state na afloop; animaties wijzigen nooit gameplay.
 - **Dobbelstenen:** `DieView` (2,5D: gradients, bevel, gloed per zeldzaamheid en speciaal vlak).
@@ -914,7 +932,11 @@ ander pad muteert `ProfileState` tijdens een run.
 - **Uitleg:** tooltips tonen `StatBreakdown`, `RollTrace` en `StrikeTrace`.
 - **Deeltjes:** SpriteKit `SKEmitterNode` als achtergrondlaag; respecteert Reduce Motion.
 - **Audio:** `AudioManager` (AVAudioEngine) met de mapping `GameEvent → SoundID`.
-- Venster minimaal 1100×720, volledig scherm, sneltoetsen via `Commands`. Taal EN/NL.
+- Venster minimaal 1100×720, volledig scherm, sneltoetsen via `Commands`. Taal EN/NL vanaf P2 (F5-107 A4):
+  content-teksten via `ContentDatabase.text` uit de bestaande `loc/nl.json` en `loc/en.json`; de teksten van de app
+  zelf in `App/Resources/Localizable.xcstrings`.
+- **P2 (app-skelet):** plan in [docs/P2_PLAN.md](docs/P2_PLAN.md). Functionele schermen zonder art; een run stopt
+  tot stap 5.9 bij de laatste Poort.
 
 ---
 
@@ -950,7 +972,9 @@ ander pad muteert `ProfileState` tijdens een run.
 - Xcode 16+, Swift 6 (strict concurrency), macOS 14+, arm64. Geen externe dependencies. App Sandbox
   **zonder** netwerk-entitlement (de app kan technisch niet online). Signing: "Sign to Run Locally".
 - CI (T8): `swift test` voor CinderCore + CinderExpansion (macOS en Linux); `xcodebuild test` voor de app
-  (alleen macOS); de ContentValidator en het ID-script draaien in elke build.
+  (alleen macOS); de ContentValidator en het ID-script draaien in elke build. **P2:** de testbundel van
+  CinderSession komt in `Tools/ci_fast.sh` (P2-2); `xcodebuild build` van de app komt erbij in P2-7, alleen op macOS
+  (F5-107).
 - **CI** is `Tools/ci_fast.sh` (F5-27, goedgekeurd; sinds F5-28 de enige CI): documentreferenties, catalogus-ID's =
   pack-ID's, één build van de tests in release, alle tests parallel per testklasse met een volledige
   inventariscontrole, en `cinder-tool validate` voor core, expanded en lab (+ catalogusvergelijking), in ongeveer
@@ -987,6 +1011,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.62 | P2-1 (F5-107): §2 target CinderSession en afhankelijkheden, §5.1 stap 5.7 en de stand van de code (doelset versus gebouwd, `moveDie` gepland), §10 GameSession en talen, §13 CI voor P2 |
 | v1.61 | §5.1 stap 5.6-5: events gespeeld door de RunManager, smalle Smeltkroes-bron voor fase `event` (F5-95) |
 | v1.60 | §5.1 `db37ccb` op macOS groen; issue #44 eerste stap: alleen lokalisatie (F5-94) |
 | v1.59 | §5.1 stap 5.6-4 uitgevoerd: eventpayload, CV-20, `Scaling.Thief` (F5-93) |
