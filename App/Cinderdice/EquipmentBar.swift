@@ -28,9 +28,8 @@ struct EquipmentBar: View {
         let tint = slot.gear.map { Self.color(of: $0.rarity) } ?? Theme.bronze.opacity(0.4)
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
-                Image(systemName: Self.symbol(of: slot.slot))
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(tint)
+                GlyphView(glyph: Self.glyph(of: slot.slot), color: tint, weight: 2)
+                    .frame(width: 11, height: 11)
                 Text(model.text(Self.label(of: slot.slot)).uppercased())
                     .font(.system(size: 8, weight: .semibold))
                     .tracking(0.8)
@@ -117,12 +116,12 @@ struct EquipmentBar: View {
         }
     }
 
-    private static func symbol(of slot: GearSlot) -> String {
+    private static func glyph(of slot: GearSlot) -> Glyph {
         switch slot {
-        case .weapon: return "bolt.fill"
-        case .shield: return "shield.fill"
-        case .gloves: return "hand.raised.fill"
-        case .boots: return "shoeprints.fill"
+        case .weapon: return .weapon
+        case .shield: return .shield
+        case .gloves: return .glove
+        case .boots: return .boot
         }
     }
 
