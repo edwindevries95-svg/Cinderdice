@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Cinderdice — Obsidian & Gold concepts</title>
+<style>
+:root{--obsidian:#0d0b0a;--anthracite:#1b1917;--stone:#2a2622;--leather:#3b2417;--gold:#d4b06a;--goldHi:#f3dca0;--brass:#8c6a38;--ember:#e0782e;--ash:#c9bba8;}
+body{margin:0;background:#070605;color:var(--ash);font-family:Georgia,'Times New Roman',serif;}
+.sheet{width:1600px;padding:40px 48px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 30%,#1d1511 0%,#0a0807 60%,#050404 100%);border-bottom:1px solid #3a2c1c}
+h1{font-variant:small-caps;letter-spacing:3px;color:var(--goldHi);font-weight:normal;margin:0 0 4px;font-size:34px}
+h2{font-variant:small-caps;letter-spacing:2px;color:var(--gold);font-weight:normal;margin:0 0 6px;font-size:22px}
+p.sub{margin:0 0 22px;color:#9d8f7d;font-size:15px;font-style:italic}
+.row{display:flex;gap:28px;align-items:flex-start}
+.card{flex:1;background:linear-gradient(#15110e,#0c0a09);border:1px solid #4a3822;border-radius:10px;padding:18px;box-shadow:0 10px 30px #000a,inset 0 1px 0 #ffffff10}
+.card .tag{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--brass)}
+.card .rec{color:var(--ember)}
+.card p{font-size:13.5px;line-height:1.45;margin:8px 0 0;color:#b5a793}
+svg{display:block}
+.note{font-size:12px;color:#7d705f;margin-top:14px}
+</style></head><body>
+
+<!-- SHEET 1: BOARD COMPOSITIONS -->
+<section class="sheet" id="board">
+<h1>Cinderdice — Speelbord: drie composities</h1>
+<p class="sub">Obsidian &amp; Gold · dezelfde 24 posities, dezelfde volgorde (0 = De Poort), hoeken 0 · 6 · 12 · 18 blijven de vier sleutelstenen</p>
+<div class="row">
+ <div class="card"><div class="tag">Concept A</div><h2>De Obsidiaanplaat</h2><svg id="boardA" width="460" height="460"></svg>
+ <p>Vierkante ring zoals nu (7×7, geteste <code>BoardLayout</code>), maar als zwarte stenen plaat met goudinleg. Afgeschuinde hoeken met grote sleutelstenen. Leest zeer goed, past het best in een breed venster, minst onderscheidend.</p></div>
+ <div class="card"><div class="tag rec">Concept B · aanbevolen</div><h2>De Sintelcirkel</h2><svg id="boardB" width="460" height="460"></svg>
+ <p>24 stenen op een ritueel cirkelpad rond een brazier met het Cinderdice-zegel. De vier sleutelstenen liggen op de windrichtingen. Looprichting met kloksgewijze goudpijlen in de ring. Eigen silhouet, schuin bekeken wordt het een ellips op tafel.</p></div>
+ <div class="card"><div class="tag">Concept C</div><h2>Het Asgewelf</h2><svg id="boardC" width="460" height="460"></svg>
+ <p>Afgeronde vierkante ring (ovaal-rechthoek) met gebogen zijden: combinatie van A en B. Breder dan hoog, benut een macOS-venster het best, maar de vier hoeken voelen minder als vaste punten.</p></div>
+</div>
+<p class="note">Alle drie: alleen presentatie. Volgorde, hoeken, winkelpositie, bakens en schaduwen komen ongewijzigd uit <code>RunScreen.tiles</code>.</p>
+</section>
+
+<!-- SHEET 2: TILE IDENTITY -->
+<section class="sheet" id="tiles">
+<h1>Bordvakjes — eigen pictogram en kleurfamilie</h1>
+<p class="sub">14 core-vakjes uit <code>tile.json</code>, gegroepeerd in 7 kleurfamilies; het pictogram onderscheidt binnen de familie. Geen SF Symbols: eigen gegraveerde glyphs.</p>
+<svg id="tileGrid" width="1500" height="300"></svg>
+<h2 style="margin-top:22px">Toestanden</h2>
+<svg id="tileStates" width="1500" height="200"></svg>
+</section>
+
+<!-- SHEET 3: DICE -->
+<section class="sheet" id="dice">
+<h1>Dobbelstenen — materiaal per bestaand steentype</h1>
+<p class="sub">Elke steen uit <code>die.json</code> (core) krijgt een eigen materiaal; waarden en vlakken komen altijd uit CinderCore</p>
+<svg id="diceGrid" width="1500" height="420"></svg>
+<h2>Toestanden &amp; Slagrij</h2>
+<svg id="diceStates" width="1500" height="240"></svg>
+</section>
+
+<!-- SHEET 4: HUD + COMBAT LAYOUT -->
+<section class="sheet" id="layout">
+<h1>Schermindeling — bordscherm en gevechtsscherm</h1>
+<p class="sub">Links: bordscherm (bovenbalk · bord · onderbalk · inklapbaar zijpaneel). Rechts: gevecht (arena over het bord).</p>
+<div class="row"><div><svg id="hudLayout" width="740" height="470"></svg></div><div><svg id="combatLayout" width="740" height="470"></svg></div></div>
+</section>
+
+<!-- SHEET 5: ENEMIES -->
+<section class="sheet" id="enemies">
+<h1>Vijandpresentatie — silhouetklassen</h1>
+<p class="sub">Bestaande vijanden uit <code>enemy.json</code>/<code>boss.json</code>, ingedeeld naar gewicht: licht · midden · zwaar · baas. Gewicht bepaalt schaal, sokkel en licht.</p>
+<svg id="enemyRow" width="1500" height="430"></svg>
+</section>
+
+<script>
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function defs(svg){
+ const d=el('defs',{},svg);
+ d.innerHTML=`
+ <radialGradient id="obs" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#2a2420"/><stop offset=".7" stop-color="#14110f"/><stop offset="1" stop-color="#080706"/></radialGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e3a8"/><stop offset=".45" stop-color="#d4ad62"/><stop offset="1" stop-color="#7d5a28"/></linearGradient>
+ <linearGradient id="goldH" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e3a8"/><stop offset=".5" stop-color="#b48a45"/><stop offset="1" stop-color="#5e421d"/></linearGradient>
+ <radialGradient id="brazier" cx="50%" cy="55%" r="50%"><stop offset="0" stop-color="#ffd08a"/><stop offset=".25" stop-color="#e0782e"/><stop offset=".6" stop-color="#6a2410" stop-opacity=".8"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+ <radialGradient id="stoneT" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#3a342e"/><stop offset="1" stop-color="#16130f"/></radialGradient>
+ <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="8"/></filter>
+ <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".08"/></feComponentTransfer><feComposite in2="SourceGraphic" operator="in"/></filter>`;
+ return d;
+}
+// Tile catalogue (core). family colour, glyph
+const FAM={gate:'#f3dca0',fortune:'#e6c15a',chance:'#5fb3a3',combat:'#c23a32',doom:'#8a5ad0',trade:'#e39a3b',forge:'#e0682e',rest:'#8f8a80'};
+const TILES=[
+ ['tile.gate','De Poort','gate','gate'],['tile.builder_field','Bouwveld','forge','beacon'],['tile.night_market','Nachtmarkt','trade','moonlantern'],['tile.gamblers_crypt','Gokkerskrocht','chance','cards'],
+ ['tile.blood_path','Bloedpad','combat','blade'],['tile.duel_ring','Duelkring','combat','swords'],['tile.boss_shadow','Asvorst-schaduw','doom','eclipse'],['tile.doom','Onheil','doom','crackedeye'],
+ ['tile.omen','Voorteken','fortune','eye'],['tile.blessing_shrine','Zegenschrijn','fortune','candle'],['tile.fortune_wheel','Fortuinrad','chance','wheel'],['tile.shop','Smous','trade','pouch'],
+ ['tile.crucible','Smeltkroes','forge','crucible'],['tile.quiet_road','Stille Weg','rest','road']];
+function glyph(g,kind,cx,cy,s,col){
+ const G=el('g',{transform:`translate(${cx},${cy}) scale(${s/24})`,fill:'none',stroke:col,'stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round'},g);
+ const P=(d,f)=>el('path',{d,fill:f||'none'},G);
+ switch(kind){
+  case 'gate':P('M-8 9V-2a8 8 0 0 1 16 0V9');P('M-11 9h22');P('M-4 9V0a4 4 0 0 1 8 0v9');break;
+  case 'beacon':P('M-5 9l2-12h6l2 12z');P('M-6 -3h12');P('M0 -6c-3-3 0-7 0-7s3 4 0 7z',col);break;
+  case 'moonlantern':P('M-2-9a8 8 0 1 0 9 12a7 7 0 1 1-9-12z');P('M6-6v3');el('rect',{x:4,y:-3,width:4,height:5,rx:1},G);break;
+  case 'cards':el('rect',{x:-9,y:-8,width:10,height:14,rx:1.5,transform:'rotate(-12)'},G);el('rect',{x:-1,y:-7,width:10,height:14,rx:1.5,transform:'rotate(10)'},G);P('M4 -1l1.5 2.5L4 4l-1.5-2.5z',col);break;
+  case 'blade':P('M0-11v16');P('M-5 5h10');P('M0 5v5');P('M4-2c0 3-2 4-2 4s-2-1-2-4 2-5 2-5 2 2 2 5z',col);break;
+  case 'swords':P('M-9-9l16 16');P('M9-9L-7 7');P('M-9 4l5 5M9 4l-5 5');break;
+  case 'eclipse':el('circle',{cx:0,cy:0,r:8},G);P('M2-8a8 8 0 0 1 0 16a6 6 0 0 0 0-16z',col);break;
+  case 'crackedeye':P('M-10 0c5-7 15-7 20 0c-5 7-15 7-20 0z');el('circle',{cx:0,cy:0,r:3},G);P('M2-9l-2 5 3 3-2 6');break;
+  case 'eye':P('M-10 0c5-7 15-7 20 0c-5 7-15 7-20 0z');el('circle',{cx:0,cy:0,r:3,fill:col},G);P('M0-11v-1M-7-9l-1-1M7-9l1-1');break;
+  case 'candle':P('M-4 10V0h8v10');P('M0 0v-2');P('M0-3c-3-3 0-8 0-8s3 5 0 8z',col);P('M-9 10V-2a9 9 0 0 1 18 0v12');break;
+  case 'wheel':el('circle',{cx:0,cy:0,r:9},G);el('circle',{cx:0,cy:0,r:2.5,fill:col},G);for(let i=0;i<6;i++){const a=i*Math.PI/3;P(`M${3*Math.cos(a)} ${3*Math.sin(a)}L${9*Math.cos(a)} ${9*Math.sin(a)}`);}break;
+  case 'pouch':P('M-7-3c-3 4-3 13 7 13s10-9 7-13z');P('M-5-3l2-5h6l2 5');P('M-6-3h12');el('circle',{cx:0,cy:4,r:2,fill:col},G);break;
+  case 'crucible':P('M-9-3h18l-3 11h-12z');P('M-10-3h20');P('M-3-6c-2-3 1-6 1-6s1 3 3 2c1 2-1 4-1 4',col);break;
+  case 'road':P('M-6 10c0-6 8-6 6-12s4-7 4-9');P('M6 10c0-3 2-4 2-6');el('circle',{cx:-8,cy:-6,r:1,fill:col},G);el('circle',{cx:7,cy:-2,r:1,fill:col},G);break;
+ }
+ return G;
+}
+// Board ring content in order (sample board as generated: corners fixed)
+const RING=['tile.gate','tile.blood_path','tile.omen','tile.quiet_road','tile.blessing_shrine','tile.doom','tile.builder_field','tile.fortune_wheel','tile.blood_path','tile.shop','tile.omen','tile.crucible','tile.night_market','tile.duel_ring','tile.doom','tile.quiet_road','tile.blood_path','tile.blessing_shrine','tile.gamblers_crypt','tile.boss_shadow','tile.omen','tile.blood_path','tile.fortune_wheel','tile.doom'];
+const byId=Object.fromEntries(TILES.map(t=>[t[0],t]));
+function tileDisc(g,id,x,y,r,state){
+ const t=byId[id];const col=FAM[t[2]];const corner=['tile.gate','tile.builder_field','tile.night_market','tile.gamblers_crypt'].includes(id);
+ const G=el('g',{},g);
+ if(state==='landing'){el('circle',{cx:x,cy:y,r:r*1.35,fill:col,opacity:.35,filter:'url(#soft)'},G);}
+ el('circle',{cx:x+1.5,cy:y+3,r:r,fill:'#000',opacity:.6},G);
+ el('circle',{cx:x,cy:y,r:r,fill:'url(#stoneT)',stroke:'url(#gold)','stroke-width':corner?3:1.6},G);
+ el('circle',{cx:x,cy:y,r:r*0.78,fill:'none',stroke:col,'stroke-width':1.2,opacity:state==='passed'?.25:.75},G);
+ glyph(G,t[3],x,y,r*1.05,state==='passed'?'#6d655c':col);
+ if(state==='passed'){el('circle',{cx:x,cy:y,r:r,fill:'#000',opacity:.38},G);}
+ if(state==='path'){el('circle',{cx:x,cy:y,r:r+3,fill:'none',stroke:'#f3dca0','stroke-width':1.2,'stroke-dasharray':'3 3'},G);}
+ return G;
+}
+function hero(g,x,y,s){
+ el('ellipse',{cx:x,cy:y+s*0.9,rx:s*0.7,ry:s*0.22,fill:'#000',opacity:.6},g);
+ el('path',{d:`M${x-s*.45} ${y+s*.8}L${x-s*.3} ${y-s*.2}Q${x} ${y-s*1.3} ${x+s*.3} ${y-s*.2}L${x+s*.45} ${y+s*.8}Z`,fill:'url(#goldH)',stroke:'#2a1c0c','stroke-width':1},g);
+ el('circle',{cx:x,cy:y-s*.55,r:s*.24,fill:'#1a120b',stroke:'#f3dca0','stroke-width':1},g);
+ el('circle',{cx:x,cy:y-s*.55,r:s*.1,fill:'#e0782e',filter:'url(#glow)'},g);
+}
+function brazier(g,cx,cy,r){
+ el('circle',{cx,cy,r:r*1.6,fill:'url(#brazier)',opacity:.55},g);
+ el('circle',{cx,cy,r,fill:'#120e0b',stroke:'url(#gold)','stroke-width':2},g);
+ el('circle',{cx,cy,r:r*.82,fill:'none',stroke:'#8c6a38','stroke-width':1,'stroke-dasharray':'2 4'},g);
+ // die emblem
+ const s=r*.62;el('path',{d:`M${cx} ${cy-s}L${cx+s*.87} ${cy-s/2}L${cx+s*.87} ${cy+s/2}L${cx} ${cy+s}L${cx-s*.87} ${cy+s/2}L${cx-s*.87} ${cy-s/2}Z`,fill:'none',stroke:'url(#gold)','stroke-width':2},g);
+ el('path',{d:`M${cx} ${cy}L${cx} ${cy+s}M${cx} ${cy}L${cx+s*.87} ${cy-s/2}M${cx} ${cy}L${cx-s*.87} ${cy-s/2}`,stroke:'#b48a45','stroke-width':1.2},g);
+ el('path',{d:`M${cx} ${cy-s*.25}c-${s*.35}-${s*.3} 0-${s*.7} 0-${s*.7}s${s*.35} ${s*.4} 0 ${s*.7}z`,fill:'#e0782e',filter:'url(#glow)'},g);
+}
+function frame(g,w,h,shape){
+ if(shape==='circle'){el('circle',{cx:w/2,cy:h/2,r:w/2-6,fill:'url(#obs)',stroke:'url(#gold)','stroke-width':3},g);el('circle',{cx:w/2,cy:h/2,r:w/2-14,fill:'none',stroke:'#5e421d','stroke-width':1},g);}
+ else if(shape==='rounded'){el('rect',{x:6,y:40,width:w-12,height:h-80,rx:150,fill:'url(#obs)',stroke:'url(#gold)','stroke-width':3},g);}
+ else{el('path',{d:`M30 6H${w-30}L${w-6} 30V${h-30}L${w-30} ${h-6}H30L6 ${h-30}V30Z`,fill:'url(#obs)',stroke:'url(#gold)','stroke-width':3},g);el('rect',{x:16,y:16,width:w-32,height:h-32,fill:'none',stroke:'#5e421d','stroke-width':1},g);}
+}
+const HERO=9; const PATH=[10,11,12,13]; const LAND=13;
+function state(i){return i===LAND?'landing':PATH.includes(i)?'path':(i<HERO?'passed':'future');}
+function boardA(){const s=document.getElementById('boardA');defs(s);const g=el('g',{},s);frame(g,460,460,'square');
+ const n=7,inset=30,cell=(460-2*inset)/n;
+ for(let i=0;i<24;i++){const side=Math.floor(i/6),off=i%6;let col,row;if(side===0){col=6-off;row=6}else if(side===1){col=0;row=6-off}else if(side===2){col=off;row=0}else{col=6;row=off}
+  const x=inset+(col+.5)*cell,y=inset+(row+.5)*cell;tileDisc(g,RING[i],x,y,i%6===0?cell*.44:cell*.36,state(i));if(i===HERO)hero(g,x,y-8,16);}
+ brazier(g,230,230,70);
+}
+function boardB(){const s=document.getElementById('boardB');defs(s);const g=el('g',{},s);frame(g,460,460,'circle');
+ const cx=230,cy=230,R=178;
+ el('circle',{cx,cy,r:R,fill:'none',stroke:'#3a2c1c','stroke-width':34},g);
+ el('circle',{cx,cy,r:R,fill:'none',stroke:'url(#gold)','stroke-width':1,opacity:.6},g);
+ for(let i=0;i<24;i++){const a=Math.PI/2+i*2*Math.PI/24+Math.PI/24*0; // 0 at bottom, clockwise visually
+  const ang=Math.PI/2+ i*(2*Math.PI/24);const x=cx+R*Math.cos(ang),y=cy+R*Math.sin(ang);
+  // arrows between tiles
+  const am=ang+Math.PI/24;const ax=cx+R*Math.cos(am),ay=cy+R*Math.sin(am);
+  el('path',{d:`M-3 -3L2 0L-3 3`,transform:`translate(${ax},${ay}) rotate(${am*180/Math.PI+90})`,stroke:'#b48a45','stroke-width':1.4,fill:'none'},g);
+ }
+ for(let i=0;i<24;i++){const ang=Math.PI/2+i*(2*Math.PI/24);const x=cx+R*Math.cos(ang),y=cy+R*Math.sin(ang);tileDisc(g,RING[i],x,y,i%6===0?25:17,state(i));if(i===HERO)hero(g,x,y-8,15);}
+ brazier(g,cx,cy,88);
+}
+function boardC(){const s=document.getElementById('boardC');defs(s);const g=el('g',{},s);frame(g,460,460,'rounded');
+ const cx=230,cy=230,a=188,b=148;
+ // superellipse points
+ function pt(t){const c=Math.cos(t),sn=Math.sin(t);const p=4;return [cx+a*Math.sign(c)*Math.pow(Math.abs(c),2/p),cy+b*Math.sign(sn)*Math.pow(Math.abs(sn),2/p)];}
+ const N=2000,pts=[],len=[0];for(let k=0;k<=N;k++){pts.push(pt(Math.PI/2+k*2*Math.PI/N));if(k)len.push(len[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));}
+ const total=len[N];function at(d){let k=0;while(k<N&&len[k]<d)k++;return pts[k];}
+ for(let i=0;i<24;i++){const [x,y]=at(i*total/24);tileDisc(g,RING[i],x,y,i%6===0?24:17,state(i));if(i===HERO)hero(g,x,y-8,15);}
+ brazier(g,cx,cy,62);
+}
+boardA();boardB();boardC();
+
+// Tile grid
+(function(){const s=document.getElementById('tileGrid');defs(s);
+ TILES.forEach((t,i)=>{const x=60+(i%7)*205,y=70+Math.floor(i/7)*140;const g=el('g',{},s);tileDisc(g,t[0],x,y,i===0?40:34,'future');
+  const tx=el('text',{x:x+50,y:y-4,fill:FAM[t[2]],'font-size':16,'font-family':'Georgia','font-variant':'small-caps'},g);tx.textContent=t[1];
+  const fx=el('text',{x:x+50,y:y+16,fill:'#7d705f','font-size':12,'font-family':'Georgia','font-style':'italic'},g);fx.textContent={gate:'poort',fortune:'zegen & voorteken',chance:'kans',combat:'gevecht',doom:'onheil & schaduw',trade:'handel',forge:'smidse',rest:'rust'}[t[2]];});
+})();
+(function(){const s=document.getElementById('tileStates');defs(s);
+ const st=[['future','Toekomstig','vol contrast, familiering'],['path','Op het pad','gestippelde goudring, licht pulseren'],['landing','Landing','gloed in familiekleur, steen licht omhoog'],['passed','Gepasseerd (deze ronde)','gedoofd: glyph grijs, ring 25%'],['hero','Held erop','goud medaillon + sokkelschaduw']];
+ st.forEach((v,i)=>{const x=80+i*290,y=80;const g=el('g',{},s);tileDisc(g,'tile.blessing_shrine',x,y,36,v[0]==='hero'?'future':v[0]);if(v[0]==='hero')hero(g,x,y-10,22);
+  const a=el('text',{x:x-50,y:y+70,fill:'#f3dca0','font-size':15,'font-family':'Georgia','font-variant':'small-caps'},g);a.textContent=v[1];
+  const b=el('text',{x:x-50,y:y+90,fill:'#8d806f','font-size':12,'font-family':'Georgia','font-style':'italic'},g);b.textContent=v[2];});
+})();
+
+// DICE
+const DICE=[
+ ['die.bone','Benen Steen',['#efe4cc','#c9b892','#8f7d5c'],'#3a2c1c','pits'],
+ ['die.iron','IJzeren Steen',['#7a7f86','#4b4f55','#26282b'],'#e8e2d6','rivets'],
+ ['die.broken','Gebroken Steen',['#5a544d','#3a3530','#1c1916'],'#e3c069','kintsugi'],
+ ['die.blood','Bloedsteen',['#b2232b','#6e0f16','#2c0508'],'#ffd9c8','glass'],
+ ['die.gold','Gouden Steen',['#f6e3a8','#c99a45','#6d4a1a'],'#3a2410','none'],
+ ['die.blessed','Gezegende Steen',['#f4f1ea','#cfd6dc','#8e9aa6'],'#2d4a7a','shield'],
+ ['die.crown','Kroonsteen',['#2b2430','#17121b','#08060a'],'#f3dca0','crown'],
+ ['die.mirror','Spiegelsteen',['#e7ecf2','#9aa7b6','#4a5563'],'#1b2230','mirror'],
+ ['die.enemy.d6','Vijandsteen',['#3a1d1b','#211010','#0c0606'],'#e0442e','rough'],
+ ['die.enemy.chain','Ketensteen',['#5b5f64','#303337','#121314'],'#c23a32','chain'],
+ ['die.enemy.bell','Klokbrons',['#b48a45','#6f5124','#2c1f0d'],'#1c120a','none'],
+ ['die.system.fate','Lotsteen',['#5a3e86','#2e1f4a','#120b20'],'#f3dca0','stars']];
+function pipPos(v){const m={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};return m[v]||[];}
+function die(g,x,y,s,d,v,opts={}){
+ const [top,side,dark]=d[2];const ink=d[3];const id='g'+Math.random().toString(36).slice(2);
+ const G=el('g',{transform:`translate(${x},${y})`+(opts.lift?' translate(0,-8)':''),opacity:opts.dim?0.38:1},g);
+ const dd=el('defs',{},G);dd.innerHTML=`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${side}"/></linearGradient>`;
+ el('ellipse',{cx:s*.08,cy:s*.62,rx:s*.62,ry:s*.16,fill:'#000',opacity:.55,filter:'url(#soft)'},G);
+ if(opts.lift||opts.glow)el('rect',{x:-s*.6,y:-s*.6,width:s*1.2,height:s*1.2,rx:s*.22,fill:opts.glowCol||'#e0782e',opacity:.45,filter:'url(#soft)'},G);
+ // body side (depth)
+ el('rect',{x:-s/2+s*.06,y:-s/2+s*.1,width:s,height:s,rx:s*.2,fill:dark},G);
+ el('rect',{x:-s/2,y:-s/2,width:s,height:s,rx:s*.2,fill:`url(#${id})`,stroke:opts.sel?'#f3dca0':'#00000080','stroke-width':opts.sel?2.5:1},G);
+ el('rect',{x:-s/2+3,y:-s/2+3,width:s-6,height:s*.35,rx:s*.16,fill:'#fff',opacity:.12},G);
+ const k=d[4];
+ if(k==='kintsugi'){el('path',{d:`M${-s*.45} ${-s*.1}L${-s*.1} ${-s*.05}L${s*.05} ${s*.25}L${s*.45} ${s*.3}`,stroke:'#e3c069','stroke-width':1.6,fill:'none'},G);}
+ if(k==='rivets'){[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>el('circle',{cx:a*s*.38,cy:b*s*.38,r:s*.035,fill:'#9aa0a8'},G));}
+ if(k==='glass'){el('ellipse',{cx:-s*.15,cy:-s*.2,rx:s*.2,ry:s*.08,fill:'#fff',opacity:.35},G);}
+ if(k==='mirror'){el('path',{d:`M${-s*.4} ${s*.4}L${s*.4} ${-s*.4}`,stroke:'#fff',opacity:.5,'stroke-width':3},G);}
+ if(k==='chain'){el('rect',{x:-s*.45,y:-s*.08,width:s*.9,height:s*.16,rx:s*.08,fill:'none',stroke:'#80858b','stroke-width':1.2,opacity:.6},G);}
+ if(k==='stars'){for(let i=0;i<5;i++)el('circle',{cx:(Math.sin(i*7)*.38)*s,cy:(Math.cos(i*5)*.38)*s,r:1,fill:'#f3dca0',opacity:.7},G);}
+ if(k==='shield'&&v<=3){el('path',{d:`M0 ${-s*.3}L${s*.25} ${-s*.2}V0C${s*.25} ${s*.2} 0 ${s*.32} 0 ${s*.32}C0 ${s*.32} ${-s*.25} ${s*.2} ${-s*.25} 0V${-s*.2}Z`,fill:'none',stroke:ink,'stroke-width':1.6},G);}
+ if(k==='crown'&&v===6){el('path',{d:`M${-s*.3} ${s*.15}L${-s*.3} ${-s*.15}L${-s*.15} 0L0 ${-s*.25}L${s*.15} 0L${s*.3} ${-s*.15}L${s*.3} ${s*.15}Z`,fill:ink,filter:'url(#glow)'},G);return G;}
+ const pr=s*.085;pipPos(v).forEach(([a,b])=>{el('circle',{cx:a*s*.25,cy:b*s*.25+1,r:pr,fill:'#000',opacity:.35},G);el('circle',{cx:a*s*.25,cy:b*s*.25,r:pr,fill:ink},G);});
+ return G;
+}
+(function(){const s=document.getElementById('diceGrid');defs(s);
+ DICE.forEach((d,i)=>{const x=90+(i%6)*240,y=95+Math.floor(i/6)*190;const v=[5,4,6,6,3,2,6,4,5,3,2,6][i];const g=el('g',{},s);die(g,x,y,74,d,v,{glow:i===6,glowCol:'#f3b84a'});
+  const t=el('text',{x:x+58,y:y-6,fill:'#f3dca0','font-size':15,'font-family':'Georgia','font-variant':'small-caps'},g);t.textContent=d[1];
+  const f=el('text',{x:x+58,y:y+14,fill:'#7d705f','font-size':11.5,'font-family':'Georgia','font-style':'italic'},g);f.textContent=d[0];});
+})();
+(function(){const s=document.getElementById('diceStates');defs(s);
+ const g=el('g',{},s);
+ const lbl=(x,y,t)=>{const e=el('text',{x,y,fill:'#b5a793','font-size':13,'font-family':'Georgia','font-style':'italic'},g);e.textContent=t;};
+ die(g,70,90,64,DICE[0],4,{});lbl(30,160,'rust');
+ die(g,190,90,64,DICE[0],4,{sel:true,lift:true,glowCol:'#f3dca0'});lbl(150,160,'geselecteerd');
+ die(g,310,90,64,DICE[0],4,{dim:true});lbl(270,160,'niet beschikbaar');
+ die(g,430,90,64,DICE[3],6,{glow:true,glowCol:'#ff3a2a'});lbl(385,160,'resultaat (max)');
+ // Slagrij: leather strip with slots
+ const x0=560,y0=40;el('rect',{x:x0,y:y0,width:900,height:110,rx:16,fill:'#3b2417',stroke:'url(#gold)','stroke-width':2},g);
+ el('rect',{x:x0+8,y:y0+8,width:884,height:94,rx:12,fill:'none',stroke:'#8c6a38','stroke-width':1,'stroke-dasharray':'4 3'},g);
+ const row=[[DICE[0],3],[DICE[1],5],[DICE[5],1],[DICE[6],6],[DICE[3],7>6?6:6]];
+ for(let i=0;i<7;i++){const cx=x0+70+i*125,cy=y0+55;el('rect',{x:cx-40,y:cy-40,width:80,height:80,rx:14,fill:'#1d120b',stroke:'#00000099'},g);
+  if(i<row.length)die(g,cx,cy,58,row[i][0],row[i][1],{});else{const t=el('text',{x:cx,y:cy+5,fill:'#5e4a32','font-size':12,'text-anchor':'middle','font-family':'Georgia'},g);t.textContent=i<5?'':'leeg slot';}}
+ const t=el('text',{x:x0,y:y0+140,fill:'#f3dca0','font-size':15,'font-family':'Georgia','font-variant':'small-caps'},g);t.textContent='Slagrij — leren riem met verzonken sloten (alleen-lezen tot P2-6a moveDie)';
+ const r=el('text',{x:x0+420,y:y0+28,fill:'#e0782e','font-size':13,'font-family':'Georgia','font-variant':'small-caps','text-anchor':'middle'},g);r.textContent='';
+})();
+
+// HUD layout
+function panel(g,x,y,w,h,title,sub,col){el('rect',{x,y,width:w,height:h,rx:10,fill:'#141110',stroke:col||'#5e421d','stroke-width':1.2},g);const t=el('text',{x:x+12,y:y+22,fill:'#f3dca0','font-size':14,'font-family':'Georgia','font-variant':'small-caps'},g);t.textContent=title;if(sub){sub.split('|').forEach((l,i)=>{const e=el('text',{x:x+12,y:y+42+i*16,fill:'#8d806f','font-size':11.5,'font-family':'Georgia','font-style':'italic'},g);e.textContent=l;});}}
+(function(){const s=document.getElementById('hudLayout');defs(s);const g=el('g',{},s);
+ el('rect',{x:0,y:0,width:740,height:470,rx:12,fill:'#0b0908',stroke:'#3a2c1c'},g);
+ panel(g,10,10,720,46,'Bovenbalk','',null);
+ const items=['♥ 54/72','◉ 128','⚗ 2/3','✦ 1/3','Verdieping 3/10','⚙'];items.forEach((t,i)=>{const e=el('text',{x:150+i*95,y:39,fill:i===4?'#e0782e':'#d4b06a','font-size':14,'font-family':'Georgia'},g);e.textContent=t;});
+ el('rect',{x:10,y:64,width:520,height:300,rx:10,fill:'url(#obs)',stroke:'#5e421d'},g);
+ const sb=el('g',{transform:'translate(270,214) scale(.62)'},g);
+ el('circle',{cx:0,cy:0,r:200,fill:'none',stroke:'#3a2c1c','stroke-width':34},sb);
+ for(let i=0;i<24;i++){const a=Math.PI/2+i*2*Math.PI/24;tileDisc(sb,RING[i],200*Math.cos(a),200*Math.sin(a)*0.62,i%6===0?24:16,state(i));}
+ el('text',{x:24,y:86,fill:'#f3dca0','font-size':14,'font-family':'Georgia','font-variant':'small-caps'},g).textContent='Centrale zone — bord (ellips, 24°)';
+ panel(g,538,64,192,300,'Zijpaneel','inklapbaar (⌘L)|· vakje-uitleg bij hover|· actieve effecten:|  zegeningen, vloeken|· gebeurtenisdetail|· logboek (laatste 30)',null);
+ panel(g,10,372,520,88,'Onderbalk — dobbelbak','Padstenen + totaal · knoppen (Gooi / Begin)|Slagrij-strook (alleen-lezen) · tijdens gevecht: uitrusting',null);
+ panel(g,538,372,192,88,'Snelheid','1× 2× 4× · Overslaan',null);
+})();
+(function(){const s=document.getElementById('combatLayout');defs(s);const g=el('g',{},s);
+ el('rect',{x:0,y:0,width:740,height:470,rx:12,fill:'#0b0908',stroke:'#3a2c1c'},g);
+ panel(g,10,10,720,46,'Bovenbalk (blijft)','',null);
+ el('rect',{x:10,y:64,width:520,height:300,rx:10,fill:'#120c0a',stroke:'#c23a32'},g);
+ el('circle',{cx:400,cy:190,r:110,fill:'url(#brazier)',opacity:.25},g);
+ el('text',{x:24,y:86,fill:'#f3dca0','font-size':14,'font-family':'Georgia','font-variant':'small-caps'},g).textContent='Arena — vijand groot rechts, held links';
+ el('path',{d:'M360 330 Q370 160 410 130 Q450 160 460 330Z',fill:'#1b1311',stroke:'#c23a32'},g);
+ el('path',{d:'M110 330 L125 240 Q140 200 155 240 L170 330Z',fill:'url(#goldH)',opacity:.8},g);
+ [['Held HP',60,110],['Vijand HP',330,110]].forEach(([t,x,y])=>{el('rect',{x,y,width:170,height:10,rx:5,fill:'#2a1a14'},g);el('rect',{x,y,width:120,height:10,rx:5,fill:t.startsWith('Held')?'#d4b06a':'#c23a32'},g);el('text',{x,y:y-6,fill:'#b5a793','font-size':11,'font-family':'Georgia'},g).textContent=t+' + statussen';});
+ el('text',{x:220,y:215,fill:'#e0782e','font-size':26,'font-family':'Georgia','font-weight':'bold'},g).textContent='−14';
+ panel(g,538,64,192,300,'Gevechtslog','rite-label · slag-trace|„Waarom?” uitklap|statussen per ronde',null);
+ panel(g,10,372,520,88,'Onderbalk — worpen','Slagstenen held · rite-label · vijandstenen|uitrusting + totalen (F5-118)',null);
+ panel(g,538,372,192,88,'Acties','Drankje (Q) · beslissing|Snelheid',null);
+})();
+
+// ENEMIES
+(function(){const s=document.getElementById('enemyRow');defs(s);const g=el('g',{},s);
+ const groups=[['Licht','Hemelvlinder · Asgeest · Wiergeest · Dief','#7ab3d0',0.55],['Midden','Rouwwolf · Grafkruiper · Monnik · Heks · Spiegelslang','#c9bba8',0.75],['Zwaar','Ketenknecht · Gedoofde Ridder · Klokkenluider · Kolos · Schaduwwacht · Kampioen','#c23a32',0.95],['Baas','Bleke Tollenaar · Moeder der Ketenen · Gedoofde Ster','#f3dca0',1.15]];
+ groups.forEach(([n,list,col,sc],i)=>{const x=190+i*370,y=330;
+  el('ellipse',{cx:x,cy:y,rx:110*sc,ry:22*sc,fill:col,opacity:.18,filter:'url(#soft)'},g);
+  el('ellipse',{cx:x,cy:y,rx:90*sc,ry:16*sc,fill:'#16110e',stroke:i===3?'url(#gold)':'#3a2c1c','stroke-width':i===3?2.5:1.2},g);
+  const h=230*sc;
+  if(i===0){el('path',{d:`M${x} ${y-h}c40 20 70 30 90 -10c-10 50-40 70-90 80c-50-10-80-30-90-80c20 40 50 30 90 10z`,fill:'#1e2a33',stroke:col,opacity:.9},g);el('path',{d:`M${x} ${y-h+20}v${h-40}`,stroke:col,'stroke-width':3},g);}
+  if(i===1){el('path',{d:`M${x-70} ${y-10}q10-${h*.6} 70-${h*.8}q60 ${h*.2} 70 ${h*.8}z`,fill:'#221c18',stroke:col},g);}
+  if(i===2){el('path',{d:`M${x-80} ${y-8}l10-${h*.55}q10-${h*.35} 70-${h*.45}q60 ${h*.1} 70 ${h*.45}l10 ${h*.55}z`,fill:'#1f1716',stroke:col,'stroke-width':1.6},g);el('rect',{x:x-26,y:y-h*.82,width:52,height:14,fill:'#000',stroke:col},g);}
+  if(i===3){el('circle',{cx:x,cy:y-h*.55,r:h*.55,fill:'url(#brazier)',opacity:.35},g);el('path',{d:`M${x-100} ${y-8}l14-${h*.6}q14-${h*.3} 86-${h*.4}q72 ${h*.1} 86 ${h*.4}l14 ${h*.6}z`,fill:'#1a1210',stroke:'url(#gold)','stroke-width':2},g);el('path',{d:`M${x-34} ${y-h*.92}l10 18l12-24l12 24l12-24l12 24l10-18v26h-68z`,fill:'url(#gold)'},g);}
+  el('circle',{cx:x-12,cy:y-h*.62,r:4,fill:col,filter:'url(#glow)'},g);el('circle',{cx:x+12,cy:y-h*.62,r:4,fill:col,filter:'url(#glow)'},g);
+  const t=el('text',{x,y:y+52,fill:col,'font-size':18,'font-family':'Georgia','font-variant':'small-caps','text-anchor':'middle'},g);t.textContent=n;
+  const l=el('text',{x,y:y+72,fill:'#8d806f','font-size':11,'font-family':'Georgia','font-style':'italic','text-anchor':'middle'},g);l.textContent=list.length>52?list.slice(0,50)+'…':list;});
+})();
+</script></body></html>
