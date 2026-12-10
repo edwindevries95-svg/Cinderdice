@@ -11,6 +11,17 @@ struct BoardView: View {
     let model: AppModel
     let session: GameSession
     let screen: RunScreen
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// How far the movement roll has played (0…1) while the EventPlayer plays it; nil otherwise or with Reduce Motion.
+    private var rollProgress: Double? {
+        let player = session.player
+        guard !reduceMotion, let current = player.current, case .run(.movementRolled) = current.event else { return nil }
+        let total = player.duration(of: current.event)
+        guard total > .zero else { return nil }
+        let remaining = max(.zero, player.currentEnd - player.now)
+        return min(max(1 - remaining / total, 0), 1)
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -39,9 +50,19 @@ struct BoardView: View {
                         .position(x: (CGFloat(tile.column) + 0.5) * cell, y: (CGFloat(tile.row) + 0.5) * cell)
                 }
 
+                let rolling = rollProgress
+                let rolled = screen.panel.preview?.dice ?? []
                 RunPanelView(model: model, session: session, panel: screen.panel)
                     .frame(width: middle, height: middle)
+                    .opacity(rolling != nil && !rolled.isEmpty ? 0 : 1)
                     .position(x: size / 2, y: size / 2)
+
+                if let rolling, !rolled.isEmpty {
+                    // The movement roll tumbles across the middle of the board; the panel returns when it has played.
+                    RollingDiceView(values: rolled, progress: rolling)
+                        .frame(width: middle, height: middle)
+                        .position(x: size / 2, y: size / 2)
+                }
             }
             .frame(width: size, height: size)
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)

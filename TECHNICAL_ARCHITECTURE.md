@@ -36,7 +36,7 @@ Cinderdice/
 ├─ App/                                    # macOS SwiftUI-app (presentatie, §10); alleen schermen, geen regels (F5-109 T-2)
 │  ├─ Cinderdice.xcodeproj                 # project.xcproj (JSON, Xcode 27); bundle-ID nl.cinderdice.app, macOS 14, Swift 6, App Sandbox zonder netwerk
 │  └─ Cinderdice/                          # gesynchroniseerde map (T-3)
-│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift · CampView.swift · SettingsPanel.swift · Theme.swift · EmberDie.swift · ArtBackdrop.swift · BoardView.swift · RunPanelView.swift · Assets.xcassets/StartKnight, CampKnight (P2-3, P2-4; RunView tijdelijk tot P2-4)
+│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift · CampView.swift · SettingsPanel.swift · Theme.swift · EmberDie.swift · ArtBackdrop.swift · BoardView.swift · RunPanelView.swift · RollingDice.swift · Assets.xcassets/StartKnight, CampKnight (P2-3, P2-4; RunView tijdelijk tot P2-4)
 │     ├─ Screens/ · Components/ · Rendering/ (SpriteKit-deeltjes) · Audio/ · Theme/
 │     └─ Assets, fonts, audio; de app-teksten staan in CinderSession (F5-108 S-1)
 ├─ Packages/CinderCore/

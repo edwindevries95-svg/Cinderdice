@@ -355,7 +355,7 @@ De spelregels zitten in het Swift-package `Packages/CinderCore` (targets `Cinder
 - **Kamp** met kampvuur-artwork, levend vuur en sintels, gotische schildjes en de keuze Nieuwe run / Doorgaan.
 - **Bordscherm** (P2-4): het bord in code getekend (stenen ondergrond, verzonken spoor, zegel in het midden, bronzen
   rand), vakjes met icoon en accentkleur, held, bakens en schaduwen; de HUD-balk bovenaan; het fasepaneel in het
-  midden van het bord (worp, voorvertoning, keuzes, beloning, winkel met prijzen, event, Eenentwintig); rechts het
+  midden van het bord (worp, voorvertoning, keuzes, beloning, winkel met prijzen, event, Eenentwintig); de bewegingsworp rolt zichtbaar over het bord; rechts het
   log met snelheid en overslaan.
 - **Instellingen** (⌘,): taal (NL/EN); de afspeelsnelheid staat bij het log.
 
@@ -394,7 +394,7 @@ Packages/CinderCore
 App
 ├─ Cinderdice.xcodeproj        macOS-app (Swift 6, macOS 14+), gesynchroniseerde map: nieuwe bestanden horen er vanzelf bij
 └─ Cinderdice/                 SwiftUI: AppModel, StartView, CampView, RunView, BoardView, RunPanelView,
-                               SettingsPanel, Theme, artwork (Assets.xcassets)
+                               RollingDice, SettingsPanel, Theme, artwork (Assets.xcassets)
 ```
 
 ### Ontwerpprincipes
