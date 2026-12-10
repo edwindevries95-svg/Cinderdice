@@ -88,11 +88,13 @@ struct BoardView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 } else if Self.isCard(screen.panel.kind) && screen.panel.kind != .combat {
                     // The card waits until the pawn has arrived: what the landing brings shows when it is there.
+                    // As tall as its content (up to the whole area), so it reads without scrolling.
                     RunPanelView(model: model, session: session, panel: screen.panel)
-                        .frame(width: size * 0.64, height: size * 0.62)
+                        .frame(width: min(proxy.size.width - 24, max(size * 0.7, 460)))
+                        .frame(maxHeight: proxy.size.height - 12)
                         .opacity(walking ? 0 : 1)
                         .allowsHitTesting(!walking)
-                        .position(x: proxy.size.width / 2, y: bottom - size * 0.46)
+                        .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
                         .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.92, anchor: .bottom)),
                                                 removal: .opacity))
                 }

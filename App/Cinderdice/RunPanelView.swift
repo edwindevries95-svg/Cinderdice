@@ -12,27 +12,43 @@ struct RunPanelView: View {
     let session: GameSession
     let panel: RunPanel
 
+    /// The card is as tall as its content, so everything can be read without scrolling: first in its full layout,
+    /// then compact (smaller header, offers in two columns), and only when even that does not fit, scrolling.
     var body: some View {
-        VStack(alignment: .center, spacing: 10) {
-            header
+        ViewThatFits(in: .vertical) {
+            card(compact: false, scrolls: false)
+            card(compact: true, scrolls: false)
+            card(compact: true, scrolls: true)
+        }
+        .environment(\.colorScheme, .light)
+    }
+
+    private func card(compact: Bool, scrolls: Bool) -> some View {
+        VStack(alignment: .center, spacing: compact ? 7 : 10) {
+            header(compact: compact)
             problem
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    if let preview = panel.preview { previewSection(preview) }
-                    if let info = panel.twentyOne { twentyOneSection(info) }
-                    if !panel.offers.isEmpty { offersSection }
-                    if !panel.eventOptions.isEmpty { eventOptionsSection }
-                    if !panel.dice.isEmpty { diceSection }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if scrolls {
+                ScrollView { content(compact: compact) }
+            } else {
+                content(compact: compact)
             }
             actionsSection
         }
-        .padding(.horizontal, 26)
-        .padding(.top, 20)
-        .padding(.bottom, 22)
+        .padding(.horizontal, compact ? 20 : 26)
+        .padding(.top, compact ? 14 : 20)
+        .padding(.bottom, compact ? 16 : 22)
         .background(ParchmentCard(accent: accent))
-        .environment(\.colorScheme, .light)
+    }
+
+    private func content(compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: compact ? 8 : 12) {
+            if let preview = panel.preview { previewSection(preview) }
+            if let info = panel.twentyOne { twentyOneSection(info) }
+            if !panel.offers.isEmpty { offersSection(columns: compact && panel.offers.count > 2 ? 2 : 1) }
+            if !panel.eventOptions.isEmpty { eventOptionsSection }
+            if !panel.dice.isEmpty { diceSection }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Parts
@@ -47,8 +63,8 @@ struct RunPanelView: View {
 
     private var accent: Color { tile.map(TileArt.color) ?? Ink.ember }
 
-    private var header: some View {
-        VStack(spacing: 6) {
+    private func header(compact: Bool) -> some View {
+        VStack(spacing: compact ? 3 : 6) {
             ZStack {
                 Circle()
                     .fill(RadialGradient(colors: [Ink.parchmentLight, Ink.parchmentDark], center: .topLeading, startRadius: 2,
@@ -56,9 +72,9 @@ struct RunPanelView: View {
                 Circle().strokeBorder(Ink.gilt, lineWidth: 2)
                 Circle().strokeBorder(accent.opacity(0.6), lineWidth: 1).padding(5)
                 GlyphView(glyph: tile.map(TileArt.glyph) ?? .seal, color: accent, weight: 2)
-                    .frame(width: 30, height: 30)
+                    .frame(width: compact ? 22 : 30, height: compact ? 22 : 30)
             }
-            .frame(width: 58, height: 58)
+            .frame(width: compact ? 40 : 58, height: compact ? 40 : 58)
             .shadow(color: .black.opacity(0.35), radius: 3, y: 2)
             Text(title.uppercased())
                 .font(.system(size: 12, weight: .bold, design: .serif))
@@ -66,7 +82,7 @@ struct RunPanelView: View {
                 .foregroundStyle(accent)
             if let subject = panel.subject, panel.kind != .preview {
                 Text(session.contentName(subject))
-                    .font(.system(size: 24, weight: .bold, design: .serif))
+                    .font(.system(size: compact ? 19 : 24, weight: .bold, design: .serif))
                     .foregroundStyle(Ink.ink)
                     .multilineTextAlignment(.center)
                 // An event whose options carry their own labels needs no description above them.
@@ -180,41 +196,50 @@ struct RunPanelView: View {
         }
     }
 
-    private var offersSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(panel.offers) { offer in
-                HStack(alignment: .center, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(name(of: offer.item))
-                            .font(.system(size: 14, weight: .semibold, design: .serif))
-                            .foregroundStyle(offer.sold ? Ink.ink.opacity(0.4) : Ink.ember)
-                        if let detail = detail(of: offer.item) {
-                            Text(detail)
-                                .font(.system(size: 11))
-                                .foregroundStyle(Ink.ink.opacity(0.75))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    Spacer(minLength: 8)
-                    if offer.sold {
-                        Text(model.text(.panelSold))
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(Ink.ink.opacity(0.5))
-                    } else if let price = offer.price {
-                        Text(model.text(UILine(.panelPrice, ["gold": "\(price)"])))
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(offer.action == nil ? Ink.ink.opacity(0.45) : Ink.ink)
-                    }
-                    if let action = offer.action {
-                        actionButton(action, prominent: true)
-                            .fixedSize()
-                    }
+    private func offersSection(columns: Int) -> some View {
+        let rows = stride(from: 0, to: panel.offers.count, by: columns).map { Array(panel.offers[$0..<min($0 + columns, panel.offers.count)]) }
+        return VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(row) { offer in offerRow(offer) }
+                    if row.count < columns { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
                 }
-                .padding(10)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Ink.parchmentDark.opacity(0.45)))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.gilt.opacity(0.5), lineWidth: 1))
             }
         }
+    }
+
+    private func offerRow(_ offer: PanelOffer) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name(of: offer.item))
+                    .font(.system(size: 14, weight: .semibold, design: .serif))
+                    .foregroundStyle(offer.sold ? Ink.ink.opacity(0.4) : Ink.ember)
+                if let detail = detail(of: offer.item) {
+                    Text(detail)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Ink.ink.opacity(0.75))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 8)
+            if offer.sold {
+                Text(model.text(.panelSold))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Ink.ink.opacity(0.5))
+            } else if let price = offer.price {
+                Text(model.text(UILine(.panelPrice, ["gold": "\(price)"])))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(offer.action == nil ? Ink.ink.opacity(0.45) : Ink.ink)
+            }
+            if let action = offer.action {
+                actionButton(action, prominent: true)
+                    .fixedSize()
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Ink.parchmentDark.opacity(0.45)))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.gilt.opacity(0.5), lineWidth: 1))
     }
 
     private var diceSection: some View {
