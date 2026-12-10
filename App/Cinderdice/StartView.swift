@@ -8,41 +8,15 @@ import CinderSession
 /// ornaments and a slow zoom. Everything stands still with Reduce Motion.
 struct StartView: View {
     let model: AppModel
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var zoomed = false
 
     var body: some View {
         ZStack {
-            Theme.coal
-
-            // The same picture, blurred and dark, fills the window around the portrait. In an overlay, so its
-            // filled size does not make the screen larger than the window.
-            Color.clear
-                .overlay {
-                    Image("StartKnight")
-                        .resizable()
-                        .scaledToFill()
-                        .blur(radius: 28)
-                        .brightness(-0.4)
-                }
-                .clipped()
-                .accessibilityHidden(true)
-
-            // The portrait itself at full height; its sides fade into the blurred copy.
-            Image("StartKnight")
-                .resizable()
-                .scaledToFit()
-                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.18),
-                                             .init(color: .black, location: 0.82), .init(color: .clear, location: 1)],
-                                     startPoint: .leading, endPoint: .trailing))
-                .scaleEffect(zoomed ? 1.03 : 1.0)
-                .accessibilityHidden(true)
+            PortraitBackdrop(image: "StartKnight")
 
             StartAtmosphere()
                 .allowsHitTesting(false)
 
             CornerOrnaments()
-                .allowsHitTesting(false)
 
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
@@ -76,10 +50,6 @@ struct StartView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
         .environment(\.colorScheme, .dark)
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 24).repeatForever(autoreverses: true)) { zoomed = true }
-        }
     }
 }
 
@@ -137,38 +107,5 @@ nonisolated struct StartAtmosphereRenderer {
                                                                    .init(color: .black.opacity(0.75), location: 1)]),
                                                   center: CGPoint(x: w / 2, y: h / 2), startRadius: 0,
                                                   endRadius: hypot(w, h) / 2))
-    }
-}
-
-/// Gothic corner ornaments, after the lore card: an L of aged bronze in each corner, a smaller L inside it and a small
-/// diamond at the bend.
-private struct CornerOrnaments: View {
-    var body: some View {
-        Canvas { context, size in
-            let bronze = Color(red: 0x8A / 255, green: 0x72 / 255, blue: 0x54 / 255).opacity(0.5)
-            let inset: CGFloat = 22, arm: CGFloat = 46, d: CGFloat = 4
-            let corners: [(CGPoint, CGFloat, CGFloat)] = [
-                (CGPoint(x: inset, y: inset), 1, 1),
-                (CGPoint(x: size.width - inset, y: inset), -1, 1),
-                (CGPoint(x: inset, y: size.height - inset), 1, -1),
-                (CGPoint(x: size.width - inset, y: size.height - inset), -1, -1),
-            ]
-            for (corner, dx, dy) in corners {
-                let strokes: [(CGFloat, CGFloat, CGFloat)] = [(0, arm, 1.5), (7, arm * 0.55, 1)]
-                for (offset, length, width) in strokes {
-                    let bend = CGPoint(x: corner.x + dx * offset, y: corner.y + dy * offset)
-                    var path = Path()
-                    path.move(to: CGPoint(x: bend.x + dx * length, y: bend.y))
-                    path.addLine(to: bend)
-                    path.addLine(to: CGPoint(x: bend.x, y: bend.y + dy * length))
-                    context.stroke(path, with: .color(bronze), lineWidth: width)
-                }
-                var diamond = Path()
-                diamond.addLines([CGPoint(x: corner.x, y: corner.y - d), CGPoint(x: corner.x + d, y: corner.y),
-                                  CGPoint(x: corner.x, y: corner.y + d), CGPoint(x: corner.x - d, y: corner.y)])
-                diamond.closeSubpath()
-                context.fill(diamond, with: .color(bronze))
-            }
-        }
     }
 }

@@ -9,6 +9,7 @@ nonisolated enum Theme {
     static let ash = Color(red: 0xC9 / 255, green: 0xBB / 255, blue: 0xA8 / 255)         // body text
     static let coal = Color(red: 0x0B / 255, green: 0x09 / 255, blue: 0x08 / 255)        // background edge
     static let glow = Color(red: 0x3A / 255, green: 0x1A / 255, blue: 0x10 / 255)        // background centre
+    static let bronze = Color(red: 0x8A / 255, green: 0x72 / 255, blue: 0x54 / 255)      // ornaments, frames (lore card)
     static let warning = Color(red: 0xFF / 255, green: 0x7A / 255, blue: 0x6B / 255)     // problem messages
 }
 
