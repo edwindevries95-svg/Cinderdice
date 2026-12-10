@@ -3,7 +3,7 @@ import XCTest
 @testable import CinderCore
 @testable import CinderSession
 
-/// The combat screen (P2-5, F5-115, F5-119): UT-CBT-01..09. The arena only reads the run and the EventPlayer; these tests play
+/// The combat screen (P2-5, F5-115, F5-119): UT-CBT-01..10. The arena only reads the run and the EventPlayer; these tests play
 /// whole runs with fights at speed 1× and look at the screen at every moment of the playback.
 final class CombatScreenTests: SessionTestCase, @unchecked Sendable {
 
@@ -426,5 +426,45 @@ final class CombatScreenTests: SessionTestCase, @unchecked Sendable {
         XCTAssertGreaterThan(checked, 100)
         XCTAssertGreaterThan(rolling, 10)
         XCTAssertNil(CombatScreen.ids(nil, count: 2))
+    }
+
+    // UT-CBT-10: each side's statuses are the engine's (id, stacks, rounds left) after every step; once everything has
+    // played, its shield is the engine's too (F5-119).
+    @MainActor
+    func test_UT_CBT_10_statusesAndShieldAreTheEngines() async throws {
+        var withShield = 0, idle = 0
+        var sample: RunState?
+        try play(seeds: [1, 2, 3, 4, 5, 6]) { session, m, _, _ in
+            guard let screen = m.screen, let combat = m.run.combat else { return }
+            for (view, side) in [(screen.hero, combat.hero), (screen.foe, combat.enemySide)] {
+                XCTAssertEqual(view.statuses.map(\.status), side.statuses.map(\.status))
+                XCTAssertEqual(view.statuses.map(\.stacks), side.statuses.map(\.stacks))
+                XCTAssertEqual(view.statuses.map(\.roundsLeft), side.statuses.map(\.roundsLeft))
+                XCTAssertGreaterThanOrEqual(view.shield, 0)
+                if session.player.isIdle { XCTAssertEqual(view.shield, side.shield) }
+                if view.shield > 0 { withShield += 1 }
+            }
+            XCTAssertLessThanOrEqual(screen.phase, combat.enemy.phase)
+            XCTAssertGreaterThanOrEqual(screen.phase, 1)
+            if session.player.isIdle {
+                XCTAssertEqual(screen.phase, combat.enemy.phase)
+                idle += 1
+                if sample == nil { sample = m.run }
+            }
+        }
+        XCTAssertGreaterThan(idle, 20)
+        XCTAssertGreaterThan(withShield, 0)
+
+        // The walks above meet no status, so one of their fights is given one: Schroei on the enemy, a shield on the hero.
+        var run = try XCTUnwrap(sample)
+        let scorch = try JSONDecoder().decode(StatusInstance.self,
+                                              from: Data(#"{"status": "scorch", "stacks": 2, "roundsLeft": 3}"#.utf8))
+        run.combat?.enemySide.statuses = [scorch]
+        run.combat?.hero.shield = 7
+        let screen = try XCTUnwrap(CombatScreen(run: run, legal: [], marks: [], played: [], current: nil,
+                                                currentProgress: 0, pending: []))
+        XCTAssertEqual(screen.foe.statuses, [CombatStatusView(status: "scorch", stacks: 2, roundsLeft: 3)])
+        XCTAssertEqual(screen.hero.shield, 7)
+        XCTAssertEqual(screen.hero.statuses.map(\.status), run.combat?.hero.statuses.map(\.status))
     }
 }

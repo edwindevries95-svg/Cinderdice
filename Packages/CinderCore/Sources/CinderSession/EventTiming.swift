@@ -18,7 +18,7 @@ public enum PlayedEvent: Equatable, Sendable {
 /// the game. A roll or a strike 600 ms; movement, landing, reward and the other visible moments 400 ms; the start and the
 /// end of a round and an effect 250 ms; a log line without a picture (`suppressed`) 0 ms. The board scenes that need
 /// room to be seen (F5-119) 1 400 ms: the Fortuinrad turning to its face, the Bouwveld's beacons rising one by one and
-/// the banner of a new floor.
+/// the banner of a new floor; and a boss's entrance and its change of phase.
 public enum EventTiming {
     public static let roll: Duration = .milliseconds(600)
     public static let scene: Duration = .milliseconds(1400)
@@ -36,6 +36,7 @@ public enum EventTiming {
     static func duration(of event: RunEvent) -> Duration {
         switch event {
         case .beaconsBuilt, .fortuneWheel, .newFloor: return scene
+        case .combatStarted(let enemy) where enemy.rawValue.hasPrefix("boss."): return scene
         case .movementRolled, .twentyOneDrawn: return roll
         case .combat(let moment): return duration(of: moment)
         case .boardGenerated, .movement, .gatePassed, .gateGold, .tileReached, .choiceOffered, .blessingChosen,
@@ -53,7 +54,8 @@ public enum EventTiming {
         case .diceRolled, .strike: return roll
         case .roundStarted, .roundEnded, .effect: return short
         case .suppressed: return none
-        case .heal, .statusTick, .initiative, .shieldExpired, .bossPhase, .decision, .decided, .potion, .combatEnded:
+        case .bossPhase: return scene
+        case .heal, .statusTick, .initiative, .shieldExpired, .decision, .decided, .potion, .combatEnded:
             return moment
         }
     }

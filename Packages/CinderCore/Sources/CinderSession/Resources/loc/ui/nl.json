@@ -12,6 +12,7 @@
   "ui.combat.defeat": "Nederlaag",
   "ui.combat.fled": "Gevlucht",
   "ui.combat.miss": "Mis",
+  "ui.combat.phase": "Fase {phase}",
   "ui.combat.rite": "Rite: {rite}",
   "ui.combat.round": "Ronde {round}",
   "ui.combat.victory": "Overwinning",

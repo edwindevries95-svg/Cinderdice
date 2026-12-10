@@ -23,8 +23,11 @@ struct ArenaView: View {
             let w = proxy.size.width, h = proxy.size.height
             let moment = reduceMotion ? nil : ArenaMoment(session: session)
             let portrait = min(w * 0.25, h * 0.38)
+            let weight = EnemyWeight.of(screen.enemy)
+            let tint = BossTint.color(screen.enemy, phase: screen.phase)
+            let defeated = screen.outcome == .defeat && !screen.isPlaying
             ZStack {
-                ArenaBackground()
+                ArenaBackground(tint: tint)
                 ArenaEmbers(reduceMotion: reduceMotion)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .allowsHitTesting(false)
@@ -43,8 +46,21 @@ struct ArenaView: View {
                 .padding(.horizontal, w * 0.035)
                 .padding(.vertical, h * 0.035)
                 .offset(moment?.arenaShake ?? .zero)
+                .offset(phaseShake(moment))
+                .saturation(defeated ? 0.25 : 1)
+                .animation(reduceMotion ? nil : .easeOut(duration: 1.2), value: defeated)
                 if let moment, case .roundStarted(let round) = moment.event {
                     RoundBanner(text: model.text(UILine(.combatRound, ["round": "\(round)"])), progress: moment.progress)
+                        .allowsHitTesting(false)
+                }
+                if let moment, case .bossPhase(_, let to, _, _) = moment.event {
+                    RoundBanner(text: model.text(UILine(.combatPhase, ["phase": "\(to)"])), progress: moment.progress,
+                                colors: [tint ?? Theme.goldHighlight, Theme.goldDeep])
+                        .allowsHitTesting(false)
+                }
+                if weight == .boss, let entrance = bossEntrance {
+                    BossEntrance(name: session.contentName(screen.enemy), detail: session.contentDescription(screen.enemy),
+                                 tint: tint ?? Theme.goldHighlight, progress: reduceMotion ? 0.5 : entrance)
                         .allowsHitTesting(false)
                 }
             }
@@ -59,6 +75,22 @@ struct ArenaView: View {
         }
     }
 
+    /// How far a boss's entrance has played (0…1) while the EventPlayer plays its `combatStarted`; nil otherwise.
+    private var bossEntrance: Double? {
+        let player = session.player
+        guard let current = player.current, case .run(.combatStarted) = current.event else { return nil }
+        let total = player.duration(of: current.event)
+        guard total > .zero else { return 1 }
+        return min(max(1 - max(.zero, player.currentEnd - player.now) / total, 0), 1)
+    }
+
+    /// A boss's change of phase shakes the arena lightly at its start (not with Reduce Motion).
+    private func phaseShake(_ moment: ArenaMoment?) -> CGSize {
+        guard let moment, case .bossPhase = moment.event, moment.progress < 0.35 else { return .zero }
+        let fade = 1 - moment.progress / 0.35
+        return CGSize(width: sin(moment.progress * 90) * 7 * fade, height: cos(moment.progress * 70) * 3 * fade)
+    }
+
     private struct AutoKey: Hashable {
         let automatic: Bool
         let enqueued: Int
@@ -67,16 +99,27 @@ struct ArenaView: View {
     // MARK: Parts
 
     private var header: some View {
-        HStack {
-            Text(session.contentName(screen.enemy))
-                .font(.system(size: 24, weight: .bold, design: .serif))
-                .foregroundStyle(LinearGradient(colors: [Theme.ember, Theme.emberHot], startPoint: .top, endPoint: .bottom))
-                .shadow(color: Theme.emberHot.opacity(0.4), radius: 8)
+        let boss = EnemyWeight.of(screen.enemy) == .boss
+        let tint = BossTint.color(screen.enemy, phase: screen.phase)
+        return HStack(spacing: 10) {
+            if boss {
+                GlyphView(glyph: .crown, color: tint ?? Theme.goldHighlight, weight: 1.9)
+                    .frame(width: 24, height: 24)
+            }
+            EngravedTitle(text: session.contentName(screen.enemy), size: boss ? 26 : 22,
+                          color: boss ? (tint ?? Theme.goldHighlight) : Theme.goldHighlight)
+                .shadow(color: (tint ?? Theme.emberHot).opacity(0.45), radius: 10)
+            if boss {
+                Text(model.text(UILine(.combatPhase, ["phase": "\(screen.phase)"])))
+                    .font(.system(size: 12, weight: .semibold, design: .serif).smallCaps())
+                    .foregroundStyle(Theme.obsidian)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(tint ?? Theme.gold))
+            }
             Spacer()
             if screen.round > 0 {
-                Text(model.text(UILine(.combatRound, ["round": "\(screen.round)"])))
-                    .font(.system(size: 16, weight: .semibold, design: .serif))
-                    .foregroundStyle(Theme.ash)
+                EngravedTitle(text: model.text(UILine(.combatRound, ["round": "\(screen.round)"])), size: 15, color: Theme.ash)
             }
         }
     }
@@ -99,8 +142,8 @@ struct ArenaView: View {
                     if side == .hero {
                         KnightPortrait(size: portrait, reduceMotion: reduceMotion)
                     } else {
-                        EnemyFigure(enemy: screen.enemy)
-                            .frame(width: portrait * 1.2, height: portrait * 1.2)
+                        EnemyStand(enemy: screen.enemy, tint: BossTint.color(screen.enemy, phase: screen.phase),
+                                   size: portrait * 1.2, reduceMotion: reduceMotion)
                     }
                 }
                 .colorMultiply(Color(red: 1, green: 1 - motion.flash * 0.6, blue: 1 - motion.flash * 0.6))
@@ -127,8 +170,11 @@ struct ArenaView: View {
                 }
             }
             .frame(height: portrait * 1.2)
-            HPBar(hp: moment?.shownHP(of: side, screen: view.hp) ?? view.hp, maxHP: view.maxHP, hero: side == .hero)
+            HPBar(hp: moment?.shownHP(of: side, screen: view.hp) ?? view.hp, maxHP: view.maxHP, hero: side == .hero,
+                  shield: view.shield)
                 .frame(width: min(width * 0.85, 300), height: 24)
+            StatusRow(model: model, statuses: view.statuses, shield: view.shield)
+                .frame(height: 22)
             dice(side, view)
                 .frame(width: min(width * 0.95, 320), height: portrait * 0.32)
             Text(view.rite.map { model.text(UILine(.combatRite, ["rite": session.contentName($0)])) } ?? " ")
@@ -216,11 +262,15 @@ struct ArenaView: View {
     private var footer: some View {
         VStack(spacing: 8) {
             if let outcome = screen.outcome, !screen.isPlaying {
-                Text(model.text(outcome == .victory ? .combatVictory : outcome == .defeat ? .combatDefeat : .combatFled))
-                    .font(.system(size: 30, weight: .bold, design: .serif))
-                    .foregroundStyle(outcome == .victory ? Theme.ember : Theme.warning)
-                    .shadow(color: Theme.emberHot.opacity(0.7), radius: 12)
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                let color = outcome == .victory ? Theme.goldHighlight : outcome == .defeat ? Theme.crimson : Theme.ashDim
+                VStack(spacing: 4) {
+                    GoldRule().frame(width: 220).opacity(outcome == .victory ? 1 : 0.4)
+                    EngravedTitle(text: model.text(outcome == .victory ? .combatVictory : outcome == .defeat ? .combatDefeat
+                                                    : .combatFled), size: 32, color: color)
+                        .shadow(color: color.opacity(0.7), radius: 14)
+                    GoldRule().frame(width: 220).opacity(outcome == .victory ? 1 : 0.4)
+                }
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
             }
             if let problem = session.problem {
                 Text(model.message(problem))
@@ -502,14 +552,15 @@ private struct DamagePopup: View {
 private struct RoundBanner: View {
     let text: String
     let progress: Double
+    var colors: [Color] = [Theme.goldHighlight, Theme.gold]
 
     var body: some View {
         let fade = sin(.pi * progress)
         Text(text.uppercased())
             .font(.system(size: 40, weight: .heavy, design: .serif))
             .tracking(6)
-            .foregroundStyle(LinearGradient(colors: [Theme.ember, Theme.emberHot], startPoint: .top, endPoint: .bottom))
-            .shadow(color: Theme.emberHot.opacity(0.8), radius: 16)
+            .foregroundStyle(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom))
+            .shadow(color: (colors.first ?? Theme.gold).opacity(0.7), radius: 16)
             .padding(.horizontal, 40)
             .padding(.vertical, 10)
             .background(Capsule().fill(Color.black.opacity(0.55 * fade)))
@@ -587,6 +638,8 @@ private struct HPBar: View {
     let hp: Int
     let maxHP: Int
     let hero: Bool
+    /// The shield in front of the hit points, as a silver-blue layer over the bar's end (P2-5 §1).
+    var shield: Int = 0
     @State private var trail: CGFloat = 1
 
     var body: some View {
@@ -598,19 +651,29 @@ private struct HPBar: View {
                 shape.fill(Color(red: 1, green: 0.92, blue: 0.75).opacity(0.75))
                     .frame(width: proxy.size.width * max(trail, fraction))
                 shape
-                    .fill(LinearGradient(colors: hero ? [Color(red: 0.9, green: 0.28, blue: 0.22), Color(red: 0.55, green: 0.08, blue: 0.08)]
-                                                      : [Color(red: 0.78, green: 0.38, blue: 0.95), Color(red: 0.4, green: 0.12, blue: 0.55)],
+                    .fill(LinearGradient(colors: hero ? [Theme.goldHighlight, Theme.gold, Theme.goldDeep]
+                                                      : [Color(red: 0.86, green: 0.3, blue: 0.26), Theme.crimson,
+                                                         Color(red: 0.45, green: 0.08, blue: 0.08)],
                                          startPoint: .top, endPoint: .bottom))
                     .frame(width: proxy.size.width * fraction)
-                    .animation(.easeOut(duration: 0.18), value: fraction)
+                    .animation(.easeOut(duration: 0.35), value: fraction)
+                if shield > 0, maxHP > 0 {
+                    // The shield: a silver-blue layer laid over the end of the bar, as wide as its share of max HP.
+                    let width = proxy.size.width * min(CGFloat(shield) / CGFloat(maxHP), 1)
+                    shape.fill(Theme.shieldBlue.opacity(0.55))
+                        .overlay { shape.strokeBorder(Theme.shieldBlue, lineWidth: 1) }
+                        .frame(width: max(width, 8))
+                        .offset(x: max(0, proxy.size.width * fraction - max(width, 8)))
+                        .animation(.easeOut(duration: 0.35), value: shield)
+                }
                 Text(verbatim: "\(hp) / \(maxHP)")
                     .font(.system(size: 14, weight: .bold).monospacedDigit())
-                    .foregroundStyle(.white)
-                    .shadow(color: .black, radius: 1)
+                    .foregroundStyle(hero ? Theme.obsidian : .white)
+                    .shadow(color: hero ? Theme.goldHighlight.opacity(0.6) : .black, radius: 1)
                     .frame(maxWidth: .infinity)
             }
         }
-        .overlay { shape.strokeBorder(Theme.bronze, lineWidth: 1.2) }
+        .overlay { shape.strokeBorder(Theme.goldDeep, lineWidth: 1.2) }
         .onAppear { trail = fraction }
         .onChange(of: fraction) { _, new in
             // The trail waits a moment, then shrinks to the new value; a heal moves it at once.
@@ -618,7 +681,7 @@ private struct HPBar: View {
             withAnimation(.easeIn(duration: 0.5).delay(0.3)) { trail = new }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(hp) / \(maxHP)"))
+        .accessibilityLabel(Text(verbatim: shield > 0 ? "\(hp) / \(maxHP), +\(shield)" : "\(hp) / \(maxHP)"))
     }
 }
 
@@ -667,25 +730,148 @@ private struct StrikeTraceView: View {
     private func num(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...2))) }
 }
 
-/// The stone floor of the arena in a bronze frame, lit by ember light from below, with a vignette.
+/// The arena (F5-119): an obsidian floor in a gold frame, lit from below in the boss's colour (ember otherwise), with
+/// a vignette. Replaceable as `art_arena_background`.
 private struct ArenaBackground: View {
+    var tint: Color? = nil
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        shape
-            .fill(RadialGradient(colors: [Color(red: 0.3, green: 0.15, blue: 0.08), Color(red: 0.08, green: 0.05, blue: 0.04)],
-                                 center: UnitPoint(x: 0.5, y: 0.7), startRadius: 0, endRadius: 560))
-            .overlay {
-                // The floor: a lit ellipse the fighters stand on.
-                Ellipse()
-                    .fill(RadialGradient(colors: [Theme.emberHot.opacity(0.22), .clear], center: .center, startRadius: 0,
-                                         endRadius: 320))
-                    .scaleEffect(x: 1.4, y: 0.35)
-                    .offset(y: 40)
+        let light = tint ?? Theme.emberHot
+        ZStack {
+            ArtSlot("art_arena_background", contentMode: .fill) {
+                ZStack {
+                    LinearGradient(colors: [Theme.anthracite, Theme.obsidian], startPoint: .top, endPoint: .bottom)
+                    StoneGrain(opacity: 0.05)
+                }
             }
-            .overlay { shape.fill(RadialGradient(colors: [.clear, .black.opacity(0.55)], center: .center, startRadius: 220, endRadius: 620)) }
-            .overlay { shape.strokeBorder(Theme.bronze, lineWidth: 2) }
-            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.bronze.opacity(0.4), lineWidth: 1).padding(6) }
-            .clipShape(shape)
-            .shadow(color: .black.opacity(0.9), radius: 24, y: 12)
+            shape.fill(RadialGradient(colors: [light.opacity(0.2), .clear], center: UnitPoint(x: 0.5, y: 0.72), startRadius: 0,
+                                      endRadius: 520))
+            // The floor: a lit ellipse the fighters stand on.
+            Ellipse()
+                .fill(RadialGradient(colors: [light.opacity(0.22), .clear], center: .center, startRadius: 0, endRadius: 320))
+                .scaleEffect(x: 1.4, y: 0.35)
+                .offset(y: 40)
+            shape.fill(RadialGradient(colors: [.clear, .black.opacity(0.6)], center: .center, startRadius: 220, endRadius: 620))
+        }
+        .clipShape(shape)
+        .overlay {
+            shape.strokeBorder(LinearGradient(colors: [Theme.goldHighlight.opacity(0.9), Theme.gold.opacity(0.6), Theme.goldDeep],
+                                              startPoint: .top, endPoint: .bottom), lineWidth: 1.6)
+        }
+        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.brass.opacity(0.4), lineWidth: 1).padding(6) }
+        .shadow(color: .black.opacity(0.9), radius: 24, y: 12)
+        .animation(.easeInOut(duration: 0.8), value: tint)
+    }
+}
+
+/// The enemy on its plinth, sized by its weight class; light enemies float and bob (P2-5 §2.1).
+private struct EnemyStand: View {
+    let enemy: ContentID
+    let tint: Color?
+    let size: CGFloat
+    let reduceMotion: Bool
+
+    var body: some View {
+        let weight = EnemyWeight.of(enemy)
+        let figure = size * weight.scale
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || !weight.floats)) { timeline in
+            let t = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
+            let bob = weight.floats ? CGFloat(sin(t * .pi)) * size * 0.03 - size * 0.06 : 0
+            ZStack(alignment: .bottom) {
+                Plinth(weight: weight, tint: tint ?? Theme.emberHot)
+                    .frame(width: figure * 0.85, height: figure * 0.24)
+                    .offset(y: figure * 0.08)
+                EnemyFigure(enemy: enemy)
+                    .frame(width: figure, height: figure)
+                    .offset(y: bob)
+            }
+            .frame(width: size, height: size, alignment: .bottom)
+        }
+    }
+}
+
+/// The statuses of a side under its hit points: per status its glyph, its stacks and the rounds it still lasts as
+/// dots; the shield as a silver-blue badge with its amount (P2-5 §4). Names in the tooltip.
+private struct StatusRow: View {
+    let model: AppModel
+    let statuses: [CombatStatusView]
+    let shield: Int
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if shield > 0 {
+                HStack(spacing: 3) {
+                    GlyphView(glyph: .shield, color: Theme.shieldBlue, weight: 1.9)
+                        .frame(width: 15, height: 15)
+                    Text(verbatim: "\(shield)")
+                        .font(.system(size: 12, weight: .bold).monospacedDigit())
+                        .foregroundStyle(Theme.shieldBlue)
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(Color.black.opacity(0.55)).overlay(Capsule().strokeBorder(Theme.shieldBlue.opacity(0.6))))
+            }
+            ForEach(Array(statuses.enumerated()), id: \.offset) { _, status in
+                let style = StatusStyle(status.status)
+                HStack(spacing: 3) {
+                    GlyphView(glyph: style.glyph, color: style.color, weight: 1.9)
+                        .frame(width: 15, height: 15)
+                    if status.stacks > 1 {
+                        Text(verbatim: "\(status.stacks)")
+                            .font(.system(size: 12, weight: .bold).monospacedDigit())
+                            .foregroundStyle(style.color)
+                    }
+                    HStack(spacing: 2) {
+                        ForEach(0..<min(max(status.roundsLeft, 0), 6), id: \.self) { _ in
+                            Circle().fill(style.color.opacity(0.8)).frame(width: 3.5, height: 3.5)
+                        }
+                    }
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(Color.black.opacity(0.55)).overlay(Capsule().strokeBorder(style.color.opacity(0.6))))
+                .help(style.name(model))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: "\(style.name(model)) ×\(status.stacks)"))
+            }
+        }
+    }
+}
+
+/// A boss's entrance (P2-5 §2.3): the arena darkens, a gold ring lights up and the name rises in large small caps with
+/// the boss's description under it; it fades after its scene (`progress` 0…1; 0.5 shows it fully).
+private struct BossEntrance: View {
+    let name: String
+    let detail: String?
+    let tint: Color
+    let progress: Double
+
+    var body: some View {
+        let fade = min(1, min(progress / 0.2, (1 - progress) / 0.25))
+        ZStack {
+            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.black.opacity(0.7 * fade))
+            Circle()
+                .strokeBorder(LinearGradient(colors: [Theme.goldHighlight, tint, Theme.goldDeep], startPoint: .top, endPoint: .bottom),
+                              lineWidth: 3)
+                .frame(width: 240, height: 240)
+                .shadow(color: tint.opacity(0.8), radius: 20)
+                .scaleEffect(0.7 + 0.3 * fade)
+            VStack(spacing: 8) {
+                EngravedTitle(text: name, size: 40, color: tint)
+                    .shadow(color: tint.opacity(0.8), radius: 18)
+                if let detail {
+                    Text(detail)
+                        .font(.system(size: 14, design: .serif))
+                        .italic()
+                        .foregroundStyle(Theme.ash)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 420)
+                        .lineLimit(3)
+                }
+            }
+            .offset(y: CGFloat(1 - fade) * 24)
+        }
+        .opacity(fade)
     }
 }

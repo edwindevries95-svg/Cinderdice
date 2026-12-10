@@ -215,4 +215,12 @@ final class EventPlayerTests: SessionTestCase, @unchecked Sendable {
         XCTAssertEqual(EventTiming.duration(of: .run(.newFloor(floor: 2, redrawn: []))), ms(1400))
         XCTAssertEqual(EventTiming.duration(of: .run(Self.roll)), ms(600))
     }
+
+    // A boss's entrance and its change of phase play as a board scene; a normal fight starts as a moment (F5-119).
+    func test_bossMomentsPlayAsScenes() {
+        XCTAssertEqual(EventTiming.duration(of: .run(.combatStarted(enemy: "boss.pale_toll"))), ms(1400))
+        XCTAssertEqual(EventTiming.duration(of: .run(.combatStarted(enemy: "enemy.thief"))), ms(400))
+        XCTAssertEqual(EventTiming.duration(of: PlayedEvent.combat(.bossPhase(from: 1, to: 2, addedDice: [], addedModifiers: []))),
+                       ms(1400))
+    }
 }

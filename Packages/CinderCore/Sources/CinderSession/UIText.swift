@@ -81,6 +81,7 @@ public enum UIKey: String, CaseIterable, Sendable {
     case twentyOneBet = "ui.twentyOne.bet"
     // Combat arena (P2-5, F5-115)
     case combatRound = "ui.combat.round"
+    case combatPhase = "ui.combat.phase"
     case combatMiss = "ui.combat.miss"
     case combatCrit = "ui.combat.crit"
     case combatWhy = "ui.combat.why"

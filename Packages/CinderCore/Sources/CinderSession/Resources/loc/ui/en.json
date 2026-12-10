@@ -12,6 +12,7 @@
   "ui.combat.defeat": "Defeat",
   "ui.combat.fled": "Fled",
   "ui.combat.miss": "Miss",
+  "ui.combat.phase": "Phase {phase}",
   "ui.combat.rite": "Rite: {rite}",
   "ui.combat.round": "Round {round}",
   "ui.combat.victory": "Victory",

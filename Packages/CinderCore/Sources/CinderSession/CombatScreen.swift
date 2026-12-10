@@ -31,6 +31,25 @@ public struct CombatSideView: Equatable, Sendable {
     public let diceIDs: [ContentID]?
     /// The rite of that roll, if any.
     public let rite: ContentID?
+    /// The side's statuses and its shield as the engine holds them (F5-119); while a step replays, the shield follows the
+    /// strikes played so far (`StrikeTrace.shieldLeft` of the side that was struck).
+    public let statuses: [CombatStatusView]
+    public let shield: Int
+}
+
+/// A status on a side of the fight: its id ("scorch", "curse_slow" …), its stacks and the rounds it still lasts.
+public struct CombatStatusView: Equatable, Sendable {
+    public let status: String
+    public let stacks: Int
+    public let roundsLeft: Int
+
+    public init(status: String, stacks: Int, roundsLeft: Int) {
+        self.status = status; self.stacks = stacks; self.roundsLeft = roundsLeft
+    }
+
+    static func of(_ side: CombatSide) -> [CombatStatusView] {
+        side.statuses.map { CombatStatusView(status: $0.status, stacks: $0.stacks, roundsLeft: $0.roundsLeft) }
+    }
 }
 
 /// A roll that is playing now, for the dice that tumble in the arena.
@@ -61,6 +80,9 @@ public struct CombatScreen: Equatable, Sendable {
     public let foe: CombatSideView
     public let rolling: CombatRolling?
     public let lastStrike: CombatStrikeView?
+    /// The boss's phase as far as the fight has played (1 for normal enemies, F5-119): a phase change that has not played
+    /// yet is not shown before it.
+    public let phase: Int
     /// True while events of the fight still wait or play.
     public let isPlaying: Bool
     /// The pending decision, once everything before it has played.
@@ -89,10 +111,16 @@ public struct CombatScreen: Equatable, Sendable {
         var heroDice = Self.values(combat.lastRolls.hero), foeDice = Self.values(combat.lastRolls.enemy)
         var heroRite = combat.lastRolls.hero?.rite?.id, foeRite = combat.lastRolls.enemy?.rite?.id
         var strike: CombatStrikeView?
+        var heroShield = combat.hero.shield, foeShield = combat.enemySide.shield
         var ended: CombatOutcome?
         if case .ended(let outcome) = combat.cursor { ended = outcome }
 
         let waiting = (current.map { [$0] } ?? []) + pending
+        var shownPhase = combat.enemy.phase
+        for item in waiting {
+            if case .combat(.bossPhase(let from, _, _, _)) = item.event { shownPhase = min(shownPhase, from) }
+        }
+        phase = shownPhase
         let playing = waiting.contains { Self.isCombat($0.event) }
         if playing, let first = waiting.map(\.sequence).min(),
            let mark = marks.last(where: { $0.firstSequence <= first }) {
@@ -116,8 +144,8 @@ public struct CombatScreen: Equatable, Sendable {
                     if side == .enemy { foeDice = values; foeRite = rite; rolledFoe = true }
                 case .strike(let trace):
                     switch trace.attacker {
-                    case .hero: heroHP = trace.attackerHPLeft; foeHP = trace.defenderHPLeft
-                    case .enemy: foeHP = trace.attackerHPLeft; heroHP = trace.defenderHPLeft
+                    case .hero: heroHP = trace.attackerHPLeft; foeHP = trace.defenderHPLeft; foeShield = trace.shieldLeft
+                    case .enemy: foeHP = trace.attackerHPLeft; heroHP = trace.defenderHPLeft; heroShield = trace.shieldLeft
                     case .system: break
                     }
                     strike = CombatStrikeView(sequence: item.sequence, trace: trace, progress: 1)
@@ -153,9 +181,11 @@ public struct CombatScreen: Equatable, Sendable {
 
         round = shownRound
         hero = CombatSideView(hp: heroHP, maxHP: heroMax, dice: heroDice,
-                              diceIDs: Self.ids(combat.lastRolls.hero, count: heroDice.count), rite: heroRite)
+                              diceIDs: Self.ids(combat.lastRolls.hero, count: heroDice.count), rite: heroRite,
+                              statuses: CombatStatusView.of(combat.hero), shield: heroShield)
         foe = CombatSideView(hp: foeHP, maxHP: foeMax, dice: foeDice,
-                             diceIDs: Self.ids(combat.lastRolls.enemy, count: foeDice.count), rite: foeRite)
+                             diceIDs: Self.ids(combat.lastRolls.enemy, count: foeDice.count), rite: foeRite,
+                             statuses: CombatStatusView.of(combat.enemySide), shield: foeShield)
         self.rolling = rolling
         lastStrike = strike
         isPlaying = playing
