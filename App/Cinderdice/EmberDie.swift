@@ -1,9 +1,27 @@
 import SwiftUI
 
+/// The die as a view of its own (start screen, F5-112): square, the cube fills about two thirds of it, the rest is
+/// room for its glow and sparks. Stands still with Reduce Motion.
+struct EmberDieView: View {
+    var size: CGFloat = 150
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
+            let time = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
+            Canvas { context, canvasSize in
+                EmberDieRenderer(time: time, edge: size * 0.3).draw(in: &context, size: canvasSize)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
 /// The die of the start screen (2026-12-10, F5-110): a hollow six-sided cage of antique gold in isometric view. Every
 /// visible face is a gold frame with a scale pattern; in its window curved struts hold a medallion with an engraved
 /// number (1, 2, 3). Through the windows you see the back edges and a glowing ember core that pulses. Sparks rise
-/// around it. Drawn by `KnightScene`, which also lets the knight strike it.
+/// around it. Shown on its own by `EmberDieView`, in front of the knight of the start screen.
 ///
 /// Pure drawing code, independent of the main actor (the renderer of `Canvas` may run anywhere). A face is drawn in
 /// its own coordinates, 0...100 on both axes, mapped onto the face by an affine transform.
