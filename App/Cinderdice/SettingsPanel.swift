@@ -10,8 +10,8 @@ struct SettingsPanel: View {
     var body: some View {
         @Bindable var model = model
         VStack(alignment: .leading, spacing: 12) {
-            Text(model.text(.settings))
-                .font(.headline)
+            EngravedTitle(text: model.text(.settings), size: 16)
+            GoldRule()
             Picker(model.text(.language), selection: $model.languageChoice) {
                 Text(model.text(.languageNL)).tag(Language.nl)
                 Text(model.text(.languageEN)).tag(Language.en)
@@ -20,5 +20,10 @@ struct SettingsPanel: View {
             .frame(width: 300)
         }
         .padding(20)
+        // Shown in a popover, which has its own window and the system's light material: solid obsidian and the dark
+        // scheme keep it in style and readable (F5-119).
+        .background(LinearGradient(colors: [Theme.anthracite, Theme.obsidian], startPoint: .top, endPoint: .bottom))
+        .environment(\.colorScheme, .dark)
+        .presentationBackground(Theme.obsidian)
     }
 }

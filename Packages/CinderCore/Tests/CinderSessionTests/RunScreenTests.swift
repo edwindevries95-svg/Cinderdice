@@ -3,7 +3,7 @@ import XCTest
 @testable import CinderCore
 @testable import CinderSession
 
-/// The board screen (P2-4, F5-114, F5-116, F5-118, F5-119): UT-SCR-01..14. The screen only reads the run; these tests hold it against the
+/// The board screen (P2-4, F5-114, F5-116, F5-118, F5-119): UT-SCR-01..15. The screen only reads the run; these tests hold it against the
 /// engine itself: the layout of the square board, the movement preview against `confirmMovement`, the HUD against the
 /// run, the shop prices against the gold a purchase takes, the panel's buttons against `legalActions()`, and that
 /// reading the screen changes nothing.
@@ -543,5 +543,24 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
         }
         XCTAssertGreaterThan(blessed, 0)
         XCTAssertGreaterThan(rows, 0)
+    }
+
+    // UT-SCR-15: the Slagrij slot by slot: one entry per active slot, each holding the kind of the die in that slot
+    // or nil when it is empty (F5-119).
+    func test_UT_SCR_15_theSlagrijSlotBySlot() throws {
+        let w = try world()
+        var checked = 0
+        try walk(w) { manager, legal in
+            let run = manager.run
+            let slots = RunScreen(run: run, legal: legal, database: w.db, balance: w.balance).effects.rowSlots
+            let row = run.hero.dice.filter { $0.location.area == .row }
+            XCTAssertGreaterThanOrEqual(slots.count, run.hero.combatSlots)
+            for index in slots.indices {
+                XCTAssertEqual(slots[index], row.first { $0.location.index == index }?.defID, "slot \(index)")
+            }
+            XCTAssertEqual(slots.compactMap { $0 }.count, row.count)
+            checked += 1
+        }
+        XCTAssertGreaterThan(checked, 100)
     }
 }

@@ -222,12 +222,19 @@ public struct RunEffectsView: Equatable, Sendable {
     public let statuses: [Status]
     /// The kind of the die in each Slagrij slot, by slot index; empty slots are left out.
     public let rowDice: [ContentID]
+    /// The Slagrij slot by slot: the kind of the die in it, nil for an empty slot. As many as the hero's active slots
+    /// (more only if a die lies beyond them).
+    public let rowSlots: [ContentID?]
 
     public init(run: RunState) {
         blessings = run.hero.blessings
         curses = (run.curses ?? []).map { Curse(modifier: $0.modifier, floorsLeft: $0.floorsLeft) }
         statuses = run.hero.statuses.map { Status(status: $0.status, stacks: $0.stacks) }
         rowDice = run.hero.dice.filter { $0.location.area == .row }.sorted { $0.location.index < $1.location.index }.map(\.defID)
+        let row = run.hero.dice.filter { $0.location.area == .row }
+        var slots = [ContentID?](repeating: nil, count: max(run.hero.combatSlots, (row.map(\.location.index).max() ?? -1) + 1))
+        for die in row where die.location.index >= 0 { slots[die.location.index] = die.defID }
+        rowSlots = slots
     }
 
     public var isEmpty: Bool { blessings.isEmpty && curses.isEmpty && statuses.isEmpty }

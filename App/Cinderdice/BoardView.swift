@@ -98,6 +98,14 @@ struct BoardView: View {
                         .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.92, anchor: .bottom)),
                                                 removal: .opacity))
                 }
+
+                if let banner = floorBanner {
+                    // A new floor: its banner over the board while the EventPlayer plays it.
+                    FloorBanner(text: model.text(UILine(.hudFloor, ["floor": "\(banner.floor)", "floors": "\(screen.hud.floors)"])),
+                                progress: reduceMotion ? 0.5 : banner.progress)
+                        .position(x: proxy.size.width / 2, y: max(60, bottom - size * 0.62))
+                        .allowsHitTesting(false)
+                }
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.28), value: Self.isCard(screen.panel.kind))
             .animation(reduceMotion ? nil : .spring(duration: 0.45), value: !walking && session.run?.combat != nil)
@@ -170,6 +178,12 @@ struct BoardView: View {
     }
 
     /// How far a tile springs up as the pawn lands on it (0…1): while `tileReached` of that tile plays.
+    /// The floor the EventPlayer is announcing and how far it has played; nil otherwise.
+    private var floorBanner: (floor: Int, progress: Double)? {
+        guard let playing, case .run(.newFloor(let floor, _)) = playing.event else { return nil }
+        return (floor, playing.progress)
+    }
+
     private func bounce(of index: Int, playing: (event: PlayedEvent, progress: Double)?) -> Double {
         guard !reduceMotion, let playing, case .run(.tileReached(let reached, _)) = playing.event, reached == index else { return 0 }
         return sin(playing.progress * .pi)
@@ -542,6 +556,13 @@ private struct TileStone: View {
                 .overlay {
                     if passed { Circle().fill(Color.black.opacity(0.45)) }
                 }
+                if bounce > 0 {
+                    // Activation: the glyph lights up in gold while the pawn lands (P2-4 §2.5).
+                    GlyphView(glyph: TileArt.glyph(tile.content), color: Theme.goldHighlight, weight: 2.3, engraved: false)
+                        .padding(s * 0.23)
+                        .shadow(color: Theme.goldHighlight.opacity(0.9), radius: s * 0.18 * bounce)
+                        .opacity(bounce)
+                }
                 if hovered {
                     Circle().strokeBorder(Theme.goldHighlight, lineWidth: 1.5).padding(-s * 0.06)
                         .shadow(color: family.color, radius: 6)
@@ -664,5 +685,31 @@ nonisolated private struct PawnBody: Shape {
         p.addQuadCurve(to: CGPoint(x: rect.maxX - w * 0.05, y: rect.maxY), control: CGPoint(x: rect.maxX - w * 0.3, y: rect.minY + h * 0.6))
         p.closeSubpath()
         return p
+    }
+}
+
+/// The banner of a new floor (P2-4 §2.5): an obsidian ribbon with gold rules and the floor in engraved gold. Fades in,
+/// holds and fades out over the event's `progress` (0…1); 0.5 shows it fully (Reduce Motion).
+private struct FloorBanner: View {
+    let text: String
+    let progress: Double
+
+    var body: some View {
+        let fade = min(1, min(progress / 0.18, (1 - progress) / 0.25))
+        VStack(spacing: 6) {
+            GoldRule().frame(width: 260)
+            EngravedTitle(text: text, size: 30, color: Theme.goldHighlight)
+                .shadow(color: Theme.emberHot.opacity(0.6), radius: 14)
+            GoldRule().frame(width: 260)
+        }
+        .padding(.horizontal, 40)
+        .padding(.vertical, 14)
+        .background(
+            Capsule().fill(LinearGradient(colors: [.clear, Theme.obsidian.opacity(0.92), Theme.obsidian.opacity(0.92), .clear],
+                                          startPoint: .leading, endPoint: .trailing))
+        )
+        .scaleEffect(0.94 + 0.06 * fade)
+        .opacity(max(0, fade))
+        .accessibilityElement(children: .combine)
     }
 }

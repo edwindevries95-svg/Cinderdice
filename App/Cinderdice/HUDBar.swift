@@ -19,12 +19,12 @@ struct HUDBar: View {
         HStack(spacing: 20) {
             if let hud {
                 hitPoints(hud)
-                counter(.coin, model.text(.hudGold), "\(hud.gold)", value: hud.gold)
-                counter(.flask, model.text(.hudPotions), "\(hud.potions) / \(hud.potionCapacity)", value: hud.potions,
+                counter(.coin, .hudGold, .hudGoldHelp, "\(hud.gold)", value: hud.gold)
+                counter(.flask, .hudPotions, .hudPotionsHelp, "\(hud.potions) / \(hud.potionCapacity)", value: hud.potions,
                         warn: hud.potions == 0)
-                counter(.seal, model.text(.hudEngravingTokens), "\(hud.engravingTokens) / \(hud.engravingTokensMax)",
-                        value: hud.engravingTokens)
-                counter(.die, model.text(.hudRow), "\(hud.rowDice) / \(hud.combatSlots)", value: hud.rowDice)
+                counter(.seal, .hudEngravingTokens, .hudEngravingTokensHelp,
+                        "\(hud.engravingTokens) / \(hud.engravingTokensMax)", value: hud.engravingTokens)
+                counter(.die, .hudRow, .hudRowHelp, "\(hud.rowDice) / \(hud.combatSlots)", value: hud.rowDice)
                 floor(hud)
             }
             Spacer(minLength: 12)
@@ -92,14 +92,18 @@ struct HUDBar: View {
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.45), value: hud.hp)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.45), value: hud.maxHP)
-        .help(label)
+        .help(label + "\n" + model.text(.hudHPHelp))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(label): \(value)"))
+        .accessibilityHint(Text(model.text(.hudHPHelp)))
     }
 
     /// A counter: its glyph and a number that rolls to the new value.
-    private func counter(_ glyph: Glyph, _ label: String, _ text: String, value: Int, warn: Bool = false) -> some View {
-        HStack(spacing: 6) {
+    private func counter(_ glyph: Glyph, _ labelKey: UIKey, _ helpKey: UIKey, _ text: String, value: Int,
+                         warn: Bool = false) -> some View {
+        let label = model.text(labelKey)
+        let help = model.text(helpKey)
+        return HStack(spacing: 6) {
             GlyphView(glyph: glyph, color: warn ? Theme.ashDim : Theme.gold)
                 .frame(width: 18, height: 18)
             Text(text)
@@ -108,9 +112,10 @@ struct HUDBar: View {
                 .contentTransition(.numericText(value: Double(value)))
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.35), value: value)
-        .help(label)
+        .help(label + "\n" + help)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(label): \(text)"))
+        .accessibilityHint(Text(help))
     }
 
     /// The floor, engraved in gold.
@@ -121,6 +126,7 @@ struct HUDBar: View {
             EngravedTitle(text: model.text(UILine(.hudFloor, ["floor": "\(hud.floor)", "floors": "\(hud.floors)"])),
                           size: 15)
         }
+        .help(model.text(.hudFloorHelp))
         .accessibilityElement(children: .combine)
     }
 

@@ -4,7 +4,8 @@ import CinderSession
 
 /// The run screen (P2-4, F5-114, F5-119): the HUD bar at the top, the table with the board and the dice tray in front
 /// of it (`TableView`), the speed of the EventPlayer in the table's corner, and the side panel (effects, tile, log) on
-/// the right: collapsed by default, available from 1 280 pt wide (⌘L), so the board keeps the leading role. Holds no
+/// the right: collapsed by default (⌘L). From 1 280 pt wide it sits beside the table, with a rail of tab icons when
+/// collapsed; narrower, it opens over the table's right edge, so the board keeps its room. Holds no
 /// gameplay rules: what it shows comes from `RunScreen`, every button is one legal action (UX-02).
 struct RunView: View {
     let model: AppModel
@@ -15,17 +16,17 @@ struct RunView: View {
     @State private var pointed: Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// The narrowest window that offers the side panel (F5-119).
+    /// The narrowest window where the side panel sits beside the table (F5-119); narrower it lies over it.
     static let sidePanelMinWidth: CGFloat = 1280
     static let sidePanelWidth: CGFloat = 310
 
     var body: some View {
         let screen = session.screen
         GeometryReader { proxy in
-            let available = proxy.size.width >= Self.sidePanelMinWidth
-            let open = available && sidePanelOpen
+            let wide = proxy.size.width >= Self.sidePanelMinWidth
+            let open = sidePanelOpen
             VStack(spacing: 0) {
-                HUDBar(model: model, hud: screen?.hud, sidePanelAvailable: available, sidePanelOpen: $sidePanelOpen)
+                HUDBar(model: model, hud: screen?.hud, sidePanelAvailable: true, sidePanelOpen: $sidePanelOpen)
                     .zIndex(1)
                 HStack(spacing: 0) {
                     Group {
@@ -41,11 +42,19 @@ struct RunView: View {
                         SpeedControl(model: model, session: session)
                             .padding(12)
                     }
-                    if open {
+                    .overlay(alignment: .trailing) {
+                        if open && !wide {
+                            SidePanel(model: model, session: session, screen: screen, pointed: pointed, tab: $sideTab)
+                                .frame(width: Self.sidePanelWidth)
+                                .shadow(color: .black.opacity(0.8), radius: 18, x: -6)
+                                .transition(.move(edge: .trailing).combined(with: .opacity))
+                        }
+                    }
+                    if open && wide {
                         SidePanel(model: model, session: session, screen: screen, pointed: pointed, tab: $sideTab)
                             .frame(width: Self.sidePanelWidth)
                             .transition(.move(edge: .trailing).combined(with: .opacity))
-                    } else if available {
+                    } else if wide {
                         rail
                     }
                 }

@@ -15,7 +15,7 @@ struct TableView: View {
             BoardView(model: model, session: session, screen: screen, hovered: $pointed)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             DiceTrayView(model: model, session: session, panel: screen.panel, equipment: screen.equipment,
-                         row: screen.effects.rowDice, slots: screen.hud.combatSlots)
+                         row: screen.effects.rowSlots)
                 .frame(maxWidth: 720)
                 .frame(height: screen.equipment == nil ? 186 : 150)
         }
@@ -76,9 +76,8 @@ struct DiceTrayView: View {
     let panel: RunPanel
     /// The hero's equipment during a fight and its reward (F5-118); it takes the place of the felt.
     let equipment: EquipmentView?
-    /// The kinds of the Slagrij dice in slot order and the slots the hero has, for the read-only strap under the felt.
-    let row: [ContentID]
-    let slots: Int
+    /// The Slagrij slot by slot (nil = empty), for the read-only strap under the felt.
+    let row: [ContentID?]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The last movement roll, so the dice keep lying in the tray after the move.
     @State private var lastDice: [Int] = []
@@ -105,7 +104,7 @@ struct DiceTrayView: View {
                 VStack(spacing: 8) {
                     felt(dice: rolled.isEmpty ? lastDice : rolled, kinds: rolled.isEmpty ? lastKinds : panel.preview?.diceIDs,
                          progress: rolling ?? 1, resting: rolled.isEmpty)
-                    SlagrijStrap(model: model, session: session, row: row, slots: slots)
+                    SlagrijStrap(model: model, session: session, row: row)
                         .frame(height: 30)
                 }
             }
@@ -230,8 +229,8 @@ struct DiceTrayView: View {
 private struct SlagrijStrap: View {
     let model: AppModel
     let session: GameSession
-    let row: [ContentID]
-    let slots: Int
+    /// Slot by slot; nil is an empty slot.
+    let row: [ContentID?]
 
     var body: some View {
         let shape = Capsule(style: .continuous)
@@ -239,8 +238,8 @@ private struct SlagrijStrap: View {
             EngravedTitle(text: model.text(.hudRow), size: 11, color: Theme.gold)
                 .padding(.leading, 12)
             HStack(spacing: 6) {
-                ForEach(0..<max(slots, row.count), id: \.self) { index in
-                    slot(index < row.count ? row[index] : nil)
+                ForEach(Array(row.enumerated()), id: \.offset) { _, kind in
+                    slot(kind)
                 }
             }
             Spacer(minLength: 0)
@@ -256,7 +255,7 @@ private struct SlagrijStrap: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(model.text(.hudRow)): "
-            + row.map { session.contentName($0) }.joined(separator: ", ")))
+            + row.compactMap { $0.map { session.contentName($0) } }.joined(separator: ", ")))
     }
 
     private func slot(_ kind: ContentID?) -> some View {
