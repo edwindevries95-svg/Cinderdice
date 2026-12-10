@@ -292,7 +292,7 @@ struct ArenaView: View {
             }
             HStack(spacing: 10) {
                 ForEach(Array(screen.actions.enumerated()), id: \.offset) { index, action in
-                    let button = Button(session.text(session.line(for: action))) { session.perform(action) }
+                    let button = Button(label(for: action)) { perform(action) }
                         .buttonStyle(EmberButtonStyle(prominent: index == 0))
                     if index == 0 {
                         button.keyboardShortcut(.space, modifiers: [])
@@ -304,6 +304,27 @@ struct ArenaView: View {
             .frame(minHeight: 34)
         }
         .animation(.spring(duration: 0.4), value: screen.outcome)
+    }
+
+    /// Whether finishing this fight ends the run (the hero fell, or the final boss fell): read from the engine's own
+    /// rule for the phase after a fight, so the app decides nothing.
+    private var endsRun: Bool {
+        guard let outcome = screen.outcome,
+              let next = try? RunState.phase(after: outcome, encounter: screen.encounter) else { return false }
+        return next == .defeat || next == .victory
+    }
+
+    /// Finishing the fight reads as where it leads (F5-122, user 2026-12-10): back to the board while the run goes on,
+    /// back to the camp when it has ended.
+    private func label(for action: GameAction) -> String {
+        guard action == .finishCombat else { return session.text(session.line(for: action)) }
+        return model.text(endsRun ? .runBackToCamp : .combatToBoard)
+    }
+
+    private func perform(_ action: GameAction) {
+        let leaves = action == .finishCombat && endsRun
+        session.perform(action)
+        if leaves && session.problem == nil { model.screen = .camp }
     }
 }
 

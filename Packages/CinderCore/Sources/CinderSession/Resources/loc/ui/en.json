@@ -17,6 +17,7 @@
   "ui.combat.phase": "Phase {phase}",
   "ui.combat.rite": "Rite: {rite}",
   "ui.combat.round": "Round {round}",
+  "ui.combat.toBoard": "Back to the board",
   "ui.combat.victory": "Victory",
   "ui.combat.why": "Why?",
   "ui.equipment.empty": "Empty",

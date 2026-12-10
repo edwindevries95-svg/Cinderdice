@@ -17,6 +17,7 @@
   "ui.combat.phase": "Fase {phase}",
   "ui.combat.rite": "Rite: {rite}",
   "ui.combat.round": "Ronde {round}",
+  "ui.combat.toBoard": "Terug naar het bord",
   "ui.combat.victory": "Overwinning",
   "ui.combat.why": "Waarom?",
   "ui.equipment.empty": "Leeg",

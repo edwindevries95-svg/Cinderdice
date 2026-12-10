@@ -11,18 +11,35 @@ struct TableView: View {
     let screen: RunScreen
     @Binding var pointed: Int?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Whether the pawn is still walking: a fight waits until it has arrived.
+    private var walking: Bool {
+        !screen.tiles.isEmpty && session.player.heroStep(boardSize: screen.tiles.count) != nil
+    }
+
     var body: some View {
-        VStack(spacing: 14) {
-            BoardView(model: model, session: session, screen: screen, hovered: $pointed)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            DiceTrayView(model: model, session: session, panel: screen.panel, equipment: screen.equipment,
-                         row: screen.effects.rowSlots)
-                .frame(maxWidth: 720)
-                .frame(height: screen.equipment == nil ? 186 : 150)
+        ZStack {
+            if !walking, let arena = session.combatScreen {
+                // A fight is its own screen (F5-122): the crypt instead of the board.
+                CombatStage(model: model, session: session, screen: screen, arena: arena)
+                    .transition(.opacity)
+            } else {
+                VStack(spacing: 14) {
+                    BoardView(model: model, session: session, screen: screen, hovered: $pointed)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    DiceTrayView(model: model, session: session, panel: screen.panel, equipment: screen.equipment,
+                                 row: screen.effects.rowSlots)
+                        .frame(maxWidth: 720)
+                        .frame(height: screen.equipment == nil ? 186 : 150)
+                }
+                .padding(.horizontal, 24)
+                .padding(.top, 14)
+                .padding(.bottom, 18)
+                .transition(.opacity)
+            }
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 14)
-        .padding(.bottom, 18)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.5), value: !walking && session.combatScreen != nil)
     }
 }
 

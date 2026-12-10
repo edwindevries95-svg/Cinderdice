@@ -6,7 +6,7 @@ import CinderSession
 /// The board on the table (F5-122, replacing the Ember Circle of F5-119): the square board seen from above at an angle,
 /// drawn by SpriteKit (`BoardScene`, geometry in `IsoBoard`) with the die under its glass dome in the middle and the
 /// hooded figure behind it. The hero's pawn walks over the tiles as the EventPlayer plays the walk. A choice lies as a
-/// card over the board and a fight as an arena; both are SwiftUI over the scene. Holds no rules: what a tile shows
+/// card over the board (SwiftUI over the scene); a fight has its own screen (`CombatStage`). Holds no rules: what a tile shows
 /// comes from `RunScreen` (`BoardTile`, `BoardLayout`).
 struct BoardView: View {
     let model: AppModel
@@ -107,15 +107,7 @@ struct BoardView: View {
                 centreText(width: min(280, proxy.size.width * 0.28))
                     .position(x: min(160, proxy.size.width * 0.16) + 8, y: max(50, proxy.size.height * 0.12))
 
-                if !walking, let arena = session.combatScreen {
-                    // A fight slides over the board as an arena (P2-5, F5-115); the combat card is not shown then.
-                    // It takes the whole board area, as it was designed for (the arena's own layout needs the room).
-                    let arenaSize = min(proxy.size.width * 0.96, proxy.size.height / 0.9)
-                    ArenaView(model: model, session: session, screen: arena)
-                        .frame(width: arenaSize * 0.98, height: arenaSize * 0.86)
-                        .position(x: proxy.size.width / 2, y: proxy.size.height - 6 - arenaSize * 0.45)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                } else if Self.isCard(screen.panel.kind) && screen.panel.kind != .combat {
+                if Self.isCard(screen.panel.kind) && screen.panel.kind != .combat && session.combatScreen == nil {
                     // The card waits until the pawn has arrived: what the landing brings shows when it is there.
                     // As tall as its content (up to the whole area), so it reads without scrolling.
                     RunPanelView(model: model, session: session, panel: screen.panel)

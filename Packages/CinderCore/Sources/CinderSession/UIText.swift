@@ -54,6 +54,7 @@ public enum UIKey: String, CaseIterable, Sendable {
     case hudEngravingTokensHelp = "ui.hud.engravingTokens.help"
     case hudRowHelp = "ui.hud.row.help"
     case hudFloorHelp = "ui.hud.floor.help"
+    case combatToBoard = "ui.combat.toBoard"
     // The wings beside the table (F5-122)
     case wingHero = "ui.wing.hero"
     case wingShards = "ui.wing.shards"
