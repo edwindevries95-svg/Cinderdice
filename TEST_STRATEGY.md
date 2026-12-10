@@ -1,4 +1,4 @@
-# CINDERDICE — Test Strategy v1.88
+# CINDERDICE — Test Strategy v1.89
 
 Versie **1.7** · 2026-12-03. Beschrijft **wat** er getest wordt, **hoe**, en **welk bewijs** een
 balanswaarde of systeem nodig heeft. Gerelateerd: [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) ·
@@ -383,6 +383,7 @@ document zijn nog **ontwerp**.
 | v1.84 | 2026-12-09 | Stap 5.7 blok 2 (F5-106): UT-ENC-05..08 (`TwentyOneTests`), aangepaste goudaudits en schemacontroles |
 | v1.85 | 2026-12-10 | Stap 5.7 blok 2 macOS: CI 679/679 op `607a2e5`, mutaties 22/24; B16 en B24 gevangen na versterking van UT-ENC-07, UT-ENC-08 en SV-26 |
 | v1.86 | 2026-12-10 | Stap 5.7 blok 2 macOS afgerond: CI 679/679 op `b57e6c6`, B16 en B24 gevangen, mutaties 24/24 |
+| v1.89 | 2026-12-10 | P2-2 macOS: CI 700/700 op `b5d92b9`, mutaties P01–P27 gevangen (27/27), gelijk aan Linux |
 | v1.88 | 2026-12-10 | P2-2 (F5-108): UT-SES-01..06 en UT-EVP-01..05 uitgevoerd (`CinderSessionTests`, 21 tests) |
 | v1.87 | 2026-12-10 | P2-1 (F5-107): nieuwe test-ID's UT-SES-01..06, UT-EVP-01..05, UT-ROW-01..06 en UX-07 (gepland) |
 | v1.83 | 2026-12-09 | Stap 5.7 blok 1 geslaagd op Linux en macOS bij `366dba1` (662/662) |

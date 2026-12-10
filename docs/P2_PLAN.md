@@ -2,7 +2,7 @@
 
 Status: **plan v1.0, goedgekeurd** · 2026-12-10 (P2-1; ook bevestigd: de Slagrij-editor is een scherm binnen `awaitingRoll`,
 zonder eigen fase `rowEditor`). Besluiten: DECISION_LOG §3.3 (F5-107, A1–A4; F5-108, S-1..S-6 voor P2-2).
-**Voortgang:** P2-1 gereed (`4b29754`); P2-2 (`CinderSession`) uitgevoerd op Linux, wacht op macOS en beoordeling.
+**Voortgang:** P2-1 gereed (`4b29754`); P2-2 (`CinderSession`) afgerond bij `b5d92b9`: 700/700 op Linux en macOS, mutaties 27/27 gevangen.
 Basis: DEVELOPMENT_ROADMAP (Fase 5, rij P2), TECHNICAL_ARCHITECTURE §2, §5.1, §10, §13, GAME_DESIGN §15,
 TEST_STRATEGY §4 en §9, en de code van Fase 2–5 (`Packages/CinderCore`, `main` = `6d960d3`).
 
