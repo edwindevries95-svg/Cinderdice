@@ -2,7 +2,8 @@
 
 Status: **plan v1.0, goedgekeurd** · 2026-12-10 (P2-1; ook bevestigd: de Slagrij-editor is een scherm binnen `awaitingRoll`,
 zonder eigen fase `rowEditor`). Besluiten: DECISION_LOG §3.3 (F5-107, A1–A4; F5-108, S-1..S-6 voor P2-2).
-**Voortgang:** P2-1 gereed (`4b29754`); P2-2 (`CinderSession`) afgerond bij `b5d92b9`: 700/700 op Linux en macOS, mutaties 27/27 gevangen.
+**Voortgang:** P2-1 gereed (`4b29754`); P2-2 (`CinderSession`) afgerond bij `b5d92b9`: 700/700 op Linux en macOS, mutaties 27/27 gevangen. P2-3: besluiten T-1..T-9 (F5-109); `SessionSetup` met tests en
+mutaties gereed op Linux; daarna de stappenlijst voor Xcode en de app-bronnen.
 Basis: DEVELOPMENT_ROADMAP (Fase 5, rij P2), TECHNICAL_ARCHITECTURE §2, §5.1, §10, §13, GAME_DESIGN §15,
 TEST_STRATEGY §4 en §9, en de code van Fase 2–5 (`Packages/CinderCore`, `main` = `6d960d3`).
 
@@ -80,13 +81,15 @@ savegamecompatibiliteit, RNG-onafhankelijkheid en de bestaande fixtures leidend.
 
 ```
 Cinderdice/
-├─ Cinderdice.xcodeproj                 # aangemaakt door de gebruiker (A1), P2-3
-├─ App/                                 # alleen SwiftUI-schermen en app-teksten
-│  ├─ CinderdiceApp.swift
-│  ├─ Screens/ (Start, Board, Combat, Choice, Reward, Shop, Event, Minigame, RowEditor)
-│  └─ Resources/                        # assets; de app-teksten staan in CinderSession (F5-108 S-1 B)
+├─ App/                                 # alles van de app (F5-109 T-2)
+│  ├─ Cinderdice.xcodeproj              # aangemaakt door de gebruiker (A1), P2-3; bundle-ID nl.cinderdice.app
+│  └─ Cinderdice/                       # gesynchroniseerde map (T-3): alleen SwiftUI-schermen
+│     ├─ CinderdiceApp.swift
+│     ├─ Screens/ (Start, Board, Combat, Choice, Reward, Shop, Event, Minigame, RowEditor)
+│     └─ Assets.xcassets               # de app-teksten staan in CinderSession (F5-108 S-1 B)
 └─ Packages/CinderCore/
    ├─ Sources/CinderSession/            # nieuw library-target: Foundation + Observation, geen SwiftUI
+   │  ├─ SessionSetup.swift             # opslagmap, taal, sessie en een nieuwe seed (P2-3, F5-109)
    │  ├─ GameSession.swift              # @MainActor @Observable
    │  ├─ EventPlayer.swift              # wachtrij, snelheid, overslaan, tijd van buiten (EventPlayerDriver)
    │  ├─ EventTiming.swift              # vaste duur per eventsoort (S-2)
@@ -139,8 +142,10 @@ voren mag als de gebruiker dat wil.
 - **P2-2 (besloten, F5-108):** tekstsleutels en app-teksten in CinderSession (S-1 B); vaste duur per eventsoort
   (S-2); nieuwe run alleen met bevestiging, nooit over een nieuwer schema (S-3); na `SaveFailed` geen acties tot
   `retrySave()` slaagt (S-4 A); profiel `core`, `stage.gravefields` (S-5); geen automatische acties (S-6).
-- **P2-3:** de bundle-ID en de naam van de opslagmap; de minimale macOS-versie (`Package.swift` zegt 14, TECH §13
-  ook); hoe `App/` en het project in git komen (`xcuserdata/` en `DerivedData/` staan al in `.gitignore`).
+- **P2-3 (besloten, F5-109):** bundle-ID `nl.cinderdice.app` (T-1); project en bronnen in `App/` (T-2) met
+  gesynchroniseerde mappen (T-3); macOS 14 (T-4); taalkeuze in `UserDefaults` (T-5), standaard de systeemtaal (T-6);
+  `appVersion` 0.2.0 (T-7); App Sandbox zonder netwerk, Sign to Run Locally (T-8); `mutlogs/` en `*_mac.log` in
+  `.gitignore` (T-9).
 - **P2-6a:** welke verplaatsingen legaal zijn: rij ↔ reserve ↔ Padslots, capaciteit (Tweeling telt 2 slots), alleen
   padstenen in een Padslot, wisselen of alleen naar een vrije plek; of een lege Slagrij (Vuist) mag ontstaan.
   Dit zijn ontwerpvragen voor de gebruiker.
@@ -167,7 +172,7 @@ voren mag als de gebruiker dat wil.
 | Opslaan op de main thread duurt te lang (PF-04) | Eerst meten in P2-3; pas een maatregel als de meting dat vraagt |
 | Onbedoelde engine-wijziging via de app | De app gebruikt alleen `GameSession`; de engine verandert alleen in P2-6a, met eigen besluiten en tests |
 | `moveDie` verschuift een RNG-stream of breekt een save | P2-6a: trekt niets, alle zeven streams bit-identiek getest, geen nieuw veld, bestaande fixtures en golden-bestanden ongewijzigd |
-| Conflicten in `project.pbxproj` | Het project wordt één keer aangemaakt (A1); bestanden in `App/` worden toegevoegd via mappen in plaats van losse verwijzingen, als Xcode dat toelaat (te beslissen in P2-3) |
+| Conflicten in `project.pbxproj` | Het project wordt één keer aangemaakt (A1); bestanden in `App/Cinderdice/` horen via een gesynchroniseerde map (F5-109 T-3) vanzelf bij het target |
 | Strict concurrency (`@MainActor` versus `Sendable`) | `RunManager` is een `Sendable` struct; `GameSession` werkt alleen op de main actor; getest in P2-2 |
 
 ## 8. Definitie van klaar (P2)

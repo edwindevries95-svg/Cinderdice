@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.63
+# CINDERDICE — Technische Architectuur v1.64
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -33,11 +33,12 @@ dependencies.
 ## 2. Projectstructuur
 ```
 Cinderdice/
-├─ Cinderdice.xcodeproj
-├─ App/                                    # macOS SwiftUI-app (presentatie, §10); alleen schermen, geen regels
-│  ├─ CinderdiceApp.swift · AppModel.swift
-│  ├─ Screens/ · Components/ · Rendering/ (SpriteKit-deeltjes) · Audio/ · Theme/
-│  └─ Resources/ (Assets, fonts, audio; de app-teksten staan in CinderSession, F5-108 S-1)
+├─ App/                                    # macOS SwiftUI-app (presentatie, §10); alleen schermen, geen regels (F5-109 T-2)
+│  ├─ Cinderdice.xcodeproj                 # bundle-ID nl.cinderdice.app, macOS 14, App Sandbox zonder netwerk
+│  └─ Cinderdice/                          # gesynchroniseerde map (T-3)
+│     ├─ CinderdiceApp.swift · AppModel.swift
+│     ├─ Screens/ · Components/ · Rendering/ (SpriteKit-deeltjes) · Audio/ · Theme/
+│     └─ Assets, fonts, audio; de app-teksten staan in CinderSession (F5-108 S-1)
 ├─ Packages/CinderCore/
 │  ├─ Sources/CinderCore/
 │  │  ├─ Random/        SeededRNG (Xoshiro256**), RNGStreams
@@ -60,6 +61,7 @@ Cinderdice/
 │  │  ├─ Foundation/    JSONValue (canonieke JSON), SHA256
 │  │  └─ Extension/     RunExtension-protocol, ExtensionRegistry, ExtensionStateBlob
 │  ├─ Sources/CinderSession/                # sessielogica van de app (P2, F5-107): Foundation + Observation, geen SwiftUI
+│  │  ├─ SessionSetup.swift                 # opslagmap, taal (UserDefaults, systeemtaal), sessie, seed van een nieuwe run (P2-3)
 │  │  ├─ GameSession.swift                  # @MainActor @Observable: acties → engine, events → EventPlayer, autosave
 │  │  ├─ EventPlayer.swift                  # event-queue, snelheid 1×/2×/4×/direct, overslaan; tijd van buiten (driver met Clock)
 │  │  ├─ EventTiming.swift                  # vaste duur per eventsoort (F5-108 S-2)
@@ -947,6 +949,12 @@ ander pad muteert `ProfileState` tijdens een run.
   (`advance(to:)`; in de app via `EventPlayerDriver` met een `Clock`) en gebruikt de vaste duur uit `EventTiming`
   (S-2: worp en slag 600 ms, beweging, landen en beloning 400 ms, ronde-begin en -einde en effect 250 ms,
   `suppressed` 0 ms); 2× en 4× delen de duur, direct speelt alles meteen.
+- **P2-3 (F5-109):** `SessionSetup` geeft de app de opslagmap (`Application Support/Cinderdice`; in de sandbox in de
+  container van de app), de taal (de keuze van de speler in `UserDefaults`, anders NL bij een Nederlandse systeemtaal
+  en anders EN), de content en een sessie die de opgeslagen run hervat zonder zelf een run te starten, en de seed en
+  het run-ID van een nieuwe run uit `SystemRandomNumberGenerator` (T2). Een beschadigde save gaat volgens SV-03 naar
+  `corrupt/`; de sessie meldt `loadFailed` en daarna is er geen run meer, dus een nieuwe run vraagt dan geen
+  bevestiging.
 - **P2 (app-skelet):** plan in [docs/P2_PLAN.md](docs/P2_PLAN.md). Functionele schermen zonder art; een run stopt
   tot stap 5.9 bij de laatste Poort.
 
@@ -983,6 +991,7 @@ ander pad muteert `ProfileState` tijdens een run.
 ## 13. Bouwomgeving en CI
 - Xcode 16+, Swift 6 (strict concurrency), macOS 14+, arm64. Geen externe dependencies. App Sandbox
   **zonder** netwerk-entitlement (de app kan technisch niet online). Signing: "Sign to Run Locally".
+  Bundle-ID `nl.cinderdice.app`, `appVersion` 0.2.0 in P2 (F5-109 T-1, T-7, T-8).
 - CI (T8): `swift test` voor CinderCore + CinderExpansion (macOS en Linux); `xcodebuild test` voor de app
   (alleen macOS); de ContentValidator en het ID-script draaien in elke build. **P2:** de testbundel van
   CinderSession draait in `Tools/ci_fast.sh` (P2-2; het script vindt de testklassen zelf, geen wijziging nodig);
@@ -1023,6 +1032,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.64 | P2-3 (F5-109): §2 `App/` met project en gesynchroniseerde map, `SessionSetup`; §10 opslagmap, taal en nieuwe run; §13 bundle-ID en versie |
 | v1.63 | P2-2 (F5-108): §2 bestanden van CinderSession, §10 tekstbron van de app (S-1 B), gedrag van GameSession en EventPlayer, §13 CI zonder scriptwijziging |
 | v1.62 | P2-1 (F5-107): §2 target CinderSession en afhankelijkheden, §5.1 stap 5.7 en de stand van de code (doelset versus gebouwd, `moveDie` gepland), §10 GameSession en talen, §13 CI voor P2 |
 | v1.61 | §5.1 stap 5.6-5: events gespeeld door de RunManager, smalle Smeltkroes-bron voor fase `event` (F5-95) |

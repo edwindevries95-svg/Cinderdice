@@ -6,3 +6,5 @@ __pycache__/
 DerivedData/
 xcuserdata/
 Package.resolved
+mutlogs/
+*_mac.log
