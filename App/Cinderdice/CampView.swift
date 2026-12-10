@@ -6,7 +6,8 @@ import CinderSession
 /// knight resting by a fire in the ruins (`CampKnight`), with a flickering fire glow, a warm reflection on the armour,
 /// rising embers and a slow breath. On the left five gothic plaques for Training Grounds, Forge, Appraiser, Companions
 /// and Codex; they belong to the meta progression of phase 7 and are locked ("Coming soon") until then. On the right
-/// the state of the current run, Continue, New run (with a confirmation before a run is replaced, S-3) and Settings.
+/// the state of the current run, Continue, New run (with a confirmation in the panel before a run with progress is
+/// replaced, S-3, F5-122; a fresh run is replaced at once) and Settings.
 /// In the chosen language; holds no game rules. Stands still with Reduce Motion.
 struct CampView: View {
     let model: AppModel
@@ -55,12 +56,6 @@ struct CampView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
         .environment(\.colorScheme, .dark)
-        .confirmationDialog(model.text(.replaceTitle), isPresented: $confirmReplace) {
-            Button(model.text(.replaceConfirm), role: .destructive) { _ = model.newRun(replacing: true) }
-            Button(model.text(.cancel), role: .cancel) {}
-        } message: {
-            Text(model.text(.replaceMessage))
-        }
     }
 
     private var title: some View {
@@ -130,7 +125,8 @@ struct CampView: View {
             .font(.system(size: 15, weight: .medium, design: .serif))
             .multilineTextAlignment(.center)
 
-            if let problem = session.problem {
+            // `runExists` is answered by the confirmation below, not shown as a problem (F5-122).
+            if let problem = session.problem, problem != .runExists {
                 Text(model.message(problem))
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.warning)
@@ -152,13 +148,17 @@ struct CampView: View {
             .disabled(session.run == nil)
             .keyboardShortcut(.defaultAction)
 
-            Button {
-                if model.newRun(replacing: false) == .needsConfirmation { confirmReplace = true }
-            } label: {
-                Text(model.text(.startNewRun)).frame(maxWidth: .infinity)
+            if confirmReplace {
+                replaceConfirmation
+            } else {
+                Button {
+                    newRun()
+                } label: {
+                    Text(model.text(.startNewRun)).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(EmberButtonStyle(prominent: session.run == nil))
+                .keyboardShortcut("n", modifiers: .command)
             }
-            .buttonStyle(EmberButtonStyle(prominent: session.run == nil))
-            .keyboardShortcut("n", modifiers: .command)
 
             Button {
                 showSettings = true
@@ -171,6 +171,52 @@ struct CampView: View {
         }
         .padding(18)
         .background(GothicPanel())
+    }
+}
+
+extension CampView {
+    /// Whether the current run has no progress yet: floor 1, the hero still on De Poort, waiting for the first roll.
+    /// Such a run is replaced without asking (F5-122, user 2026-12-10: the confirmation was superfluous there).
+    private var runIsFresh: Bool {
+        guard let run = session.run else { return true }
+        return run.floor == 1 && run.board.position == 0 && run.phase == .awaitingRoll && run.combat == nil
+    }
+
+    /// New run: a fresh run is replaced at once; a run with progress first asks, in the panel itself (S-3).
+    private func newRun() {
+        if model.newRun(replacing: runIsFresh) == .needsConfirmation { confirmReplace = true }
+    }
+
+    /// The question before a run with progress is replaced, in the camp's own style instead of a system dialog.
+    private var replaceConfirmation: some View {
+        VStack(spacing: 10) {
+            Text(model.text(.replaceTitle))
+                .font(.system(size: 16, weight: .semibold, design: .serif))
+                .foregroundStyle(Theme.ember)
+            Text(model.text(.replaceMessage))
+                .font(.system(size: 13, design: .serif))
+                .foregroundStyle(Theme.ash.opacity(0.85))
+                .multilineTextAlignment(.center)
+            HStack(spacing: 10) {
+                Button {
+                    confirmReplace = false
+                } label: {
+                    Text(model.text(.cancel)).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(EmberButtonStyle())
+                .keyboardShortcut(.cancelAction)
+                Button {
+                    confirmReplace = false
+                    _ = model.newRun(replacing: true)
+                } label: {
+                    Text(model.text(.replaceConfirm)).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(EmberButtonStyle(prominent: true))
+            }
+        }
+        .padding(12)
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.crimson.opacity(0.6), lineWidth: 1) }
+        .transition(.opacity)
     }
 }
 

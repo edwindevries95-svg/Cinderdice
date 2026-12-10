@@ -119,16 +119,24 @@ struct DiceTrayView: View {
         .onAppear {
             if !rolled.isEmpty { lastDice = rolled; lastKinds = panel.preview?.diceIDs ?? [] }
         }
-        .task(id: AutoMove(automatic: panel.automatic != nil, idle: session.player.isIdle,
+        .task(id: AutoMove(automatic: Self.automatic(panel) != nil, idle: session.player.isIdle,
                            enqueued: session.player.enqueuedCount)) {
             // Without a choice the move confirms itself (F5-116): once the roll has played, after a short look at the
             // result and the landing tile.
-            guard let automatic = panel.automatic, session.player.isIdle else { return }
+            guard let automatic = Self.automatic(panel), session.player.isIdle else { return }
             // A new run draws its board at once (F5-122); a move waits a moment so its landing can be seen.
             if model.speed != .instant && automatic != .beginRun { try? await Task.sleep(for: .milliseconds(450)) }
-            guard !Task.isCancelled, let action = session.screen?.panel.automatic else { return }
+            guard !Task.isCancelled, let current = session.screen?.panel, let action = Self.automatic(current) else { return }
             session.perform(action)
         }
+    }
+
+    /// What the tray does by itself: the panel's own automatic move (F5-116), and in the app also beginning a new run,
+    /// so the board is drawn at once without a Begin button (F5-122, user 2026-12-10). Presentation only: `beginRun` is
+    /// the panel's legal action, taken by the app instead of by a click.
+    static func automatic(_ panel: RunPanel) -> GameAction? {
+        if let automatic = panel.automatic { return automatic }
+        return panel.kind == .begin && panel.allActions.contains(.beginRun) ? .beginRun : nil
     }
 
     private struct AutoMove: Hashable {
@@ -198,7 +206,7 @@ struct DiceTrayView: View {
                     }
                 }
                 // A move without a choice confirms itself; its button is not shown.
-                ForEach(Array((panel.automatic == nil ? panel.actions : []).enumerated()), id: \.offset) { index, action in
+                ForEach(Array((Self.automatic(panel) == nil ? panel.actions : []).enumerated()), id: \.offset) { index, action in
                     let button = Button(session.text(session.line(for: action))) { session.perform(action) }
                         .buttonStyle(EmberButtonStyle(prominent: index == 0))
                         .controlSize(index == 0 ? .regular : .small)
