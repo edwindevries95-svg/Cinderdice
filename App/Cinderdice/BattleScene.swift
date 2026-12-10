@@ -221,12 +221,15 @@ final class BattleScene: SKScene {
 }
 
 /// The fight as its own screen (F5-122): the crypt (`BattleScene`) filling the table, the arena card in front of it
-/// and the hero's equipment below. The board is not shown while a fight lasts.
+/// and the hero's equipment below it, or in the hero wing when that is shown. The board is not shown while a fight
+/// lasts.
 struct CombatStage: View {
     let model: AppModel
     let session: GameSession
     let screen: RunScreen
     let arena: CombatScreen
+    /// The equipment tray below the arena; off when the hero wing shows the equipment.
+    var showTray = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scene = BattleScene()
 
@@ -243,10 +246,13 @@ struct CombatStage: View {
                     ArenaView(model: model, session: session, screen: arena)
                         .frame(maxWidth: 1100)
                         .frame(maxHeight: .infinity)
-                    DiceTrayView(model: model, session: session, panel: screen.panel, equipment: screen.equipment,
-                                 row: screen.effects.rowSlots)
-                        .frame(maxWidth: 720)
-                        .frame(height: screen.equipment == nil ? 186 : 150)
+                        .layoutPriority(1)
+                    if showTray {
+                        DiceTrayView(model: model, session: session, panel: screen.panel, equipment: screen.equipment,
+                                     row: screen.effects.rowSlots)
+                            .frame(maxWidth: 720)
+                            .frame(height: screen.equipment == nil ? 186 : 150)
+                    }
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 14)

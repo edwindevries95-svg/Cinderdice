@@ -34,13 +34,13 @@ struct RunView: View {
                     .zIndex(1)
                 HStack(spacing: 0) {
                     if wings, let screen {
-                        HeroWing(model: model, hud: screen.hud, run: session.run)
+                        HeroWing(model: model, session: session, hud: screen.hud, run: session.run, equipment: screen.equipment)
                             .padding(.leading, 12)
                             .transition(.move(edge: .leading).combined(with: .opacity))
                     }
                     Group {
                         if let screen {
-                            TableView(model: model, session: session, screen: screen, pointed: $pointed)
+                            TableView(model: model, session: session, screen: screen, pointed: $pointed, equipmentInWing: wings)
                         } else {
                             Text(model.text(.startNoRun))
                                 .foregroundStyle(Theme.ash)

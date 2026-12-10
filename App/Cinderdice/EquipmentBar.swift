@@ -9,13 +9,22 @@ struct EquipmentBar: View {
     let model: AppModel
     let session: GameSession
     let equipment: EquipmentView
+    /// The narrow form for the hero wing (F5-122): the slots two by two and the stats in two columns.
+    var compact = false
 
     var body: some View {
         VStack(spacing: 6) {
-            HStack(spacing: 6) {
-                ForEach(equipment.slots) { slot in plate(slot) }
+            if compact {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
+                    ForEach(equipment.slots) { slot in plate(slot).frame(height: 58) }
+                }
+                compactStats
+            } else {
+                HStack(spacing: 6) {
+                    ForEach(equipment.slots) { slot in plate(slot) }
+                }
+                statsStrip
             }
-            statsStrip
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(model.text(.equipmentTitle)))
@@ -102,6 +111,30 @@ struct EquipmentBar: View {
         .frame(maxWidth: .infinity, minHeight: 22)
         .background(Capsule().fill(Color.black.opacity(0.35)))
         .overlay(Capsule().strokeBorder(Theme.gold.opacity(0.45), lineWidth: 1))
+    }
+
+    /// The stats in two columns, for the hero wing.
+    private var compactStats: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], alignment: .leading,
+                  spacing: 3) {
+            ForEach(equipment.stats) { stat in
+                HStack(spacing: 3) {
+                    Text(model.text(stat.stat.label))
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.ash.opacity(0.6))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Spacer(minLength: 2)
+                    Text(stat.stat.format(stat.milli, signed: false))
+                        .font(.system(size: 11, weight: .bold, design: .serif))
+                        .foregroundStyle(stat.stat.isMain ? Theme.goldHighlight : Theme.ash)
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.35)))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.gold.opacity(0.45), lineWidth: 1))
     }
 
     // MARK: Style

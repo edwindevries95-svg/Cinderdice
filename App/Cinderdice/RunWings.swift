@@ -7,7 +7,7 @@ import CinderSession
 /// final boss, the tiles left to De Poort, the shadows on the board and the duel streak). Obsidian panels with a gold
 /// rim and a violet glow. They only read `RunScreen` and the run; they hold no rules and have no buttons.
 enum RunWings {
-    static let width: CGFloat = 200
+    static let width: CGFloat = 224
     /// The narrowest table area (without the side panel) that still gets the wings; narrower the board keeps the room.
     static let minTableWidth: CGFloat = 1000
 }
@@ -16,13 +16,29 @@ enum RunWings {
 
 struct HeroWing: View {
     let model: AppModel
+    let session: GameSession
     let hud: RunHUD
     let run: RunState?
+    /// The hero's equipment during a fight and its reward (F5-118); shown under the hero (F5-122, user 2026-12-10).
+    let equipment: EquipmentView?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 14) {
-            portrait
+        // Full first; with the equipment a smaller portrait; scrolling only when even that does not fit.
+        ViewThatFits(in: .vertical) {
+            content(portraitSize: 96)
+            content(portraitSize: 56)
+            ScrollView { content(portraitSize: 56) }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 18)
+        .frame(width: RunWings.width)
+        .background(WingBackground())
+    }
+
+    private func content(portraitSize: CGFloat) -> some View {
+        VStack(spacing: 12) {
+            portrait(portraitSize)
             EngravedTitle(text: model.text(.wingHero), size: 15)
             hitPoints
             GoldRule()
@@ -35,31 +51,32 @@ struct HeroWing: View {
                 row(.flame, model.text(.wingEmbers), "\(run?.counters.pendingEmbers ?? 0)", help: model.text(.wingEmbersHelp),
                     value: run?.counters.pendingEmbers ?? 0, tint: Theme.emberHot)
             }
+            if let equipment {
+                GoldRule()
+                EngravedTitle(text: model.text(.equipmentTitle), size: 13)
+                EquipmentBar(model: model, session: session, equipment: equipment, compact: true)
+            }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 18)
-        .frame(width: RunWings.width)
-        .background(WingBackground())
     }
 
     /// The knight's medallion in a gold ring with a violet glow behind it.
-    private var portrait: some View {
+    private func portrait(_ size: CGFloat) -> some View {
         ZStack {
-            Circle().fill(RadialGradient(colors: [Theme.violet.opacity(0.55), .clear], center: .center, startRadius: 10,
-                                         endRadius: 70))
-                .frame(width: 140, height: 140)
+            Circle().fill(RadialGradient(colors: [Theme.violet.opacity(0.55), .clear], center: .center, startRadius: size * 0.1,
+                                         endRadius: size * 0.73))
+                .frame(width: size * 1.46, height: size * 1.46)
             Image("KnightToken")
                 .resizable()
                 .scaledToFill()
-                .frame(width: 96, height: 96)
+                .frame(width: size, height: size)
                 .clipShape(Circle())
             Circle().strokeBorder(Theme.goldGradient, lineWidth: 3)
-                .frame(width: 104, height: 104)
+                .frame(width: size + 8, height: size + 8)
             Circle().strokeBorder(Theme.brass.opacity(0.6), lineWidth: 1)
-                .frame(width: 114, height: 114)
+                .frame(width: size + 18, height: size + 18)
         }
-        .frame(height: 120)
+        .frame(height: size * 1.25)
         .accessibilityHidden(true)
     }
 
