@@ -150,7 +150,15 @@ extension RunState: SaveDocument {
             if let shop = board.shopIndex, !board.tiles.indices.contains(shop) || board.tiles[shop] != BoardGenerator.shopTile {
                 v.append("the Smous index \(shop) does not hold the Smous")
             }
+            for shadow in board.shadows where !board.tiles.indices.contains(shadow) { v.append("shadow on tile \(shadow) outside the board") }
         }
+        // Step 5.8 (F5-121 S-2): the shadows are distinct board indices in ascending order (D30: never more than the
+        // total cap; the board cap is the placement rule, the 5th comes only from `event.shadow_grows`).
+        if board.shadows != board.shadows.sorted() || Set(board.shadows).count != board.shadows.count {
+            v.append("shadows \(board.shadows) are not distinct and ascending")
+        }
+        // Step 5.8 (F5-121 S-6): a saved duel streak is at least 1.
+        if let streak = duelStreak, streak < 1 { v.append("duelStreak \(streak) < 1") }
         if budget.counts.values.contains(where: { $0 < 0 }) { v.append("negative budget count") }
         let r = counters.resources
         if r.goldFromTriggersThisFloor < 0 || r.lastWakeUsed < 0 || r.statStepsThisFloor.values.contains(where: { $0 < 0 }) {

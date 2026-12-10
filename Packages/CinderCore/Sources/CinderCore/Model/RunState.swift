@@ -411,6 +411,9 @@ public struct RunState: Codable, Equatable, Sendable {
     public var curses: [RunCurse]?
     /// v3 (step 5.7 block 2): the game of Eenentwintig in progress; set exactly in phase `minigame` (F5-99 M-2, F5-106).
     public var pendingMinigame: PendingMinigame?
+    /// v3 (step 5.8, F5-121 S-6): the Duelkring's streak of won duels in a row; absent at 0 (no duel won yet, or the
+    /// last duel was lost).
+    public var duelStreak: Int?
     public var nextDieIID: Int
     /// EXPANSION module state by extension ID (TECH §3.2); unknown or missing blobs load as defaults.
     public var extensions: [String: JSONValue]

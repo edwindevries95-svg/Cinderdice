@@ -6,7 +6,8 @@ import Foundation
 //
 // Run phases after a fight (GAME_DESIGN §3: a run is one Stage, 10 floors and then the boss; the end is victory or
 // defeat):
-// - defeat (any encounter) → `.defeat`: the run is over;
+// - defeat (any encounter but the duel) → `.defeat`: the run is over; a lost duel (Kampioen) → `.awaitingRoll`, the hero
+//   kept 1 HP (step 5.8, F5-121 S-5);
 // - victory over the boss → `.victory`: the run is won;
 // - victory over any other enemy, or the enemy fled → `.awaitingRoll`: back to the board. Fleeing is never a win.
 
@@ -32,6 +33,8 @@ extension RunState {
     /// The run phase an ended fight leads to.
     public static func phase(after outcome: CombatOutcome, encounter: CombatState.Encounter) throws -> RunPhase {
         switch (outcome, encounter) {
+        // Step 5.8 (F5-121 S-5): a lost duel stops at 1 HP; the run goes on.
+        case (.defeat, .champion): return .awaitingRoll
         case (.defeat, _): return .defeat
         case (.victory, .boss): return .victory
         case (.fled, .boss): throw CombatFinishError.bossFled

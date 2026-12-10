@@ -823,6 +823,15 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
   - geen Bloedpad om een schaduw op te zetten;
   - een duel verloren: de reeks gaat naar 0 en de run gaat door.
 
+- **Uitgevoerd (2026-12-10, F5-121, besluiten S-1..S-6 zelfstandig genomen op verzoek van de gebruiker):**
+  `ShadowDuelRules`, de RunManager (plaatsing bij de Poort, schaduwgevecht bij landen, Duelkring, `finishCombat`), het
+  duel in de CombatEngine (geen drankjes, stopt op 1 HP), `RewardGenerator` voor `shadow`, savegame-veld `duelStreak`,
+  sessieteksten en de duel-badge in de arena. Nieuwe tests `ShadowDuelTests` (9, slagen op Linux).
+  **Nog open:** bestaande tests die het gedrag van vóór 5.8 vastleggen (UT-TILE-02 Duelkring doet niets, UT-RWD-06
+  schaduw/duel zonder beloning, de fasetabel met een verloren duel als nederlaag, de stub-melding van een schaduwgevecht,
+  SV-25 `run_v3_fields.txt` zonder `duelStreak`) zijn niet aangepast en wachten op toestemming; `event.shadow_grows`;
+  DT-12 met het schaduwgevecht (#13).
+
 ### 5.9 Baas, afrekening, RunScore en statistieken
 - **Inhoud:**
   - de laatste Poort-passage en de baasovergang als **één** vastgelegde stap (F5-03, F5-07);

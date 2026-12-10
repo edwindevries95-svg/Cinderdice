@@ -75,6 +75,10 @@ public enum TextKey: String, CaseIterable, Sendable {
     case eventCurseApplied = "event.curseApplied"
     case eventCursesCountedDown = "event.cursesCountedDown"
     case eventThiefRepaid = "event.thiefRepaid"
+    case eventShadowPlaced = "event.shadowPlaced"
+    case eventShadowBanished = "event.shadowBanished"
+    case eventDuelWon = "event.duelWon"
+    case eventDuelLost = "event.duelLost"
     case eventBeaconsBuilt = "event.beaconsBuilt"
     case eventBeaconGold = "event.beaconGold"
     case eventFortuneGold = "event.fortune.gold"
@@ -297,6 +301,10 @@ public enum SessionLines {
             return SessionLine(.eventCurseApplied, ["name": .content(modifier), "floors": .int(floors)])
         case .cursesCountedDown(let remaining): return SessionLine(.eventCursesCountedDown, ["count": .int(remaining.count)])
         case .thiefRepaid(let stolen, let bonus): return SessionLine(.eventThiefRepaid, ["gold": .int(stolen), "bonus": .int(bonus)])
+        case .shadowPlaced(let tile): return SessionLine(.eventShadowPlaced, ["tile": .int(tile)])
+        case .shadowBanished(let tile, let shards): return SessionLine(.eventShadowBanished, ["tile": .int(tile), "shards": .int(shards)])
+        case .duelWon(let streak, let embers): return SessionLine(.eventDuelWon, ["streak": .int(streak), "embers": .int(embers)])
+        case .duelLost: return SessionLine(.eventDuelLost)
         case .beaconsBuilt(let roll, let placed):
             return SessionLine(.eventBeaconsBuilt, ["roll": .ints(roll), "count": .int(placed.count)])
         case .beaconGold(let tile, let gold): return SessionLine(.eventBeaconGold, ["tile": .int(tile), "gold": .int(gold)])

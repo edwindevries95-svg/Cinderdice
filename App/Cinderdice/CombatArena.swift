@@ -25,7 +25,7 @@ struct ArenaView: View {
             let portrait = min(w * 0.25, h * 0.38)
             let weight = EnemyWeight.of(screen.enemy)
             let tint = BossTint.color(screen.enemy, phase: screen.phase)
-            let defeated = screen.outcome == .defeat && !screen.isPlaying
+            let defeated = screen.outcome == .defeat && !screen.isPlaying && screen.encounter != .champion
             ZStack {
                 ArenaBackground(tint: tint)
                 ArenaEmbers(reduceMotion: reduceMotion)
@@ -109,6 +109,14 @@ struct ArenaView: View {
             EngravedTitle(text: session.contentName(screen.enemy), size: boss ? 26 : 22,
                           color: boss ? (tint ?? Theme.goldHighlight) : Theme.goldHighlight)
                 .shadow(color: (tint ?? Theme.emberHot).opacity(0.45), radius: 10)
+            if screen.encounter == .champion {
+                Text(model.text(.combatDuel))
+                    .font(.system(size: 12, weight: .semibold, design: .serif).smallCaps())
+                    .foregroundStyle(Theme.obsidian)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(Theme.gold))
+            }
             if boss {
                 Text(model.text(UILine(.combatPhase, ["phase": "\(screen.phase)"])))
                     .font(.system(size: 12, weight: .semibold, design: .serif).smallCaps())
@@ -262,10 +270,11 @@ struct ArenaView: View {
     private var footer: some View {
         VStack(spacing: 8) {
             if let outcome = screen.outcome, !screen.isPlaying {
-                let color = outcome == .victory ? Theme.goldHighlight : outcome == .defeat ? Theme.crimson : Theme.ashDim
+                let duel = screen.encounter == .champion
+                let color = outcome == .victory ? Theme.goldHighlight : outcome == .defeat && !duel ? Theme.crimson : Theme.ashDim
                 VStack(spacing: 4) {
                     GoldRule().frame(width: 220).opacity(outcome == .victory ? 1 : 0.4)
-                    EngravedTitle(text: model.text(outcome == .victory ? .combatVictory : outcome == .defeat ? .combatDefeat
+                    EngravedTitle(text: model.text(outcome == .victory ? .combatVictory : outcome == .defeat ? (duel ? .combatDuelLost : .combatDefeat)
                                                     : .combatFled), size: 32, color: color)
                         .shadow(color: color.opacity(0.7), radius: 14)
                     GoldRule().frame(width: 220).opacity(outcome == .victory ? 1 : 0.4)

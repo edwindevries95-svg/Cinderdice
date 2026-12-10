@@ -10,6 +10,8 @@
   "ui.cancel": "Annuleren",
   "ui.combat.crit": "Kritiek!",
   "ui.combat.defeat": "Nederlaag",
+  "ui.combat.duel": "Duel · stopt op 1 HP",
+  "ui.combat.duelLost": "Duel verloren",
   "ui.combat.fled": "Gevlucht",
   "ui.combat.miss": "Mis",
   "ui.combat.phase": "Fase {phase}",

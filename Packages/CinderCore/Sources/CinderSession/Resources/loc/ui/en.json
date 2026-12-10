@@ -10,6 +10,8 @@
   "ui.cancel": "Cancel",
   "ui.combat.crit": "Critical!",
   "ui.combat.defeat": "Defeat",
+  "ui.combat.duel": "Duel · stops at 1 HP",
+  "ui.combat.duelLost": "Duel lost",
   "ui.combat.fled": "Fled",
   "ui.combat.miss": "Miss",
   "ui.combat.phase": "Phase {phase}",

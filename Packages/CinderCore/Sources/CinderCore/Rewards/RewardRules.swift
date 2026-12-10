@@ -20,11 +20,21 @@ enum RewardRules {
     /// The gold of a won normal fight on `floor` of the Stage with order `stage` (F5-36):
     /// roundHalfAwayFromZero((normalGoldBase + normalGoldPerFloor × f) × √stageFactor).
     static func normalCombatGold(floor: Int, stage: Int, balance: BalanceConfig) throws -> Int {
+        try combatGold(floor: floor, stage: stage, multiplier: 1, balance: balance)
+    }
+
+    /// The gold of a won Schaduwwacht fight (step 5.8, F5-121 S-4; BALANCING §8.1 "× 1,5"): the unrounded normal gold
+    /// × `drops.shadowGoldMult`, rounded once half away from zero.
+    static func shadowCombatGold(floor: Int, stage: Int, balance: BalanceConfig) throws -> Int {
+        try combatGold(floor: floor, stage: stage, multiplier: balance.drops.shadowGoldMult, balance: balance)
+    }
+
+    static func combatGold(floor: Int, stage: Int, multiplier: Double, balance: BalanceConfig) throws -> Int {
         guard floor >= 1 else { throw Error.invalidFloor(floor) }
         let stageFactor = try ScalingTable(balance).stageFactor(stage)
         let linear = Double(balance.drops.normalGoldBase + balance.drops.normalGoldPerFloor * floor)
         let root = Numerics.rationalPower(stageFactor, 0.5) // lint: allow square root of the formula (F5-36)
-        return Int((linear * root).rounded(.toNearestOrAwayFromZero))
+        return Int((linear * root * multiplier).rounded(.toNearestOrAwayFromZero))
     }
 
     /// Grants combat gold (F5-35): straight into `hero.gold` and `stats.goldEarned`. It never goes through the trigger
@@ -40,9 +50,18 @@ enum RewardRules {
     /// The two independent drop chances of a won normal fight, in their fixed order (F5-38): first the gear chance,
     /// then the die chance. Both are always drawn; the details follow only for a drop.
     static func normalDropChances(_ run: inout RunState, balance: BalanceConfig) -> (gear: Bool, die: Bool) {
+        dropChances(gear: balance.drops.normalGearChance, die: balance.drops.normalDieChance, &run)
+    }
+
+    /// The same two draws with the chances of a Schaduwwacht (step 5.8, F5-121 S-4): `shadowGearChance`, `shadowDieChance`.
+    static func shadowDropChances(_ run: inout RunState, balance: BalanceConfig) -> (gear: Bool, die: Bool) {
+        dropChances(gear: balance.drops.shadowGearChance, die: balance.drops.shadowDieChance, &run)
+    }
+
+    static func dropChances(gear gearChance: Double, die dieChance: Double, _ run: inout RunState) -> (gear: Bool, die: Bool) {
         run.rng.with(.rewards) { rng in
-            let gear = rng.chance(balance.drops.normalGearChance)
-            let die = rng.chance(balance.drops.normalDieChance)
+            let gear = rng.chance(gearChance)
+            let die = rng.chance(dieChance)
             return (gear, die)
         }
     }

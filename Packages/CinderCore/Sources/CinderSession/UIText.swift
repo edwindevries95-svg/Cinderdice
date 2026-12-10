@@ -88,6 +88,9 @@ public enum UIKey: String, CaseIterable, Sendable {
     case combatRite = "ui.combat.rite"
     case combatVictory = "ui.combat.victory"
     case combatDefeat = "ui.combat.defeat"
+    /// Step 5.8 (F5-121): the badge of a duel and the outcome of a lost one.
+    case combatDuel = "ui.combat.duel"
+    case combatDuelLost = "ui.combat.duelLost"
     case combatFled = "ui.combat.fled"
     case traceTitle = "ui.trace.title"
     case traceHit = "ui.trace.hit"

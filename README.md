@@ -15,7 +15,7 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 |---|---|
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency); de app in SwiftUI (Xcode-project in `App/`) |
-| **Status** | Fase 1–4 gereed. **Fase 5** (bord en runstructuur): stap 5.1–5.7 gereed. **P2** (app-skelet, [docs/P2_PLAN.md](docs/P2_PLAN.md)): P2-1 t/m P2-3 afgerond; startscherm en kamp met eigen artwork (F5-112, F5-113); P2-4 (bordscherm, HUD en fasepanelen, F5-114) gereed op Linux, de app draait op de Mac; **P2-5** (gevechtsscherm als arena over het bord, F5-115) gereed op Linux, de Mac-controle volgt. Daarna P2-6 (Slagrij-editor). Zie [§6](#6-projectstatus-en-roadmap) |
+| **Status** | Fase 1–4 gereed. **Fase 5** (bord en runstructuur): stap 5.1–5.7 gereed; stap 5.8 (schaduwen en Duelkring, F5-121) gebouwd, de volledige testrun volgt. **P2** (app-skelet, [docs/P2_PLAN.md](docs/P2_PLAN.md)): P2-1 t/m P2-3 afgerond; startscherm en kamp met eigen artwork (F5-112, F5-113); P2-4 (bordscherm, HUD en fasepanelen, F5-114) gereed op Linux, de app draait op de Mac; **P2-5** (gevechtsscherm als arena over het bord, F5-115) gereed op Linux, de Mac-controle volgt. Daarna P2-6 (Slagrij-editor). Zie [§6](#6-projectstatus-en-roadmap) |
 | **Tests** | `Tools/ci_fast.sh`: **739/739 groen** op Linux (678 CinderCore + 1 CinderExpansion + 60 CinderSession), geen compilerwaarschuwingen. Laatste volledige Mac-run: 711/711 bij `c0b2d66`, identieke contenthashes |
 | **Content** | 387 content-ID's in packs; `ready`: 94 in `core`, 132 in `expanded` en `lab`; de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
@@ -240,6 +240,7 @@ substap staat in [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md), [docs/PHASE5_PLA
 | 5.5 | Smous, Nachtmarkt en de gravure-dienst: prijzen, `ShopGenerator`, fase `shop` (F5-59..F5-77) | 551 ✅ |
 | 5.6 | Events: Voorteken, Onheil, Dief, Ketenvloek (F5-78..F5-97) | 642 ✅ |
 | 5.7 | Bouwveld met bakens, Fortuinrad, Eenentwintig in de Gokkerskrocht (F5-99..F5-106) | 679 ✅ |
+| 5.8 | Asvorst-schaduwen, Schaduwwacht, Duelkring met duelreeks (F5-121) | gebouwd, testrun open |
 | P2-1 | Plan en documentatie van het app-skelet (F5-107) | — |
 | P2-2 | `CinderSession`: `GameSession`, `EventPlayer`, app-teksten NL en EN (F5-108) | 700 ✅ |
 | P2-3 | App-schil: Xcode-project, startscherm, kamp, nieuwe run en doorgaan, taalkeuze (F5-109) | 711 ✅ (`xcodebuild` en UX-07 op de Mac) |

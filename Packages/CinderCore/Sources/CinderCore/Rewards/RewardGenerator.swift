@@ -33,7 +33,7 @@ struct RewardGenerator {
     }
 
     /// The reward of a won fight against an opponent of type `encounter` (F5-37). Nil for every type other than
-    /// `normal`, without touching the run.
+    /// `normal` and `shadow` (step 5.8), without touching the run.
     func generate(encounter: CombatState.Encounter, _ run: inout RunState) throws -> CombatReward? {
         try generate(encounter: encounter, diePool: nil, &run)
     }
@@ -42,15 +42,19 @@ struct RewardGenerator {
     /// the whole draw order. Nil uses `DieDropFactory.pool(run.ruleset)`.
     func generate(encounter: CombatState.Encounter, diePool: [DieDropFactory.Candidate]?,
                   _ run: inout RunState) throws -> CombatReward? {
-        guard encounter == .normal else { return nil }   // F5-37: no reward and no draw
+        // F5-37: no reward and no draw, except the normal fight and (step 5.8, F5-121 S-4) the Schaduwwacht.
+        guard encounter == .normal || encounter == .shadow else { return nil }
         guard let stage = database[run.stageID], stage.isReady, let order = stage.stageData?.order else {
             throw Error.unknownStage(run.stageID)
         }
         let floor = run.floor
-        let gold = try RewardRules.normalCombatGold(floor: floor, stage: order, balance: balance)
+        let shadow = encounter == .shadow
+        let gold = shadow ? try RewardRules.shadowCombatGold(floor: floor, stage: order, balance: balance)
+                          : try RewardRules.normalCombatGold(floor: floor, stage: order, balance: balance)
 
         var work = run
-        let drops = RewardRules.normalDropChances(&work, balance: balance)
+        let drops = shadow ? RewardRules.shadowDropChances(&work, balance: balance)
+                           : RewardRules.normalDropChances(&work, balance: balance)
         let gear = drops.gear
             ? try GearFactory(database: database, balance: balance).make(floor: floor, stage: order, &work)
             : nil

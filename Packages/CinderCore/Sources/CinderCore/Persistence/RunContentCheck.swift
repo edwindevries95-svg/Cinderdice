@@ -9,7 +9,8 @@ import Foundation
 // - the content profile of the database is the profile of the run (`ruleset.profile`);
 // - every content ID the run refers to exists and is `ready` (a listener of a record that is not ready is skipped, so a
 //   stub would silently change the fight), dice are dice and the enemy is an enemy or boss; the one exception is the
-//   Thief fight, which is fought against the stub `enemy.thief` and only against it (step 5.6-6, F5-96 D-2);
+//   Thief fight, which is fought against the stub `enemy.thief` and only against it (step 5.6-6, F5-96 D-2), and the
+//   shadow fight against the stub `enemy.shadow_warden` (step 5.8, F5-121 S-1);
 // - statuses are known statuses, modifiers name a known stat and an existing source;
 // - every scheduled effect points at an effect line that exists in its record;
 // - every budget count belongs to an effect with that budget scope and stays within its maximum, and the resource
@@ -38,11 +39,13 @@ extension RunState {
         for status in hero.statuses where !Vocabulary.coreStatuses.contains(status.status) { v.append("hero status '\(status.status)' unknown") }
 
         if let combat {
-            if combat.encounter == .thief {
+            if let fixed = EnemyFactory.fixedEnemy(of: combat.encounter) {
                 // Step 5.6-6 (F5-96 D-2): the Thief fight is fought against the stub `enemy.thief` (built from
-                // `scaling.thief`, F5-92 T1), and only against it; every other fight needs a ready enemy (F4-74).
-                if combat.enemy.id != EnemyFactory.thiefID {
-                    v.append("a thief fight against \(combat.enemy.id), not \(EnemyFactory.thiefID)")
+                // `scaling.thief`, F5-92 T1), and only against it; step 5.8 (F5-121 S-1): the same for the shadow fight
+                // and the stub `enemy.shadow_warden` (built from `scaling.shadow`). Every other fight needs a ready
+                // enemy (F4-74).
+                if combat.enemy.id != fixed {
+                    v.append("a \(combat.encounter.rawValue) fight against \(combat.enemy.id), not \(fixed)")
                 } else if database[combat.enemy.id]?.kind != .enemy {
                     v.append("enemy: \(combat.enemy.id) is not an enemy record")
                 }

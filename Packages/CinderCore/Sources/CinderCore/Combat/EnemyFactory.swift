@@ -6,7 +6,8 @@ import Foundation
 //   Def + ⌊(f−1)/3⌋ + 2 (s−1); regen of traits × (1 + 0,15 (f−1));
 // - champion (Kampioen): a Stage enemy × `scaling.champion.statMult` on HP and ATK, `extraDice` more (its last die);
 // - shadow (Schaduwwacht): the Stage pool average × `scaling.shadow.statMult`, Def average + `defAdd`, own
-//   evasion/speed/dice from `scaling.shadow`, no traits;
+//   evasion/speed/dice from `scaling.shadow`, no traits; the record `enemy.shadow_warden` stays a stub (step 5.8,
+//   F5-121 S-1, as the Thief);
 // - boss (D21): pool average HP/ATK at the boss floor × stageFactor × multipliers × (1 + bonus × shadows), Def/evasion/
 //   speed/dice from the boss record, crit `scaling.boss.critRate`;
 // - thief (De Dief, step 5.6-6, F5-82, F5-92 T1, F5-96 D-1): the Stage pool average × `scaling.thief.statMult` on HP and
@@ -60,6 +61,16 @@ public struct EnemyFactory: Sendable {
     public static let shadowID: ContentID = "enemy.shadow_warden"
     /// De Dief (F5-92 T1): a stub record, built from `scaling.thief`; a Thief fight always has this enemy ID (F5-96 D-2).
     public static let thiefID: ContentID = "enemy.thief"
+
+    /// The stub record a fight of `encounter` is always fought against, or nil when the fight needs a ready enemy:
+    /// the Thief (F5-96 D-2) and the Schaduwwacht (step 5.8, F5-121 S-1); both are built from their `scaling` entry.
+    public static func fixedEnemy(of encounter: CombatState.Encounter) -> ContentID? {
+        switch encounter {
+        case .thief: return thiefID
+        case .shadow: return shadowID
+        default: return nil
+        }
+    }
 
     public init(database: ContentDatabase, balance: BalanceConfig) {
         self.database = database; self.balance = balance

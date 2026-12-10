@@ -61,6 +61,13 @@ import Foundation
 // common gear (made only then, offered through phase `reward`). A bust ends the game in the drawing step; the stand
 // draws the ghost and settles in the same step. Every draw comes from stream `minigame`. Only the profit counts in
 // `stats.goldEarned`; the gold is outside the trigger budget.
+//
+// Step 5.8 (F5-121, ShadowDuelRules) adds the Asvorst-schaduwen and the Duelkring. From floor 5 on every Poort passage
+// that raises the floor places a shadow on a free Bloedpad (stream `board`), after the refresh, which keeps the shadow
+// tiles. Landing on a shadow starts the Schaduwwacht fight in place of the tile; `finishCombat` of a won one removes the
+// shadow, adds the pending shard and rewards it like a normal fight with the shadow numbers. Landing on the Duelkring
+// starts a duel (encounter `champion`): no potions, it stops at 1 HP; a won duel raises `duelStreak` and offers the
+// streak reward, a lost one resets the streak.
 
 /// What the player (or a bot) can do on the board (TECH §5.1). Later Fase 5 steps add their actions.
 public enum GameAction: Codable, Equatable, Hashable, Sendable {
@@ -178,6 +185,14 @@ public enum RunEvent: Codable, Equatable, Sendable {
     case curseApplied(modifier: ContentID, floorsLeft: Int)
     /// A Poort passage that raised the floor counted the curses down; the curses still active (F5-81, F5-86 a).
     case cursesCountedDown(remaining: [RunCurse])
+    /// Step 5.8 (F5-121 S-2): a Poort passage placed an Asvorst-schaduw on this Bloedpad.
+    case shadowPlaced(tile: Int)
+    /// Step 5.8 (F5-121 S-4): a won Schaduwwacht fight removed the shadow of `tile`; the pending shards it gave.
+    case shadowBanished(tile: Int, shards: Int)
+    /// Step 5.8 (F5-121 S-6): a won duel; the streak after it and the pending embers it gave.
+    case duelWon(streak: Int, embers: Int)
+    /// Step 5.8 (F5-121 S-6): a lost duel (the hero kept 1 HP); the streak is back at 0.
+    case duelLost
     /// A won Thief fight paid back the stolen gold and the bonus (step 5.6-6, F5-85, F5-96 D-3).
     case thiefRepaid(stolenGold: Int, winBonus: Int)
     /// Step 5.7 (F5-100 M-5): the Bouwveld roll (final values of the 2 Padstenen) and the tiles that got a beacon.
@@ -461,9 +476,12 @@ public struct RunManager: Sendable {
                 run.floor = floor + 1
                 if let counted = countDownCurses(&run) { events.append(counted) }
                 let layout = BoardLayout(tiles: run.board.tiles, shopIndex: run.board.shopIndex!)
-                let (refreshed, redrawn) = try generator.refresh(layout, floor: run.floor, rng: &run.rng)
+                // Step 5.8 (F5-121 S-2): a tile with a shadow keeps its Bloedpad; the new floor may place a shadow.
+                let (refreshed, redrawn) = try generator.refresh(layout, floor: run.floor, keep: Set(run.board.shadows),
+                                                                 rng: &run.rng)
                 run.board.tiles = refreshed.tiles
                 events.append(.newFloor(floor: run.floor, redrawn: redrawn))
+                if let tile = ShadowDuelRules.placeShadow(&run, balance: balance) { events.append(.shadowPlaced(tile: tile)) }
                 let gained = TileRules.passGate(&run, database: database, balance: balance)
                 events.append(.gatePassed(combatSlots: gained.slots, potionCharges: gained.potionCharges, healed: gained.healed))
             case .landed(let index):
@@ -493,6 +511,12 @@ public struct RunManager: Sendable {
     func land(on index: Int, _ run: inout RunState) throws -> [RunEvent] {
         let tile = run.board.tiles[index]
         var events: [RunEvent] = [.tileReached(index: index, tile: tile)]
+        // Step 5.8 (F5-121 S-3): a shadow takes the place of its tile; the fight draws nothing on landing.
+        if run.board.shadows.contains(index) {
+            try EnemyFactory(database: database, balance: balance).start(&run, enemy: nil, encounter: .shadow)
+            events.append(.combatStarted(enemy: EnemyFactory.shadowID))
+            return events
+        }
         switch tile {
         case TileRules.gate:
             events.append(.gateGold(TileRules.landOnGate(&run, balance: balance)))
@@ -508,6 +532,11 @@ public struct RunManager: Sendable {
         case TileRules.bloodPath:
             let enemy = try TileRules.bloodPathEnemy(&run, database: database)
             try EnemyFactory(database: database, balance: balance).start(&run, enemy: enemy, encounter: .normal)
+            events.append(.combatStarted(enemy: enemy))
+        case ShadowDuelRules.duelRing:
+            // Step 5.8 (F5-121 S-5): a Stage enemy as on a Bloedpad (stream `board`), fought as the Kampioen.
+            let enemy = try TileRules.bloodPathEnemy(&run, database: database)
+            try EnemyFactory(database: database, balance: balance).start(&run, enemy: enemy, encounter: .champion)
             events.append(.combatStarted(enemy: enemy))
         case MinigameRules.builderField:
             let built = try MinigameRules.buildBeacons(on: index, &run, database: database, balance: balance)
@@ -569,7 +598,8 @@ public struct RunManager: Sendable {
     /// The reward of a won normal fight, in the step `finishCombat` (F5-32): the gold is granted, the drops are drawn and
     /// fixed (F5-34); a choice goes to phase `reward`. The run has just been set to the board phase by `finishCombat`.
     func reward(_ encounter: CombatState.Encounter, _ run: inout RunState) throws -> [RunEvent] {
-        precondition(encounter == .normal && run.phase == .awaitingRoll, "only a won normal fight is rewarded")
+        precondition((encounter == .normal || encounter == .shadow) && run.phase == .awaitingRoll,
+                      "only a won normal or shadow fight is rewarded")
         guard let reward = try RewardGenerator(database: database, balance: balance).generate(encounter: encounter, &run) else {
             return []
         }
@@ -689,8 +719,29 @@ public struct RunManager: Sendable {
                 throw Error.contractViolated(action, reason: "no fight to finish")
             }
             var events: [RunEvent] = [.combatFinished(outcome)]
-            // F5-32, F5-37: only a won normal fight is rewarded; nothing else reaches the generator, nothing else draws.
-            if outcome == .victory && encounter == .normal { events += try reward(encounter, &run) }
+            // Step 5.8 (F5-121 S-4): a won shadow fight removes the shadow the hero stands on and gives its shard first.
+            if outcome == .victory && encounter == .shadow {
+                let tile = run.board.position
+                events.append(.shadowBanished(tile: tile, shards: ShadowDuelRules.banishShadow(on: tile, &run, balance: balance)))
+            }
+            // F5-32, F5-37: only a won normal (and since 5.8 shadow) fight is rewarded through the generator.
+            if outcome == .victory && (encounter == .normal || encounter == .shadow) { events += try reward(encounter, &run) }
+            // Step 5.8 (F5-121 S-6): the duel streak and its reward; a fled champion changes nothing.
+            if encounter == .champion {
+                switch outcome {
+                case .victory:
+                    let won = ShadowDuelRules.winDuel(&run, balance: balance)
+                    events.append(.duelWon(streak: won.streak, embers: won.embers))
+                    if let offer = try ShadowDuelRules.streakReward(won.streak, &run, database: database, balance: balance) {
+                        events.append(offerReward(offer, &run))
+                    }
+                case .defeat:
+                    run.duelStreak = nil
+                    events.append(.duelLost)
+                case .fled:
+                    break
+                }
+            }
             // Step 5.6-6 (F5-85, F5-96 D-3): a won Thief fight pays back, in this step only, the stolen gold and the
             // bonus; the fight is gone in the same step, so it is never paid twice. Only the bonus is earned gold.
             if outcome == .victory && encounter == .thief {

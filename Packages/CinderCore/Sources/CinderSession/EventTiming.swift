@@ -43,7 +43,7 @@ public enum EventTiming {
              .choiceSkipped, .dieEngraved, .dieRearranged, .dieMelted, .combatStarted, .combatFinished, .combatGold,
              .rewardOffered, .gearEquipped, .gearDiscarded, .dieTaken, .dieSkipped, .shopOpened, .diePurchased,
              .gearPurchased, .potionPurchased, .engravingPurchased, .shopRerolled, .shopLeft, .eventStarted, .eventChosen,
-             .curseApplied, .cursesCountedDown, .thiefRepaid, .beaconGold, .twentyOneStarted, .twentyOneBet,
+             .curseApplied, .cursesCountedDown, .thiefRepaid, .shadowPlaced, .shadowBanished, .duelWon, .duelLost, .beaconGold, .twentyOneStarted, .twentyOneBet,
              .twentyOneLeft, .twentyOneSettled, .twentyOneConsolation:
             return moment
         }
