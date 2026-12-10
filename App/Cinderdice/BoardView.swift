@@ -109,9 +109,11 @@ struct BoardView: View {
 
                 if !walking, let arena = session.combatScreen {
                     // A fight slides over the board as an arena (P2-5, F5-115); the combat card is not shown then.
+                    // It takes the whole board area, as it was designed for (the arena's own layout needs the room).
+                    let arenaSize = min(proxy.size.width * 0.96, proxy.size.height / 0.9)
                     ArenaView(model: model, session: session, screen: arena)
-                        .frame(width: min(proxy.size.width - 16, span * 0.98), height: min(proxy.size.height - 12, span * 0.62))
-                        .position(x: iso.centre.x, y: iso.centre.y)
+                        .frame(width: arenaSize * 0.98, height: arenaSize * 0.86)
+                        .position(x: proxy.size.width / 2, y: proxy.size.height - 6 - arenaSize * 0.45)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 } else if Self.isCard(screen.panel.kind) && screen.panel.kind != .combat {
                     // The card waits until the pawn has arrived: what the landing brings shows when it is there.
