@@ -144,9 +144,9 @@ struct ArenaView: View {
     private func dice(_ side: RollSide, _ view: CombatSideView) -> some View {
         Group {
             if let rolling = screen.rolling, rolling.side == side {
-                RollingDiceView(values: rolling.values, progress: rolling.progress)
+                RollingDiceView(values: rolling.values, kinds: rolling.diceIDs, progress: rolling.progress)
             } else if !view.dice.isEmpty {
-                RollingDiceView(values: view.dice, progress: 1)
+                RollingDiceView(values: view.dice, kinds: view.diceIDs, progress: 1)
             } else {
                 Color.clear
             }

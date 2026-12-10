@@ -3,7 +3,7 @@ import XCTest
 @testable import CinderCore
 @testable import CinderSession
 
-/// The combat screen (P2-5, F5-115): UT-CBT-01..08. The arena only reads the run and the EventPlayer; these tests play
+/// The combat screen (P2-5, F5-115, F5-119): UT-CBT-01..09. The arena only reads the run and the EventPlayer; these tests play
 /// whole runs with fights at speed 1× and look at the screen at every moment of the playback.
 final class CombatScreenTests: SessionTestCase, @unchecked Sendable {
 
@@ -392,5 +392,39 @@ final class CombatScreenTests: SessionTestCase, @unchecked Sendable {
         XCTAssertGreaterThan(checked, 500)
         XCTAssertEqual(fresh, 20, "new fights within a step were checked")
         XCTAssertGreaterThan(between, 50, "moments of a step before its own strike kept the earlier strike")
+    }
+
+    // UT-CBT-09: every die the arena shows carries the kind of the engine's die (F5-119): once played, each side's dice
+    // are those of its saved roll, in roll order; a rolling side too; a fist (no dice in the row) has no kinds. The hero's
+    // kinds are the dice of the hero's row.
+    @MainActor
+    func test_UT_CBT_09_theArenaKnowsWhichDieIsWhich() async throws {
+        var checked = 0, rolling = 0
+        try play(seeds: [1, 2, 3]) { session, m, _, _ in
+            guard let screen = m.screen, let combat = m.run.combat else { return }
+            for (side, view, saved) in [(RollSide.hero, screen.hero, combat.lastRolls.hero), (.enemy, screen.foe, combat.lastRolls.enemy)] {
+                if let ids = view.diceIDs {
+                    XCTAssertEqual(ids.count, view.dice.count, "\(side)")
+                    XCTAssertEqual(ids, saved?.roll.dice.map(\.defID), "\(side)")
+                    checked += 1
+                } else {
+                    XCTAssertTrue(view.dice.isEmpty || saved?.roll.dice.count != view.dice.count, "\(side)")
+                }
+            }
+            if let ids = screen.hero.diceIDs {
+                let row = Set(m.run.hero.dice.filter { $0.location.area == .row }.map(\.defID))
+                XCTAssertTrue(Set(ids).isSubset(of: row), "hero dice come from the row")
+            }
+            if let roll = screen.rolling, let ids = roll.diceIDs {
+                XCTAssertEqual(ids.count, roll.values.count)
+                rolling += 1
+            }
+            if session.player.isIdle {
+                XCTAssertEqual(screen.hero.diceIDs, CombatScreen.ids(combat.lastRolls.hero, count: screen.hero.dice.count))
+            }
+        }
+        XCTAssertGreaterThan(checked, 100)
+        XCTAssertGreaterThan(rolling, 10)
+        XCTAssertNil(CombatScreen.ids(nil, count: 2))
     }
 }

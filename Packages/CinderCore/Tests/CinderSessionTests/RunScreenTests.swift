@@ -3,7 +3,7 @@ import XCTest
 @testable import CinderCore
 @testable import CinderSession
 
-/// The board screen (P2-4, F5-114, F5-116, F5-118, F5-119): UT-SCR-01..12. The screen only reads the run; these tests hold it against the
+/// The board screen (P2-4, F5-114, F5-116, F5-118, F5-119): UT-SCR-01..13. The screen only reads the run; these tests hold it against the
 /// engine itself: the layout of the square board, the movement preview against `confirmMovement`, the HUD against the
 /// run, the shop prices against the gold a purchase takes, the panel's buttons against `legalActions()`, and that
 /// reading the screen changes nothing.
@@ -502,5 +502,22 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
         }
         XCTAssertGreaterThan(seen, 100)
         XCTAssertGreaterThan(passed, 0)
+    }
+
+    // UT-SCR-13: the dice of the movement preview carry the kind of each die that counts for movement, in roll order, as
+    // the engine rolled them (F5-119).
+    func test_UT_SCR_13_thePreviewKnowsWhichDieIsWhich() throws {
+        let w = try world()
+        var previews = 0
+        try walk(w) { manager, legal in
+            guard let preview = RunScreen(run: manager.run, legal: legal, database: w.db, balance: w.balance).panel.preview,
+                  let move = manager.run.pendingMove else { return }
+            let moving = move.roll.dice.filter(\.countsForMovement)
+            XCTAssertEqual(preview.diceIDs, moving.map(\.defID))
+            XCTAssertEqual(preview.diceIDs.count, preview.dice.count)
+            for id in preview.diceIDs { XCTAssertNotNil(w.db[id], "\(id) is a die of the content") }
+            previews += 1
+        }
+        XCTAssertGreaterThan(previews, 50)
     }
 }

@@ -78,6 +78,7 @@ struct DiceTrayView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The last movement roll, so the dice keep lying in the tray after the move.
     @State private var lastDice: [Int] = []
+    @State private var lastKinds: [ContentID] = []
 
     /// How far the movement roll has played (0…1) while the EventPlayer plays it; nil otherwise or with Reduce Motion.
     private var rollProgress: Double? {
@@ -97,7 +98,8 @@ struct DiceTrayView: View {
                 EquipmentBar(model: model, session: session, equipment: equipment)
                     .transition(.opacity)
             } else {
-                felt(dice: rolled.isEmpty ? lastDice : rolled, progress: rolling ?? 1, resting: rolled.isEmpty)
+                felt(dice: rolled.isEmpty ? lastDice : rolled, kinds: rolled.isEmpty ? lastKinds : panel.preview?.diceIDs,
+                     progress: rolling ?? 1, resting: rolled.isEmpty)
             }
             side(rolling: rolling != nil)
                 .frame(width: 190)
@@ -105,10 +107,10 @@ struct DiceTrayView: View {
         .padding(14)
         .background(box)
         .onChange(of: rolled) {
-            if !rolled.isEmpty { lastDice = rolled }
+            if !rolled.isEmpty { lastDice = rolled; lastKinds = panel.preview?.diceIDs ?? [] }
         }
         .onAppear {
-            if !rolled.isEmpty { lastDice = rolled }
+            if !rolled.isEmpty { lastDice = rolled; lastKinds = panel.preview?.diceIDs ?? [] }
         }
         .task(id: AutoMove(automatic: panel.automatic != nil, idle: session.player.isIdle,
                            enqueued: session.player.enqueuedCount)) {
@@ -129,12 +131,12 @@ struct DiceTrayView: View {
 
     // MARK: Parts
 
-    private func felt(dice: [Int], progress: Double, resting: Bool) -> some View {
+    private func felt(dice: [Int], kinds: [ContentID]?, progress: Double, resting: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return ZStack {
             shape.fill(RadialGradient(colors: [Self.feltLight, Self.felt, Self.feltDark], center: UnitPoint(x: 0.5, y: 0.35),
                                       startRadius: 0, endRadius: 320))
-            RollingDiceView(values: dice, progress: progress)
+            RollingDiceView(values: dice, kinds: kinds, progress: progress)
                 .opacity(resting ? 0.75 : 1)
         }
         .clipShape(shape)

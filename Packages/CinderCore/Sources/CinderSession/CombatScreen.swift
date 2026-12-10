@@ -26,6 +26,9 @@ public struct CombatSideView: Equatable, Sendable {
     public let maxHP: Int
     /// The final values of the side's last roll, in roll order; empty before the first roll.
     public let dice: [Int]
+    /// The kind of each of those dice (F5-119), from the side's saved roll; nil when they cannot be matched (a fist, a roll
+    /// with another number of dice). The dice of a side do not change during a fight.
+    public let diceIDs: [ContentID]?
     /// The rite of that roll, if any.
     public let rite: ContentID?
 }
@@ -34,6 +37,8 @@ public struct CombatSideView: Equatable, Sendable {
 public struct CombatRolling: Equatable, Sendable {
     public let side: RollSide
     public let values: [Int]
+    /// The kind of each die, as `CombatSideView.diceIDs`.
+    public let diceIDs: [ContentID]?
     public let rite: ContentID?
     /// 0 when the roll starts, 1 when it ends.
     public let progress: Double
@@ -137,7 +142,9 @@ public struct CombatScreen: Equatable, Sendable {
         var rolling: CombatRolling?
         if let current, case .combat(let event) = current.event {
             if case .diceRolled(let side, let values, let rite) = event {
-                rolling = CombatRolling(side: side, values: values, rite: rite, progress: currentProgress)
+                rolling = CombatRolling(side: side, values: values,
+                                        diceIDs: Self.ids(side == .hero ? combat.lastRolls.hero : combat.lastRolls.enemy, count: values.count),
+                                        rite: rite, progress: currentProgress)
             }
             if case .strike(let trace) = event {
                 strike = CombatStrikeView(sequence: current.sequence, trace: trace, progress: currentProgress)
@@ -145,8 +152,10 @@ public struct CombatScreen: Equatable, Sendable {
         }
 
         round = shownRound
-        hero = CombatSideView(hp: heroHP, maxHP: heroMax, dice: heroDice, rite: heroRite)
-        foe = CombatSideView(hp: foeHP, maxHP: foeMax, dice: foeDice, rite: foeRite)
+        hero = CombatSideView(hp: heroHP, maxHP: heroMax, dice: heroDice,
+                              diceIDs: Self.ids(combat.lastRolls.hero, count: heroDice.count), rite: heroRite)
+        foe = CombatSideView(hp: foeHP, maxHP: foeMax, dice: foeDice,
+                             diceIDs: Self.ids(combat.lastRolls.enemy, count: foeDice.count), rite: foeRite)
         self.rolling = rolling
         lastStrike = strike
         isPlaying = playing
@@ -168,6 +177,12 @@ public struct CombatScreen: Equatable, Sendable {
     static func values(_ saved: SavedRoll?) -> [Int] {
         guard let saved else { return [] }
         return saved.roll.dice.isEmpty ? [saved.roll.fist ?? 0] : saved.roll.dice.map(\.final)
+    }
+
+    /// The kinds of the dice of a saved roll, when it has `count` of them (not a fist, not an empty roll).
+    static func ids(_ saved: SavedRoll?, count: Int) -> [ContentID]? {
+        guard let dice = saved?.roll.dice, !dice.isEmpty, dice.count == count else { return nil }
+        return dice.map(\.defID)
     }
 
     /// The last strike of the fight that `items` end in (after its last start), as played.

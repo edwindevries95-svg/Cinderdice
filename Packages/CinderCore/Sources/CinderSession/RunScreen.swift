@@ -91,6 +91,8 @@ public struct BoardTile: Equatable, Sendable, Identifiable {
 public struct MovementPreview: Equatable, Sendable {
     /// The final values of the dice that count for movement, in roll order.
     public let dice: [Int]
+    /// The kind of each of those dice (`die.bone`, …), in the same order: the app draws each in its own material (F5-119).
+    public let diceIDs: [ContentID]
     public let total: Int
     /// Every tile the hero enters, in order; the last one is where the move ends.
     public let path: [Int]
@@ -249,7 +251,8 @@ public struct RunScreen: Equatable, Sendable {
             case .stoppedAtFinalGate: path.append(MovementResolver.gateIndex)
             }
         }
-        return MovementPreview(dice: move.roll.dice.filter(\.countsForMovement).map(\.final), total: move.roll.movementTotal,
+        let moving = move.roll.dice.filter(\.countsForMovement)
+        return MovementPreview(dice: moving.map(\.final), diceIDs: moving.map(\.defID), total: move.roll.movementTotal,
                                path: path, landing: walk.position, completesFloor: completes,
                                reachesFinalGate: walk.reachedFinalGate)
     }

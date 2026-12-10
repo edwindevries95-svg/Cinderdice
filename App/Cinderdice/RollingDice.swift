@@ -2,19 +2,25 @@ import SwiftUI
 import CinderCore
 import CinderSession
 
-/// The movement roll in the dice tray (P2-4, F5-114): while the EventPlayer plays `movementRolled`, the dice tumble
+/// The movement roll in the dice tray (P2-4, F5-114; materials F5-119): while the EventPlayer plays `movementRolled`, the dice tumble
 /// across the felt and settle on the values the engine rolled. Presentation only: the engine has already
 /// rolled; the tumbling faces come from a fixed noise of the app, never from a stream of the game. The time comes from
 /// the EventPlayer, so the speed, Skip and Instant apply as to every other moment.
 struct RollingDiceView: View {
     /// The final values, in roll order.
     let values: [Int]
+    /// The kind of each die (F5-119), in the same order; nil draws them all in a neutral material.
+    var kinds: [ContentID]? = nil
     /// 0 when the roll starts, 1 when it ends.
     let progress: Double
 
     var body: some View {
+        // Image assets that replace a kind's drawn material (`art_die_<kind>`), looked up here on the main actor.
+        let textures: [ContentID: Image] = Dictionary(uniqueKeysWithValues: Set(kinds ?? []).compactMap { kind in
+            ArtLibrary.image(named: DieMaterial.assetName(kind)).map { (kind, Image(nsImage: $0)) }
+        })
         Canvas { context, size in
-            RollingDiceRenderer(values: values, progress: progress).draw(in: &context, size: size)
+            RollingDiceRenderer(values: values, kinds: kinds, textures: textures, progress: progress).draw(in: &context, size: size)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -24,11 +30,9 @@ struct RollingDiceView: View {
 /// Pure drawing code for `RollingDiceView`, independent of the main actor.
 nonisolated struct RollingDiceRenderer {
     let values: [Int]
+    var kinds: [ContentID]? = nil
+    var textures: [ContentID: Image] = [:]
     let progress: Double
-
-    private static let bone = Color(red: 0xE8 / 255, green: 0xDC / 255, blue: 0xC8 / 255)
-    private static let boneDark = Color(red: 0xB8 / 255, green: 0xA4 / 255, blue: 0x86 / 255)
-    private static let pip = Color(red: 0x1A / 255, green: 0x10 / 255, blue: 0x0C / 255)
 
     /// From this point of the roll on, the dice show their final faces.
     private static let settleAt = 0.72
@@ -69,53 +73,27 @@ nonisolated struct RollingDiceRenderer {
                                 width: edge * (1 - lift * 0.3), height: edge * 0.22)
             context.fill(Path(ellipseIn: shadow), with: .color(.black.opacity(0.45 * Double(1 - lift * 0.5))))
 
+            // A puff of dust on the felt where it lands.
+            if p >= Self.settleAt {
+                let q = (p - Self.settleAt) / (1 - Self.settleAt)
+                for k in 0..<6 {
+                    let a = Double(k) / 6 * 2 * .pi + Double(slot)
+                    let r = edge * (0.45 + 0.35 * CGFloat(q))
+                    let m = CGPoint(x: rest.x + CGFloat(cos(a)) * r, y: rest.y + edge * 0.36 + CGFloat(sin(a)) * r * 0.25)
+                    let s = edge * 0.05 * CGFloat(1 - q) + 0.5
+                    context.fill(Path(ellipseIn: CGRect(x: m.x - s, y: m.y - s, width: 2 * s, height: 2 * s)),
+                                 with: .color(Color(red: 0.8, green: 0.7, blue: 0.6).opacity(0.25 * (1 - q))))
+                }
+            }
+
             var die = context
             die.translateBy(x: x, y: y)
             die.rotate(by: .radians(spin))
-            drawDie(in: die, edge: edge, value: face, glow: p >= Self.settleAt ? (p - Self.settleAt) / (1 - Self.settleAt) : 0)
+            let kind = kinds.flatMap { slot < $0.count ? $0[slot] : nil }
+            let renderer = DieRenderer(material: DieMaterial.of(kind), texture: kind.flatMap { textures[$0] })
+            renderer.draw(in: die, edge: edge, value: face, glow: p >= Self.settleAt ? (p - Self.settleAt) / (1 - Self.settleAt) : 0)
         }
     }
-
-    /// One die centred on the origin: a bone body with an ember edge, pips for 1–6 and the number otherwise (0, 7–9).
-    private func drawDie(in context: GraphicsContext, edge: CGFloat, value: Int, glow: Double) {
-        let body = CGRect(x: -edge / 2, y: -edge / 2, width: edge, height: edge)
-        let shape = Path(roundedRect: body, cornerRadius: edge * 0.18)
-        if glow > 0 {
-            let halo = body.insetBy(dx: -edge * 0.25, dy: -edge * 0.25)
-            context.fill(Path(ellipseIn: halo), with: .radialGradient(
-                Gradient(colors: [Theme.emberHot.opacity(0.45 * glow), .clear]), center: .zero, startRadius: edge * 0.3,
-                endRadius: edge * 0.8))
-        }
-        context.fill(shape, with: .linearGradient(Gradient(colors: [Self.bone, Self.boneDark]),
-                                                  startPoint: CGPoint(x: -edge / 2, y: -edge / 2),
-                                                  endPoint: CGPoint(x: edge / 2, y: edge / 2)))
-        context.stroke(shape, with: .color(Theme.emberDeep.opacity(0.85)), lineWidth: max(1.5, edge * 0.04))
-
-        let spots = Self.pips[value] ?? []
-        if spots.isEmpty {
-            let text = Text(verbatim: "\(value)")
-                .font(.system(size: edge * 0.55, weight: .bold, design: .serif))
-                .foregroundColor(Self.pip)
-            context.draw(text, at: .zero)
-        } else {
-            let r = edge * 0.09
-            for spot in spots {
-                let c = CGPoint(x: spot.x * edge * 0.27, y: spot.y * edge * 0.27)
-                context.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(Self.pip))
-            }
-        }
-    }
-
-    /// Pip positions per face, in units of a quarter of the face, from the centre.
-    private static let pips: [Int: [CGPoint]] = [
-        1: [CGPoint(x: 0, y: 0)],
-        2: [CGPoint(x: -1, y: -1), CGPoint(x: 1, y: 1)],
-        3: [CGPoint(x: -1, y: -1), CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 1)],
-        4: [CGPoint(x: -1, y: -1), CGPoint(x: 1, y: -1), CGPoint(x: -1, y: 1), CGPoint(x: 1, y: 1)],
-        5: [CGPoint(x: -1, y: -1), CGPoint(x: 1, y: -1), CGPoint(x: 0, y: 0), CGPoint(x: -1, y: 1), CGPoint(x: 1, y: 1)],
-        6: [CGPoint(x: -1, y: -1), CGPoint(x: 1, y: -1), CGPoint(x: -1, y: 0), CGPoint(x: 1, y: 0), CGPoint(x: -1, y: 1),
-            CGPoint(x: 1, y: 1)],
-    ]
 
     private static func noise(_ value: Double) -> Double {
         let x = sin(value * 12.9898 + 78.233) * 43758.5453
