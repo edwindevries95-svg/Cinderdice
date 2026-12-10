@@ -34,7 +34,7 @@ extension RunState {
     public static func phase(after outcome: CombatOutcome, encounter: CombatState.Encounter) throws -> RunPhase {
         switch (outcome, encounter) {
         // Step 5.8 (F5-121 S-5): a lost duel stops at 1 HP; the run goes on.
-        case (.defeat, .champion): return .awaitingRoll
+        case (.defeat, .duel): return .awaitingRoll
         case (.defeat, _): return .defeat
         case (.victory, .boss): return .victory
         case (.fled, .boss): throw CombatFinishError.bossFled

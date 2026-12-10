@@ -16,7 +16,7 @@ import Foundation
 //   drops with the shadow chances (RewardGenerator). The shadows still on the board at the boss strengthen it (5.9).
 //
 // Duelkring (S-5, S-6):
-// - landing starts a duel (encounter `champion`) against a Stage enemy drawn as on a Bloedpad (stream `board`), with
+// - landing starts a duel (encounter `duel`) against a Stage enemy drawn as on a Bloedpad (stream `board`), with
 //   `scaling.champion` (× 1,25 HP/ATK, one die more); no potions, and the duel stops at 1 HP: a lost duel leaves the hero
 //   at 1 HP on the board (CombatEngine, CombatFinish);
 // - a won duel raises `duelStreak` and gives `settlement.duelEmbers` (10) pending embers and the streak reward, drawn
@@ -26,8 +26,8 @@ import Foundation
 enum ShadowDuelRules {
     /// De Duelkring (CATALOG §2).
     static let duelRing: ContentID = "tile.duel_ring"
-    /// The streak rewards (S-6): gear rarity for streak 1 and 2, a stone of this rarity from streak 3 on.
-    static let streakGear: [Int: Rarity] = [1: .uncommon, 2: .rare]
+    /// The streak rewards (S-6): gear rarity for streak 1 and 2 (index streak − 1), a stone of this rarity from streak 3 on.
+    static let streakGear: [Rarity] = [.uncommon, .rare]
     static let streakDieRarity: Rarity = .rare
 
     /// The Bloedpad tiles that can take a new shadow, ascending.
@@ -68,7 +68,8 @@ enum ShadowDuelRules {
     static func streakReward(_ streak: Int, _ run: inout RunState, database: ContentDatabase,
                              balance: BalanceConfig) throws -> PendingReward? {
         guard let order = database[run.stageID]?.stageData?.order else { throw EnemyFactory.Error.unknownStage(run.stageID) }
-        if let rarity = streakGear[streak] {
+        if streakGear.indices.contains(streak - 1) {
+            let rarity = streakGear[streak - 1]
             let gear = try GearFactory(database: database, balance: balance)
                 .make(floor: run.floor, stage: order, &run, rarity: rarity, stream: .rewards)
             return PendingReward(gear: gear)

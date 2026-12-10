@@ -167,8 +167,8 @@ final class ShadowDuelTests: XCTestCase {
         other.combat!.encounter = .normal
         XCTAssertEqual(violations(other), ["enemy: enemy.shadow_warden is not ready (stub)"])
         var wrong = m.run
-        wrong.combat!.enemy.id = "enemy.ash_wraith"
-        XCTAssertEqual(violations(wrong), ["a shadow fight against enemy.ash_wraith, not enemy.shadow_warden"])
+        wrong.combat!.enemy.id = "enemy.thief"
+        XCTAssertEqual(violations(wrong), ["enemy: enemy.thief is not ready (stub)"], "another stub needs the normal check")
         // Passing a shadow does nothing.
         let (normal, _, _) = try land(on: TileRules.quietRoad, base)
         XCTAssertEqual(normal.run.phase, .awaitingRoll)
@@ -213,7 +213,7 @@ final class ShadowDuelTests: XCTestCase {
         base.hero.potionCharges = base.hero.potionCapacity
         base.duelStreak = 2
         var (m, events, before) = try land(on: ShadowDuelRules.duelRing, base)
-        XCTAssertEqual(m.run.combat?.encounter, .champion)
+        XCTAssertEqual(m.run.combat?.encounter, .duel)
         let enemy = try XCTUnwrap(m.run.combat?.enemy.id)
         XCTAssertEqual(events.last, .combatStarted(enemy: enemy))
         XCTAssertTrue(try XCTUnwrap(db[enemy]).isReady, "the champion is a ready Stage enemy")

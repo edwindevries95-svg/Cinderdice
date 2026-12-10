@@ -95,11 +95,11 @@ public struct EnemyFactory: Sendable {
         var traits: [ContentID] = []
 
         switch encounter {
-        case .normal, .champion:
+        case .normal, .champion, .duel:
             guard let enemy, let def = database[enemy], def.isReady, let data = def.enemyData else {
                 throw Error.notAnEnemy(enemy ?? "")
             }
-            let mult = encounter == .champion ? balance.scaling.champion.statMult : 1
+            let mult = encounter != .normal ? balance.scaling.champion.statMult : 1
             id = def.id
             scaled = ScaledEnemyStats(
                 hp: Self.whole(Double(data.stats.hp) * mult * (try table.hpFactor(floor: floor, stage: stage))),
@@ -107,7 +107,7 @@ public struct EnemyFactory: Sendable {
                 def: try table.def(data.stats.def, floor: floor, stage: stage),
                 evasion: data.stats.evasion, speed: data.stats.speed, critRate: crit.0, critDmg: crit.1)
             dice = data.dice
-            if encounter == .champion, let last = dice.last {
+            if encounter != .normal, let last = dice.last {
                 dice += Array(repeating: last, count: balance.scaling.champion.extraDice)
             }
             traits = data.traits

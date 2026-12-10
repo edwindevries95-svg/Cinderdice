@@ -580,7 +580,7 @@ struct Turn {
         guard outcome == nil else { return true }
         // Step 5.8 (F5-121 S-5): a duel (Kampioen) stops at 1 HP. A hero brought to 0 keeps 1 HP and loses the duel,
         // unless the champion fell in the same damage; Laatste Wake is not asked (nothing to rescue).
-        if c.encounter == .champion, hp(.hero) == 0 {
+        if c.encounter == .duel, hp(.hero) == 0 {
             setHP(.hero, 1)
             if hp(.enemy) > 0 {
                 outcome = .defeat
@@ -640,7 +640,7 @@ struct Turn {
         try emit(.roundEnded(round: n))
         let threshold = Milli.from(balance.combat.decisionHPThreshold)
         // Step 5.8 (F5-121 S-5): no potions in a duel.
-        if c.encounter != .champion && run.hero.hp * Milli.scale < threshold * c.hero.stats.maxHP && run.hero.potionCharges > 0 {
+        if c.encounter != .duel && run.hero.hp * Milli.scale < threshold * c.hero.stats.maxHP && run.hero.potionCharges > 0 {
             let point = DecisionPoint(kind: .potion, options: ["drink", "skip"])
             c.cursor = .decision(.potion)
             c.pendingDecision = point

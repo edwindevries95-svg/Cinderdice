@@ -66,7 +66,7 @@ import Foundation
 // that raises the floor places a shadow on a free Bloedpad (stream `board`), after the refresh, which keeps the shadow
 // tiles. Landing on a shadow starts the Schaduwwacht fight in place of the tile; `finishCombat` of a won one removes the
 // shadow, adds the pending shard and rewards it like a normal fight with the shadow numbers. Landing on the Duelkring
-// starts a duel (encounter `champion`): no potions, it stops at 1 HP; a won duel raises `duelStreak` and offers the
+// starts a duel (encounter `duel`, champion scaling): no potions, it stops at 1 HP; a won duel raises `duelStreak` and offers the
 // streak reward, a lost one resets the streak.
 
 /// What the player (or a bot) can do on the board (TECH §5.1). Later Fase 5 steps add their actions.
@@ -536,7 +536,7 @@ public struct RunManager: Sendable {
         case ShadowDuelRules.duelRing:
             // Step 5.8 (F5-121 S-5): a Stage enemy as on a Bloedpad (stream `board`), fought as the Kampioen.
             let enemy = try TileRules.bloodPathEnemy(&run, database: database)
-            try EnemyFactory(database: database, balance: balance).start(&run, enemy: enemy, encounter: .champion)
+            try EnemyFactory(database: database, balance: balance).start(&run, enemy: enemy, encounter: .duel)
             events.append(.combatStarted(enemy: enemy))
         case MinigameRules.builderField:
             let built = try MinigameRules.buildBeacons(on: index, &run, database: database, balance: balance)
@@ -726,8 +726,8 @@ public struct RunManager: Sendable {
             }
             // F5-32, F5-37: only a won normal (and since 5.8 shadow) fight is rewarded through the generator.
             if outcome == .victory && (encounter == .normal || encounter == .shadow) { events += try reward(encounter, &run) }
-            // Step 5.8 (F5-121 S-6): the duel streak and its reward; a fled champion changes nothing.
-            if encounter == .champion {
+            // Step 5.8 (F5-121 S-6): the duel streak and its reward; a fled duel changes nothing.
+            if encounter == .duel {
                 switch outcome {
                 case .victory:
                     let won = ShadowDuelRules.winDuel(&run, balance: balance)

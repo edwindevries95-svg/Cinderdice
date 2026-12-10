@@ -25,7 +25,7 @@ struct ArenaView: View {
             let portrait = min(w * 0.25, h * 0.38)
             let weight = EnemyWeight.of(screen.enemy)
             let tint = BossTint.color(screen.enemy, phase: screen.phase)
-            let defeated = screen.outcome == .defeat && !screen.isPlaying && screen.encounter != .champion
+            let defeated = screen.outcome == .defeat && !screen.isPlaying && screen.encounter != .duel
             ZStack {
                 ArenaBackground(tint: tint)
                 ArenaEmbers(reduceMotion: reduceMotion)
@@ -109,7 +109,7 @@ struct ArenaView: View {
             EngravedTitle(text: session.contentName(screen.enemy), size: boss ? 26 : 22,
                           color: boss ? (tint ?? Theme.goldHighlight) : Theme.goldHighlight)
                 .shadow(color: (tint ?? Theme.emberHot).opacity(0.45), radius: 10)
-            if screen.encounter == .champion {
+            if screen.encounter == .duel {
                 Text(model.text(.combatDuel))
                     .font(.system(size: 12, weight: .semibold, design: .serif).smallCaps())
                     .foregroundStyle(Theme.obsidian)
@@ -270,7 +270,7 @@ struct ArenaView: View {
     private var footer: some View {
         VStack(spacing: 8) {
             if let outcome = screen.outcome, !screen.isPlaying {
-                let duel = screen.encounter == .champion
+                let duel = screen.encounter == .duel
                 let color = outcome == .victory ? Theme.goldHighlight : outcome == .defeat && !duel ? Theme.crimson : Theme.ashDim
                 VStack(spacing: 4) {
                     GoldRule().frame(width: 220).opacity(outcome == .victory ? 1 : 0.4)

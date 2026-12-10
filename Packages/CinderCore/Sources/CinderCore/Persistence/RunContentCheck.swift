@@ -39,11 +39,12 @@ extension RunState {
         for status in hero.statuses where !Vocabulary.coreStatuses.contains(status.status) { v.append("hero status '\(status.status)' unknown") }
 
         if let combat {
-            if let fixed = EnemyFactory.fixedEnemy(of: combat.encounter) {
+            let fixed = EnemyFactory.fixedEnemy(of: combat.encounter)
+            if let fixed, combat.encounter == .thief || combat.enemy.id == fixed {
                 // Step 5.6-6 (F5-96 D-2): the Thief fight is fought against the stub `enemy.thief` (built from
-                // `scaling.thief`, F5-92 T1), and only against it; step 5.8 (F5-121 S-1): the same for the shadow fight
-                // and the stub `enemy.shadow_warden` (built from `scaling.shadow`). Every other fight needs a ready
-                // enemy (F4-74).
+                // `scaling.thief`, F5-92 T1), and only against it; step 5.8 (F5-121 S-1): a shadow fight may be fought
+                // against the stub `enemy.shadow_warden` (built from `scaling.shadow`); any other enemy in a shadow
+                // fight, and every other fight, needs a ready enemy (F4-74).
                 if combat.enemy.id != fixed {
                     v.append("a \(combat.encounter.rawValue) fight against \(combat.enemy.id), not \(fixed)")
                 } else if database[combat.enemy.id]?.kind != .enemy {
