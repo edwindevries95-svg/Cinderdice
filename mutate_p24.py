@@ -41,6 +41,7 @@ muts=[
 ("R18_engravingPriceIgnoresEngravings", RS, "shop.engravingPrice(existingEngravings: die.engravings.reduce(0, +))", "shop.engravingPrice(existingEngravings: 0)", F),
 ("R19_twentyOneTotalIsCount", RS, "total: game.total,", "total: game.draws.count,", F),
 ("R20_sameTitleTwice", RS, "case .shop: return .panelShop", "case .shop: return .panelReward", F),
+("R21_noShapeBeforeBegin", RS, "BoardLayout.side(boardSize: size > 0 ? size : balance.structure.boardSize)", "BoardLayout.side(boardSize: size)", F),
 ("P01_soldDiePriced", SP, "dice[index].die != nil, !dice[index].sold else { return nil }", "dice[index].die != nil else { return nil }", F),
 ("P02_potionIgnoresPurchases", SP, "ShopPricing.price(base: factors.potionPrice, purchases: purchases, factors: factors)", "ShopPricing.price(base: factors.potionPrice, purchases: 0, factors: factors)", F),
 ("P03_gearPriceOffByOne", SP, "ShopPricing.price(base: gear[index].basePrice, purchases: purchases, factors: factors)", "ShopPricing.price(base: gear[index].basePrice + 1, purchases: purchases, factors: factors)", F),

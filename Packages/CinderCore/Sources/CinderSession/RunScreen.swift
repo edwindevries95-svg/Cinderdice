@@ -3,8 +3,8 @@ import CinderCore
 
 // The board screen (P2-4, F5-114): what the app shows for a run, read from the engine's state and its legal actions.
 // Pure reading: nothing here changes the run, draws or decides. Every button the screen offers carries one action of
-// `legalActions()`, and every legal action has exactly one button (UT-BRD-05). The movement preview uses the engine's own
-// `MovementResolver`, so it shows what `confirmMovement` will walk (UT-BRD-02). Prices come from the visit's read-only
+// `legalActions()`, and every legal action has exactly one button (UT-SCR-05). The movement preview uses the engine's own
+// `MovementResolver`, so it shows what `confirmMovement` will walk (UT-SCR-02). Prices come from the visit's read-only
 // prices (`PendingShop`, F5-114), never from a formula of the app.
 
 /// Where a tile of the square board lies in its grid (GAME_DESIGN §4.1): `side` cells per side, the corners shared.
@@ -151,8 +151,10 @@ public struct RunPanel: Equatable, Sendable {
 
 /// The whole board screen of one state.
 public struct RunScreen: Equatable, Sendable {
+    /// The tiles of the board; empty before `beginRun` draws the board.
     public let tiles: [BoardTile]
-    /// Cells per side of the grid (7 for 24 tiles).
+    /// Cells per side of the grid (7 for 24 tiles); from the balance's `structure.boardSize` while the board is not
+    /// drawn yet, so the screen has the shape of the board before `beginRun` (UT-SCR-07).
     public let side: Int
     public let hud: RunHUD
     public let panel: RunPanel
@@ -170,7 +172,7 @@ public struct RunScreen: Equatable, Sendable {
                              isShop: index == run.board.shopIndex, isLanding: index == preview?.landing,
                              isOnPath: path.contains(index))
         }
-        side = BoardLayout.side(boardSize: size)
+        side = BoardLayout.side(boardSize: size > 0 ? size : balance.structure.boardSize)
         hud = Self.hud(run, database: database, balance: balance)
         panel = Self.panel(run, legal: legal, preview: preview, database: database, balance: balance)
     }

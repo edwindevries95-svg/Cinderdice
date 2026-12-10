@@ -3,7 +3,7 @@ import XCTest
 @testable import CinderCore
 @testable import CinderSession
 
-/// The board screen (P2-4, F5-114): UT-BRD-01..06. The screen only reads the run; these tests hold it against the
+/// The board screen (P2-4, F5-114): UT-SCR-01..06. The screen only reads the run; these tests hold it against the
 /// engine itself: the layout of the square board, the movement preview against `confirmMovement`, the HUD against the
 /// run, the shop prices against the gold a purchase takes, the panel's buttons against `legalActions()`, and that
 /// reading the screen changes nothing.
@@ -25,9 +25,9 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
         }
     }
 
-    // UT-BRD-01: the 24 tiles lie on the ring of a 7 × 7 grid, each in its own cell; the corners are 0, 6, 12, 18 in the
+    // UT-SCR-01: the 24 tiles lie on the ring of a 7 × 7 grid, each in its own cell; the corners are 0, 6, 12, 18 in the
     // corners of the grid (de Poort bottom left); consecutive tiles (23 → 0 too) are neighbours.
-    func test_UT_BRD_01_theBoardIsASquareRing() throws {
+    func test_UT_SCR_01_theBoardIsASquareRing() throws {
         let size = 24
         XCTAssertEqual(BoardLayout.side(boardSize: size), 7)
         var cells = Set<[Int]>()
@@ -59,9 +59,9 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
         XCTAssertEqual(screen.side, 7)
     }
 
-    // UT-BRD-02: the preview shows what `confirmMovement` walks: the same landing tile and floor, every tile entered,
+    // UT-SCR-02: the preview shows what `confirmMovement` walks: the same landing tile and floor, every tile entered,
     // the dice that count for movement; only the landing tile is marked as such, the tiles before it as path.
-    func test_UT_BRD_02_thePreviewIsTheMoveTheEngineMakes() throws {
+    func test_UT_SCR_02_thePreviewIsTheMoveTheEngineMakes() throws {
         let w = try world()
         var previews = 0, floorsCompleted = 0
         try walk(w) { manager, legal in
@@ -103,8 +103,8 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
         XCTAssertGreaterThan(floorsCompleted, 0, "a preview over de Poort was checked")
     }
 
-    // UT-BRD-03: the HUD shows the run's own values; max HP is the hero's frozen stat of the engine.
-    func test_UT_BRD_03_theHUDShowsTheRun() throws {
+    // UT-SCR-03: the HUD shows the run's own values; max HP is the hero's frozen stat of the engine.
+    func test_UT_SCR_03_theHUDShowsTheRun() throws {
         let w = try world()
         var seen = 0
         try walk(w, seeds: 1...4) { manager, legal in
@@ -127,8 +127,8 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
         XCTAssertGreaterThan(seen, 100)
     }
 
-    // UT-BRD-04: every price the shop shows is the gold the purchase takes (F5-114); a sold or empty slot shows none.
-    func test_UT_BRD_04_shopPricesAreWhatAPurchaseCosts() throws {
+    // UT-SCR-04: every price the shop shows is the gold the purchase takes (F5-114); a sold or empty slot shows none.
+    func test_UT_SCR_04_shopPricesAreWhatAPurchaseCosts() throws {
         let w = try world()
         var checked: Set<String> = []
         try walk(w, seeds: 1...20, steps: 320) { manager, legal in
@@ -166,9 +166,9 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
         XCTAssertEqual(checked, ["die", "gear", "potion", "reroll", "engraving"], "every kind of price was checked")
     }
 
-    // UT-BRD-05: the panel offers exactly the legal actions, each once, and its kind follows the phase; every kind of
+    // UT-SCR-05: the panel offers exactly the legal actions, each once, and its kind follows the phase; every kind of
     // panel of a playable run is met.
-    func test_UT_BRD_05_everyButtonIsALegalAction() throws {
+    func test_UT_SCR_05_everyButtonIsALegalAction() throws {
         let w = try world()
         var kinds: Set<RunPanel.Kind> = []
         try walk(w, seeds: 1...20, steps: 320) { manager, legal in
@@ -205,10 +205,10 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
         XCTAssertTrue(blocked.allActions.isEmpty)
     }
 
-    // UT-BRD-06: reading the screen changes nothing: the session's run, its legal actions and the save stay as they were;
+    // UT-SCR-06: reading the screen changes nothing: the session's run, its legal actions and the save stay as they were;
     // the screen of a resumed session is the same screen.
     @MainActor
-    func test_UT_BRD_06_readingTheScreenChangesNothing() async throws {
+    func test_UT_SCR_06_readingTheScreenChangesNothing() async throws {
         let w = try world()
         let store = saves("brd06")
         let session = session(w, store)
@@ -229,5 +229,23 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
         let resumed = self.session(w, try copy(store, as: "brd06b"))
         XCTAssertTrue(resumed.resume())
         XCTAssertEqual(resumed.screen, screen)
+    }
+
+    // UT-SCR-07: before `beginRun` the board is not drawn yet (no tiles), but the screen already has the shape of the
+    // board, so the panel in its middle (with the button to begin) has room; after `beginRun` the shape is the same.
+    func test_UT_SCR_07_theScreenHasTheBoardsShapeBeforeTheRunBegins() throws {
+        let w = try world()
+        var manager = try reference(w, try factoryRun(w, seed: 7))
+        XCTAssertTrue(manager.run.board.tiles.isEmpty, "a new run has no board until beginRun")
+        let before = RunScreen(run: manager.run, legal: manager.legalActions(), database: w.db, balance: w.balance)
+        XCTAssertTrue(before.tiles.isEmpty)
+        XCTAssertEqual(before.side, 7)
+        XCTAssertEqual(before.panel.kind, .begin)
+        XCTAssertEqual(before.panel.allActions, [.beginRun])
+
+        _ = try manager.apply(.beginRun)
+        let after = RunScreen(run: manager.run, legal: manager.legalActions(), database: w.db, balance: w.balance)
+        XCTAssertEqual(after.side, before.side)
+        XCTAssertEqual(after.tiles.count, 24)
     }
 }

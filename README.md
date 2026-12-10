@@ -15,8 +15,8 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 |---|---|
 | **Platform** | macOS 14+ (Apple Silicon); de spelkern bouwt en test ook op Linux |
 | **Taal** | Swift 6 (strict concurrency); de app in SwiftUI (Xcode-project in `App/`) |
-| **Status** | Fase 1–4 gereed. **Fase 5** (bord en runstructuur): stap 5.1–5.7 gereed. **P2** (app-skelet, [docs/P2_PLAN.md](docs/P2_PLAN.md)): P2-1 t/m P2-3 afgerond; startscherm en kamp met eigen artwork (F5-112, F5-113); **P2-4** (bordscherm, HUD en fasepanelen, F5-114) gereed op Linux bij `d903030`, de Mac-build en UX-controle volgen. Daarna P2-5 (gevechtsscherm). Zie [§6](#6-projectstatus-en-roadmap) |
-| **Tests** | `Tools/ci_fast.sh`: **717/717 groen** op Linux bij `d903030` (678 CinderCore + 1 CinderExpansion + 38 CinderSession), geen compilerwaarschuwingen. Laatste volledige Mac-run: 711/711 bij `c0b2d66`, identieke contenthashes |
+| **Status** | Fase 1–4 gereed. **Fase 5** (bord en runstructuur): stap 5.1–5.7 gereed. **P2** (app-skelet, [docs/P2_PLAN.md](docs/P2_PLAN.md)): P2-1 t/m P2-3 afgerond; startscherm en kamp met eigen artwork (F5-112, F5-113); **P2-4** (bordscherm, HUD en fasepanelen, F5-114) gereed op Linux; de app draait op de Mac, de UX-controle volgt. Daarna P2-5 (gevechtsscherm). Zie [§6](#6-projectstatus-en-roadmap) |
+| **Tests** | `Tools/ci_fast.sh`: **718/718 groen** op Linux (678 CinderCore + 1 CinderExpansion + 39 CinderSession), geen compilerwaarschuwingen. Laatste volledige Mac-run: 711/711 bij `c0b2d66`, identieke contenthashes |
 | **Content** | 387 content-ID's in packs; `ready`: 94 in `core`, 132 in `expanded` en `lab`; de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
 
@@ -244,7 +244,7 @@ substap staat in [DEVELOPMENT_ROADMAP](DEVELOPMENT_ROADMAP.md), [docs/PHASE5_PLA
 | P2-2 | `CinderSession`: `GameSession`, `EventPlayer`, app-teksten NL en EN (F5-108) | 700 ✅ |
 | P2-3 | App-schil: Xcode-project, startscherm, kamp, nieuwe run en doorgaan, taalkeuze (F5-109) | 711 ✅ (`xcodebuild` en UX-07 op de Mac) |
 | — | Startscherm en kamp met de eigen artwork van de eigenaar (F5-112, F5-113) | 711 ✅ (Linux; Mac-build geslaagd) |
-| **P2-4** | **Bordscherm in code getekend, HUD-balk, panelen per fase, winkelprijzen (F5-114)** | **717 ✅ Linux** (Mac volgt) |
+| **P2-4** | **Bordscherm in code getekend, HUD-balk, panelen per fase, winkelprijzen (F5-114)** | **718 ✅ Linux** (Mac-build geslaagd; UX volgt) |
 | P2-5 | Gevechtsscherm met de `EventPlayer` | ⬜ |
 | P2-6a/b | Engine: `GameAction.moveDie`; daarna de Slagrij-editor | ⬜ |
 | P2-7 | `xcodebuild` in de CI (alleen macOS), eindrapport | ⬜ |
@@ -389,7 +389,7 @@ Packages/CinderCore
 ├─ Sources/CinderExpansion     EXPANSION- en lab-modules, via extensiepunten van CinderCore
 ├─ Sources/CinderSession       GameSession, EventPlayer, SessionSetup, UIText, RunScreen (+ loc/ui/{en,nl}.json)
 ├─ Sources/CinderTool          `cinder-tool` (validatie, seeds, fixtures, golden, gevechtssimulatie)
-└─ Tests/                      CinderCoreTests (678), CinderExpansionTests (1), CinderSessionTests (38), fixtures
+└─ Tests/                      CinderCoreTests (678), CinderExpansionTests (1), CinderSessionTests (39), fixtures
 
 App
 ├─ Cinderdice.xcodeproj        macOS-app (Swift 6, macOS 14+), gesynchroniseerde map: nieuwe bestanden horen er vanzelf bij
@@ -469,7 +469,7 @@ Dit is de standaard-CI (F5-27). Vanuit de root van de repository draait het in o
 6. contentvalidatie per profiel (`core`, `expanded`, `lab`), met de contenthash.
 
 Logs komen in een unieke werkmap (`mktemp`); `CINDER_WRITE_GOLDEN` mag niet gezet zijn. Bij succes eindigt het met
-`tests: 717 geslaagd, 0 gefaald`, `inventaris: 717 verwacht = 717 uitgevoerd en geslaagd` en `CI groen.`.
+`tests: 718 geslaagd, 0 gefaald`, `inventaris: 718 verwacht = 718 uitgevoerd en geslaagd` en `CI groen.`.
 
 De oude referentie-CI `Tools/ci.sh` (debug, één test tegelijk, ~12 minuten) en het vergelijkingsscript
 `Tools/ci_compare.sh` zijn uitgefaseerd en verwijderd (DECISION_LOG F5-28); `Tools/ci_fast.sh` is de enige CI.
@@ -556,11 +556,11 @@ ernaar, en `check_doc_refs.py` controleert dat er geen ongedefinieerde ID's zijn
 | **INT** integratie | INT-01..04 (keten per profiel), INT-05 (combinatiematrix, 420 gevechten) | systemen werken samen, ook in combinaties |
 | **EX** exploits | EX-01, 02, 05, 06, 07, 09, 10 (één per OP-scenario) | geen build breekt een plafond of budget |
 | **SV** savegame | schema v1/v2, migraties, corrupte bestanden, inhoudelijke laadcontrole, crashes bij elke schrijfstap, afsluiting, referentiefixture met velddekking, bevroren fixtures (SV-06) en schemavingerafdruk (SV-25) | oude saves blijven laden, niets gaat stil verloren of dubbel |
-| **Run en sessie** | INT-SHOP-01..05, INT-EVT-04/05, UT-SES, de bordscherm-tests in `RunScreenTests` | hele runs met winkels en events; de app ziet precies de legale acties en de echte prijzen |
+| **Run en sessie** | INT-SHOP-01..05, INT-EVT-04/05, UT-SES, UT-SCR (bordscherm) | hele runs met winkels en events; de app ziet precies de legale acties en de echte prijzen |
 | **Mutatietests** | `mutate_p22.py`, `mutate_p23.py`, `mutate_p24.py` | elke bewust ingebouwde fout wordt door een test gevangen en byte-identiek teruggedraaid |
 | **SIM / PLAY / UX / PF** | simulator (SIM-02, SIM-04), UX-controles op de Mac (UX-07), speeltests en performance | deels; de rest volgt in latere fasen |
 
-Huidige stand (2026-12-10): **717 tests groen** op Linux bij `d903030` (678 CinderCore + 1 CinderExpansion + 38 CinderSession),
+Huidige stand (2026-12-10): **718 tests groen** op Linux (678 CinderCore + 1 CinderExpansion + 39 CinderSession),
 0 validatiefouten. Contenthashes: core `bfa9be89624b8f62…`, expanded `eba6df3b4c986ebe…`, lab `7b8c20814dd35ac7…`.
 De laatste volledige Mac-run was 711/711 bij `c0b2d66`, met identieke contenthashes; de Mac-controle van P2-4 volgt.
 

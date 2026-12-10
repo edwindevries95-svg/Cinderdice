@@ -15,10 +15,23 @@ struct BoardView: View {
     var body: some View {
         GeometryReader { proxy in
             let size = min(proxy.size.width, proxy.size.height)
-            let cell = size / CGFloat(max(screen.side, 1))
+            let side = max(screen.side, 3)
+            let cell = size / CGFloat(side)
+            let middle = max(cell * CGFloat(side - 2) - 28, 0)
             ZStack(alignment: .topLeading) {
-                BoardSurface(side: screen.side)
+                BoardSurface(side: side)
                     .frame(width: size, height: size)
+
+                if screen.tiles.isEmpty {
+                    // Before `beginRun` the board is not drawn yet: empty slabs mark where the tiles will lie.
+                    ForEach(0..<(side - 1) * 4, id: \.self) { index in
+                        if let place = BoardLayout.cell(of: index, boardSize: (side - 1) * 4) {
+                            EmptyTileView()
+                                .frame(width: cell - 6, height: cell - 6)
+                                .position(x: (CGFloat(place.column) + 0.5) * cell, y: (CGFloat(place.row) + 0.5) * cell)
+                        }
+                    }
+                }
 
                 ForEach(screen.tiles) { tile in
                     TileView(tile: tile, name: session.contentName(tile.content))
@@ -27,7 +40,7 @@ struct BoardView: View {
                 }
 
                 RunPanelView(model: model, session: session, panel: screen.panel)
-                    .frame(width: cell * CGFloat(screen.side - 2) - 28, height: cell * CGFloat(screen.side - 2) - 28)
+                    .frame(width: middle, height: middle)
                     .position(x: size / 2, y: size / 2)
             }
             .frame(width: size, height: size)
@@ -141,6 +154,18 @@ nonisolated struct BoardSurfaceRenderer {
     private static func noise(_ value: Double) -> Double {
         let x = sin(value * 12.9898 + 78.233) * 43758.5453
         return x - x.rounded(.down)
+    }
+}
+
+/// The place of a tile before the board is drawn: a dim, empty slab in the track.
+private struct EmptyTileView: View {
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        shape.fill(Color(white: 0.11).opacity(0.8))
+            .overlay {
+                shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
+            }
+            .accessibilityHidden(true)
     }
 }
 
