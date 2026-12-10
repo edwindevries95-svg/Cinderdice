@@ -8,6 +8,7 @@ import CinderSession
 struct RunView: View {
     let model: AppModel
     let session: GameSession
+    @State private var showSettings = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -53,8 +54,29 @@ struct RunView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             Spacer(minLength: 0)
-            Button(model.text(.runBackToStart)) { model.screen = .start }
+            HStack {
+                Button(model.text(.runBackToStart)) { model.screen = .start }
+                Spacer()
+                Button(model.text(.settings)) { showSettings = true }
+                    .popover(isPresented: $showSettings, arrowEdge: .top) { settings }
+            }
         }
+    }
+
+    /// Settings (F5-110): for now only the language of the game; the start screen stays English.
+    private var settings: some View {
+        @Bindable var model = model
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(model.text(.settings))
+                .font(.headline)
+            Picker(model.text(.language), selection: $model.languageChoice) {
+                Text(model.text(.languageNL)).tag(Language.nl)
+                Text(model.text(.languageEN)).tag(Language.en)
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 300)
+        }
+        .padding(20)
     }
 
     private var log: some View {

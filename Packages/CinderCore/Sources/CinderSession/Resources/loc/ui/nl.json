@@ -30,6 +30,7 @@
   "ui.run.speed": "Snelheid",
   "ui.run.speed.instant": "Direct",
   "ui.run.status": "Verdieping {floor} · {hp} HP · {gold} goud",
+  "ui.settings": "Instellingen",
   "ui.start.continue": "Doorgaan",
   "ui.start.newRun": "Nieuwe run",
   "ui.start.noRun": "Er is nog geen run.",

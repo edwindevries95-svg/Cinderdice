@@ -1,48 +1,37 @@
 import SwiftUI
 
-/// A dark-fantasy die for the start screen (2026-12-10): a hollow six-sided cage of antique gold in isometric view.
-/// Every visible face is a gold frame with a scale pattern; in its window curved struts hold a medallion with an
-/// engraved number (1, 2, 3). Through the windows you see the back edges and a glowing ember core that pulses. Sparks
-/// rise around it. Drawn with `Canvas`, no image files; with Reduce Motion it stands still.
-struct EmberDie: View {
-    /// The height of the cube; the view is larger to leave room for the glow and the sparks.
-    var size: CGFloat = 120
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
-            let time = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            Canvas { context, canvasSize in
-                EmberDieRenderer(time: time, edge: size / 2).draw(in: &context, size: canvasSize)
-            }
-        }
-        .frame(width: size * 1.5, height: size * 1.5)
-        .accessibilityHidden(true)
-    }
-}
-
+/// The die of the start screen (2026-12-10, F5-110): a hollow six-sided cage of antique gold in isometric view. Every
+/// visible face is a gold frame with a scale pattern; in its window curved struts hold a medallion with an engraved
+/// number (1, 2, 3). Through the windows you see the back edges and a glowing ember core that pulses. Sparks rise
+/// around it. Drawn by `KnightScene`, which also lets the knight strike it.
+///
 /// Pure drawing code, independent of the main actor (the renderer of `Canvas` may run anywhere). A face is drawn in
 /// its own coordinates, 0...100 on both axes, mapped onto the face by an affine transform.
-nonisolated private struct EmberDieRenderer {
+nonisolated struct EmberDieRenderer {
     let time: Double
     /// Half the height of the cube, i.e. the length of one edge in the drawing.
     let edge: CGFloat
+    /// Where the middle of the cube is drawn; `nil` is the middle of the canvas.
+    var center: CGPoint? = nil
+    /// Extra glow, e.g. just after a strike (0 = none).
+    var boost: Double = 0
 
     private static let cos30: CGFloat = 0.8660254
     private static let frameInset: CGFloat = 17     // width of the gold frame of a face
     private static let medallion: CGFloat = 19      // radius of the medallion in the middle of a face
 
     func draw(in context: inout GraphicsContext, size: CGSize) {
-        let pulse = 0.7 + 0.3 * sin(time * 2 * .pi / 3.2)            // glow strength, 0.4 ... 1.0
-        let bob = CGFloat(sin(time * 2 * .pi / 4.5)) * 3              // gentle float
-        let center = CGPoint(x: size.width / 2, y: size.height / 2 + bob)
+        let pulse = min(1, 0.7 + 0.3 * sin(time * 2 * .pi / 3.2) + boost)   // glow strength, 0.4 ... 1.0
+        let bob = CGFloat(sin(time * 2 * .pi / 4.5)) * 3                     // gentle float
+        let base = self.center ?? CGPoint(x: size.width / 2, y: size.height / 2)
+        let center = CGPoint(x: base.x, y: base.y + bob)
 
         let e = edge, w = edge * Self.cos30
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: center.x + x, y: center.y + y) }
         let top = p(0, -e), upperLeft = p(-w, -e / 2), upperRight = p(w, -e / 2), middle = p(0, 0)
         let lowerLeft = p(-w, e / 2), lowerRight = p(w, e / 2), bottom = p(0, e)
 
-        drawSparks(in: context, size: size, from: bottom.y)
+        drawSparks(in: context, around: center.x, from: bottom.y)
 
         var silhouette = Path()
         silhouette.addLines([top, upperRight, lowerRight, bottom, lowerLeft, upperLeft])
@@ -64,7 +53,7 @@ nonisolated private struct EmberDieRenderer {
             context.stroke(bar, with: .linearGradient(back, startPoint: middle, endPoint: end),
                            style: StrokeStyle(lineWidth: e * 0.11, lineCap: .butt))
         }
-        let coreRadius = e * (0.36 + 0.04 * CGFloat(pulse))
+        let coreRadius = e * (0.36 + 0.04 * CGFloat(pulse) + 0.08 * CGFloat(min(boost, 1)))
         context.fill(Path(ellipseIn: CGRect(x: middle.x - coreRadius * 2, y: middle.y - coreRadius * 2,
                                             width: coreRadius * 4, height: coreRadius * 4)),
                      with: .radialGradient(Gradient(colors: [Theme.emberHot.opacity(0.55 * pulse), .clear]),
@@ -156,13 +145,13 @@ nonisolated private struct EmberDieRenderer {
     }
 
     /// Sparks that rise from below the die and fade out.
-    private func drawSparks(in context: GraphicsContext, size: CGSize, from startY: CGFloat) {
+    private func drawSparks(in context: GraphicsContext, around middleX: CGFloat, from startY: CGFloat) {
         for index in 0..<16 {
             let seed = Self.noise(Double(index))
             let period = 3.5 + 3 * Self.noise(Double(index) + 0.5)
             let phase = (time / period + seed).truncatingRemainder(dividingBy: 1)
             let drift = CGFloat(Self.noise(Double(index) + 0.25) - 0.5) * edge * 2.6
-            let x = size.width / 2 + drift + CGFloat(sin(time * 0.9 + Double(index))) * 6
+            let x = middleX + drift + CGFloat(sin(time * 0.9 + Double(index))) * 6
             let y = (startY + edge * 0.2) * (1 - CGFloat(phase))
             let alpha = sin(phase * .pi) * 0.85
             let radius = 0.9 + 1.4 * CGFloat(Self.noise(Double(index) + 0.75))

@@ -23,12 +23,12 @@ struct RootView: View {
         Group {
             switch model.stage {
             case .loading:
-                ProgressView(model.text(.loading))
+                ProgressView(model.text(.loading, in: AppModel.startLanguage))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(EmberBackground())
                     .environment(\.colorScheme, .dark)
             case .failed(let reason):
-                Text(model.text(UILine(.loadingFailed, ["reason": reason])))
+                Text(model.text(UILine(.loadingFailed, ["reason": reason]), in: AppModel.startLanguage))
                     .foregroundStyle(Theme.warning)
                     .padding(40)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

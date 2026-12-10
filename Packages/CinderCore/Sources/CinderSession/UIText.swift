@@ -32,6 +32,7 @@ public enum UIKey: String, CaseIterable, Sendable {
     case runSkip = "ui.run.skip"
     case runRetrySave = "ui.run.retrySave"
     case runBackToStart = "ui.run.backToStart"
+    case settings = "ui.settings"
     // Problems (SessionProblem)
     case problemNoRun = "ui.problem.noRun"
     case problemIllegalAction = "ui.problem.illegalAction"

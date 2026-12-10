@@ -86,9 +86,16 @@ final class AppModel {
 
     // MARK: Texts
 
-    func text(_ key: UIKey) -> String { text(UILine(key)) }
+    /// The start screen is always in English (F5-110); the chosen language applies from the run screen on.
+    static let startLanguage: Language = .en
 
-    func text(_ line: UILine) -> String { ui?.text(line, language) ?? line.key.rawValue }
+    func text(_ key: UIKey, in language: Language? = nil) -> String { text(UILine(key), in: language) }
 
-    func message(_ problem: SessionProblem) -> String { text(UIMessages.line(for: problem)) }
+    func text(_ line: UILine, in language: Language? = nil) -> String {
+        ui?.text(line, language ?? self.language) ?? line.key.rawValue
+    }
+
+    func message(_ problem: SessionProblem, in language: Language? = nil) -> String {
+        text(UIMessages.line(for: problem), in: language)
+    }
 }

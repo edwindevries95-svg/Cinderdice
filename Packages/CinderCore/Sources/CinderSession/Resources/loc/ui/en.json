@@ -30,6 +30,7 @@
   "ui.run.speed": "Speed",
   "ui.run.speed.instant": "Instant",
   "ui.run.status": "Floor {floor} · {hp} HP · {gold} gold",
+  "ui.settings": "Settings",
   "ui.start.continue": "Continue",
   "ui.start.newRun": "New run",
   "ui.start.noRun": "There is no run yet.",

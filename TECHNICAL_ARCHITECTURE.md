@@ -36,7 +36,7 @@ Cinderdice/
 ├─ App/                                    # macOS SwiftUI-app (presentatie, §10); alleen schermen, geen regels (F5-109 T-2)
 │  ├─ Cinderdice.xcodeproj                 # project.xcproj (JSON, Xcode 27); bundle-ID nl.cinderdice.app, macOS 14, Swift 6, App Sandbox zonder netwerk
 │  └─ Cinderdice/                          # gesynchroniseerde map (T-3)
-│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift · Theme.swift · EmberDie.swift (P2-3; RunView tijdelijk tot P2-4)
+│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift · Theme.swift · EmberDie.swift · KnightScene.swift (P2-3; RunView tijdelijk tot P2-4)
 │     ├─ Screens/ · Components/ · Rendering/ (SpriteKit-deeltjes) · Audio/ · Theme/
 │     └─ Assets, fonts, audio; de app-teksten staan in CinderSession (F5-108 S-1)
 ├─ Packages/CinderCore/
@@ -955,8 +955,9 @@ ander pad muteert `ProfileState` tijdens een run.
   het run-ID van een nieuwe run uit `SystemRandomNumberGenerator` (T2). Een beschadigde save gaat volgens SV-03 naar
   `corrupt/`; de sessie meldt `loadFailed` en daarna is er geen run meer, dus een nieuwe run vraagt dan geen
   bevestiging. De app-schil: `AppModel` laadt de content buiten de main actor, maakt daarna de sessie en kiest het
-  scherm (start of run); `StartView` (donkere stijl met gloed, `Theme.swift`, en een getekende gouden dobbelsteen, `EmberDie.swift`; F5-110) heeft Doorgaan, Nieuwe run (met bevestiging bij een bestaande run, S-3) en de
-  taalkeuze; `RunView` (tijdelijk, tot het bord en de HUD van P2-4) toont de legale acties als knoppen, het log via de
+  scherm (start of run); `StartView` (donkere stijl met gloed, `Theme.swift`, een getekende gouden dobbelsteen met een ridder die erop slaat, `EmberDie.swift` en `KnightScene.swift`; F5-110) is
+  altijd Engels en heeft Doorgaan en Nieuwe run (met bevestiging bij een bestaande run, S-3); de taalkeuze staat onder
+  Settings op het run-scherm; `RunView` (tijdelijk, tot het bord en de HUD van P2-4) toont de legale acties als knoppen, het log via de
   `EventPlayer` (snelheid, overslaan; `EventPlayerDriver` met `ContinuousClock` zolang het scherm zichtbaar is) en
   "opnieuw opslaan" na `SaveFailed` (S-4). Schermteksten via `UIKey`/`UITexts` (`loc/ui`), meldingen via `UIMessages`.
 - **P2 (app-skelet):** plan in [docs/P2_PLAN.md](docs/P2_PLAN.md). Functionele schermen zonder art; een run stopt
