@@ -45,6 +45,8 @@ muts=[
 ("G02_marksNotKept", GS, "        stepMarks.append(mark)\n", "", F),
 ("G03_tooManyMarks", GS, "    private static let keptMarks = 16", "    private static let keptMarks = 1000", F),
 ("E01_enqueuedCountOff", EP, "    public var enqueuedCount: Int { nextSequence }", "    public var enqueuedCount: Int { nextSequence - 1 }", F),
+("C20_strikeForgottenAtStep", CS, "            strike = Self.lastStrike(in: played.filter { $0.sequence < mark.firstSequence })\n", "", F),
+("C21_oldFightStrikeInStep", CS, "                if case .run(.combatStarted) = item.event { strike = nil; continue }", "                if case .run(.combatStarted) = item.event { continue }", F),
 # F5-116: event options and the move that confirms itself (UT-SCR-09, UT-SCR-10)
 ("S01_optionAlwaysTakeable", RS, "PanelEventOption(index: index, key: option.key, action: take(.resolveEvent(.option(index))))", "PanelEventOption(index: index, key: option.key, action: .resolveEvent(.option(index)))", FR),
 ("S02_noOptions", RS, "            if case .options = event.node, let data = database[event.event]?.eventData {", "            if false, let data = database[event.event]?.eventData {", FR),

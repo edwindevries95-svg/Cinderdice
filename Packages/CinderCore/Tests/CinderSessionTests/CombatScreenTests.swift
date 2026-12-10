@@ -3,7 +3,7 @@ import XCTest
 @testable import CinderCore
 @testable import CinderSession
 
-/// The combat screen (P2-5, F5-115): UT-CBT-01..07. The arena only reads the run and the EventPlayer; these tests play
+/// The combat screen (P2-5, F5-115): UT-CBT-01..08. The arena only reads the run and the EventPlayer; these tests play
 /// whole runs with fights at speed 1× and look at the screen at every moment of the playback.
 final class CombatScreenTests: SessionTestCase, @unchecked Sendable {
 
@@ -353,5 +353,44 @@ final class CombatScreenTests: SessionTestCase, @unchecked Sendable {
         XCTAssertGreaterThan(rolls, 20, "rolls were checked halfway")
         XCTAssertGreaterThan(freshFights, 0, "a new fight did not show the strike of an old one")
         print("UT-CBT-07 replays \(replays) ticks \(ticks) potions \(potions) ends \(ends) rolls \(rolls) fresh \(freshFights)")
+    }
+
+    // UT-CBT-08: the last strike stays shown while a step plays: at every moment the arena's last strike is the strike
+    // that plays, otherwise the last played strike of the current fight (after its start), never one of an older fight
+    // and never none while this fight has had a strike; so "Why?" stays available between the strikes. A step that
+    // starts a new fight shows no strike of the old one.
+    @MainActor
+    func test_UT_CBT_08_theLastStrikeStaysBetweenSteps() async throws {
+        var checked = 0, between = 0, fresh = 0
+        try play(seeds: [1, 2]) { session, m, mark, atStart in
+            guard let screen = m.screen else { return }
+            let log = session.player.log
+            let start = log.last { if case .run(.combatStarted) = $0.event { return true } else { return false } }
+            let fight = log.filter { $0.sequence > (start?.sequence ?? -1) }
+            let played = fight.last { CombatScreen.strikeTrace($0.event) != nil }
+            if let current = m.current, let trace = CombatScreen.strikeTrace(current.event) {
+                XCTAssertEqual(screen.lastStrike?.sequence, current.sequence)
+                XCTAssertEqual(screen.lastStrike?.trace, trace)
+            } else {
+                XCTAssertEqual(screen.lastStrike?.sequence, played?.sequence)
+                XCTAssertEqual(screen.lastStrike?.progress ?? 1, 1)
+                if screen.isPlaying, let mark, let played, played.sequence < mark.firstSequence { between += 1 }
+            }
+            checked += 1
+            // A step that starts a new fight and plays on in it (synthetic: today the start ends its step) shows no
+            // strike of the old fight.
+            if fresh < 20, let mark, let run = session.run, run.combat != nil, let old = played, let last = log.last {
+                let started = EventPlayer.Item(sequence: last.sequence + 1, event: .run(.combatStarted(enemy: screen.enemy)))
+                let next = EventPlayer.Item(sequence: last.sequence + 2, event: .combat(.roundStarted(round: 1)))
+                let newFight = try XCTUnwrap(CombatScreen(run: run, legal: session.legalActions, marks: [mark],
+                                                          played: log + [started], current: nil, currentProgress: 0,
+                                                          pending: [next]))
+                XCTAssertNil(newFight.lastStrike, "the strike \(old.sequence) belongs to the old fight")
+                fresh += 1
+            }
+        }
+        XCTAssertGreaterThan(checked, 500)
+        XCTAssertEqual(fresh, 20, "new fights within a step were checked")
+        XCTAssertGreaterThan(between, 50, "moments of a step before its own strike kept the earlier strike")
     }
 }

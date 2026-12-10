@@ -96,8 +96,11 @@ public struct CombatScreen: Equatable, Sendable {
             foeHP = mark.enemyHP ?? foeMax
             shownRound = mark.round
             ended = nil
+            // The last strike of this fight before the step stays shown until the step plays its own.
+            strike = Self.lastStrike(in: played.filter { $0.sequence < mark.firstSequence })
             var rolledHero = false, rolledFoe = false
             for item in played where item.sequence >= mark.firstSequence {
+                if case .run(.combatStarted) = item.event { strike = nil; continue }
                 // A move that passes De Poort heals the hero before the fight it lands on (the heal is capped, TileRules).
                 if case .run(.gatePassed(_, _, let healed)) = item.event { heroHP += healed; continue }
                 guard case .combat(let event) = item.event else { continue }
@@ -128,11 +131,7 @@ public struct CombatScreen: Equatable, Sendable {
             if !rolledFoe, waiting.contains(where: { Self.rolls(.enemy, $0.event) }) { foeDice = []; foeRite = nil }
         } else if !playing {
             // Everything has played: the last strike of this fight (after its start), if the log still holds it.
-            let start = played.lastIndex { if case .run(.combatStarted) = $0.event { return true } else { return false } }
-            let fight = start.map { played[$0...] } ?? played[...]
-            if let last = fight.last(where: { Self.strikeTrace($0.event) != nil }), let trace = Self.strikeTrace(last.event) {
-                strike = CombatStrikeView(sequence: last.sequence, trace: trace, progress: 1)
-            }
+            strike = Self.lastStrike(in: played)
         }
 
         var rolling: CombatRolling?
@@ -169,6 +168,14 @@ public struct CombatScreen: Equatable, Sendable {
     static func values(_ saved: SavedRoll?) -> [Int] {
         guard let saved else { return [] }
         return saved.roll.dice.isEmpty ? [saved.roll.fist ?? 0] : saved.roll.dice.map(\.final)
+    }
+
+    /// The last strike of the fight that `items` end in (after its last start), as played.
+    static func lastStrike(in items: [EventPlayer.Item]) -> CombatStrikeView? {
+        let start = items.lastIndex { if case .run(.combatStarted) = $0.event { return true } else { return false } }
+        let fight = start.map { items[$0...] } ?? items[...]
+        guard let last = fight.last(where: { strikeTrace($0.event) != nil }), let trace = strikeTrace(last.event) else { return nil }
+        return CombatStrikeView(sequence: last.sequence, trace: trace, progress: 1)
     }
 
     static func isCombat(_ event: PlayedEvent) -> Bool {
