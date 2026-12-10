@@ -32,15 +32,15 @@ final class SessionSetupTests: SessionTestCase, @unchecked Sendable {
         XCTAssertEqual(try Data(contentsOf: dir.appendingPathComponent("Cinderdice")), Data("not a folder".utf8))
     }
 
-    // MARK: Language (T-5, T-6)
+    // MARK: Language (T-5, T-6 as changed on 2026-12-10)
 
-    func test_UT_SES_07_theSystemLanguageIsDutchOnlyForADutchSystem() {
-        for preferred in [["nl"], ["nl-NL"], ["nl_BE", "en"], ["NL-nl"], ["nl-NL", "en-US"]] {
-            XCTAssertEqual(SessionSetup.systemLanguage(preferred: preferred), .nl, "\(preferred)")
-        }
-        for preferred in [[], ["en"], ["en-US", "nl-NL"], ["de-DE"], ["fr"], ["nld"], ["nn-NO"]] {
-            XCTAssertEqual(SessionSetup.systemLanguage(preferred: preferred), .en, "\(preferred)")
-        }
+    func test_UT_SES_07_withoutAChoiceTheLanguageIsEnglish() throws {
+        XCTAssertEqual(SessionSetup.defaultLanguage, .en)
+        let suite = "cinderdice-test-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertNil(defaults.string(forKey: SessionSetup.languageKey))
+        XCTAssertEqual(SessionSetup.language(defaults: defaults), .en, "nothing chosen: English, whatever the system")
     }
 
     func test_UT_SES_07_theChosenLanguageIsRememberedAndAnUnknownOneIgnored() throws {
@@ -48,16 +48,15 @@ final class SessionSetupTests: SessionTestCase, @unchecked Sendable {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
 
-        XCTAssertEqual(SessionSetup.language(defaults: defaults, preferred: ["nl-NL"]), .nl, "nothing chosen: the system's")
-        XCTAssertEqual(SessionSetup.language(defaults: defaults, preferred: ["en-GB"]), .en)
+        SessionSetup.store(.nl, in: defaults)
+        XCTAssertEqual(defaults.string(forKey: SessionSetup.languageKey), "nl")
+        XCTAssertEqual(SessionSetup.language(defaults: defaults), .nl, "the choice wins")
         SessionSetup.store(.en, in: defaults)
         XCTAssertEqual(defaults.string(forKey: SessionSetup.languageKey), "en")
-        XCTAssertEqual(SessionSetup.language(defaults: defaults, preferred: ["nl-NL"]), .en, "the choice wins")
+        XCTAssertEqual(SessionSetup.language(defaults: defaults), .en)
         SessionSetup.store(.nl, in: defaults)
-        XCTAssertEqual(SessionSetup.language(defaults: defaults, preferred: ["en-GB"]), .nl)
         defaults.set("de", forKey: SessionSetup.languageKey)
-        XCTAssertEqual(SessionSetup.language(defaults: defaults, preferred: ["en-GB"]), .en, "unknown: the system's")
-        XCTAssertEqual(SessionSetup.language(defaults: defaults, preferred: ["nl"]), .nl)
+        XCTAssertEqual(SessionSetup.language(defaults: defaults), .en, "unknown: English")
     }
 
     // MARK: New run

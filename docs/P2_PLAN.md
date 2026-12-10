@@ -145,7 +145,7 @@ voren mag als de gebruiker dat wil.
   (S-2); nieuwe run alleen met bevestiging, nooit over een nieuwer schema (S-3); na `SaveFailed` geen acties tot
   `retrySave()` slaagt (S-4 A); profiel `core`, `stage.gravefields` (S-5); geen automatische acties (S-6).
 - **P2-3 (besloten, F5-109):** bundle-ID `nl.cinderdice.app` (T-1); project en bronnen in `App/` (T-2) met
-  gesynchroniseerde mappen (T-3); macOS 14 (T-4); taalkeuze in `UserDefaults` (T-5), standaard de systeemtaal (T-6);
+  gesynchroniseerde mappen (T-3); macOS 14 (T-4); taalkeuze in `UserDefaults` (T-5), standaard Engels (F5-110, vervangt T-6 "systeemtaal");
   `appVersion` 0.2.0 (T-7); App Sandbox zonder netwerk, Sign to Run Locally (T-8); `mutlogs/` en `*_mac.log` in
   `.gitignore` (T-9).
 - **P2-6a:** welke verplaatsingen legaal zijn: rij ↔ reserve ↔ Padslots, capaciteit (Tweeling telt 2 slots), alleen

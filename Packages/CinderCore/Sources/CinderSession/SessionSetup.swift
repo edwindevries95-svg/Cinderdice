@@ -52,20 +52,15 @@ public enum SessionSetup {
 
     // MARK: Language
 
-    /// The language of the system (T-6): Dutch when the first preferred language is Dutch (`nl`, `nl-NL`, `nl_BE` …),
-    /// otherwise English.
-    public static func systemLanguage(preferred: [String] = Locale.preferredLanguages) -> Language {
-        guard let first = preferred.first else { return .en }
-        let code = first.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first.map(String.init)
-        return code == "nl" ? .nl : .en
-    }
+    /// The language without a choice of the player (T-6, changed 2026-12-10): English, whatever the system language.
+    public static let defaultLanguage: Language = .en
 
-    /// The language the player chose earlier (T-5), or the system language when there is none or it is unknown.
-    public static func language(defaults: UserDefaults, preferred: [String] = Locale.preferredLanguages) -> Language {
+    /// The language the player chose earlier (T-5), or `defaultLanguage` when there is none or it is unknown.
+    public static func language(defaults: UserDefaults) -> Language {
         if let stored = defaults.string(forKey: languageKey), let language = Language(rawValue: stored) {
             return language
         }
-        return systemLanguage(preferred: preferred)
+        return defaultLanguage
     }
 
     /// Remembers the player's language choice (T-5).

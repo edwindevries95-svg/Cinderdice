@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.65
+# CINDERDICE — Technische Architectuur v1.66
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -36,7 +36,7 @@ Cinderdice/
 ├─ App/                                    # macOS SwiftUI-app (presentatie, §10); alleen schermen, geen regels (F5-109 T-2)
 │  ├─ Cinderdice.xcodeproj                 # project.xcproj (JSON, Xcode 27); bundle-ID nl.cinderdice.app, macOS 14, Swift 6, App Sandbox zonder netwerk
 │  └─ Cinderdice/                          # gesynchroniseerde map (T-3)
-│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift (P2-3; RunView tijdelijk tot P2-4)
+│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift · Theme.swift (P2-3; RunView tijdelijk tot P2-4)
 │     ├─ Screens/ · Components/ · Rendering/ (SpriteKit-deeltjes) · Audio/ · Theme/
 │     └─ Assets, fonts, audio; de app-teksten staan in CinderSession (F5-108 S-1)
 ├─ Packages/CinderCore/
@@ -61,7 +61,7 @@ Cinderdice/
 │  │  ├─ Foundation/    JSONValue (canonieke JSON), SHA256
 │  │  └─ Extension/     RunExtension-protocol, ExtensionRegistry, ExtensionStateBlob
 │  ├─ Sources/CinderSession/                # sessielogica van de app (P2, F5-107): Foundation + Observation, geen SwiftUI
-│  │  ├─ SessionSetup.swift                 # opslagmap, taal (UserDefaults, systeemtaal), sessie, seed van een nieuwe run (P2-3)
+│  │  ├─ SessionSetup.swift                 # opslagmap, taal (UserDefaults, standaard Engels), sessie, seed van een nieuwe run (P2-3)
 │  │  ├─ GameSession.swift                  # @MainActor @Observable: acties → engine, events → EventPlayer, autosave
 │  │  ├─ EventPlayer.swift                  # event-queue, snelheid 1×/2×/4×/direct, overslaan; tijd van buiten (driver met Clock)
 │  │  ├─ EventTiming.swift                  # vaste duur per eventsoort (F5-108 S-2)
@@ -951,12 +951,11 @@ ander pad muteert `ProfileState` tijdens een run.
   (S-2: worp en slag 600 ms, beweging, landen en beloning 400 ms, ronde-begin en -einde en effect 250 ms,
   `suppressed` 0 ms); 2× en 4× delen de duur, direct speelt alles meteen.
 - **P2-3 (F5-109):** `SessionSetup` geeft de app de opslagmap (`Application Support/Cinderdice`; in de sandbox in de
-  container van de app), de taal (de keuze van de speler in `UserDefaults`, anders NL bij een Nederlandse systeemtaal
-  en anders EN), de content en een sessie die de opgeslagen run hervat zonder zelf een run te starten, en de seed en
+  container van de app), de taal (de keuze van de speler in `UserDefaults`, anders Engels; F5-110 vervangt T-6), de content en een sessie die de opgeslagen run hervat zonder zelf een run te starten, en de seed en
   het run-ID van een nieuwe run uit `SystemRandomNumberGenerator` (T2). Een beschadigde save gaat volgens SV-03 naar
   `corrupt/`; de sessie meldt `loadFailed` en daarna is er geen run meer, dus een nieuwe run vraagt dan geen
   bevestiging. De app-schil: `AppModel` laadt de content buiten de main actor, maakt daarna de sessie en kiest het
-  scherm (start of run); `StartView` heeft Doorgaan, Nieuwe run (met bevestiging bij een bestaande run, S-3) en de
+  scherm (start of run); `StartView` (donkere stijl met gloed, `Theme.swift`, F5-110) heeft Doorgaan, Nieuwe run (met bevestiging bij een bestaande run, S-3) en de
   taalkeuze; `RunView` (tijdelijk, tot het bord en de HUD van P2-4) toont de legale acties als knoppen, het log via de
   `EventPlayer` (snelheid, overslaan; `EventPlayerDriver` met `ContinuousClock` zolang het scherm zichtbaar is) en
   "opnieuw opslaan" na `SaveFailed` (S-4). Schermteksten via `UIKey`/`UITexts` (`loc/ui`), meldingen via `UIMessages`.
@@ -1040,6 +1039,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.66 | F5-110: standaardtaal Engels, `Theme.swift` en de stijl van het startscherm (§2, §10) |
 | v1.65 | P2-3 deel 2 (F5-109): §2 app-bronnen, `UIText.swift` en `loc/ui`; §10 app-schil; §13 projectbestand |
 | v1.64 | P2-3 (F5-109): §2 `App/` met project en gesynchroniseerde map, `SessionSetup`; §10 opslagmap, taal en nieuwe run; §13 bundle-ID en versie |
 | v1.63 | P2-2 (F5-108): §2 bestanden van CinderSession, §10 tekstbron van de app (S-1 B), gedrag van GameSession en EventPlayer, §13 CI zonder scriptwijziging |

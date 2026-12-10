@@ -24,10 +24,15 @@ struct RootView: View {
             switch model.stage {
             case .loading:
                 ProgressView(model.text(.loading))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(EmberBackground())
+                    .environment(\.colorScheme, .dark)
             case .failed(let reason):
                 Text(model.text(UILine(.loadingFailed, ["reason": reason])))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Theme.warning)
                     .padding(40)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(EmberBackground())
             case .ready(let session):
                 switch model.screen {
                 case .start: StartView(model: model, session: session)
