@@ -70,6 +70,10 @@ struct SceneBackdrop: View {
                 .offset(y: 160)
                 .blur(radius: 20)
                 .allowsHitTesting(false)
+            // A violet glow round the card, as of the light under the dome (F5-122).
+            shape.fill(Theme.violet.opacity(0.001))
+                .shadow(color: Theme.violet.opacity(0.45), radius: 22)
+                .allowsHitTesting(false)
             ArtSlot(scene.assetName, contentMode: .fill) {
                 Canvas { context, size in
                     SceneBackdropRenderer(scene: scene).draw(in: &context, size: size)
@@ -80,14 +84,48 @@ struct SceneBackdrop: View {
             shape.strokeBorder(LinearGradient(colors: [Theme.goldHighlight.opacity(0.9), Theme.gold.opacity(0.6), Theme.goldDeep],
                                               startPoint: .top, endPoint: .bottom), lineWidth: 1.4)
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Theme.brass.opacity(0.4), lineWidth: 0.8)
+                .strokeBorder(Theme.violet.opacity(0.45), lineWidth: 0.8)
                 .padding(5)
+            // Gold filigree in the corners (F5-122).
+            CardCorners()
+                .allowsHitTesting(false)
             // The band in the colour of the tile.
             Capsule().fill(accent).frame(height: 3).padding(.horizontal, 26)
                 .shadow(color: accent.opacity(0.9), radius: 5)
                 .frame(maxHeight: .infinity, alignment: .top)
                 .offset(y: 1)
         }
+    }
+}
+
+/// Gold filigree in the four corners of a card (F5-122): a double L with a curl and a small diamond at the bend.
+private struct CardCorners: View {
+    var body: some View {
+        Canvas { context, size in
+            let inset: CGFloat = 9, arm: CGFloat = 26
+            let corners: [(CGPoint, CGFloat, CGFloat)] = [
+                (CGPoint(x: inset, y: inset), 1, 1), (CGPoint(x: size.width - inset, y: inset), -1, 1),
+                (CGPoint(x: inset, y: size.height - inset), 1, -1), (CGPoint(x: size.width - inset, y: size.height - inset), -1, -1),
+            ]
+            for (c, dx, dy) in corners {
+                var path = Path()
+                path.move(to: CGPoint(x: c.x + dx * arm, y: c.y))
+                path.addLine(to: c)
+                path.addLine(to: CGPoint(x: c.x, y: c.y + dy * arm))
+                // A curl inside the bend.
+                path.move(to: CGPoint(x: c.x + dx * arm * 0.6, y: c.y + dy * 5))
+                path.addQuadCurve(to: CGPoint(x: c.x + dx * 5, y: c.y + dy * arm * 0.6),
+                                  control: CGPoint(x: c.x + dx * 5, y: c.y + dy * 5))
+                context.stroke(path, with: .color(Theme.gold.opacity(0.8)), lineWidth: 1.2)
+                var diamond = Path()
+                let d: CGFloat = 3.5
+                diamond.addLines([CGPoint(x: c.x, y: c.y - d), CGPoint(x: c.x + d, y: c.y), CGPoint(x: c.x, y: c.y + d),
+                                  CGPoint(x: c.x - d, y: c.y)])
+                diamond.closeSubpath()
+                context.fill(diamond, with: .color(Theme.goldHighlight))
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

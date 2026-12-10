@@ -48,7 +48,12 @@ struct RunPanelView: View {
         VStack(alignment: .leading, spacing: compact ? 8 : 12) {
             if let preview = panel.preview { previewSection(preview) }
             if let info = panel.twentyOne { twentyOneSection(info) }
-            if !panel.offers.isEmpty { offersSection(columns: compact && panel.offers.count > 2 ? 2 : 1) }
+            if !compact && (2...3).contains(panel.offers.count) {
+                // Two or three offers stand as upright cards side by side (F5-122); compact, they fall back to rows.
+                offerCards
+            } else if !panel.offers.isEmpty {
+                offersSection(columns: compact && panel.offers.count > 2 ? 2 : 1)
+            }
             if !panel.eventOptions.isEmpty { eventOptionsSection }
             if !panel.dice.isEmpty { diceSection }
         }
@@ -216,6 +221,48 @@ struct RunPanelView: View {
                 }
             }
         }
+    }
+
+    /// The offers as upright cards (F5-122, after the user's concept image): the item in a medallion at the top, its
+    /// name and what it does, and at the foot its price and its button. Same texts and actions as the rows.
+    private var offerCards: some View {
+        HStack(alignment: .top, spacing: 12) {
+            ForEach(panel.offers) { offer in
+                let tint = offerTint(offer.item)
+                OfferCardFrame(tint: tint, sold: offer.sold) {
+                    VStack(spacing: 8) {
+                        offerIcon(offer.item, tint: tint)
+                            .scaleEffect(1.35)
+                            .frame(height: 50)
+                            .opacity(offer.sold ? 0.4 : 1)
+                        Text(name(of: offer.item))
+                            .font(.system(size: 14, weight: .semibold, design: .serif))
+                            .foregroundStyle(offer.sold ? Ink.ink.opacity(0.4) : tint)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let detail = detail(of: offer.item) {
+                            Text(detail)
+                                .font(.system(size: 11))
+                                .foregroundStyle(Ink.ink.opacity(0.78))
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 4)
+                        if offer.sold {
+                            Text(model.text(.panelSold))
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(Ink.ink.opacity(0.5))
+                        } else if let price = offer.price {
+                            priceTag(price, affordable: offer.action != nil)
+                        }
+                        if let action = offer.action {
+                            actionButton(action, prominent: true)
+                        }
+                    }
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// One offer in the scene's own form: a tag hanging from the Smous's awning or the Night Market's string, a candle
@@ -450,6 +497,39 @@ enum Ink {
 /// A button on the card: gold with dark text when prominent, otherwise obsidian with a gold edge. `engraved` (an
 /// event's options on Onheil's or Voorteken's tablet) draws a prominent button as a line cut into stone, lit in that
 /// colour.
+/// An upright offer card (F5-122): obsidian with a light of the item's colour from the top, a rim in that colour and a
+/// thin brass inner line; it lifts a little and glows violet under the pointer.
+private struct OfferCardFrame<Content: View>: View {
+    let tint: Color
+    let sold: Bool
+    @ViewBuilder var content: Content
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        content
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 200, maxHeight: .infinity)
+            .background {
+                shape.fill(LinearGradient(colors: [Theme.anthracite, Theme.obsidian], startPoint: .top, endPoint: .bottom))
+                    .overlay { shape.fill(RadialGradient(colors: [tint.opacity(sold ? 0.04 : 0.18), .clear], center: .top,
+                                                         startRadius: 0, endRadius: 140)) }
+            }
+            .overlay { shape.strokeBorder(tint.opacity(sold ? 0.2 : (hovering ? 0.95 : 0.6)), lineWidth: 1.2) }
+            .overlay {
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .strokeBorder(Theme.brass.opacity(0.3), lineWidth: 0.7)
+                    .padding(4)
+            }
+            .shadow(color: Theme.violet.opacity(hovering && !sold ? 0.7 : 0), radius: 12)
+            .shadow(color: .black.opacity(0.6), radius: 6, y: 4)
+            .offset(y: hovering && !sold && !reduceMotion ? -4 : 0)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: hovering)
+            .onHover { hovering = $0 }
+    }
+}
+
 struct CardButtonStyle: ButtonStyle {
     var prominent = false
     var engraved: Color? = nil
@@ -495,6 +575,7 @@ struct CardButtonStyle: ButtonStyle {
                                                                        lineWidth: 1)
                 }
                 .shadow(color: .black.opacity(isEnabled ? 0.45 : 0), radius: 3, y: 2)
+                .shadow(color: Theme.violet.opacity(isEnabled && hovering ? 0.65 : 0), radius: 8)
                 .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.4)
                 .scaleEffect(configuration.isPressed ? 0.98 : 1)
                 .contentShape(shape)
