@@ -460,8 +460,32 @@ extension GameSession {
 
     /// The description of a content record in the session's language; nil when it has none.
     public func contentDescription(_ id: ContentID) -> String? {
-        guard let key = database[id]?.description else { return nil }
-        return database.text(key, language)
+        guard let record = database[id], let key = record.description, let text = database.text(key, language) else { return nil }
+        return Self.fillValues(text, values: record.balance, language: language)
+    }
+
+    /// Fills the `{key}` placeholders of a description with the record's own numbers (its `balance` block), so the
+    /// player reads "+8% ATK." instead of "+{atkPct} ATK." (F5-122). Keys ending in `Pct` and the fractions
+    /// `lifesteal`, `critRate` and `counter` show as a percentage; other numbers as they are, with the language's decimal
+    /// mark. A placeholder without a number stays as it is. Presentation only.
+    nonisolated static func fillValues(_ text: String, values: [String: JSONValue], language: Language) -> String {
+        guard text.contains("{") else { return text }
+        var result = text
+        for (key, value) in values {
+            guard let number = value.doubleValue, result.contains("{\(key)}") else { continue }
+            let percent = key.hasSuffix("Pct") || ["lifesteal", "critRate", "counter"].contains(key)
+            result = result.replacingOccurrences(of: "{\(key)}", with: formatted(percent ? number * 100 : number,
+                                                                                  language: language) + (percent ? "%" : ""))
+        }
+        return result
+    }
+
+    /// A number without trailing zeros (at most two decimals), with a decimal comma in Dutch.
+    nonisolated static func formatted(_ number: Double, language: Language) -> String {
+        let rounded = (number * 100).rounded() / 100
+        var text = rounded == rounded.rounded() ? String(Int(rounded)) : String(rounded)
+        if text.contains("."), text.hasSuffix("0") { text.removeLast() }
+        return language == .nl ? text.replacingOccurrences(of: ".", with: ",") : text
     }
 
     /// The label of each option of an event, from the record's description ("A: … · B: …", F5-92 T2), in catalog
