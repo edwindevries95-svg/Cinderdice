@@ -170,3 +170,147 @@ struct EquipmentBar: View {
     private static let plateLight = Theme.stone
     private static let plateDark = Theme.obsidian
 }
+
+/// How an offered gear piece compares with the piece the hero wears in the same slot (F5-122, user 2026-12-10): the
+/// hero's stats are computed by the engine's own `EquipmentView` twice, as they are and with the offered piece in its
+/// slot, on a copy of the run that is only read. Every hero stat is better when higher; the verdict weighs each change
+/// relative to the stat's current value. View only, no rules: nothing is bought or swapped here.
+struct GearComparison: Equatable {
+    struct Change: Equatable, Identifiable {
+        let stat: HeroStat
+        let deltaMilli: Int
+        var id: HeroStat { stat }
+    }
+
+    enum Verdict { case better, worse, equal }
+
+    /// The stats that change, in the order of `HeroStat`.
+    let changes: [Change]
+    let verdict: Verdict
+
+    init?(offer gear: GearInstance, run: RunState?, database: ContentDatabase, balance: BalanceConfig) {
+        guard let run, let slot = database[gear.defID]?.gearBaseData?.slot else { return nil }
+        var trial = run
+        trial.hero.gear[slot.rawValue] = gear
+        func values(_ run: RunState) -> [HeroStat: Int] {
+            let combat = StatModifierStack(database: database, balance: balance).hero(run).combatStats
+            return Dictionary(uniqueKeysWithValues: HeroStat.allCases.map { ($0, $0.milli(in: combat)) })
+        }
+        let now = values(run), then = values(trial)
+        let found: [Change] = HeroStat.allCases.compactMap { stat in
+            let delta = (then[stat] ?? 0) - (now[stat] ?? 0)
+            return delta == 0 ? nil : Change(stat: stat, deltaMilli: delta)
+        }
+        changes = found
+        let score = found.reduce(0.0) { sum, change in
+            let current = Double(abs(now[change.stat] ?? 0))
+            // A stat at zero counts against one whole unit of its kind (1 point, 1 %, ×1).
+            let unit: Double = change.stat.unit == .percent ? 10 : 1000
+            return sum + Double(change.deltaMilli) / max(current, unit)
+        }
+        verdict = abs(score) < 0.0005 ? .equal : (score > 0 ? .better : .worse)
+    }
+}
+
+/// The comparison as a badge: a green arrow up for better, a red arrow down for worse, and each stat that changes with
+/// its own small arrow.
+struct GearComparisonBadge: View {
+    let model: AppModel
+    let comparison: GearComparison
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 4) {
+                Image(systemName: symbol(comparison.verdict))
+                    .font(.system(size: 12, weight: .heavy))
+                Text(model.text(label(comparison.verdict)))
+                    .font(.system(size: 12, weight: .semibold))
+            }
+            .foregroundStyle(color(comparison.verdict))
+            if !comparison.changes.isEmpty {
+                FlowLine(spacing: 8) {
+                    ForEach(comparison.changes) { change in
+                        HStack(spacing: 2) {
+                            Image(systemName: change.deltaMilli > 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")
+                                .font(.system(size: 7))
+                            Text("\(model.text(change.stat.label)) \(change.stat.format(change.deltaMilli, signed: true))")
+                                .font(.system(size: 11).monospacedDigit())
+                                .lineLimit(1)
+                                .fixedSize()
+                        }
+                        .foregroundStyle(change.deltaMilli > 0 ? Theme.heal : Theme.warning)
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func symbol(_ verdict: GearComparison.Verdict) -> String {
+        switch verdict {
+        case .better: return "arrow.up.circle.fill"
+        case .worse: return "arrow.down.circle.fill"
+        case .equal: return "equal.circle.fill"
+        }
+    }
+
+    private func label(_ verdict: GearComparison.Verdict) -> UIKey {
+        switch verdict {
+        case .better: return .panelGearBetter
+        case .worse: return .panelGearWorse
+        case .equal: return .panelGearEqual
+        }
+    }
+
+    private func color(_ verdict: GearComparison.Verdict) -> Color {
+        switch verdict {
+        case .better: return Theme.heal
+        case .worse: return Theme.warning
+        case .equal: return Theme.ashDim
+        }
+    }
+}
+
+/// A line of small views that wraps onto the next line when it runs out of width.
+struct FlowLine: Layout {
+    var spacing: CGFloat = 6
+    var lineSpacing: CGFloat = 2
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
+        let width = rows.map(\.width).max() ?? 0
+        let height = rows.map(\.height).reduce(0, +) + lineSpacing * CGFloat(max(rows.count - 1, 0))
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(width: bounds.width, subviews: subviews) {
+            var x = bounds.minX
+            for index in row.items {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2), proposal: .unspecified)
+                x += size.width + spacing
+            }
+            y += row.height + lineSpacing
+        }
+    }
+
+    private struct Row { var items: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
+
+    private func arrange(width: CGFloat, subviews: Subviews) -> [Row] {
+        var rows: [Row] = [Row()]
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let extra = rows[rows.count - 1].items.isEmpty ? size.width : size.width + spacing
+            if !rows[rows.count - 1].items.isEmpty && rows[rows.count - 1].width + extra > width {
+                rows.append(Row())
+            }
+            let added = rows[rows.count - 1].items.isEmpty ? size.width : size.width + spacing
+            rows[rows.count - 1].items.append(index)
+            rows[rows.count - 1].width += added
+            rows[rows.count - 1].height = max(rows[rows.count - 1].height, size.height)
+        }
+        return rows.filter { !$0.items.isEmpty }
+    }
+}

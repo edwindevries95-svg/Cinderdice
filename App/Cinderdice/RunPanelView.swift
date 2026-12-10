@@ -211,16 +211,20 @@ struct RunPanelView: View {
         }
     }
 
+    /// The offers as rows; compact, side by side in as many columns as fit at 260 pt each, so a row is never squeezed
+    /// so narrow that its text breaks word by word (F5-122, user 2026-12-10).
     private func offersSection(columns: Int) -> some View {
-        let rows = stride(from: 0, to: panel.offers.count, by: columns).map { Array(panel.offers[$0..<min($0 + columns, panel.offers.count)]) }
-        return VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                HStack(alignment: .top, spacing: 8) {
-                    ForEach(row) { offer in offerRow(offer) }
-                    if row.count < columns { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
-                }
-            }
+        let grid = columns > 1 ? [GridItem(.adaptive(minimum: 260), spacing: 8, alignment: .top)]
+                               : [GridItem(.flexible(), alignment: .top)]
+        return LazyVGrid(columns: grid, alignment: .leading, spacing: 8) {
+            ForEach(panel.offers) { offer in offerRow(offer) }
         }
+    }
+
+    /// How an offered gear piece compares with what the hero wears in its slot; nil for anything else.
+    private func comparison(of item: PanelOffer.Item) -> GearComparison? {
+        guard case .gear(let gear) = item else { return nil }
+        return GearComparison(offer: gear, run: session.run, database: session.database, balance: session.balance)
     }
 
     /// The offers as upright cards (F5-122, after the user's concept image): the item in a medallion at the top, its
@@ -247,6 +251,9 @@ struct RunPanelView: View {
                                 .multilineTextAlignment(.center)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
+                        if !offer.sold, let comparison = comparison(of: offer.item) {
+                            GearComparisonBadge(model: model, comparison: comparison)
+                        }
                         Spacer(minLength: 4)
                         if offer.sold {
                             Text(model.text(.panelSold))
@@ -270,32 +277,42 @@ struct RunPanelView: View {
     private func offerRow(_ offer: PanelOffer) -> some View {
         let tint = offerTint(offer.item)
         let hangs = scene == .shop || scene == .nightMarket
-        return HStack(alignment: .center, spacing: 10) {
+        // The name and what it does get the row's whole width; the price and the button stand on a line of their own
+        // beneath them, so the text never breaks word by word beside a wide button (F5-122, user 2026-12-10).
+        return HStack(alignment: .top, spacing: 10) {
             offerIcon(offer.item, tint: tint)
                 .opacity(offer.sold ? 0.4 : 1)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(name(of: offer.item))
                     .font(.system(size: 14, weight: .semibold, design: .serif))
                     .foregroundStyle(offer.sold ? Ink.ink.opacity(0.4) : tint)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let detail = detail(of: offer.item) {
                     Text(detail)
                         .font(.system(size: 11))
                         .foregroundStyle(Ink.ink.opacity(0.78))
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if !offer.sold, let comparison = comparison(of: offer.item) {
+                    GearComparisonBadge(model: model, comparison: comparison)
+                }
+                HStack(spacing: 8) {
+                    if offer.sold {
+                        Text(model.text(.panelSold))
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Ink.ink.opacity(0.5))
+                    } else if let price = offer.price {
+                        priceTag(price, affordable: offer.action != nil)
+                    }
+                    Spacer(minLength: 0)
+                    if let action = offer.action {
+                        actionButton(action, prominent: true)
+                            .fixedSize()
+                    }
+                }
+                .padding(.top, 2)
             }
-            Spacer(minLength: 8)
-            if offer.sold {
-                Text(model.text(.panelSold))
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Ink.ink.opacity(0.5))
-            } else if let price = offer.price {
-                priceTag(price, affordable: offer.action != nil)
-            }
-            if let action = offer.action {
-                actionButton(action, prominent: true)
-                    .fixedSize()
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -482,6 +499,9 @@ struct RunPanelView: View {
         case .die(let id): return session.contentDescription(id)
         case .gear(let gear):
             let lines = gear.lines.map { line in
+                if let stat = HeroStat(rawValue: line.stat) {
+                    return "\(model.text(stat.label)) \(stat.format(line.amountMilli, signed: true))"
+                }
                 let amount = Double(line.amountMilli) / 1000
                 return "\(line.stat) \(amount >= 0 ? "+" : "")\(amount.formatted(.number.precision(.fractionLength(0...2))))"
             }
