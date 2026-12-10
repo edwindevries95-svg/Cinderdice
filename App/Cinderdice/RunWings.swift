@@ -10,6 +10,8 @@ enum RunWings {
     static let width: CGFloat = 224
     /// The narrowest table area (without the side panel) that still gets the wings; narrower the board keeps the room.
     static let minTableWidth: CGFloat = 1000
+    /// The narrowest table area that still gets the hero wing, with the stats and the gear (always on screen).
+    static let minTableWidthHero: CGFloat = 760
 }
 
 // MARK: - The hero
@@ -19,7 +21,7 @@ struct HeroWing: View {
     let session: GameSession
     let hud: RunHUD
     let run: RunState?
-    /// The hero's equipment during a fight and its reward (F5-118); shown under the hero (F5-122, user 2026-12-10).
+    /// The hero's equipment and stats, shown under the hero at all times (F5-122, user 2026-12-10: "always on screen").
     let equipment: EquipmentView?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

@@ -29,18 +29,23 @@ struct RunView: View {
             // The table's room without the side panel or its rail; the wings only stand beside a wide table (F5-122).
             let tableWidth = proxy.size.width - (wide ? (open ? Self.sidePanelWidth : 36) : 0)
             let wings = tableWidth >= RunWings.minTableWidth
+            // The hero wing (stats and gear, always on screen; F5-122) stands from a narrower table than the goals.
+            let heroWing = tableWidth >= RunWings.minTableWidthHero
             VStack(spacing: 0) {
                 HUDBar(model: model, hud: screen?.hud, sidePanelAvailable: true, sidePanelOpen: $sidePanelOpen)
                     .zIndex(1)
                 HStack(spacing: 0) {
-                    if wings, let screen {
-                        HeroWing(model: model, session: session, hud: screen.hud, run: session.run, equipment: screen.equipment)
+                    if heroWing, let screen {
+                        HeroWing(model: model, session: session, hud: screen.hud, run: session.run,
+                                 equipment: screen.equipment ?? session.run.map {
+                                     EquipmentView(run: $0, database: session.database, balance: session.balance)
+                                 })
                             .padding(.leading, 12)
                             .transition(.move(edge: .leading).combined(with: .opacity))
                     }
                     Group {
                         if let screen {
-                            TableView(model: model, session: session, screen: screen, pointed: $pointed, equipmentInWing: wings)
+                            TableView(model: model, session: session, screen: screen, pointed: $pointed, equipmentInWing: heroWing)
                         } else {
                             Text(model.text(.startNoRun))
                                 .foregroundStyle(Theme.ash)
