@@ -3,7 +3,8 @@
 Status: **plan v1.0, goedgekeurd** · 2026-12-10 (P2-1; ook bevestigd: de Slagrij-editor is een scherm binnen `awaitingRoll`,
 zonder eigen fase `rowEditor`). Besluiten: DECISION_LOG §3.3 (F5-107, A1–A4; F5-108, S-1..S-6 voor P2-2).
 **Voortgang:** P2-1 gereed (`4b29754`); P2-2 (`CinderSession`) afgerond bij `b5d92b9`: 700/700 op Linux en macOS, mutaties 27/27 gevangen. P2-3: besluiten T-1..T-9 (F5-109); `SessionSetup` met tests en
-mutaties gereed op Linux; daarna de stappenlijst voor Xcode en de app-bronnen.
+mutaties gereed (`e6d1b48`); het Xcode-project aangemaakt door de gebruiker (`fb0d8f1`, BUILD SUCCEEDED op de Mac);
+deel 2 (projectbestand, `UIText`, app-bronnen): 711/711 op Linux, mutaties 25/25; de Mac-build en UX-07 volgen.
 Basis: DEVELOPMENT_ROADMAP (Fase 5, rij P2), TECHNICAL_ARCHITECTURE §2, §5.1, §10, §13, GAME_DESIGN §15,
 TEST_STRATEGY §4 en §9, en de code van Fase 2–5 (`Packages/CinderCore`, `main` = `6d960d3`).
 
@@ -82,9 +83,9 @@ savegamecompatibiliteit, RNG-onafhankelijkheid en de bestaande fixtures leidend.
 ```
 Cinderdice/
 ├─ App/                                 # alles van de app (F5-109 T-2)
-│  ├─ Cinderdice.xcodeproj              # aangemaakt door de gebruiker (A1), P2-3; bundle-ID nl.cinderdice.app
+│  ├─ Cinderdice.xcodeproj              # aangemaakt door de gebruiker (A1, `fb0d8f1`); project.xcproj (JSON); bundle-ID nl.cinderdice.app
 │  └─ Cinderdice/                       # gesynchroniseerde map (T-3): alleen SwiftUI-schermen
-│     ├─ CinderdiceApp.swift
+│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift (P2-3)
 │     ├─ Screens/ (Start, Board, Combat, Choice, Reward, Shop, Event, Minigame, RowEditor)
 │     └─ Assets.xcassets               # de app-teksten staan in CinderSession (F5-108 S-1 B)
 └─ Packages/CinderCore/
@@ -94,7 +95,8 @@ Cinderdice/
    │  ├─ EventPlayer.swift              # wachtrij, snelheid, overslaan, tijd van buiten (EventPlayerDriver)
    │  ├─ EventTiming.swift              # vaste duur per eventsoort (S-2)
    │  ├─ SessionText.swift              # TextKey, SessionLine (S-1)
-   │  └─ Resources/loc/nl.json, en.json # app-teksten NL + EN
+   │  ├─ UIText.swift                   # UIKey (schermteksten), UIMessages (P2-3)
+   │  └─ Resources/loc/nl.json, en.json, ui/nl.json, ui/en.json # app-teksten NL + EN
    └─ Tests/CinderSessionTests/         # draait in Tools/ci_fast.sh op Linux en macOS
 ```
 
@@ -160,8 +162,10 @@ voren mag als de gebruiker dat wil.
   RNG-verschuiving, een crash bij elke schrijfstap, geen schemawijziging.
 - **UX-02, UX-04, UX-05 (deels), UX-07 (P2-3..P2-7):** op de Mac, met een handmatige checklist; UX-01 (XCUITest)
   volgt in P3.
+- **UT-SES-07, 08 (P2-3):** `SessionSetupTests` en `UITextTests` (TEST_STRATEGY).
 - **Mutatietests:** voor P2-2 en P2-6a, met een script dat de gebruiker op de Mac draait (zoals `mutate_57b.py`);
-  P2-2: `mutate_p22.py` (27 mutaties op CinderSession).
+  P2-2: `mutate_p22.py` (27 mutaties op CinderSession); P2-3: `mutate_p23.py` (25 mutaties op `SessionSetup` en
+  `UIText`).
 
 ## 7. Risico's
 

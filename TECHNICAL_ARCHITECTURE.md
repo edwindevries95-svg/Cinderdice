@@ -1,4 +1,4 @@
-# CINDERDICE — Technische Architectuur v1.64
+# CINDERDICE — Technische Architectuur v1.65
 
 Versie **1.7** · 2026-12-03 · Status: **definitieve architectuur; Fase 2 (fundamenten) en Fase 3 (dobbelsteensystemen) geïmplementeerd** —
 zie [docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md) en [docs/PHASE3_PLAN.md](docs/PHASE3_PLAN.md) voor wat gebouwd en getest is.
@@ -34,9 +34,9 @@ dependencies.
 ```
 Cinderdice/
 ├─ App/                                    # macOS SwiftUI-app (presentatie, §10); alleen schermen, geen regels (F5-109 T-2)
-│  ├─ Cinderdice.xcodeproj                 # bundle-ID nl.cinderdice.app, macOS 14, App Sandbox zonder netwerk
+│  ├─ Cinderdice.xcodeproj                 # project.xcproj (JSON, Xcode 27); bundle-ID nl.cinderdice.app, macOS 14, Swift 6, App Sandbox zonder netwerk
 │  └─ Cinderdice/                          # gesynchroniseerde map (T-3)
-│     ├─ CinderdiceApp.swift · AppModel.swift
+│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift (P2-3; RunView tijdelijk tot P2-4)
 │     ├─ Screens/ · Components/ · Rendering/ (SpriteKit-deeltjes) · Audio/ · Theme/
 │     └─ Assets, fonts, audio; de app-teksten staan in CinderSession (F5-108 S-1)
 ├─ Packages/CinderCore/
@@ -66,7 +66,8 @@ Cinderdice/
 │  │  ├─ EventPlayer.swift                  # event-queue, snelheid 1×/2×/4×/direct, overslaan; tijd van buiten (driver met Clock)
 │  │  ├─ EventTiming.swift                  # vaste duur per eventsoort (F5-108 S-2)
 │  │  ├─ SessionText.swift                  # TextKey per actie en event, SessionLine met argumenten (F5-108 S-1)
-│  │  └─ Resources/loc/nl.json · en.json    # app-teksten NL + EN; los van de content-loc
+│  │  ├─ UIText.swift                       # UIKey (schermteksten ui.*), UITexts, UIMessages per SessionProblem (P2-3)
+│  │  └─ Resources/loc/nl.json · en.json · ui/nl.json · ui/en.json   # app-teksten NL + EN; los van de content-loc
 │  ├─ Sources/CinderExpansion/              # EXPANSION + Lab (afhankelijk van CinderCore)
 │  │  ├─ PathDice/ (X1) · Ember/ (X2) · WayRites/ (X3) · Omen/ (X4) · Elements/ (X5)
 │  │  ├─ Resonance/ (X7) · Challenges/ (X8: Asniveaus, elites, modifiers) · LongTerm/ (X9: prestaties,
@@ -954,7 +955,11 @@ ander pad muteert `ProfileState` tijdens een run.
   en anders EN), de content en een sessie die de opgeslagen run hervat zonder zelf een run te starten, en de seed en
   het run-ID van een nieuwe run uit `SystemRandomNumberGenerator` (T2). Een beschadigde save gaat volgens SV-03 naar
   `corrupt/`; de sessie meldt `loadFailed` en daarna is er geen run meer, dus een nieuwe run vraagt dan geen
-  bevestiging.
+  bevestiging. De app-schil: `AppModel` laadt de content buiten de main actor, maakt daarna de sessie en kiest het
+  scherm (start of run); `StartView` heeft Doorgaan, Nieuwe run (met bevestiging bij een bestaande run, S-3) en de
+  taalkeuze; `RunView` (tijdelijk, tot het bord en de HUD van P2-4) toont de legale acties als knoppen, het log via de
+  `EventPlayer` (snelheid, overslaan; `EventPlayerDriver` met `ContinuousClock` zolang het scherm zichtbaar is) en
+  "opnieuw opslaan" na `SaveFailed` (S-4). Schermteksten via `UIKey`/`UITexts` (`loc/ui`), meldingen via `UIMessages`.
 - **P2 (app-skelet):** plan in [docs/P2_PLAN.md](docs/P2_PLAN.md). Functionele schermen zonder art; een run stopt
   tot stap 5.9 bij de laatste Poort.
 
@@ -991,7 +996,10 @@ ander pad muteert `ProfileState` tijdens een run.
 ## 13. Bouwomgeving en CI
 - Xcode 16+, Swift 6 (strict concurrency), macOS 14+, arm64. Geen externe dependencies. App Sandbox
   **zonder** netwerk-entitlement (de app kan technisch niet online). Signing: "Sign to Run Locally".
-  Bundle-ID `nl.cinderdice.app`, `appVersion` 0.2.0 in P2 (F5-109 T-1, T-7, T-8).
+  Bundle-ID `nl.cinderdice.app`, `appVersion` 0.2.0 in P2 (F5-109 T-1, T-7, T-8). Het projectbestand is JSON
+  (`project.xcproj`, Xcode 27): `MARKETING_VERSION` 0.2.0, `SWIFT_VERSION` 6.0, deployment target 14.0; het app-target
+  heeft `SWIFT_DEFAULT_ACTOR_ISOLATION` MainActor en `MemberImportVisibility`, dus elk bestand importeert CinderCore
+  en CinderSession zelf.
 - CI (T8): `swift test` voor CinderCore + CinderExpansion (macOS en Linux); `xcodebuild test` voor de app
   (alleen macOS); de ContentValidator en het ID-script draaien in elke build. **P2:** de testbundel van
   CinderSession draait in `Tools/ci_fast.sh` (P2-2; het script vindt de testklassen zelf, geen wijziging nodig);
@@ -1032,6 +1040,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.65 | P2-3 deel 2 (F5-109): §2 app-bronnen, `UIText.swift` en `loc/ui`; §10 app-schil; §13 projectbestand |
 | v1.64 | P2-3 (F5-109): §2 `App/` met project en gesynchroniseerde map, `SessionSetup`; §10 opslagmap, taal en nieuwe run; §13 bundle-ID en versie |
 | v1.63 | P2-2 (F5-108): §2 bestanden van CinderSession, §10 tekstbron van de app (S-1 B), gedrag van GameSession en EventPlayer, §13 CI zonder scriptwijziging |
 | v1.62 | P2-1 (F5-107): §2 target CinderSession en afhankelijkheden, §5.1 stap 5.7 en de stand van de code (doelset versus gebouwd, `moveDie` gepland), §10 GameSession en talen, §13 CI voor P2 |

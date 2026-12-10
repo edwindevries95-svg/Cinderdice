@@ -1,0 +1,120 @@
+import Foundation
+import CinderCore
+
+// Screen texts of the app shell (P2-3, F5-109; S-1 B): buttons, titles and messages. They live next to the action and
+// event texts, in `Resources/loc/ui/nl.json` and `Resources/loc/ui/en.json`, with their own keys, so the SwiftUI layer
+// only looks texts up and never holds Dutch or English strings itself. UT-SES-08 checks both languages.
+
+/// A stable key of a screen text. The raw value is the key in `loc/ui/nl.json` and `loc/ui/en.json`.
+public enum UIKey: String, CaseIterable, Sendable {
+    case appTitle = "ui.app.title"
+    case loading = "ui.loading"
+    case loadingFailed = "ui.loadingFailed"
+    case cancel = "ui.cancel"
+    case language = "ui.language"
+    case languageNL = "ui.language.nl"
+    case languageEN = "ui.language.en"
+    // Start screen
+    case startContinue = "ui.start.continue"
+    case startNewRun = "ui.start.newRun"
+    case startNoRun = "ui.start.noRun"
+    case startRunInfo = "ui.start.runInfo"
+    case replaceTitle = "ui.replace.title"
+    case replaceMessage = "ui.replace.message"
+    case replaceConfirm = "ui.replace.confirm"
+    // Run screen (temporary until P2-4)
+    case runStatus = "ui.run.status"
+    case runActions = "ui.run.actions"
+    case runNoActions = "ui.run.noActions"
+    case runLog = "ui.run.log"
+    case runSpeed = "ui.run.speed"
+    case runSpeedInstant = "ui.run.speed.instant"
+    case runSkip = "ui.run.skip"
+    case runRetrySave = "ui.run.retrySave"
+    case runBackToStart = "ui.run.backToStart"
+    // Problems (SessionProblem)
+    case problemNoRun = "ui.problem.noRun"
+    case problemIllegalAction = "ui.problem.illegalAction"
+    case problemContractViolated = "ui.problem.contractViolated"
+    case problemSaveRequired = "ui.problem.saveRequired"
+    case problemSaveFailed = "ui.problem.saveFailed"
+    case problemLoadDamaged = "ui.problem.loadDamaged"
+    case problemLoadIncompatible = "ui.problem.loadIncompatible"
+    case problemLoadFailed = "ui.problem.loadFailed"
+    case problemInvalidRun = "ui.problem.invalidRun"
+    case problemRunExists = "ui.problem.runExists"
+    case problemNewerSave = "ui.problem.newerSave"
+    case problemNewRunFailed = "ui.problem.newRunFailed"
+}
+
+/// A screen text with its arguments, filled in by `UITexts.text`.
+public struct UILine: Equatable, Sendable {
+    public let key: UIKey
+    public let args: [String: String]
+    public init(_ key: UIKey, _ args: [String: String] = [:]) { self.key = key; self.args = args }
+}
+
+/// The screen texts of both languages.
+public struct UITexts: Sendable {
+    public let tables: [Language: [String: String]]
+
+    public init(tables: [Language: [String: String]]) { self.tables = tables }
+
+    /// Reads `loc/ui/nl.json` and `loc/ui/en.json` from this target's resources.
+    public static func bundled() throws -> UITexts {
+        var tables: [Language: [String: String]] = [:]
+        for language in Language.allCases {
+            guard let url = Bundle.module.url(forResource: language.rawValue, withExtension: "json", subdirectory: "loc/ui") else {
+                throw SessionTexts.LoadError.missing(language)
+            }
+            do {
+                tables[language] = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
+            } catch {
+                throw SessionTexts.LoadError.unreadable(language, "\(error)")
+            }
+        }
+        return UITexts(tables: tables)
+    }
+
+    public func template(_ key: UIKey, _ language: Language) -> String? { tables[language]?[key.rawValue] }
+
+    /// The text in `language`; a missing text shows its key.
+    public func text(_ line: UILine, _ language: Language) -> String {
+        var result = template(line.key, language) ?? line.key.rawValue
+        for (name, value) in line.args { result = result.replacingOccurrences(of: "{\(name)}", with: value) }
+        return result
+    }
+
+    public func text(_ key: UIKey, _ language: Language) -> String { text(UILine(key), language) }
+}
+
+public enum UIMessages {
+    /// The message for a problem of the session. Exhaustive: a new problem does not compile without a message.
+    public static func line(for problem: SessionProblem) -> UILine {
+        switch problem {
+        case .noRun: return UILine(.problemNoRun)
+        case .illegalAction: return UILine(.problemIllegalAction)
+        case .contractViolated(let reason): return UILine(.problemContractViolated, ["reason": reason])
+        case .saveRequired: return UILine(.problemSaveRequired)
+        case .saveFailed(let reason): return UILine(.problemSaveFailed, ["reason": reason])
+        case .loadFailed(let error):
+            switch error {
+            // SV-03: the damaged files were moved to corrupt/; there is no run any more.
+            case .unreadable: return UILine(.problemLoadDamaged)
+            // P-1: the files stay; this version cannot read them.
+            case .incompatible: return UILine(.problemLoadIncompatible)
+            case .newerSchema: return UILine(.problemNewerSave)
+            case .wrongKind, .preservationFailed: return UILine(.problemLoadFailed, ["reason": "\(error)"])
+            }
+        case .invalidRun(let reason): return UILine(.problemInvalidRun, ["reason": reason])
+        case .runExists: return UILine(.problemRunExists)
+        case .newerSave: return UILine(.problemNewerSave)
+        case .newRunFailed(let reason): return UILine(.problemNewRunFailed, ["reason": reason])
+        }
+    }
+
+    /// The short status of a run: floor, hit points and gold.
+    public static func runInfo(_ run: RunState) -> [String: String] {
+        ["floor": "\(run.floor)", "hp": "\(run.hero.hp)", "gold": "\(run.hero.gold)"]
+    }
+}

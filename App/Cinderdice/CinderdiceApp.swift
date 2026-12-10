@@ -1,16 +1,41 @@
-//
-//  CinderdiceApp.swift
-//  Cinderdice
-//
-//
-
 import SwiftUI
+import CinderCore
+import CinderSession
 
 @main
 struct CinderdiceApp: App {
+    @State private var model = AppModel()
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView(model: model)
         }
+        .defaultSize(width: 1280, height: 800)
+        .windowResizability(.contentMinSize)
+    }
+}
+
+/// Shows loading, a loading failure, the start screen or the run screen.
+struct RootView: View {
+    let model: AppModel
+
+    var body: some View {
+        Group {
+            switch model.stage {
+            case .loading:
+                ProgressView(model.text(.loading))
+            case .failed(let reason):
+                Text(model.text(UILine(.loadingFailed, ["reason": reason])))
+                    .foregroundStyle(.red)
+                    .padding(40)
+            case .ready(let session):
+                switch model.screen {
+                case .start: StartView(model: model, session: session)
+                case .run: RunView(model: model, session: session)
+                }
+            }
+        }
+        .frame(minWidth: 1100, minHeight: 720)
+        .task { await model.load() }
     }
 }

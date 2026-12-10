@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cinderdice P2-3 (SessionSetup) - mutation tests (Linux and macOS).
+"""Cinderdice P2-3 (SessionSetup, UIText) - mutation tests (Linux and macOS).
 
 Usage (from the repo root):
     python3 mutate_p23.py            # all mutations
@@ -17,6 +17,9 @@ PKG = os.path.join(ROOT, "Packages", "CinderCore")
 LOGS = os.path.join(ROOT, "mutlogs")
 SS="Sources/CinderSession/SessionSetup.swift"
 F="SessionSetupTests"
+UT="Sources/CinderSession/UIText.swift"
+UL="Sources/CinderSession/Resources/loc/ui/en.json"
+U="UITextTests"
 muts=[
 ("S01_wrongFolderName", SS, "public static let folderName = \"Cinderdice\"", "public static let folderName = \"CinderDice\"", F),
 ("S02_folderNotCreated", SS, "            try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)\n", "", F),
@@ -35,6 +38,14 @@ muts=[
 ("S15_noVariantBits", SS, "        bytes[8] = (bytes[8] & 0x3F) | 0x80 // RFC 4122 variant\n", "", F),
 ("S16_idRepeatsHalf", SS, "for half in 0..<2 {", "for half in 0..<1 {", F),
 ("S17_wrongAppVersion", SS, "public static let appVersion = \"0.2.0\"", "public static let appVersion = \"0.1.0\"", F),
+("U01_wrongSubdirectory", UT, "subdirectory: \"loc/ui\")", "subdirectory: \"loc\")", U),
+("U02_argsNotFilledIn", UT, "        for (name, value) in line.args { result = result.replacingOccurrences(of: \"{\\(name)}\", with: value) }\n", "", U),
+("U03_damagedAsIncompatible", UT, "case .unreadable: return UILine(.problemLoadDamaged)", "case .unreadable: return UILine(.problemLoadIncompatible)", U),
+("U04_reasonDropped", UT, "case .saveFailed(let reason): return UILine(.problemSaveFailed, [\"reason\": reason])", "case .saveFailed: return UILine(.problemSaveFailed)", U),
+("U05_newerSaveAsRunExists", UT, "case .newerSave: return UILine(.problemNewerSave)", "case .newerSave: return UILine(.problemRunExists)", U),
+("U06_hpShowsGold", UT, "\"hp\": \"\\(run.hero.hp)\"", "\"hp\": \"\\(run.hero.gold)\"", U),
+("U07_englishTextMissing", UL, "  \"ui.start.continue\": \"Continue\",\n", "", U),
+("U08_placeholderRenamed", UL, "\"Saving failed: {reason}\"", "\"Saving failed: {why}\"", U),
 ]
 
 args = sys.argv[1:]
