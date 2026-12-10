@@ -175,10 +175,13 @@ struct CampView: View {
 }
 
 extension CampView {
-    /// Whether the current run has no progress yet: floor 1, the hero still on De Poort, waiting for the first roll.
+    /// Whether the current run has nothing to lose: it has ended, or it has no progress yet (floor 1, the hero still on
+    /// De Poort, waiting for the first roll).
     /// Such a run is replaced without asking (F5-122, user 2026-12-10: the confirmation was superfluous there).
     private var runIsFresh: Bool {
         guard let run = session.run else { return true }
+        // A run that has ended (defeat or victory) has nothing left to lose either.
+        if run.phase == .defeat || run.phase == .victory { return true }
         return run.floor == 1 && run.board.position == 0 && run.phase == .awaitingRoll && run.combat == nil
     }
 

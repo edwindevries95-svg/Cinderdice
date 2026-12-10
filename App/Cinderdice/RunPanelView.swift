@@ -438,6 +438,14 @@ struct RunPanelView: View {
                     actionButton(action, prominent: index == 0)
                 }
             }
+            if panel.allActions.isEmpty && (panel.kind == .defeat || panel.kind == .victory) {
+                // The run is over and the engine offers nothing more: the way back to the camp (F5-122, user
+                // 2026-12-10). Navigation only, no game action.
+                Button(model.text(.runBackToCamp)) { model.screen = .camp }
+                    .buttonStyle(CardButtonStyle(prominent: true))
+                    .controlSize(.small)
+                    .keyboardShortcut(.defaultAction)
+            }
         }
     }
 
