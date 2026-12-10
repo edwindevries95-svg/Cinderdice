@@ -342,6 +342,7 @@ final class TwentyOneTests: XCTestCase {
             let ghost = ghost(&copy).reduce(0, +)
             var m = m0
             let events = try m.apply(.twentyOne(.stand))
+            XCTAssertEqual(m.run.rng, copy, "the stand draws only the ghost; a gear waits for the choice (E-3)")
             let (outcome, _) = expected(player: 20, ghost: ghost, bet: 0)
             guard case .twentyOneSettled(_, _, let settled, 0) = events.first else { return XCTFail("\(events)") }
             XCTAssertEqual(settled, outcome)
@@ -453,11 +454,16 @@ final class TwentyOneTests: XCTestCase {
         XCTAssertFalse(violations { $0.pendingMinigame!.stage = .consolation }.isEmpty, "consolation after bet 20")
         XCTAssertFalse(violations { $0.pendingMinigame!.draws[0].die = DieIID(9999) }.isEmpty, "a die that is not in the row")
         XCTAssertEqual(violations { $0.pendingMinigame!.stage = .consolation; $0.pendingMinigame!.bet = 0 }, [])
-        // A running game cannot be migrated from v2 (the field is new in v3).
-        var v2 = try JSONValue.encode(base)
-        v2["schemaVersion"] = 2
-        v2["phase"] = "awaitingRoll"
-        XCTAssertThrowsError(try RunMigrations.v2ToV3.migrate(v2))
+        // A running game cannot be migrated from v2 (the field is new in v3): the frozen v2 run migrates, the same run
+        // with a pending game does not, and only because of that field.
+        let v2 = try SaveEnvelope.parse(try Data(contentsOf: try XCTUnwrap(Bundle.module.url(forResource: "Fixtures/saves/run_v2.json",
+                                                                                              withExtension: nil)))).payload
+        XCTAssertNoThrow(try RunMigrations.v2ToV3.migrate(v2))
+        var withGame = v2
+        withGame["pendingMinigame"] = ["tile": 7, "stage": "betting", "draws": []]
+        XCTAssertThrowsError(try RunMigrations.v2ToV3.migrate(withGame)) {
+            XCTAssertTrue("\($0)".contains("pendingMinigame"), "\($0)")
+        }
     }
 
     /// A crash at every write step of every game step (open, bet, leave, draw, bust, stand, consolation): on disk is

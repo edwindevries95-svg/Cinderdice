@@ -286,6 +286,8 @@ final class RunManagerTests: XCTestCase {
                                ("curses", { (p: inout JSONValue) in p["curses"] = [["modifier": "modifier.curse_slow", "floorsLeft": 2]] }),
                                ("stolenGold", { (p: inout JSONValue) in p["combat"] = ["encounter": "normal", "stolenGold": 3] }),
                                ("thief", { (p: inout JSONValue) in p["combat"] = ["encounter": "thief"] }),
+                               ("pendingMinigame", { (p: inout JSONValue) in p["pendingMinigame"] = ["tile": 7, "stage": "betting", "draws": []] }),
+                               ("minigame", { (p: inout JSONValue) in p["phase"] = "minigame" }),
                                ("board", { (p: inout JSONValue) in p["board"] = "x" })] {
             var bad = v2
             mutate(&bad)
