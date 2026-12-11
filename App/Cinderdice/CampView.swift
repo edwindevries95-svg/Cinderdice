@@ -168,6 +168,14 @@ struct CampView: View {
             .buttonStyle(EmberButtonStyle())
             .keyboardShortcut(",", modifiers: .command)
             .popover(isPresented: $showSettings, arrowEdge: .leading) { SettingsPanel(model: model) }
+
+            // The RealityKit tabletop sandbox (F5-123): a free board beside the game.
+            Button {
+                model.screen = .tabletop
+            } label: {
+                Label(model.text(.campTabletop), systemImage: "square.grid.3x3.fill").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(EmberButtonStyle())
         }
         .padding(18)
         .background(GothicPanel())

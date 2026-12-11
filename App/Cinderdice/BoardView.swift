@@ -1,21 +1,24 @@
 import SwiftUI
-import SpriteKit
+import RealityKit
 import CinderCore
 import CinderSession
 
-/// The board on the table (F5-122, replacing the Ember Circle of F5-119): the square board seen from above at an angle,
-/// drawn by SpriteKit (`BoardScene`, geometry in `IsoBoard`) with the die under its glass dome in the middle and the
-/// hooded figure behind it. The hero's pawn walks over the tiles as the EventPlayer plays the walk. A choice lies as a
-/// card over the board (SwiftUI over the scene); a fight has its own screen (`CombatStage`). Holds no rules: what a tile shows
-/// comes from `RunScreen` (`BoardTile`, `BoardLayout`).
+/// The board on the table (F5-123, the user's RealityKit design, replacing the SpriteKit board of F5-122): the floating
+/// stone tabletop in 3D (`RunTabletop`, `BoardScene`) with the engine's square ring of tiles in the middle of the 10 × 10
+/// sanctum. The hero's pawn walks over the tiles as the EventPlayer plays the walk; a click on a tile shows what it is.
+/// A choice lies as a card over the board (SwiftUI over the scene); a fight has its own screen (`CombatStage`). Holds no
+/// rules: what a tile shows comes from `RunScreen` (`BoardTile`, `BoardLayout`).
 struct BoardView: View {
     let model: AppModel
     let session: GameSession
     let screen: RunScreen
-    /// The tile under the pointer; the side panel's Tile tab shows it too (F5-119).
+    /// The tile the player clicked; the side panel's Tile tab shows it too (F5-119; clicked instead of hovered, F5-123).
     @Binding var hovered: Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var scene = BoardScene()
+    /// Built once when the board first shows, not on every redraw: it builds a whole RealityKit scene.
+    @State private var tabletop: RunTabletop?
+    /// A clicked cell of the sanctum around the ring (decor): its type and lore.
+    @State private var decor: TileData?
 
     /// The panels that lie as a card on the board; roll, preview and begin are played at the dice tray.
     static func isCard(_ kind: RunPanel.Kind) -> Bool {
@@ -40,11 +43,11 @@ struct BoardView: View {
 
     /// The pawn's place (a cell, or a point between two cells while the walk plays), its hop (0…1) and the tile it
     /// counts as standing on.
-    private var heroPlace: (pawn: BoardSceneState.Pawn, tile: Int)? {
+    private var heroPlace: (pawn: RunTabletopState.Pawn, tile: Int)? {
         guard !screen.tiles.isEmpty else { return nil }
         guard let step = session.player.heroStep(boardSize: count) else {
             guard let hero = screen.tiles.first(where: \.isHero) else { return nil }
-            return (BoardSceneState.Pawn(row: Double(hero.row), column: Double(hero.column), hop: 0), hero.index)
+            return (RunTabletopState.Pawn(row: Double(hero.row), column: Double(hero.column), hop: 0), hero.index)
         }
         guard let from = BoardLayout.cell(of: step.from, boardSize: count),
               let to = BoardLayout.cell(of: step.to, boardSize: count) else { return nil }
@@ -52,37 +55,33 @@ struct BoardView: View {
         let eased = p * p * (3 - 2 * p)
         let row = Double(from.row) + (Double(to.row) - Double(from.row)) * eased
         let column = Double(from.column) + (Double(to.column) - Double(from.column)) * eased
-        return (BoardSceneState.Pawn(row: row, column: column, hop: step.from == step.to ? 0 : sin(p * .pi)),
+        return (RunTabletopState.Pawn(row: row, column: column, hop: step.from == step.to ? 0 : sin(p * .pi)),
                 p < 0.5 ? step.from : step.to)
     }
 
-    /// Everything the scene shows, for `size`.
-    private func sceneState(size: CGSize, walking: Bool) -> BoardSceneState {
-        let place = heroPlace
-        let playing = playing
-        let shownHero = place?.tile ?? -1
+    /// Everything the 3D board shows.
+    private var tabletopState: RunTabletopState {
         let tiles = screen.tiles.map { tile in
-            BoardSceneState.Tile(index: tile.index, row: tile.row, column: tile.column, content: tile.content,
-                                 isCorner: tile.isCorner, hasBeacon: tile.hasBeacon, hasShadow: tile.hasShadow,
-                                 isLanding: tile.isLanding, isOnPath: tile.isOnPath,
-                                 isPassed: walking ? BoardTile.isPassed(tile.index, hero: shownHero) : tile.isPassed,
-                                 bounce: bounce(of: tile.index, playing: playing),
-                                 beaconRise: beaconRise(of: tile.index, playing: playing))
+            RunTabletopState.Tile(index: tile.index, row: tile.row, column: tile.column, content: tile.content,
+                                  isCorner: tile.isCorner, isLanding: tile.isLanding, isOnPath: tile.isOnPath,
+                                  hasShadow: tile.hasShadow, hasBeacon: tile.hasBeacon)
         }
-        let sockets = screen.tiles.isEmpty
-            ? (0..<count).compactMap { BoardLayout.cell(of: $0, boardSize: count).map { BoardSceneSocket(row: $0.row, column: $0.column) } }
-            : []
-        // The figure behind the board wakes as shadows gather and when a fight begins.
-        let shadows = Double(screen.tiles.filter(\.hasShadow).count)
-        let menace = min(1, shadows * 0.25 + (session.run?.combat != nil ? 0.5 : 0))
-        return BoardSceneState(size: size, side: side, tiles: tiles, sockets: sockets, hovered: hovered,
-                               pawn: place?.pawn, menace: menace, still: reduceMotion)
+        return RunTabletopState(side: side, tiles: tiles, selected: hovered, pawn: heroPlace?.pawn,
+                                dice: screen.panel.preview?.dice ?? [], particles: !reduceMotion)
     }
 
-    /// The tile under a point of the board area.
-    private func tile(at point: CGPoint, size: CGSize) -> Int? {
-        guard let cell = IsoBoard(side: side, size: size).cell(at: point) else { return nil }
-        return screen.tiles.first { $0.row == cell.row && $0.column == cell.column }?.index
+    /// A click on the board: an engine tile shows in the corner and the side panel, a cell of the sanctum its lore; a
+    /// second click on the same tile clears it.
+    private func tap(_ coordinate: GridCoordinate) {
+        guard let tabletop else { return }
+        if let index = tabletop.tileIndex(at: coordinate) {
+            decor = nil
+            hovered = hovered == index ? nil : index
+        } else {
+            hovered = nil
+            let tile = tabletop.decorTile(at: coordinate)
+            decor = decor?.coordinate == tile?.coordinate ? nil : tile
+        }
     }
 
     var body: some View {
@@ -91,18 +90,11 @@ struct BoardView: View {
             // The board's width on screen, from its left to its right corner.
             let span = iso.halfWidth * 2 * CGFloat(side)
             let walking = !screen.tiles.isEmpty && session.player.heroStep(boardSize: count) != nil
-            let state = sceneState(size: proxy.size, walking: walking)
             ZStack {
-                SpriteView(scene: scene, options: [.allowsTransparency])
-                    .onAppear { scene.apply(state) }
-                    .onChange(of: state) { _, new in scene.apply(new) }
-                    .onContinuousHover { phase in
-                        switch phase {
-                        case .active(let point): hovered = tile(at: point, size: proxy.size)
-                        case .ended: hovered = nil
-                        }
-                    }
-                    .accessibilityHidden(true)
+                if let tabletop {
+                    RunTabletopView(tabletop: tabletop, state: tabletopState, onTap: tap)
+                        .accessibilityHidden(true)
+                }
 
                 centreText(width: min(280, proxy.size.width * 0.28))
                     .position(x: min(160, proxy.size.width * 0.16) + 8, y: max(50, proxy.size.height * 0.12))
@@ -147,6 +139,7 @@ struct BoardView: View {
             .animation(reduceMotion ? nil : .easeOut(duration: 0.28), value: Self.isCard(screen.panel.kind))
             .animation(reduceMotion ? nil : .spring(duration: 0.45), value: !walking && session.run?.combat != nil)
         }
+        .task { if tabletop == nil { tabletop = RunTabletop() } }
     }
 
     /// How far the beacon on `index` has risen (0…1) while the EventPlayer plays the Bouwveld: the placed beacons rise
@@ -196,7 +189,17 @@ struct BoardView: View {
         let tile = hovered.flatMap { index in screen.tiles.first { $0.index == index } }
             ?? screen.panel.preview.flatMap { preview in screen.tiles.first { $0.index == preview.landing } }
         VStack(alignment: .leading, spacing: 4) {
-            if let tile {
+            if tile == nil, let decor {
+                Text("\(decor.coordinate.label) · \(decor.type.rawValue)")
+                    .font(.system(size: 17, weight: .semibold, design: .serif).smallCaps())
+                    .tracking(1.5)
+                    .foregroundStyle(decor.type.accentColor)
+                Text(decor.loreNote)
+                    .font(.system(size: 12, design: .serif))
+                    .foregroundStyle(Theme.ash.opacity(0.85))
+                    .lineLimit(4)
+                    .minimumScaleFactor(0.8)
+            } else if let tile {
                 let family = TileArt.family(tile.content)
                 Text(session.contentName(tile.content))
                     .font(.system(size: 17, weight: .semibold, design: .serif).smallCaps())

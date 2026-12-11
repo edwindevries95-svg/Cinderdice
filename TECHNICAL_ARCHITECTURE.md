@@ -986,9 +986,11 @@ ander pad muteert `ProfileState` tijdens een run.
   `Equipment.swift`; `EquipmentBar.swift` in de app): de vier slots en de stats van `StatModifierStack` (UT-SCR-11).
   Obsidian & Gold (F5-119, F5-120; ontwerp in `docs/design/`): alle tekenwerk staat in `App/Cinderdice/Art/` als
   `nonisolated` renderers (`Canvas`) achter een `ArtSlot` met een vaste assetnaam (manifest §11), zodat een
-  rasterillustratie de code-tekening vervangt zonder codewijziging. Het bord is sinds F5-122 het vierkant van
-  `BoardLayout`, schuin van boven gezien (`IsoBoard`: cel ↔ punt) en getekend door de SpriteKit-scène `BoardScene` in
-  een `SpriteView`, met SwiftUI-kaarten en -arena erover; het beginscherm is de SpriteKit-scène `StartScene`; beide
+  rasterillustratie de code-tekening vervangt zonder codewijziging. Het bord is sinds F5-123 een RealityKit-scène naar
+  het ontwerp van de gebruiker (`App/Cinderdice/Tabletop/`: `BoardScene`, `RunTabletop` in een `RealityView`): het
+  vierkant van `BoardLayout` in het midden van een 10 × 10-sanctum, met SwiftUI-kaarten erover; dezelfde map bevat de
+  speeltafel-sandbox (SwiftData voor eigen borden, los van de savegames). Minimaal macOS 15. Het beginscherm is de
+  SpriteKit-scène `StartScene`, de crypte `BattleScene`; de scènes
   scènes krijgen een `Equatable` toestand van SwiftUI en houden geen regels (`BoardRing` blijft in CinderSession voor
   UT-SCR; gepasseerd afgeleid uit de positie, UT-SCR-12); dobbelstenen tekenen hun materiaal
   per soort (`DieMaterial`, ID's uit `MovementPreview.diceIDs` en `CombatSideView.diceIDs`); de bovenbalk, het
@@ -1076,6 +1078,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.79 | F5-123: bord in RealityKit (`RunTabletop`, `BoardScene` van de gebruiker), speeltafel-sandbox, macOS 15 (§10) |
 | v1.78 | F5-122: isometrisch bord (`BoardScene`, `IsoBoard`) en beginscherm (`StartScene`) in SpriteKit (§10) |
 | v1.77 | F5-119/F5-120: art-laag met `ArtSlot`, Sintelcirkel, materialen, zijpaneel, taferelen, arena (§10) |
 | v1.76 | F5-118: uitrusting in de dobbelbak (`EquipmentView`, `HeroStat`, §10) |

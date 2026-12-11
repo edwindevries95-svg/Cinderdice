@@ -15,7 +15,8 @@ final class AppModel {
     }
 
     /// Start (title, knight, Enter) → camp (buildings, Continue, New run, Settings) → run (F5-111).
-    enum Screen { case start, camp, run }
+    /// `tabletop`: the RealityKit sandbox beside the game (F5-123).
+    enum Screen { case start, camp, run, tabletop }
 
     enum NewRunResult { case started, needsConfirmation, refused }
 

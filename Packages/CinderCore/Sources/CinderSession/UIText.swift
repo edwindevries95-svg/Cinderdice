@@ -36,6 +36,7 @@ public enum UIKey: String, CaseIterable, Sendable {
     case settings = "ui.settings"
     case campTitle = "ui.camp.title"
     case campComingSoon = "ui.camp.comingSoon"
+    case campTabletop = "ui.camp.tabletop"
     case campTraining = "ui.camp.training"
     case campForge = "ui.camp.forge"
     case campAppraiser = "ui.camp.appraiser"

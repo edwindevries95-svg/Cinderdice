@@ -1,6 +1,7 @@
 import SwiftUI
 import CinderCore
 import CinderSession
+import SwiftData
 
 @main
 struct CinderdiceApp: App {
@@ -12,6 +13,9 @@ struct CinderdiceApp: App {
         }
         .defaultSize(width: 1280, height: 800)
         .windowResizability(.contentMinSize)
+        // The tabletop sandbox keeps its saved boards in SwiftData (F5-123); the game's own saves are untouched.
+        .modelContainer(for: SavedBoardConfiguration.self)
+        .commands { TabletopCommands() }
     }
 }
 
@@ -38,6 +42,7 @@ struct RootView: View {
                 case .start: StartView(model: model)
                 case .camp: CampView(model: model, session: session)
                 case .run: RunView(model: model, session: session)
+                case .tabletop: TabletopRoot(model: model)
                 }
             }
         }
