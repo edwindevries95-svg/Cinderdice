@@ -86,6 +86,19 @@ nonisolated struct GridCoordinate: Hashable, Codable, CustomStringConvertible {
     var isInnerSanctum: Bool {
         (2...7).contains(column) && (2...7).contains(row)
     }
+
+    // The same on a board of `size` × `size` (F5-123: the run's board is as large as the engine's square).
+    func onOuterTrack(size: Int) -> Bool {
+        column == 0 || column == size - 1 || row == 0 || row == size - 1
+    }
+
+    func onCorner(size: Int) -> Bool {
+        (column == 0 || column == size - 1) && (row == 0 || row == size - 1)
+    }
+
+    func inSanctum(size: Int) -> Bool {
+        column >= 2 && column <= size - 3 && row >= 2 && row <= size - 3
+    }
 }
 
 nonisolated struct TileData: Identifiable, Codable, Equatable {

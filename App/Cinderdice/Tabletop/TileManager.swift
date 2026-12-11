@@ -5,13 +5,17 @@ import Observation
 @Observable
 final class TileManager {
     private(set) var tiles: [TileData] = []
+    /// Tiles per side: 10 for the sandbox, the engine's square for the run's board (F5-123).
+    let size: Int
     
-    init() {
+    init(size: Int = AppConfiguration.gridColumns) {
+        self.size = size
         generateCuratedAncientBoard()
     }
     
     func tile(at coordinate: GridCoordinate) -> TileData? {
-        let index = coordinate.row * AppConfiguration.gridColumns + coordinate.column
+        guard (0..<size).contains(coordinate.column), (0..<size).contains(coordinate.row) else { return nil }
+        let index = coordinate.row * size + coordinate.column
         guard tiles.indices.contains(index) else { return nil }
         return tiles[index]
     }
@@ -47,10 +51,10 @@ final class TileManager {
     /// Builds the 10x10 Diamond-Loop & Sunken Boss Sanctum layout matching the reference architecture
     func generateCuratedAncientBoard() {
         var result: [TileData] = []
-        result.reserveCapacity(AppConfiguration.totalTiles)
+        result.reserveCapacity(size * size)
         
-        for row in 0..<AppConfiguration.gridRows {
-            for col in 0..<AppConfiguration.gridColumns {
+        for row in 0..<size {
+            for col in 0..<size {
                 let coord = GridCoordinate(column: col, row: row)
                 
                 let zone: BoardZone
@@ -59,14 +63,14 @@ final class TileManager {
                 var heightOffset: Float = 0.0
                 var resonance = 1
                 
-                if coord.isCorner {
+                if coord.onCorner(size: size) {
                     // 4 Corner Landmarks (Gate, Chest, Ballista/Altar, Trap)
                     zone = .cornerLandmark
                     type = .rune
                     status = .specialTile
                     heightOffset = 0.014
                     resonance = 4
-                } else if coord.isOuterTrack {
+                } else if coord.onOuterTrack(size: size) {
                     // Main elevated 36-tile perimeter track
                     zone = .outerTrack
                     heightOffset = 0.008
@@ -81,11 +85,11 @@ final class TileManager {
                         type = .ember
                         resonance = 2
                     }
-                } else if coord.isInnerSanctum {
+                } else if coord.inSanctum(size: size) {
                     // Sunken Central Arena Floor (6x6 pit)
                     zone = .innerSanctum
                     heightOffset = -0.026
-                    let isCenterCore = (4...5).contains(col) && (4...5).contains(row)
+                    let isCenterCore = ((size - 1) / 2...size / 2).contains(col) && ((size - 1) / 2...size / 2).contains(row)
                     type = isCenterCore ? .ember : .ruined
                     if isCenterCore {
                         status = .specialTile
@@ -129,7 +133,7 @@ final class TileManager {
     }
     
     func replaceAllTiles(with loadedTiles: [TileData]) {
-        guard loadedTiles.count == AppConfiguration.totalTiles else { return }
+        guard loadedTiles.count == size * size else { return }
         self.tiles = loadedTiles
     }
 }

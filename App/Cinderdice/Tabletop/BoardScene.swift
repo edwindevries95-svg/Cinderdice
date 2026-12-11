@@ -20,9 +20,13 @@ final class BoardScene {
     private let particleEntity = Entity()
     
     private let assetFactory = ProceduralAssetFactory()
-    private let interactionManager = TileInteractionManager()
+    private let interactionManager: TileInteractionManager
+    /// Tiles per side: 10 for the sandbox, the engine's square for the run's board (F5-123).
+    let size: Int
     
-    init() {
+    init(size: Int = AppConfiguration.gridColumns) {
+        self.size = size
+        interactionManager = TileInteractionManager(size: size)
         TileMetadataComponent.registerComponent()
         setupHierarchy()
         buildPhysicalStonePlinthAndSanctum()
@@ -52,7 +56,7 @@ final class BoardScene {
     // MARK: - Stepped Tabletop Plinth, Sunken Sanctum Braziers & Corner Bastions
     
     private func buildPhysicalStonePlinthAndSanctum() {
-        let span = AppConfiguration.totalBoardSpan
+        let span = AppConfiguration.boardSpan(size: size)
         let frameMargin: Float = 0.13
         let outerSize = span + frameMargin * 2.0
         let plinthHeight = AppConfiguration.basePlinthThickness
@@ -96,7 +100,8 @@ final class BoardScene {
         }
         
         // Inner Sanctum Ember Braziers (4 corners of the sunken 6x6 arena)
-        let innerWallOffset = AppConfiguration.boardStep * 3.0
+        // The corners of the sunken arena: three steps from the middle on 10 × 10, one and a half on 7 × 7.
+        let innerWallOffset = AppConfiguration.boardStep * (Float(size) / 2.0 - 2.0)
         let brazierCoords: [SIMD3<Float>] = [
             SIMD3<Float>(-innerWallOffset, 0.042, -innerWallOffset),
             SIMD3<Float>( innerWallOffset, 0.042, -innerWallOffset),
@@ -232,7 +237,8 @@ final class BoardScene {
         
         let pitchRad = AppConfiguration.cameraPitchDegrees * .pi / 180.0
         let yawRad = AppConfiguration.cameraYawDegrees * .pi / 180.0
-        let dist = AppConfiguration.cameraDistance
+        // A smaller board is framed as closely as the 10 × 10 one (F5-123).
+        let dist = AppConfiguration.cameraDistance * max(0.6, AppConfiguration.boardSpan(size: size) / AppConfiguration.totalBoardSpan)
         
         let y = dist * sin(pitchRad)
         let horizontalDist = dist * cos(pitchRad)

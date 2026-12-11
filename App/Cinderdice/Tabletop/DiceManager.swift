@@ -20,11 +20,11 @@ final class DiceManager {
 
     /// Drops dice showing `values` that were rolled elsewhere: the run board shows the engine's roll this way and never
     /// rolls itself (F5-123; the engine's RNG streams stay the only source of a run's dice).
-    func show(values: [Int], in container: Entity) {
-        drop(values: values, type: .d6, in: container)
+    func show(values: [Int], in container: Entity, span: Float = AppConfiguration.totalBoardSpan) {
+        drop(values: values, type: .d6, in: container, span: span)
     }
 
-    private func drop(values: [Int], type: DieType, in container: Entity) {
+    private func drop(values: [Int], type: DieType, in container: Entity, span: Float = AppConfiguration.totalBoardSpan) {
         isRolling = true
         let count = values.count
 
@@ -32,7 +32,7 @@ final class DiceManager {
         dieEntities.forEach { $0.removeFromParent() }
         dieEntities.removeAll()
 
-        let boardEdgeX = (AppConfiguration.totalBoardSpan / 2.0) + 0.08
+        let boardEdgeX = (span / 2.0) + 0.08
 
         for i in 0..<count {
             let dieEntity = createArcaneDieEntity()

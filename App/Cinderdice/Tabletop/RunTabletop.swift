@@ -40,18 +40,19 @@ struct RunTabletopState: Equatable {
 }
 
 /// The run's board in RealityKit (F5-123, the user's design: the floating stone tabletop of `BoardScene` with the raised
-/// outer track of 36 tiles, four corner bastions, the retaining wall and the sunken arena in the middle, ruins, lights
-/// and ash). The engine's tiles lie on the outer track in their order (`cell(of:count:)`): its four corners on the
-/// bastions, the tiles between them spread evenly over each side; the track's other cells, wall and arena are decor
-/// only. A tile of the engine carries the glyph of its family in its colour; the landing of a previewed roll is lit gold,
+/// outer track, four corner bastions, the retaining wall and the sunken arena in the middle, ruins, lights and ash),
+/// as large as the engine's square: 7 × 7 for 24 tiles, so the outer track is exactly the engine's tiles in their order
+/// (`cell(of:count:)`), its corners on the bastions; wall and arena are decor only. A tile of the engine carries the glyph of its family in its colour; the landing of a previewed roll is lit gold,
 /// the path to it blue, a shadow red, a beacon stands as a small gold pillar. The hero is a glowing ember pawn that
 /// walks with the EventPlayer; the dice of a previewed roll drop onto the board's edge with the engine's values.
 @MainActor
 final class RunTabletop {
-    let scene = BoardScene()
-    private let tileManager = TileManager()
+    /// Tiles per side of the board: the engine's square (7 for 24 tiles), so the outer track holds exactly its tiles.
+    let side: Int
+    let scene: BoardScene
+    private let tileManager: TileManager
     private let dice = DiceManager()
-    private let interaction = TileInteractionManager()
+    private let interaction: TileInteractionManager
     private let marks = Entity()
     private let hero: ModelEntity
     private var decals: [GridCoordinate: ModelEntity] = [:]
@@ -59,7 +60,11 @@ final class RunTabletop {
     private var glyphMaterials: [String: UnlitMaterial] = [:]
     private var shown: RunTabletopState?
 
-    init() {
+    init(side: Int) {
+        self.side = side
+        scene = BoardScene(size: side)
+        tileManager = TileManager(size: side)
+        interaction = TileInteractionManager(size: side)
         hero = Self.makeHero()
         hero.isEnabled = false
         marks.name = "RunMarks"
@@ -68,23 +73,12 @@ final class RunTabletop {
         scene.syncTiles(tileManager.tiles)
     }
 
-    /// The cell of engine tile `index` on the outer track, walked as `BoardLayout` walks the square: De Poort (index 0)
-    /// at the front-left corner (bottom-left of the grid), up the left side, along the back, down the right side and
-    /// back along the front. The four corners of the engine fall on the four bastions; the tiles of a side spread
-    /// evenly over the track's side (one to one when the board has 36 tiles). Nil when the board cannot be a square
-    /// or has more tiles than the track.
+    /// The cell of engine tile `index` on the outer track: the board is the engine's own square (`BoardLayout`), so
+    /// every tile of the track is one tile of the engine and the hero steps on each of them (F5-123, user: "hij moet op
+    /// elke buitenste tegel lopen"). De Poort (index 0) at the front-left corner, up the left side, along the back, down
+    /// the right side and back along the front. Nil when the board cannot be a square.
     static func cell(of index: Int, count: Int) -> GridCoordinate? {
-        let track = AppConfiguration.gridColumns - 1
-        guard count > 0, count % 4 == 0, (0..<count).contains(index) else { return nil }
-        let edge = count / 4
-        guard edge <= track else { return nil }
-        let step = Int((Double(index % edge) * Double(track) / Double(edge)).rounded())
-        switch index / edge {
-        case 0: return GridCoordinate(column: 0, row: track - step)
-        case 1: return GridCoordinate(column: step, row: 0)
-        case 2: return GridCoordinate(column: track, row: step)
-        default: return GridCoordinate(column: track - step, row: track)
-        }
+        BoardLayout.cell(of: index, boardSize: count).map { GridCoordinate(column: $0.column, row: $0.row) }
     }
 
     /// Brings the scene to `state`; only what changed is redone (the pawn moves every frame of a walk).
@@ -98,7 +92,7 @@ final class RunTabletop {
             placeHero(state)
         }
         if old?.dice != state.dice, !state.dice.isEmpty {
-            dice.show(values: state.dice, in: scene.diceContainer)
+            dice.show(values: state.dice, in: scene.diceContainer, span: AppConfiguration.boardSpan(size: side))
         }
         if old?.particles != state.particles {
             scene.setParticlesEnabled(state.particles)

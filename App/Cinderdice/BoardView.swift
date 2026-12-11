@@ -136,7 +136,8 @@ struct BoardView: View {
             .animation(reduceMotion ? nil : .easeOut(duration: 0.28), value: Self.isCard(screen.panel.kind))
             .animation(reduceMotion ? nil : .spring(duration: 0.45), value: !walking && session.run?.combat != nil)
         }
-        .task { if tabletop == nil { tabletop = RunTabletop() } }
+        // The board is as large as the engine's square; built again only if that ever changes.
+        .task(id: side) { if tabletop?.side != side { tabletop = RunTabletop(side: side) } }
     }
 
     /// How far the beacon on `index` has risen (0…1) while the EventPlayer plays the Bouwveld: the placed beacons rise

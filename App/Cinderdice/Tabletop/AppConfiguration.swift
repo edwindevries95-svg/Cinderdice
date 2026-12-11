@@ -17,6 +17,9 @@ nonisolated enum AppConfiguration {
     static let basePlinthThickness: Float = 0.14
     static let boardStep: Float = tileSize + tileGap
     static let totalBoardSpan: Float = Float(gridColumns) * boardStep - tileGap
+    /// The span of a board of `size` × `size` tiles: the sandbox is 10 × 10, the run's board as large as the engine's
+    /// square (7 × 7 for 24 tiles, F5-123), so the outer track holds exactly the engine's tiles.
+    static func boardSpan(size: Int) -> Float { Float(size) * boardStep - tileGap }
     
     // Isometric Camera Rig
     static let cameraDistance: Float = 2.45
