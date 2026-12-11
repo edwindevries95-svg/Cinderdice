@@ -16,10 +16,6 @@ final class TileManager {
         return tiles[index]
     }
     
-    func tile(byID id: UUID) -> TileData? {
-        tiles.first { $0.id == id }
-    }
-    
     func updateTile(_ updated: TileData) {
         guard let idx = tiles.firstIndex(where: { $0.id == updated.id }) else { return }
         tiles[idx] = updated
@@ -29,7 +25,7 @@ final class TileManager {
         guard var current = tile(at: coordinate) else { return }
         current.type = type
         current.variantIndex = Int.random(in: 0..<4)
-        current.loreNote = TileData.defaultLore(for: type, variant: current.variantIndex)
+        current.loreNote = TileData.defaultLore(for: type, zone: current.zone, variant: current.variantIndex)
         updateTile(current)
     }
     
@@ -43,16 +39,12 @@ final class TileManager {
         for idx in tiles.indices {
             let status = tiles[idx].status
             if status == .selected || status == .availableMovement {
-                if tiles[idx].coordinate == selectedCoord {
-                    tiles[idx].status = .selected
-                } else {
-                    tiles[idx].status = .normal
-                }
+                tiles[idx].status = (tiles[idx].coordinate == selectedCoord) ? .selected : .normal
             }
         }
     }
     
-    /// Generates an atmospheric, symmetric-yet-weathered 10x10 Ancient Arcane layout
+    /// Builds the 10x10 Diamond-Loop & Sunken Boss Sanctum layout matching the reference architecture
     func generateCuratedAncientBoard() {
         var result: [TileData] = []
         result.reserveCapacity(AppConfiguration.totalTiles)
@@ -60,50 +52,60 @@ final class TileManager {
         for row in 0..<AppConfiguration.gridRows {
             for col in 0..<AppConfiguration.gridColumns {
                 let coord = GridCoordinate(column: col, row: row)
-                let distFromCenter = hypot(Double(col) - 4.5, Double(row) - 4.5)
                 
+                let zone: BoardZone
                 let type: TileType
                 var status: TileStatus = .normal
+                var heightOffset: Float = 0.0
                 var resonance = 1
                 
-                // Inner Arcane Sanctum (Rune & Ember core)
-                if distFromCenter < 1.8 {
-                    type = (row + col) % 2 == 0 ? .rune : .ember
+                if coord.isCorner {
+                    // 4 Corner Landmarks (Gate, Chest, Ballista/Altar, Trap)
+                    zone = .cornerLandmark
+                    type = .rune
                     status = .specialTile
-                    resonance = 5
-                }
-                // Cardinal Leylines
-                else if col == 4 || col == 5 || row == 4 || row == 5 {
-                    type = (row + col) % 3 == 0 ? .ember : .rune
-                    resonance = 3
-                }
-                // Corner Ruins & Ancient Pillars
-                else if (col == 0 || col == 9) && (row == 0 || row == 9) {
-                    type = .ruined
-                    status = .obstacle
-                    resonance = 1
-                }
-                // Outer & Mid Ring
-                else {
-                    let hash = (row * 13 + col * 7) % 10
-                    if hash < 4 {
-                        type = .ruined
-                    } else if hash < 7 {
+                    heightOffset = 0.014
+                    resonance = 4
+                } else if coord.isOuterTrack {
+                    // Main elevated 36-tile perimeter track
+                    zone = .outerTrack
+                    heightOffset = 0.008
+                    let step = (row * 11 + col * 7) % 6
+                    if step == 0 || step == 3 {
                         type = .rune
-                        resonance = 2
+                        resonance = 3
+                    } else if step == 1 || step == 4 {
+                        type = .ruined
+                        resonance = 1
                     } else {
                         type = .ember
                         resonance = 2
                     }
+                } else if coord.isInnerSanctum {
+                    // Sunken Central Arena Floor (6x6 pit)
+                    zone = .innerSanctum
+                    heightOffset = -0.026
+                    let isCenterCore = (4...5).contains(col) && (4...5).contains(row)
+                    type = isCenterCore ? .ember : .ruined
+                    if isCenterCore {
+                        status = .specialTile
+                        resonance = 5
+                    }
+                } else {
+                    // Retaining Wall Ring (row/col 1 or 8) separating outer track from sunken pit
+                    zone = .sanctumWall
+                    type = .ruined
+                    status = .obstacle
+                    heightOffset = 0.018
+                    resonance = 2
                 }
                 
                 let variant = (row * 3 + col * 5) % 4
-                let heightOffset: Float = type == .ruined ? -0.0015 : (type == .ember ? 0.001 : 0.0)
-                
                 result.append(
                     TileData(
                         coordinate: coord,
                         type: type,
+                        zone: zone,
                         status: status,
                         variantIndex: variant,
                         heightOffset: heightOffset,
@@ -116,40 +118,14 @@ final class TileManager {
         self.tiles = result
     }
     
-    func generateProceduralBoard(runeWeight: Double = 0.40, ruinedWeight: Double = 0.35) {
-        var result: [TileData] = []
-        result.reserveCapacity(AppConfiguration.totalTiles)
-        
-        for row in 0..<AppConfiguration.gridRows {
-            for col in 0..<AppConfiguration.gridColumns {
-                let coord = GridCoordinate(column: col, row: row)
-                let roll = Double.random(in: 0..<1)
-                let type: TileType
-                if roll < runeWeight {
-                    type = .rune
-                } else if roll < runeWeight + ruinedWeight {
-                    type = .ruined
-                } else {
-                    type = .ember
-                }
-                
-                let variant = Int.random(in: 0..<4)
-                let resonance = type == .rune ? Int.random(in: 2...5) : (type == .ember ? Int.random(in: 2...4) : 1)
-                
-                result.append(
-                    TileData(
-                        coordinate: coord,
-                        type: type,
-                        status: .normal,
-                        variantIndex: variant,
-                        heightOffset: Float.random(in: -0.0015...0.0015),
-                        arcaneResonance: resonance
-                    )
-                )
-            }
+    func generateProceduralBoard() {
+        generateCuratedAncientBoard()
+        for idx in tiles.indices where tiles[idx].zone == .outerTrack {
+            let randomType = TileType.allCases.randomElement() ?? .rune
+            tiles[idx].type = randomType
+            tiles[idx].variantIndex = Int.random(in: 0..<4)
+            tiles[idx].loreNote = TileData.defaultLore(for: randomType, zone: .outerTrack, variant: tiles[idx].variantIndex)
         }
-        
-        self.tiles = result
     }
     
     func replaceAllTiles(with loadedTiles: [TileData]) {

@@ -8,20 +8,20 @@ struct BoardContainerView: View {
         let boardVM = gameViewModel.boardViewModel
         
         ZStack {
-            // Deep Obsidian & Mystical Radial Vignette Backdrop
+            // Deep Dark Fantasy Arena Backdrop
             RadialGradient(
                 gradient: Gradient(colors: [
-                    Color(red: 0.12, green: 0.08, blue: 0.20),
-                    Color(red: 0.04, green: 0.04, blue: 0.06),
-                    Color(red: 0.01, green: 0.01, blue: 0.02)
+                    Color(red: 0.13, green: 0.10, blue: 0.18),
+                    Color(red: 0.05, green: 0.05, blue: 0.07),
+                    Color(red: 0.02, green: 0.02, blue: 0.03)
                 ]),
                 center: .center,
-                startRadius: 80,
-                endRadius: 850
+                startRadius: 90,
+                endRadius: 880
             )
             .ignoresSafeArea()
             
-            // Native 3D RealityKit Viewport (Fixed Isometric Camera, 10x10 Interactive Tiles)
+            // 3D RealityKit Diamond-Isometric Tabletop
             RealityView { content in
                 content.add(boardVM.boardScene.rootEntity)
             }
@@ -32,18 +32,9 @@ struct BoardContainerView: View {
                         boardVM.onEntityTapped(value.entity)
                     }
             )
-            .onContinuousHover { phase in
-                switch phase {
-                case .active:
-                    // Cursor hover feedback is active
-                    break
-                case .ended:
-                    boardVM.onEntityHovered(nil)
-                }
-            }
             .contextMenu {
                 if let targetTile = boardVM.selectedTile {
-                    Text("Tegel \(targetTile.coordinate.label) (\(targetTile.type.rawValue))")
+                    Text("Tegel \(targetTile.coordinate.label) • \(targetTile.zone.rawValue)")
                     Divider()
                     Menu("Wijzig Tegeltype") {
                         ForEach(TileType.allCases) { type in
@@ -67,111 +58,136 @@ struct BoardContainerView: View {
                     Button("Genereer Nieuw Bord") {
                         gameViewModel.generateNewBoard()
                     }
-                    Button("Werp Arcane Dobbelstenen") {
+                    Button("Werp Dobbelstenen") {
                         gameViewModel.rollDice()
                     }
                 }
             }
             
-            // Top & Bottom Floating HUD Overlays
+            // Tactile Game HUD (Top Relics, Bottom-Left Event Log, Bottom-Center ROLL Button)
             VStack {
-                topArcaneBar
+                topRelicAndHeaderBar
                 Spacer()
-                bottomStatusRibbon
+                bottomActionAndLogBar
             }
-            .padding(20)
+            .padding(22)
         }
     }
     
-    private var topArcaneBar: some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) {
+    private var topRelicAndHeaderBar: some View {
+        HStack(alignment: .top) {
+            // Top-Left Active Arcane Sigils / Relics Strip
+            HStack(spacing: 8) {
+                relicBadge(icon: "flame.fill", tint: AppConfiguration.Palette.warmEmber, label: "Sintelzegel")
+                relicBadge(icon: "sparkles", tint: AppConfiguration.Palette.arcaneBlue, label: "Runenfocus")
+                relicBadge(icon: "shield.lefthalf.filled", tint: AppConfiguration.Palette.mutedGold, label: "Steenwacht")
+            }
+            
+            Spacer()
+            
+            VStack(alignment: .trailing, spacing: 2) {
                 Text("CINDERDICE")
-                    .font(.system(size: 16, weight: .bold, design: .serif))
-                    .tracking(3.0)
+                    .font(.system(size: 15, weight: .bold, design: .serif))
+                    .tracking(3)
                     .foregroundStyle(AppConfiguration.Palette.mutedGold)
-                Text("SANCTUM VAN VALEN-KHAR • 10×10 ARCANE GRID")
+                Text("10×10 RING & VERZONKEN SANCTUM")
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
                     .foregroundStyle(.secondary)
             }
-            
-            Spacer()
-            
-            if let roll = gameViewModel.lastDiceRoll {
-                HStack(spacing: 8) {
-                    Image(systemName: "die.face.6.fill")
-                        .foregroundStyle(AppConfiguration.Palette.warmEmber)
-                    Text("\(roll.dieType.rawValue): \(roll.values.map(String.init).joined(separator: " + ")) = \(roll.total)")
-                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(.white)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay(
-                    Capsule().stroke(AppConfiguration.Palette.warmEmber.opacity(0.45), lineWidth: 1)
-                )
-            }
-            
-            Button {
-                gameViewModel.rollDice(count: 2, type: .d6)
-            } label: {
-                Label("Werp 2d6", systemImage: "dice")
-                    .font(.system(size: 12, weight: .semibold))
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(AppConfiguration.Palette.deepViolet)
         }
     }
     
-    private var bottomStatusRibbon: some View {
-        HStack {
-            if let selected = gameViewModel.boardViewModel.selectedTile {
-                HStack(spacing: 10) {
-                    Text(selected.coordinate.label)
-                        .font(.system(size: 13, weight: .bold, design: .monospaced))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(AppConfiguration.Palette.mutedGold.opacity(0.25), in: RoundedRectangle(cornerRadius: 5))
-                        .foregroundStyle(AppConfiguration.Palette.mutedGold)
+    private func relicBadge(icon: String, tint: Color, label: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(tint)
+            Text(label)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.9))
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(AppConfiguration.Palette.anthracite.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(tint.opacity(0.45), lineWidth: 1.2)
+        )
+    }
+    
+    private var bottomActionAndLogBar: some View {
+        ZStack(alignment: .bottom) {
+            HStack(alignment: .bottom) {
+                // Bottom-Left Compact Event / Coordinate Feed
+                VStack(alignment: .leading, spacing: 5) {
+                    if let selected = gameViewModel.boardViewModel.selectedTile {
+                        Text("[\(selected.coordinate.label)] \(selected.type.rawValue) — \(selected.zone.rawValue)")
+                            .font(.system(size: 11, weight: .bold, design: .monospaced))
+                            .foregroundStyle(AppConfiguration.Palette.mutedGold)
+                        Text(selected.loreNote)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.white.opacity(0.85))
+                            .lineLimit(2)
+                    } else {
+                        Text("• Selecteer een vak op de buitenring of in de verzonken arena (A1–J10)")
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                    }
                     
-                    Text(selected.type.rawValue)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white)
-                    
-                    Text("•")
-                        .foregroundStyle(.secondary)
-                    
-                    Text(selected.status.rawValue)
-                        .font(.system(size: 12))
-                        .foregroundStyle(selected.status.badgeColor)
+                    if let roll = gameViewModel.lastDiceRoll {
+                        Text("• Worp (\(roll.dieType.rawValue)): \(roll.values.map(String.init).joined(separator: " + ")) = \(roll.total)")
+                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(AppConfiguration.Palette.warmEmber)
+                    }
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                .padding(12)
+                .frame(maxWidth: 360, alignment: .leading)
+                .background(AppConfiguration.Palette.obsidian.opacity(0.78), in: RoundedRectangle(cornerRadius: 10))
                 .overlay(
                     RoundedRectangle(cornerRadius: 10)
-                        .stroke(AppConfiguration.Palette.mutedGold.opacity(0.35), lineWidth: 1)
+                        .stroke(Color.white.opacity(0.08), lineWidth: 1)
                 )
-            } else {
-                Text("Klik op een tegel (A1–J10) om te inspecteren • Klik op een speelstuk om bewegingsvelden te tonen")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 7)
-                    .background(.ultraThinMaterial, in: Capsule())
+                
+                Spacer()
             }
             
-            Spacer()
-            
-            if let banner = gameViewModel.statusBannerMessage {
-                Text(banner)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(AppConfiguration.Palette.mutedGold)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(.ultraThinMaterial, in: Capsule())
+            // Bottom-Center Prominent Stone ROLL Button (Spacebar shortcut)
+            Button {
+                gameViewModel.rollDice(count: 2, type: .d6)
+            } label: {
+                VStack(spacing: 3) {
+                    Text("ROLL")
+                        .font(.system(size: 20, weight: .heavy, design: .serif))
+                        .tracking(2.5)
+                        .foregroundStyle(.white)
+                    
+                    Text("SPACE")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 2)
+                        .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 4))
+                        .foregroundStyle(AppConfiguration.Palette.mutedGold)
+                }
+                .frame(width: 170, height: 58)
+                .background(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.25, green: 0.24, blue: 0.29),
+                            Color(red: 0.14, green: 0.13, blue: 0.17)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    in: RoundedRectangle(cornerRadius: 12)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(AppConfiguration.Palette.mutedGold.opacity(0.65), lineWidth: 2)
+                )
+                .shadow(color: .black.opacity(0.65), radius: 12, y: 6)
             }
+            .buttonStyle(.plain)
+            .keyboardShortcut(.space, modifiers: [])
         }
     }
 }

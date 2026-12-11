@@ -10,12 +10,9 @@ nonisolated enum TileType: String, Codable, CaseIterable, Identifiable {
     
     var subtitle: String {
         switch self {
-        case .rune:
-            return "Oude magische inscriptie met resonerende kracht."
-        case .ruined:
-            return "Verweerd natuursteen van een vergeten beschaving."
-        case .ember:
-            return "Gespannen steen met gloeiende ondergrondse aderen."
+        case .rune: return "Oude magische inscriptie op de loopbaan."
+        case .ruined: return "Verweerde stenen plaat van de vergeten arena."
+        case .ember: return "Smeulende tegel verbonden met de kern."
         }
     }
     
@@ -34,6 +31,13 @@ nonisolated enum TileType: String, Codable, CaseIterable, Identifiable {
         case .ember: return AppConfiguration.Palette.warmEmber
         }
     }
+}
+
+nonisolated enum BoardZone: String, Codable {
+    case outerTrack = "Buitenste Loopring"
+    case cornerLandmark = "Hoekbastion"
+    case innerSanctum = "Verzonken Arena"
+    case sanctumWall = "Arenamuur"
 }
 
 nonisolated enum TileStatus: String, Codable, CaseIterable, Identifiable {
@@ -71,8 +75,16 @@ nonisolated struct GridCoordinate: Hashable, Codable, CustomStringConvertible {
     
     var description: String { label }
     
-    func manhattanDistance(to other: GridCoordinate) -> Int {
-        abs(column - other.column) + abs(row - other.row)
+    var isOuterTrack: Bool {
+        column == 0 || column == 9 || row == 0 || row == 9
+    }
+    
+    var isCorner: Bool {
+        (column == 0 || column == 9) && (row == 0 || row == 9)
+    }
+    
+    var isInnerSanctum: Bool {
+        (2...7).contains(column) && (2...7).contains(row)
     }
 }
 
@@ -80,10 +92,11 @@ nonisolated struct TileData: Identifiable, Codable, Equatable {
     let id: UUID
     let coordinate: GridCoordinate
     var type: TileType
+    var zone: BoardZone
     var status: TileStatus
-    var variantIndex: Int // 0...3 voor unieke visuele variaties per tegeltype
+    var variantIndex: Int
     var heightOffset: Float
-    var arcaneResonance: Int // 1...5
+    var arcaneResonance: Int
     var loreNote: String
     var occupyingPieceID: UUID?
     
@@ -91,6 +104,7 @@ nonisolated struct TileData: Identifiable, Codable, Equatable {
         id: UUID = UUID(),
         coordinate: GridCoordinate,
         type: TileType,
+        zone: BoardZone = .outerTrack,
         status: TileStatus = .normal,
         variantIndex: Int = 0,
         heightOffset: Float = 0.0,
@@ -101,40 +115,29 @@ nonisolated struct TileData: Identifiable, Codable, Equatable {
         self.id = id
         self.coordinate = coordinate
         self.type = type
+        self.zone = zone
         self.status = status
         self.variantIndex = variantIndex
         self.heightOffset = heightOffset
         self.arcaneResonance = arcaneResonance
-        self.loreNote = loreNote.isEmpty ? Self.defaultLore(for: type, variant: variantIndex) : loreNote
+        self.loreNote = loreNote.isEmpty ? Self.defaultLore(for: type, zone: zone, variant: variantIndex) : loreNote
         self.occupyingPieceID = occupyingPieceID
     }
     
-    static func defaultLore(for type: TileType, variant: Int) -> String {
+    static func defaultLore(for type: TileType, zone: BoardZone, variant: Int) -> String {
+        if zone == .cornerLandmark {
+            return "Hoekbastion van de Loopring — herstelt arcane lading of opent een reliek-cache."
+        }
+        if zone == .innerSanctum {
+            return "Verzonken Boss-Arena — verhoogde magische druk rond de geketende wachters."
+        }
         switch type {
         case .rune:
-            let runes = [
-                "Zegel van de Eerste Wachter — versterkt aangrenzende spreuken.",
-                "Glyf van Astrale Binding — geleidt magische energie zonder verlies.",
-                "Inscriptie der Ouden — resoneert bij dobbelsteenworpen van 6.",
-                "Kring van Stilte — dempt duistere interferentie op dit veld."
-            ]
-            return runes[variant % runes.count]
+            return "Runenveld op de buitenring — versterkt dobbelsteenworpen en spreukresonantie."
         case .ruined:
-            let ruins = [
-                "Gebarsten basaltplaat uit de Val van Valen-Khar.",
-                "Verzonken hoeksteen met half uitgewiste cartografie.",
-                "Verweerde monolietscherf — vereist extra bewegingskracht.",
-                "Oude tempelvloer aangetast door eeuwenlange asstormen."
-            ]
-            return ruins[variant % ruins.count]
+            return "Verweerde steentegel met oude inscripties en verhoogde bewegingsweerstand."
         case .ember:
-            let embers = [
-                "Smeulende kloof — straalt diepe ondergrondse hitte uit.",
-                "Vuurader van de Sintelkern — ontwaakt bij nabije eenheden.",
-                "Gekristalliseerde magmaspleet met violet-oranje gloed.",
-                "Sintelhoeksteen — bron van rauwe arcana-energie."
-            ]
-            return embers[variant % embers.count]
+            return "Sinteltegel — smeult met ondergrondse hitte die de centrale arena voedt."
         }
     }
 }

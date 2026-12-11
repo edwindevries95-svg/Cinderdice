@@ -10,12 +10,13 @@ final class BoardScene {
     let piecesContainer = Entity()
     let diceContainer = Entity()
     let atmosphereContainer = Entity()
+    let environmentContainer = Entity()
     let cameraRig = Entity()
     
     private var tileEntities: [GridCoordinate: ModelEntity] = [:]
     private var highlightOverlays: [GridCoordinate: ModelEntity] = [:]
     private var hoverRingEntity: ModelEntity?
-    /// The ash and dust particles alone, so they can be switched off without the lights (F5-123).
+    /// The ash and ember particles alone, so they can be switched off without the lights (F5-123).
     private let particleEntity = Entity()
     
     private let assetFactory = ProceduralAssetFactory()
@@ -24,7 +25,8 @@ final class BoardScene {
     init() {
         TileMetadataComponent.registerComponent()
         setupHierarchy()
-        buildPhysicalStonePlinth()
+        buildPhysicalStonePlinthAndSanctum()
+        buildSurroundingRuinsDiorama()
         buildAtmosphericParticlesAndLighting()
         setupFixedIsometricCamera()
     }
@@ -36,7 +38,9 @@ final class BoardScene {
         piecesContainer.name = "PiecesContainer"
         diceContainer.name = "DiceContainer"
         atmosphereContainer.name = "ArcaneAtmosphere"
+        environmentContainer.name = "SurroundingRuins"
         
+        rootEntity.addChild(environmentContainer)
         rootEntity.addChild(atmosphereContainer)
         rootEntity.addChild(boardAnchor)
         boardAnchor.addChild(tilesContainer)
@@ -45,24 +49,24 @@ final class BoardScene {
         rootEntity.addChild(cameraRig)
     }
     
-    // MARK: - Physical Tabletop Frame, Carved Plinth & Corner Pillars
+    // MARK: - Stepped Tabletop Plinth, Sunken Sanctum Braziers & Corner Bastions
     
-    private func buildPhysicalStonePlinth() {
+    private func buildPhysicalStonePlinthAndSanctum() {
         let span = AppConfiguration.totalBoardSpan
-        let frameMargin: Float = 0.14
+        let frameMargin: Float = 0.13
         let outerSize = span + frameMargin * 2.0
         let plinthHeight = AppConfiguration.basePlinthThickness
         
-        // 1. Recessed Dark Obsidian Sub-bed directly under tiles
-        let bedMesh = MeshResource.generateBox(width: span + 0.02, height: 0.02, depth: span + 0.02)
+        // Recessed Obsidian Base under entire 10x10 grid
+        let bedMesh = MeshResource.generateBox(width: span + 0.02, height: 0.04, depth: span + 0.02)
         var bedMat = PhysicallyBasedMaterial()
         bedMat.baseColor = .init(tint: NSColor(red: 0.03, green: 0.03, blue: 0.04, alpha: 1.0))
-        bedMat.roughness = .init(floatLiteral: 0.9)
+        bedMat.roughness = .init(floatLiteral: 0.92)
         let bedEntity = ModelEntity(mesh: bedMesh, materials: [bedMat])
-        bedEntity.position = SIMD3<Float>(0, -0.01, 0)
+        bedEntity.position = SIMD3<Float>(0, -0.035, 0)
         boardAnchor.addChild(bedEntity)
         
-        // 2. Main Heavy Carved Stone Plinth (gives clear physical thickness)
+        // Heavy Carved Stone Plinth
         let plinthMesh = MeshResource.generateBox(
             width: outerSize,
             height: plinthHeight,
@@ -70,75 +74,58 @@ final class BoardScene {
             cornerRadius: 0.018
         )
         let plinthEntity = ModelEntity(mesh: plinthMesh, materials: [assetFactory.plinthStoneMaterial()])
-        plinthEntity.position = SIMD3<Float>(0, -(plinthHeight / 2.0) - 0.015, 0)
+        plinthEntity.position = SIMD3<Float>(0, -(plinthHeight / 2.0) - 0.035, 0)
         boardAnchor.addChild(plinthEntity)
         
-        // 3. Stepped Lower Pedestal Base
-        let lowerStepMesh = MeshResource.generateBox(
-            width: outerSize * 0.92,
-            height: 0.06,
-            depth: outerSize * 0.92,
-            cornerRadius: 0.012
-        )
-        let lowerStepEntity = ModelEntity(mesh: lowerStepMesh, materials: [assetFactory.plinthStoneMaterial()])
-        lowerStepEntity.position = SIMD3<Float>(0, -plinthHeight - 0.04, 0)
-        boardAnchor.addChild(lowerStepEntity)
-        
-        // 4. Muted Gold Arcane Inlay Trim along the stone border
+        // Muted Gold Perimeter Inlay
         let trimThickness: Float = 0.008
-        let trimSpan = span + 0.045
+        let trimSpan = span + 0.04
         let trimOffsets: [(SIMD3<Float>, SIMD3<Float>)] = [
-            (SIMD3<Float>(trimSpan, trimThickness, trimThickness), SIMD3<Float>(0, 0.004, trimSpan / 2.0)),
-            (SIMD3<Float>(trimSpan, trimThickness, trimThickness), SIMD3<Float>(0, 0.004, -trimSpan / 2.0)),
-            (SIMD3<Float>(trimThickness, trimThickness, trimSpan), SIMD3<Float>(trimSpan / 2.0, 0.004, 0)),
-            (SIMD3<Float>(trimThickness, trimThickness, trimSpan), SIMD3<Float>(-trimSpan / 2.0, 0.004, 0))
+            (SIMD3<Float>(trimSpan, trimThickness, trimThickness), SIMD3<Float>(0, 0.002, trimSpan / 2.0)),
+            (SIMD3<Float>(trimSpan, trimThickness, trimThickness), SIMD3<Float>(0, 0.002, -trimSpan / 2.0)),
+            (SIMD3<Float>(trimThickness, trimThickness, trimSpan), SIMD3<Float>(trimSpan / 2.0, 0.002, 0)),
+            (SIMD3<Float>(trimThickness, trimThickness, trimSpan), SIMD3<Float>(-trimSpan / 2.0, 0.002, 0))
         ]
         for (size, pos) in trimOffsets {
-            let trimMesh = MeshResource.generateBox(size: size, cornerRadius: 0.002)
-            let trimEntity = ModelEntity(mesh: trimMesh, materials: [assetFactory.goldTrimMaterial()])
+            let trimEntity = ModelEntity(
+                mesh: MeshResource.generateBox(size: size, cornerRadius: 0.002),
+                materials: [assetFactory.goldTrimMaterial()]
+            )
             trimEntity.position = pos
             boardAnchor.addChild(trimEntity)
         }
         
-        // 5. Four Corner Architectural Mini-Pillars with Arcane Runic Crystals
-        let cornerOffset = (outerSize / 2.0) - 0.055
-        let corners: [SIMD3<Float>] = [
-            SIMD3<Float>(-cornerOffset, 0, -cornerOffset),
-            SIMD3<Float>( cornerOffset, 0, -cornerOffset),
-            SIMD3<Float>(-cornerOffset, 0,  cornerOffset),
-            SIMD3<Float>( cornerOffset, 0,  cornerOffset)
+        // Inner Sanctum Ember Braziers (4 corners of the sunken 6x6 arena)
+        let innerWallOffset = AppConfiguration.boardStep * 3.0
+        let brazierCoords: [SIMD3<Float>] = [
+            SIMD3<Float>(-innerWallOffset, 0.042, -innerWallOffset),
+            SIMD3<Float>( innerWallOffset, 0.042, -innerWallOffset),
+            SIMD3<Float>(-innerWallOffset, 0.042,  innerWallOffset),
+            SIMD3<Float>( innerWallOffset, 0.042,  innerWallOffset)
         ]
         
-        var crystalMat = PhysicallyBasedMaterial()
-        crystalMat.baseColor = .init(tint: NSColor(red: 0.45, green: 0.22, blue: 0.88, alpha: 0.9))
-        crystalMat.emissiveColor = .init(color: NSColor(red: 0.55, green: 0.25, blue: 0.98, alpha: 1.0))
-        crystalMat.emissiveIntensity = 2.2
+        var emberFlameMat = PhysicallyBasedMaterial()
+        emberFlameMat.baseColor = .init(tint: NSColor(red: 0.98, green: 0.45, blue: 0.12, alpha: 1.0))
+        emberFlameMat.emissiveColor = .init(color: NSColor(red: 1.0, green: 0.38, blue: 0.08, alpha: 1.0))
+        emberFlameMat.emissiveIntensity = 3.2
         
-        for corner in corners {
-            let pillar = ModelEntity(
-                mesh: MeshResource.generateCylinder(height: 0.09, radius: 0.036),
+        for pos in brazierCoords {
+            let brazierBase = ModelEntity(
+                mesh: MeshResource.generateBox(size: SIMD3<Float>(0.048, 0.045, 0.048), cornerRadius: 0.004),
                 materials: [assetFactory.plinthStoneMaterial()]
             )
-            pillar.position = SIMD3<Float>(corner.x, 0.03, corner.z)
-            boardAnchor.addChild(pillar)
+            brazierBase.position = pos
+            boardAnchor.addChild(brazierBase)
             
-            let cap = ModelEntity(
-                mesh: MeshResource.generateBox(size: SIMD3<Float>(0.082, 0.016, 0.082), cornerRadius: 0.004),
-                materials: [assetFactory.goldTrimMaterial()]
+            let flame = ModelEntity(
+                mesh: MeshResource.generateSphere(radius: 0.015),
+                materials: [emberFlameMat]
             )
-            cap.position = SIMD3<Float>(corner.x, 0.078, corner.z)
-            boardAnchor.addChild(cap)
-            
-            let crystal = ModelEntity(
-                mesh: MeshResource.generateBox(size: SIMD3<Float>(0.022, 0.022, 0.022), cornerRadius: 0.004),
-                materials: [crystalMat]
-            )
-            crystal.position = SIMD3<Float>(corner.x, 0.105, corner.z)
-            crystal.orientation = simd_quatf(angle: .pi / 4, axis: SIMD3<Float>(0.3, 1.0, 0.3))
-            boardAnchor.addChild(crystal)
+            flame.position = SIMD3<Float>(pos.x, pos.y + 0.028, pos.z)
+            boardAnchor.addChild(flame)
         }
         
-        // 6. Hover Indicator Frame
+        // Hover Ring
         let hoverMesh = MeshResource.generateBox(
             width: AppConfiguration.tileSize + 0.006,
             height: 0.006,
@@ -157,58 +144,72 @@ final class BoardScene {
         self.hoverRingEntity = hoverEntity
     }
     
-    // MARK: - Lighting, Volumetric Under-Glow & Floating Ash/Arcane Particles
+    // MARK: - Surrounding Dark Fantasy Ruins & Watchtowers
+    
+    private func buildSurroundingRuinsDiorama() {
+        var ruinStoneMat = PhysicallyBasedMaterial()
+        ruinStoneMat.baseColor = .init(tint: NSColor(red: 0.09, green: 0.10, blue: 0.10, alpha: 1.0))
+        ruinStoneMat.roughness = .init(floatLiteral: 0.92)
+        
+        var mossStoneMat = PhysicallyBasedMaterial()
+        mossStoneMat.baseColor = .init(tint: NSColor(red: 0.11, green: 0.14, blue: 0.11, alpha: 1.0))
+        mossStoneMat.roughness = .init(floatLiteral: 0.95)
+        
+        // Distant Broken Ruin Pillars & Outcrops floating around the tabletop
+        let monolithSpecs: [(SIMD3<Float>, SIMD3<Float>)] = [
+            (SIMD3<Float>(0.18, 0.34, 0.18), SIMD3<Float>( 1.35, -0.14, -0.45)),
+            (SIMD3<Float>(0.26, 0.18, 0.22), SIMD3<Float>( 1.42, -0.22,  0.35)),
+            (SIMD3<Float>(0.22, 0.26, 0.20), SIMD3<Float>(-1.38, -0.18, -0.30)),
+            (SIMD3<Float>(0.30, 0.14, 0.28), SIMD3<Float>(-1.25, -0.24,  0.85)),
+            (SIMD3<Float>(0.24, 0.22, 0.24), SIMD3<Float>( 0.45, -0.20, -1.42))
+        ]
+        
+        for (index, (size, pos)) in monolithSpecs.enumerated() {
+            let block = ModelEntity(
+                mesh: MeshResource.generateBox(size: size, cornerRadius: 0.012),
+                materials: [index % 2 == 0 ? ruinStoneMat : mossStoneMat]
+            )
+            block.position = pos
+            environmentContainer.addChild(block)
+        }
+    }
+    
+    // MARK: - Lighting & Floating Ash/Ember Particles
     
     private func buildAtmosphericParticlesAndLighting() {
-        // 1. Primary Dramatic Key Light (Warm Amber-Gold Rim/Top Angle)
         let keyLight = DirectionalLight()
         keyLight.light.color = NSColor(red: 0.98, green: 0.86, blue: 0.70, alpha: 1.0)
-        keyLight.light.intensity = 2200
+        keyLight.light.intensity = 2250
         keyLight.shadow = DirectionalLightComponent.Shadow(maximumDistance: 6.0, depthBias: 1.5)
-        keyLight.look(at: .zero, from: SIMD3<Float>(1.8, 2.8, 1.6), relativeTo: nil)
+        keyLight.look(at: .zero, from: SIMD3<Float>(1.8, 2.9, 1.6), relativeTo: nil)
         atmosphereContainer.addChild(keyLight)
         
-        // 2. Cool Arcane Violet/Blue Fill Light from opposite angle
         let fillLight = PointLight()
-        fillLight.light.color = NSColor(red: 0.45, green: 0.30, blue: 0.95, alpha: 1.0)
-        fillLight.light.intensity = 950
+        fillLight.light.color = NSColor(red: 0.48, green: 0.28, blue: 0.95, alpha: 1.0)
+        fillLight.light.intensity = 1000
         fillLight.light.attenuationRadius = 5.0
         fillLight.position = SIMD3<Float>(-1.7, 1.4, -1.5)
         atmosphereContainer.addChild(fillLight)
         
-        // 3. Soft Mystical Under-Glow beneath the Floating Tabletop
         let underGlowLight = PointLight()
-        underGlowLight.light.color = NSColor(red: 0.52, green: 0.22, blue: 0.90, alpha: 1.0)
-        underGlowLight.light.intensity = 1400
-        underGlowLight.light.attenuationRadius = 3.2
+        underGlowLight.light.color = NSColor(red: 0.56, green: 0.22, blue: 0.92, alpha: 1.0)
+        underGlowLight.light.intensity = 1500
+        underGlowLight.light.attenuationRadius = 3.4
         underGlowLight.position = SIMD3<Float>(0, -0.45, 0)
         atmosphereContainer.addChild(underGlowLight)
         
-        // 4. Subtle Glowing Arcane Aura Disc underneath the Plinth
-        let auraMesh = MeshResource.generatePlane(width: 2.8, depth: 2.8)
-        var auraMat = PhysicallyBasedMaterial()
-        auraMat.baseColor = .init(tint: NSColor(red: 0.25, green: 0.10, blue: 0.45, alpha: 0.18))
-        auraMat.emissiveColor = .init(color: NSColor(red: 0.45, green: 0.18, blue: 0.85, alpha: 1.0))
-        auraMat.emissiveIntensity = 0.9
-        auraMat.blending = .transparent(opacity: .init(floatLiteral: 0.22))
-        let auraEntity = ModelEntity(mesh: auraMesh, materials: [auraMat])
-        auraEntity.position = SIMD3<Float>(0, -0.26, 0)
-        atmosphereContainer.addChild(auraEntity)
-        
-        // 5. Floating Ash & Arcane Dust Particle System (RealityKit ParticleEmitterComponent)
         var particles = ParticleEmitterComponent()
         particles.emitterShape = .box
-        particles.emitterShapeSize = SIMD3<Float>(2.6, 1.2, 2.6)
+        particles.emitterShapeSize = SIMD3<Float>(2.8, 1.2, 2.8)
         particles.birthLocation = .volume
-        particles.mainEmitter.birthRate = 28
+        particles.mainEmitter.birthRate = 30
         particles.mainEmitter.lifeSpan = 7.5
         particles.mainEmitter.size = 0.0055
         particles.mainEmitter.sizeVariation = 0.003
         particles.speed = 0.025
-        particles.speedVariation = 0.015
         particles.mainEmitter.acceleration = SIMD3<Float>(0.002, 0.006, -0.002)
         particles.mainEmitter.color = .evolving(
-            start: .single(NSColor(red: 0.95, green: 0.55, blue: 0.22, alpha: 0.55)),
+            start: .single(NSColor(red: 0.98, green: 0.52, blue: 0.18, alpha: 0.55)),
             end: .single(NSColor(red: 0.55, green: 0.30, blue: 0.95, alpha: 0.0))
         )
         particles.mainEmitter.blendMode = .additive
@@ -218,16 +219,16 @@ final class BoardScene {
         atmosphereContainer.addChild(particleEntity)
     }
     
-    /// Switches the floating ash and dust on or off; the lights stay (F5-123: off with Reduce Motion).
+    /// Switches the floating ash and embers on or off; the lights stay (F5-123: off with Reduce Motion).
     func setParticlesEnabled(_ enabled: Bool) {
         particleEntity.isEnabled = enabled
     }
 
-    // MARK: - Fixed Isometric Camera Framing
+    // MARK: - Fixed Diamond-Isometric Camera Rig
     
     private func setupFixedIsometricCamera() {
         let camera = PerspectiveCamera()
-        camera.camera.fieldOfViewInDegrees = 36
+        camera.camera.fieldOfViewInDegrees = 35
         
         let pitchRad = AppConfiguration.cameraPitchDegrees * .pi / 180.0
         let yawRad = AppConfiguration.cameraYawDegrees * .pi / 180.0
@@ -239,11 +240,11 @@ final class BoardScene {
         let z = horizontalDist * cos(yawRad)
         
         camera.position = SIMD3<Float>(x, y, z)
-        camera.look(at: SIMD3<Float>(0, -0.04, 0), from: camera.position, relativeTo: nil)
+        camera.look(at: SIMD3<Float>(0, -0.05, 0), from: camera.position, relativeTo: nil)
         cameraRig.addChild(camera)
     }
     
-    // MARK: - Build & Sync All 100 Individual Interactive Tiles
+    // MARK: - Sync All 100 Tiles
     
     func syncTiles(_ tiles: [TileData]) {
         for tile in tiles {
@@ -256,7 +257,6 @@ final class BoardScene {
                 entity = ModelEntity(mesh: mesh, materials: [mat])
                 entity.name = "Tile_\(tile.coordinate.label)"
                 
-                // Enable individual collision & macOS cursor hover/click targeting
                 entity.generateCollisionShapes(recursive: false)
                 entity.components.set(InputTargetComponent(allowedInputTypes: .all))
                 entity.components.set(TileMetadataComponent(coordinate: tile.coordinate, tileID: tile.id))
@@ -265,7 +265,6 @@ final class BoardScene {
                 tileEntities[tile.coordinate] = entity
             }
             
-            // Update mesh & material in case tile was edited
             entity.model?.mesh = assetFactory.meshForTile(type: tile.type, variant: tile.variantIndex)
             entity.model?.materials = [assetFactory.materialForTile(type: tile.type, variant: tile.variantIndex)]
             

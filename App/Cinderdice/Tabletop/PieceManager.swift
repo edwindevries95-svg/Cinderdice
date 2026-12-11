@@ -18,13 +18,13 @@ final class PieceManager {
                 name: "Vaelen, Cinder Warden",
                 archetype: .cinderWarden,
                 faction: .ashenOrder,
-                coordinate: GridCoordinate(column: 2, row: 1)
+                coordinate: GridCoordinate(column: 0, row: 1) // A2 op de buitenste loopbaan
             ),
             PieceModel(
                 name: "Lyra, Rune Weaver",
                 archetype: .runeWeaver,
                 faction: .violetCoven,
-                coordinate: GridCoordinate(column: 7, row: 8)
+                coordinate: GridCoordinate(column: 9, row: 8) // J9 op de buitenste loopbaan
             )
         ]
         

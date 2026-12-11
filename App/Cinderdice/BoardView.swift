@@ -41,32 +41,29 @@ struct BoardView: View {
         return (current.event, min(max(1 - remaining / total, 0), 1))
     }
 
-    /// The pawn's place (a cell, or a point between two cells while the walk plays), its hop (0…1) and the tile it
-    /// counts as standing on.
+    /// The pawn's place (on a tile, or on its way from one tile to the next while the walk plays), its hop (0…1) and
+    /// the tile it counts as standing on.
     private var heroPlace: (pawn: RunTabletopState.Pawn, tile: Int)? {
         guard !screen.tiles.isEmpty else { return nil }
         guard let step = session.player.heroStep(boardSize: count) else {
             guard let hero = screen.tiles.first(where: \.isHero) else { return nil }
-            return (RunTabletopState.Pawn(row: Double(hero.row), column: Double(hero.column), hop: 0), hero.index)
+            return (RunTabletopState.Pawn(from: hero.index, to: hero.index, progress: 0, hop: 0), hero.index)
         }
-        guard let from = BoardLayout.cell(of: step.from, boardSize: count),
-              let to = BoardLayout.cell(of: step.to, boardSize: count) else { return nil }
         let p = reduceMotion ? 1 : step.progress
         let eased = p * p * (3 - 2 * p)
-        let row = Double(from.row) + (Double(to.row) - Double(from.row)) * eased
-        let column = Double(from.column) + (Double(to.column) - Double(from.column)) * eased
-        return (RunTabletopState.Pawn(row: row, column: column, hop: step.from == step.to ? 0 : sin(p * .pi)),
+        return (RunTabletopState.Pawn(from: step.from, to: step.to, progress: eased,
+                                      hop: step.from == step.to ? 0 : sin(p * .pi)),
                 p < 0.5 ? step.from : step.to)
     }
 
     /// Everything the 3D board shows.
     private var tabletopState: RunTabletopState {
         let tiles = screen.tiles.map { tile in
-            RunTabletopState.Tile(index: tile.index, row: tile.row, column: tile.column, content: tile.content,
+            RunTabletopState.Tile(index: tile.index, content: tile.content,
                                   isCorner: tile.isCorner, isLanding: tile.isLanding, isOnPath: tile.isOnPath,
                                   hasShadow: tile.hasShadow, hasBeacon: tile.hasBeacon)
         }
-        return RunTabletopState(side: side, tiles: tiles, selected: hovered, pawn: heroPlace?.pawn,
+        return RunTabletopState(count: count, tiles: tiles, selected: hovered, pawn: heroPlace?.pawn,
                                 dice: screen.panel.preview?.dice ?? [], particles: !reduceMotion)
     }
 
@@ -190,7 +187,7 @@ struct BoardView: View {
             ?? screen.panel.preview.flatMap { preview in screen.tiles.first { $0.index == preview.landing } }
         VStack(alignment: .leading, spacing: 4) {
             if tile == nil, let decor {
-                Text("\(decor.coordinate.label) · \(decor.type.rawValue)")
+                Text("\(decor.coordinate.label) · \(decor.zone.rawValue)")
                     .font(.system(size: 17, weight: .semibold, design: .serif).smallCaps())
                     .tracking(1.5)
                     .foregroundStyle(decor.type.accentColor)
