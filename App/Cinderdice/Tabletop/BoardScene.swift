@@ -204,8 +204,8 @@ final class BoardScene {
         particles.mainEmitter.lifeSpan = 7.5
         particles.mainEmitter.size = 0.0055
         particles.mainEmitter.sizeVariation = 0.003
-        particles.mainEmitter.speed = 0.025
-        particles.mainEmitter.speedVariation = 0.015
+        particles.speed = 0.025
+        particles.speedVariation = 0.015
         particles.mainEmitter.acceleration = SIMD3<Float>(0.002, 0.006, -0.002)
         particles.mainEmitter.color = .evolving(
             start: .single(NSColor(red: 0.95, green: 0.55, blue: 0.22, alpha: 0.55)),
@@ -258,7 +258,7 @@ final class BoardScene {
                 
                 // Enable individual collision & macOS cursor hover/click targeting
                 entity.generateCollisionShapes(recursive: false)
-                entity.components.set(InputTargetComponent(allowedInputs: .all))
+                entity.components.set(InputTargetComponent(allowedInputTypes: .all))
                 entity.components.set(TileMetadataComponent(coordinate: tile.coordinate, tileID: tile.id))
                 
                 tilesContainer.addChild(entity)
