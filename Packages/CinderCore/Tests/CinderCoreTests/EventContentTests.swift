@@ -119,10 +119,12 @@ final class EventContentTests: XCTestCase {
 
     /// Every Dutch table is pinned byte for byte: in step 5.6-4 the Dutch texts stayed unchanged (E15, F5-92); since the
     /// clean-up of issue #44 (F5-94) `core/loc/nl.json` holds six texts without design notation, nothing else changed.
+    /// Step 5.10 (F5-127) gives the eight Stage 2–3 enemies, the two stages and nine blessings real Dutch texts and a
+    /// flavor line in `core/loc/nl.json`; the expansion and lab tables are unchanged.
     func test_theDutchTablesArePinned() throws {
         let root = try PackLoader.bundledPacksURL
         let pinned: [String: String] = [
-            "core/loc/nl.json": "ae7ed8ae04fc89cd0d259f949707b6b5d65459f698f5650d26bbdd1b9346dcfb",
+            "core/loc/nl.json": "8163507dad5c8812888858e79d6aeba04687a207354b59c9eadbc2ba2e97ada0",
             "expansion/loc/nl.json": "8c3dc09b14ed84699bf069e3cfcc03db367f7abf61cffe32aa07381247451e06",
             "lab/loc/nl.json": "8c2648251f846faa1a3ac097c620397ebee29d67201e96cdbed1ccc2fb94c444",
         ]

@@ -6,7 +6,8 @@ import XCTest
 /// SIM-RUN-01 the sample (200 runs, `CINDER_RUN_SAMPLE` overrides the number for a timing measurement): every run of the
 /// bot `random` ends without a crash, an illegal state, a failing legal action, a refused action that changes the run,
 /// a broken cap (PT-05) or a difference after saving and loading, after every action. SIM-RUN-02 determinism, SIM-RUN-03
-/// the bot, SIM-RUN-04 the checks themselves (they must see a broken cap).
+/// the bot, SIM-RUN-04 the checks themselves (they must see a broken cap). SIM-RUN-05 (step 5.10, F5-127) whole runs in
+/// Stage 2 and 3.
 final class RunSimulationTests: XCTestCase {
     static let world: (db: ContentDatabase, balance: BalanceConfig) = (try! PackLoader.load(profile: .core).database,
                                                                         try! BalanceConfig.load(profile: .core))
@@ -39,6 +40,27 @@ final class RunSimulationTests: XCTestCase {
         print("SIM-RUN-01: \(results.count) runs, \(actions) actions, \(results.filter(\.reachedBoss).count) at the boss, "
               + "\(results.filter { $0.outcome == .victory }.count) victories, "
               + String(format: "%.1f s (%.1f ms per run)", seconds, 1000 * seconds / Double(max(1, results.count))))
+    }
+
+    // MARK: SIM-RUN-05 — whole runs in Stage 2 and 3 (step 5.10, F5-127)
+
+    /// The Stage 2–3 content in whole runs: the same checks as the sample (after every action: legal actions, an illegal
+    /// probe, PT-05, saving and loading), for runs that start in `stage.drowned_abbey` and `stage.star_crater`.
+    func test_SIM_RUN_05_wholeRunsInStage2And3EndWithoutAViolation() throws {
+        for (index, stage) in [ContentID("stage.drowned_abbey"), "stage.star_crater"].enumerated() {
+            let seeds = RunSimulator.seeds(base: RunSimulationSeeds.ciSample ^ (0x0510 + UInt64(index)), count: 24)
+            let results = RunSimulator.playAll(seeds: seeds, database: db, balance: balance,
+                                               options: RunSimulator.Options(stage: stage))
+            let violations = results.flatMap(\.violations)
+            XCTAssertEqual(violations.count, 0, "\(stage): " + violations.prefix(20).map(\.description).joined(separator: "\n"))
+            XCTAssertEqual(results.filter { $0.outcome == nil }.map { RunSeed($0.seed).code }, [], "\(stage): every run ends")
+            for r in results {
+                XCTAssertEqual(r.reachedBoss, r.floorsCleared == balance.structure.floorsPerStage, "\(stage) \(RunSeed(r.seed).code)")
+                if r.outcome == .victory { XCTAssertTrue(r.reachedBoss, "\(stage) \(RunSeed(r.seed).code)") }
+            }
+            print("SIM-RUN-05 \(stage): \(results.count) runs, \(results.filter(\.reachedBoss).count) at the boss, "
+                  + "\(results.filter { $0.outcome == .victory }.count) victories")
+        }
     }
 
     // MARK: SIM-RUN-02 — determinism

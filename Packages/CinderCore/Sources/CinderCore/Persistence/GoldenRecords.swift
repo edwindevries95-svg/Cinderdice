@@ -117,12 +117,13 @@ public enum GoldenRecords {
                     fixtureSHA256: sha(fixtureData), lines: lines)
     }
 
-    /// The DT-12 fights of Stage 1 (six: since step 5.8 also the shadow fight, F5-126, #13).
+    /// The DT-12 fights (eight): five of Stage 1, since step 5.8 the shadow fight (F5-126, #13) and since step 5.10 one
+    /// normal fight in Stage 2 and one in Stage 3 (F5-127, #13).
     public static func fights(database db: ContentDatabase, balance: BalanceConfig) throws -> File {
         let factory = EnemyFactory(database: db, balance: balance)
-        func fresh(_ seed: UInt64, floor: Int) throws -> RunState {
+        func fresh(_ seed: UInt64, floor: Int, stage: ContentID = "stage.gravefields") throws -> RunState {
             var run = try RunFactory.newRun(runID: SaveFixtures.runID, seed: RunSeed(seed), ruleset: .expanded,
-                                            stage: "stage.gravefields", meta: .empty, database: db, balance: balance)
+                                            stage: stage, meta: .empty, database: db, balance: balance)
             run.floor = floor
             return run
         }
@@ -169,6 +170,19 @@ public enum GoldenRecords {
         lines.append(try pick("shadow floor 5", "new run, floor 5, shadow fight (enemy.shadow_warden)", base: 0xD712_0400, goal: rounds(3)) {
             var r = try fresh($0.value, floor: 5)
             try factory.start(&r, enemy: nil, encounter: .shadow)
+            return r
+        })
+        // Step 5.10 (F5-127, #13): Stage 2 and 3, after the earlier lines. A fresh hero in a later Stage (the stage
+        // scaling of the EnemyFactory) against an enemy with its own die: the Klokkenluider (die.enemy.bell) and the
+        // Kraterkolos (die.enemy.colossus).
+        lines.append(try pick("stage 2 floor 3", "new run in stage.drowned_abbey, floor 3, enemy.bell_ringer", base: 0xD712_0700, goal: rounds(3)) {
+            var r = try fresh($0.value, floor: 3, stage: "stage.drowned_abbey")
+            try factory.start(&r, enemy: "enemy.bell_ringer", encounter: .normal)
+            return r
+        })
+        lines.append(try pick("stage 3 floor 6", "new run in stage.star_crater, floor 6, enemy.crater_colossus", base: 0xD712_0800, goal: rounds(3)) {
+            var r = try fresh($0.value, floor: 6, stage: "stage.star_crater")
+            try factory.start(&r, enemy: "enemy.crater_colossus", encounter: .normal)
             return r
         })
         return File(kind: "dt12_fights", contentHash: db.contentHash, balanceHash: balance.hash, fixtureSHA256: nil, lines: lines)

@@ -428,7 +428,7 @@ final class BoardTileTests: XCTestCase {
         XCTAssertFalse(empty.invariantViolations().isEmpty)
         var twice = ok; twice.pendingChoice!.options = ["bless.sun", "bless.sun"]
         XCTAssertFalse(twice.invariantViolations().isEmpty)
-        var stub = ok; stub.pendingChoice!.options = ["bless.hare"]
+        var stub = ok; stub.pendingChoice!.options = ["bless.gate"]
         XCTAssertFalse(stub.contentViolations(database: db, balance: balance).isEmpty, "a stub is never an option")
         var owned = ok; owned.hero.blessings = [ok.pendingChoice!.options[0]]
         XCTAssertFalse(owned.contentViolations(database: db, balance: balance).isEmpty)
@@ -460,7 +460,7 @@ final class BoardTileTests: XCTestCase {
             // The checks that do not depend on the balance still refuse.
             var empty = ok; empty.pendingChoice!.options = []
             var twice = ok; twice.pendingChoice!.options = ["bless.sun", "bless.sun"]
-            var stub = ok; stub.pendingChoice!.options = ["bless.hare"]
+            var stub = ok; stub.pendingChoice!.options = ["bless.gate"]
             var owned = ok; owned.hero.blessings = [ok.pendingChoice!.options[0]]
             var wrongTile = ok; wrongTile.pendingChoice!.kind = .crucible; wrongTile.pendingChoice!.options = []
             var outside = ok; outside.phase = .awaitingRoll

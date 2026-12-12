@@ -545,7 +545,8 @@ De release-run van Fase 5 stap 5.11 (F5-125, PHASE5_PLAN §6): hele runs met de 
 eigen RNG), na elke actie gecontroleerd (PT-04, PT-05, een niet-legale actie wordt geweigerd, opslaan en laden in het
 geheugen geeft dezelfde run). De eerste 100 seeds worden nog eens gespeeld met de andere opslaginstelling en moeten
 byte-identiek eindigen. Schrijft `report.md` en `runs.csv`; exitcode 1 als een eis faalt. Opties: `--seed HEX`,
-`--determinism N`, `--no-roundtrip`, `--no-probe`, `--max-actions N`. De CI-steekproef (200 runs) zit in `RunSimulationTests`;
+`--determinism N`, `--no-roundtrip`, `--no-probe`, `--max-actions N`, `--stage ID` (sinds stap 5.10 ook `stage.drowned_abbey`
+en `stage.star_crater`; standaard `stage.gravefields`). De CI-steekproef (200 runs) zit in `RunSimulationTests`;
 `CINDER_RUN_SAMPLE=N` verandert het aantal voor een tijdmeting.
 
 ```bash

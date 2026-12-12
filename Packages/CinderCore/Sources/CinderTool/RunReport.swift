@@ -52,7 +52,7 @@ struct RunBatch {
 
         var md: [String] = [
             "# Runrapport Fase 5 stap 5.11 — bot `random` (\(passed ? "geslaagd" : "NIET geslaagd"))", "",
-            "- Datum: \(date) · commit: `\(commit)` · commando: `cinder-tool simulate-runs --n \(n) --seed \(String(base, radix: 16)) --determinism \(determinism)\(options.roundTrip ? "" : " --no-roundtrip")\(options.probeIllegal ? "" : " --no-probe")`",
+            "- Datum: \(date) · commit: `\(commit)` · commando: `cinder-tool simulate-runs --n \(n) --seed \(String(base, radix: 16)) --determinism \(determinism)\(options.roundTrip ? "" : " --no-roundtrip")\(options.probeIllegal ? "" : " --no-probe")\(options.stage == "stage.gravefields" ? "" : " --stage \(options.stage.rawValue)")`",
             "- Profiel `\(profile.rawValue)`, Stage `\(options.stage.rawValue)`; contentHash `\(db.contentHash)`; balanshash `\(balance.hash)`.",
             "- Methode: F5-125. De bot kiest uniform uit `legalActions()` met een eigen RNG (`RandomBot`, los van de spelstreams). "
                 + "Na elke actie: PT-05 (goud ≥ 0, slots, Graveertekens, bakens, schaduwen, drankjes, triggergoud per verdieping, `goldEarned` daalt nooit)"

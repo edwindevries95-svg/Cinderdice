@@ -639,7 +639,7 @@ final class RewardTests: XCTestCase {
                 XCTAssertEqual(copy, run, "\(encounter): no reward and no draw from any stream")
                 // Also without a valid Stage: a type without a reward does not look at the run at all.
                 var bad = run
-                bad.stageID = "stage.star_crater"
+                bad.stageID = "stage.ashrose_garden"
                 let badBefore = bad
                 XCTAssertNil(try generator.generate(encounter: encounter, &bad))
                 XCTAssertEqual(bad, badBefore)
@@ -654,9 +654,10 @@ final class RewardTests: XCTestCase {
                        Set(["normal", "shadow", "champion", "elite", "boss"]))
     }
 
-    /// A Stage that is not ready (or unknown) is an error before any draw; the run is unchanged.
+    /// A Stage that is not ready (or unknown) is an error before any draw; the run is unchanged. Stage 2–3 are ready
+    /// since step 5.10 (F5-127): the not-ready example is the expansion stage, which the core profile does not load.
     func test_UT_RWD_06_unknownStageIsAnErrorWithoutDraws() throws {
-        for id: ContentID in ["stage.star_crater", "stage.nowhere"] {
+        for id: ContentID in ["stage.ashrose_garden", "stage.nowhere"] {
             var run = try newRun()
             run.stageID = id
             let before = run

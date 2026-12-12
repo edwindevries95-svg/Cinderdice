@@ -80,163 +80,237 @@
   {
     "id": "bless.hare",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.hare.name",
     "description": "loc:bless.hare.desc",
+    "flavor": "loc:bless.hare.flavor",
+    "origin": "X",
     "rarity": "common",
     "tags": [
       "speed"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van de Haas",
-      "Pack": "core",
-      "Zeld.": "common",
-      "Effect": "+0,15 ATK Speed",
-      "Tags": "speed",
-      "Budget": "—"
-    }
+    "balance": {
+      "speed": 0.15
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "speed",
+            "amount": "{speed}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "bless.harvest",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.harvest.name",
     "description": "loc:bless.harvest.desc",
+    "flavor": "loc:bless.harvest.flavor",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "sustain"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van de Oogst",
-      "Pack": "core",
-      "Zeld.": "uncommon",
-      "Effect": "Kill Recovery +6%",
-      "Tags": "sustain",
-      "Budget": "—"
-    }
+    "balance": {
+      "killRecoveryPct": 0.06
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "killRecovery",
+            "amount": "{killRecoveryPct}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "bless.ladder",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.ladder.name",
     "description": "loc:bless.ladder.desc",
+    "flavor": "loc:bless.ladder.flavor",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "combo",
       "straight"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van de Ladder",
-      "Pack": "core",
-      "Zeld.": "rare",
-      "Effect": "alle straten: +0,4 mult",
-      "Tags": "combo, straight",
-      "Budget": "—"
-    }
+    "balance": {
+      "straightMult": 0.4
+    },
+    "effects": [
+      {
+        "trigger": "onCombo",
+        "triggerParam": "combo.small_straight",
+        "effect": {
+          "comboMultAdd": {
+            "amount": "{straightMult}"
+          }
+        }
+      },
+      {
+        "trigger": "onCombo",
+        "triggerParam": "combo.large_straight",
+        "effect": {
+          "comboMultAdd": {
+            "amount": "{straightMult}"
+          }
+        }
+      },
+      {
+        "trigger": "onCombo",
+        "triggerParam": "combo.crown_straight",
+        "effect": {
+          "comboMultAdd": {
+            "amount": "{straightMult}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "bless.leech",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.leech.name",
     "description": "loc:bless.leech.desc",
+    "flavor": "loc:bless.leech.flavor",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "sustain"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van de Bloedzuiger",
-      "Pack": "core",
-      "Zeld.": "uncommon",
-      "Effect": "+4% Lifesteal",
-      "Tags": "sustain",
-      "Budget": "—"
-    }
+    "balance": {
+      "lifesteal": 0.04
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "lifesteal",
+            "amount": "{lifesteal}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "bless.mirror",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.mirror.name",
     "description": "loc:bless.mirror.desc",
+    "flavor": "loc:bless.mirror.flavor",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "counter"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van de Spiegel",
-      "Pack": "core",
-      "Zeld.": "uncommon",
-      "Effect": "+10% Counter",
-      "Tags": "counter",
-      "Budget": "—"
-    }
+    "balance": {
+      "counter": 0.1
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "counter",
+            "amount": "{counter}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "bless.mist",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.mist.name",
     "description": "loc:bless.mist.desc",
+    "flavor": "loc:bless.mist.flavor",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "evasion"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van de Nevel",
-      "Pack": "core",
-      "Zeld.": "uncommon",
-      "Effect": "+6% Evasion",
-      "Tags": "evasion",
-      "Budget": "—"
-    }
+    "balance": {
+      "evasionPct": 0.06
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "evasion",
+            "amount": "{evasionPct}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "bless.moss",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.moss.name",
     "description": "loc:bless.moss.desc",
+    "flavor": "loc:bless.moss.flavor",
+    "origin": "X",
     "rarity": "common",
     "tags": [
       "sustain"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van het Mos",
-      "Pack": "core",
-      "Zeld.": "common",
-      "Effect": "+3 Regen per ronde",
-      "Tags": "sustain",
-      "Budget": "—"
-    }
+    "balance": {
+      "regen": 3
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "regen",
+            "amount": "{regen}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "bless.owl",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.owl.name",
     "description": "loc:bless.owl.desc",
+    "flavor": "loc:bless.owl.flavor",
+    "origin": "X",
     "rarity": "common",
     "tags": [
       "crit"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van de Uil",
-      "Pack": "core",
-      "Zeld.": "common",
-      "Effect": "+5% Crit Rate",
-      "Tags": "crit",
-      "Budget": "—"
-    }
+    "balance": {
+      "critRate": 0.05
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "critRate",
+            "amount": "{critRate}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "bless.pairs",
@@ -414,21 +488,28 @@
   {
     "id": "bless.wolf",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.wolf.name",
     "description": "loc:bless.wolf.desc",
+    "flavor": "loc:bless.wolf.flavor",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "crit"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van de Wolf",
-      "Pack": "core",
-      "Zeld.": "uncommon",
-      "Effect": "+0,25 Crit DMG",
-      "Tags": "crit",
-      "Budget": "—"
-    }
+    "balance": {
+      "critDmg": 0.25
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "statAdd": {
+            "stat": "critDmg",
+            "amount": "{critDmg}"
+          }
+        }
+      }
+    ]
   }
 ]

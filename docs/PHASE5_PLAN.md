@@ -900,6 +900,15 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
   - golden opnieuw gemaakt met de uitkomstvergelijking (F5-11).
 - **Foutscenario's:** een save die verwijst naar een record dat niet meer `ready` is, is incompatibel (F4-74,
   ongewijzigd).
+- **Gebouwd (2026-12-12, F5-127):**
+  - de acht vijanden en de twee stages zijn ready (CATALOG §3.1, met flavor; ontgrendeling `winStage`, volgt in Fase 7);
+  - negen zegeningen met bestaande gevechtseffecten zijn ready, omdat eigen zegeningen uit de pool vallen;
+  - stub blijven Poortzegen, Pelgrim, Raaf, Zeven en Tweelingen (bord- en runtriggers) en Torenschild en Kliefschild
+    (dobbelsteenkoppeling zonder effect; een run heeft ze niet nodig);
+  - DT-12 heeft twee regels voor Stage 2 en 3;
+  - SIM-RUN-05 speelt volledige runs in Stage 2 en 3; `simulate-runs --stage`;
+  - golden opnieuw gemaakt na de uitkomstvergelijking (alleen hashes verschillen, plus de twee nieuwe regels).
+- **Open:** EX-03 en het Zevenster/Raaf-deel van EX-04, want de content is stub en de bewegingstriggers ontbreken.
 
 ### 5.11 Integratie, bot en acceptatie
 - **Inhoud:**

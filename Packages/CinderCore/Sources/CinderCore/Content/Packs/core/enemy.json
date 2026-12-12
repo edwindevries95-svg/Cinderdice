@@ -31,22 +31,32 @@
   {
     "id": "enemy.bell_ringer",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:enemy.bell_ringer.name",
     "description": "loc:enemy.bell_ringer.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "3.1",
-      "Naam": "Klokkenluider",
-      "Pack": "core",
-      "Stage": "2",
-      "HP": "60",
-      "ATK": "6",
-      "Def": "1",
-      "Eva": "0%",
-      "Speed": "0,8",
-      "Stenen": "bell ×2",
-      "Trait": "trait.toll"
+    "flavor": "loc:enemy.bell_ringer.flavor",
+    "origin": "X",
+    "tags": [
+      "control"
+    ],
+    "enemy": {
+      "stats": {
+        "hp": 60,
+        "atk": 6,
+        "def": 1,
+        "evasion": 0.0,
+        "speed": 0.8
+      },
+      "dice": [
+        "die.enemy.bell",
+        "die.enemy.bell"
+      ],
+      "traits": [
+        "trait.toll"
+      ],
+      "stages": [
+        "stage.drowned_abbey"
+      ]
     }
   },
   {
@@ -104,64 +114,91 @@
   {
     "id": "enemy.cinder_witch",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:enemy.cinder_witch.name",
     "description": "loc:enemy.cinder_witch.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "3.1",
-      "Naam": "Sintelheks",
-      "Pack": "core",
-      "Stage": "3",
-      "HP": "46",
-      "ATK": "6",
-      "Def": "0",
-      "Eva": "5%",
-      "Speed": "1,0",
-      "Stenen": "d6 ×2",
-      "Trait": "trait.scorch"
+    "flavor": "loc:enemy.cinder_witch.flavor",
+    "origin": "X",
+    "tags": [
+      "fire"
+    ],
+    "enemy": {
+      "stats": {
+        "hp": 46,
+        "atk": 6,
+        "def": 0,
+        "evasion": 0.05,
+        "speed": 1.0
+      },
+      "dice": [
+        "die.enemy.d6",
+        "die.enemy.d6"
+      ],
+      "traits": [
+        "trait.scorch"
+      ],
+      "stages": [
+        "stage.star_crater"
+      ]
     }
   },
   {
     "id": "enemy.crater_colossus",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:enemy.crater_colossus.name",
     "description": "loc:enemy.crater_colossus.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "3.1",
-      "Naam": "Kraterkolos",
-      "Pack": "core",
-      "Stage": "3",
-      "HP": "110",
-      "ATK": "7",
-      "Def": "3",
-      "Eva": "0%",
-      "Speed": "0,6",
-      "Stenen": "colossus ×1",
-      "Trait": "—"
+    "flavor": "loc:enemy.crater_colossus.flavor",
+    "origin": "X",
+    "tags": [
+      "hp"
+    ],
+    "enemy": {
+      "stats": {
+        "hp": 110,
+        "atk": 7,
+        "def": 3,
+        "evasion": 0.0,
+        "speed": 0.6
+      },
+      "dice": [
+        "die.enemy.colossus"
+      ],
+      "traits": [],
+      "stages": [
+        "stage.star_crater"
+      ]
     }
   },
   {
     "id": "enemy.extinguished_knight",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:enemy.extinguished_knight.name",
     "description": "loc:enemy.extinguished_knight.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "3.1",
-      "Naam": "Gedoofde Ridder",
-      "Pack": "core",
-      "Stage": "3",
-      "HP": "70",
-      "ATK": "6",
-      "Def": "2",
-      "Eva": "0%",
-      "Speed": "1,0",
-      "Stenen": "d6 ×2",
-      "Trait": "trait.potion_leech"
+    "flavor": "loc:enemy.extinguished_knight.flavor",
+    "origin": "X",
+    "tags": [
+      "potion"
+    ],
+    "enemy": {
+      "stats": {
+        "hp": 70,
+        "atk": 6,
+        "def": 2,
+        "evasion": 0.0,
+        "speed": 1.0
+      },
+      "dice": [
+        "die.enemy.d6",
+        "die.enemy.d6"
+      ],
+      "traits": [
+        "trait.potion_leech"
+      ],
+      "stages": [
+        "stage.star_crater"
+      ]
     }
   },
   {
@@ -198,43 +235,63 @@
   {
     "id": "enemy.lanternless_monk",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:enemy.lanternless_monk.name",
     "description": "loc:enemy.lanternless_monk.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "3.1",
-      "Naam": "Lantaarnloze Monnik",
-      "Pack": "core",
-      "Stage": "2",
-      "HP": "55",
-      "ATK": "5",
-      "Def": "1",
-      "Eva": "0%",
-      "Speed": "1,0",
-      "Stenen": "d6 ×2",
-      "Trait": "trait.regenerate"
+    "flavor": "loc:enemy.lanternless_monk.flavor",
+    "origin": "X",
+    "tags": [
+      "sustain"
+    ],
+    "enemy": {
+      "stats": {
+        "hp": 55,
+        "atk": 5,
+        "def": 1,
+        "evasion": 0.0,
+        "speed": 1.0
+      },
+      "dice": [
+        "die.enemy.d6",
+        "die.enemy.d6"
+      ],
+      "traits": [
+        "trait.regenerate"
+      ],
+      "stages": [
+        "stage.drowned_abbey"
+      ]
     }
   },
   {
     "id": "enemy.mirror_serpent",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:enemy.mirror_serpent.name",
     "description": "loc:enemy.mirror_serpent.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "3.1",
-      "Naam": "Spiegelslang",
-      "Pack": "core",
-      "Stage": "2",
-      "HP": "48",
-      "ATK": "5",
-      "Def": "1",
-      "Eva": "5%",
-      "Speed": "1,0",
-      "Stenen": "d6 ×2",
-      "Trait": "trait.riposte"
+    "flavor": "loc:enemy.mirror_serpent.flavor",
+    "origin": "X",
+    "tags": [
+      "counter"
+    ],
+    "enemy": {
+      "stats": {
+        "hp": 48,
+        "atk": 5,
+        "def": 1,
+        "evasion": 0.05,
+        "speed": 1.0
+      },
+      "dice": [
+        "die.enemy.d6",
+        "die.enemy.d6"
+      ],
+      "traits": [
+        "trait.riposte"
+      ],
+      "stages": [
+        "stage.drowned_abbey"
+      ]
     }
   },
   {
@@ -292,22 +349,31 @@
   {
     "id": "enemy.sky_moth",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:enemy.sky_moth.name",
     "description": "loc:enemy.sky_moth.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "3.1",
-      "Naam": "Hemelvlinder",
-      "Pack": "core",
-      "Stage": "3",
-      "HP": "30",
-      "ATK": "4",
-      "Def": "0",
-      "Eva": "30%",
-      "Speed": "1,6",
-      "Stenen": "d6 ×3",
-      "Trait": "—"
+    "flavor": "loc:enemy.sky_moth.flavor",
+    "origin": "X",
+    "tags": [
+      "evasion"
+    ],
+    "enemy": {
+      "stats": {
+        "hp": 30,
+        "atk": 4,
+        "def": 0,
+        "evasion": 0.3,
+        "speed": 1.6
+      },
+      "dice": [
+        "die.enemy.d6",
+        "die.enemy.d6",
+        "die.enemy.d6"
+      ],
+      "traits": [],
+      "stages": [
+        "stage.star_crater"
+      ]
     }
   },
   {
@@ -334,22 +400,32 @@
   {
     "id": "enemy.weir_ghost",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:enemy.weir_ghost.name",
     "description": "loc:enemy.weir_ghost.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "3.1",
-      "Naam": "Wiergeest",
-      "Pack": "core",
-      "Stage": "2",
-      "HP": "44",
-      "ATK": "5",
-      "Def": "0",
-      "Eva": "10%",
-      "Speed": "1,2",
-      "Stenen": "d6 ×2",
-      "Trait": "trait.chill"
+    "flavor": "loc:enemy.weir_ghost.flavor",
+    "origin": "X",
+    "tags": [
+      "ice"
+    ],
+    "enemy": {
+      "stats": {
+        "hp": 44,
+        "atk": 5,
+        "def": 0,
+        "evasion": 0.1,
+        "speed": 1.2
+      },
+      "dice": [
+        "die.enemy.d6",
+        "die.enemy.d6"
+      ],
+      "traits": [
+        "trait.chill"
+      ],
+      "stages": [
+        "stage.drowned_abbey"
+      ]
     }
   }
 ]

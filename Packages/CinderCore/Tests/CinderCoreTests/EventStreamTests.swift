@@ -16,12 +16,26 @@ final class EventStreamTests: XCTestCase {
                               meta: .empty, database: p.db, balance: p.balance)
     }
 
+    /// The blessings that became ready in step 5.10 (F5-127), after the fingerprint was pinned.
+    static let laterBlessings: Set<ContentID> = ["bless.hare", "bless.harvest", "bless.ladder", "bless.leech", "bless.mirror",
+                                                 "bless.mist", "bless.moss", "bless.owl", "bless.wolf"]
+
+    /// The profile with the blessing pool of the pinned code: the later blessings are stubs in this copy, the rest of the
+    /// content is the same. The pin is about the call sites and the streams, not about the size of the pool.
+    static func withPinnedBlessings(_ p: Profile) -> Profile {
+        var definitions = p.db.definitions
+        for id in laterBlessings { definitions[id]?.status = .stub }
+        let db = ContentDatabase(profile: p.db.profile, packs: p.db.packs, definitions: definitions, localization: p.db.localization,
+                                 locOrigin: p.db.locOrigin, tags: p.db.tags, deprecated: p.db.deprecated, contentHash: p.db.contentHash)
+        return (p.profile, p.ruleset, db, p.balance)
+    }
+
     /// A transcript of the Zegenschrijn and the die drops through the default call sites, with all seven stream states
     /// after every call: `blessingOptions` with 0, 1 and 3 blessings owned, `DieDropFactory.options` (default pool, a
     /// given pool, `count` 1 and 3, `exclude`).
     func defaultTranscript() throws -> String {
         var out = ""
-        for p in Self.profiles {
+        for p in Self.profiles.map(Self.withPinnedBlessings) {
             let dice = DieDropFactory(database: p.db, balance: p.balance)
             let blessings = p.db.ready(.bless).map(\.id)
             for seed in Self.seeds {
@@ -43,7 +57,8 @@ final class EventStreamTests: XCTestCase {
         return out
     }
 
-    /// The fingerprint of `defaultTranscript()`, taken on the code before the change (`eb1a158`).
+    /// The fingerprint of `defaultTranscript()`, taken on the code before the change (`eb1a158`), with the blessing pool
+    /// of that code (`withPinnedBlessings`, step 5.10).
     static let pinnedFingerprint = "920178403a94f8e06591044ca701cdd8213cd8749133be18dfbfad28202cb015"
 
     func test_UT_EVT_15_theRewardsStreamIsBitIdentical() throws {

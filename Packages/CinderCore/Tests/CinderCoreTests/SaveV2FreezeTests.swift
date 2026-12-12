@@ -249,7 +249,8 @@ final class SaveV2FreezeTests: XCTestCase {
         let committed = try GoldenRecords.parse(try bundled("golden/dt12_fights.json"))
         XCTAssertEqual(committed.lines.map(\.name), ["normal floor 1", "normal floor 5", "champion floor 5",
                                                      "boss floor 10 ascension 0", "boss floor 10 ascension 6",
-                                                     "shadow floor 5"], "since step 5.8 with the shadow fight (F5-126, #13)")
+                                                     "shadow floor 5", "stage 2 floor 3", "stage 3 floor 6"],
+                       "since step 5.8 with the shadow fight (F5-126, #13), since step 5.10 with Stage 2 and 3 (F5-127, #13)")
         let fresh = try GoldenRecords.fights(database: database, balance: balance)
         XCTAssertEqual(GoldenRecords.compare(committed: committed, fresh: fresh), [])
         // What the fights are for: at least three rounds, the boss phases, victory and defeat, decisions.

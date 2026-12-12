@@ -61,10 +61,10 @@ final class EnemyFactoryTests: XCTestCase {
         // Evasion and speed are not scaled.
         let wraith = try make("enemy.ash_wraith", floor: 7)
         XCTAssertEqual([wraith.stats.evasionMilli, wraith.stats.speedMilli], [200, 1200])
-        // Only ready stages.
-        XCTAssertThrowsError(try factory.make("enemy.chain_knight", encounter: .normal, floor: 1, stage: "stage.drowned_abbey",
+        // Only ready stages (the expansion stage is a stub; Stage 2–3 are ready since step 5.10, F5-127).
+        XCTAssertThrowsError(try factory.make("enemy.chain_knight", encounter: .normal, floor: 1, stage: "stage.ashrose_garden",
                                               ruleset: .expanded)) {
-            XCTAssertEqual($0 as? EnemyFactory.Error, .unknownStage("stage.drowned_abbey"))
+            XCTAssertEqual($0 as? EnemyFactory.Error, .unknownStage("stage.ashrose_garden"))
         }
     }
 

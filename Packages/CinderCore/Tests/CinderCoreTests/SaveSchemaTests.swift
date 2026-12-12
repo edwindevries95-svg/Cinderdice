@@ -66,8 +66,9 @@ final class SaveSchemaTests: XCTestCase {
             try RunFactory.newRun(runID: Self.runID, seed: Self.seed, ruleset: ruleset, stage: stage, meta: meta,
                                   database: core, balance: balance)
         }
-        XCTAssertThrowsError(try make(.core, stage: "stage.drowned_abbey")) {
-            XCTAssertEqual($0 as? RunFactory.Error, .stageNotPlayable("stage.drowned_abbey"), "stub stage")
+        // Stage 2–3 are ready since step 5.10 (F5-127); the stub example is now the expansion stage, not loaded in core.
+        XCTAssertThrowsError(try make(.core, stage: "stage.ashrose_garden")) {
+            XCTAssertEqual($0 as? RunFactory.Error, .stageNotPlayable("stage.ashrose_garden"), "stage not ready in this profile")
         }
         XCTAssertThrowsError(try make(.core, stage: "die.bone")) {
             XCTAssertEqual($0 as? RunFactory.Error, .stageNotPlayable("die.bone"), "wrong kind")

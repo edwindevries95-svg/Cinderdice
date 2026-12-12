@@ -16,7 +16,7 @@ import Foundation
 //                                    SIM-02 and SIM-04 of step 10 (F4-87): report.md + CSV; compare with Tools/sim_compare.py
 //                                    play a scenario fight (CombatEngine) to the end and print every event and save point (DT-10)
 //   cinder-tool simulate-runs [--n 10000] [--seed HEX] [--determinism 100] [--no-roundtrip] [--no-probe] [--max-actions N]
-//                                    [--out DIR] [--commit C] [--date D]
+//                                    [--stage ID] [--out DIR] [--commit C] [--date D]
 //                                    step 5.11 (F5-125): whole runs with the bot `random`, checked after every action;
 //                                    report.md + runs.csv; exit code 1 when a requirement fails
 
@@ -176,6 +176,8 @@ case "simulate-runs":
     options.roundTrip = !args.contains("--no-roundtrip")
     options.probeIllegal = !args.contains("--no-probe")
     if let max = argument("--max-actions", in: args).flatMap(Int.init) { options.maxActions = max }
+    // Step 5.10 (F5-127): Stage 2 and 3 are ready; a run starts in the given Stage (default stage.gravefields).
+    if let stage = argument("--stage", in: args) { options.stage = ContentID(stage) }
     let batch = RunBatch(n: argument("--n", in: args).flatMap(Int.init) ?? 10_000,
                          base: argument("--seed", in: args).flatMap { UInt64($0, radix: 16) } ?? RunSimulationSeeds.release,
                          determinism: argument("--determinism", in: args).flatMap(Int.init) ?? 100,
