@@ -227,7 +227,7 @@ struct BoardView: View {
                         .frame(width: 34, height: 34)
                         .background(RoundedRectangle(cornerRadius: 7).fill(Theme.anthracite))
                         .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.gold.opacity(0.6), lineWidth: 1.5))
-                        .help(session.contentName(id) + (session.contentDescription(id).map { "\n" + $0 } ?? ""))
+                        .help(relicHelp(id))
                         .accessibilityLabel(Text(session.contentName(id)))
                 }
             }
@@ -238,15 +238,12 @@ struct BoardView: View {
     /// in ember. The whole log stays in the side panel.
     @ViewBuilder
     private var eventLog: some View {
-        let recent = session.player.log.suffix(12).compactMap { item -> (Int, String)? in
-            let text = logLine(item.event)
-            return text.isEmpty ? nil : (item.sequence, text)
-        }.suffix(5)
-        let now = session.player.current.map { logLine($0.event) } ?? ""
+        let recent = recentLog
+        let now = currentLogLine
         if !recent.isEmpty || !now.isEmpty {
             VStack(alignment: .leading, spacing: 3) {
-                ForEach(Array(recent), id: \.0) { entry in
-                    Text(entry.1)
+                ForEach(recent) { entry in
+                    Text(entry.text)
                         .font(.system(size: 11, design: .serif))
                         .foregroundStyle(Theme.ash.opacity(0.8))
                         .lineLimit(1)
@@ -263,6 +260,32 @@ struct BoardView: View {
             .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.62)))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.goldDeep.opacity(0.4), lineWidth: 0.8))
         }
+    }
+
+    private struct LogEntry: Identifiable {
+        let id: Int
+        let text: String
+    }
+
+    /// The five most recent non-empty lines of the played log.
+    private var recentLog: [LogEntry] {
+        var entries: [LogEntry] = []
+        for item in session.player.log.suffix(12) {
+            let text = logLine(item.event)
+            if !text.isEmpty { entries.append(LogEntry(id: item.sequence, text: text)) }
+        }
+        return Array(entries.suffix(5))
+    }
+
+    private var currentLogLine: String {
+        guard let item = session.player.current else { return "" }
+        return logLine(item.event)
+    }
+
+    private func relicHelp(_ id: ContentID) -> String {
+        let name = session.contentName(id)
+        guard let description = session.contentDescription(id) else { return name }
+        return name + "\n" + description
     }
 
     private func logLine(_ event: PlayedEvent) -> String {
