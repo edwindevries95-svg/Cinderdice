@@ -15,6 +15,10 @@ import Foundation
 //   cinder-tool simulate-batch [--n 10000] [--sim04-reps 20] [--profiles core,expanded] [--out DIR] [--commit C] [--date D]
 //                                    SIM-02 and SIM-04 of step 10 (F4-87): report.md + CSV; compare with Tools/sim_compare.py
 //                                    play a scenario fight (CombatEngine) to the end and print every event and save point (DT-10)
+//   cinder-tool simulate-runs [--n 10000] [--seed HEX] [--determinism 100] [--no-roundtrip] [--no-probe] [--max-actions N]
+//                                    [--out DIR] [--commit C] [--date D]
+//                                    step 5.11 (F5-125): whole runs with the bot `random`, checked after every action;
+//                                    report.md + runs.csv; exit code 1 when a requirement fails
 
 func argument(_ name: String, in args: [String]) -> String? {
     guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
@@ -166,7 +170,24 @@ case "simulate-batch":
     } catch {
         print("error: \(error)"); exit(2)
     }
+case "simulate-runs":
+    // Step 5.11 (F5-125): the release run of PHASE5_PLAN §6 (release build recommended: swift run -c release cinder-tool …).
+    var options = RunSimulator.Options()
+    options.roundTrip = !args.contains("--no-roundtrip")
+    options.probeIllegal = !args.contains("--no-probe")
+    if let max = argument("--max-actions", in: args).flatMap(Int.init) { options.maxActions = max }
+    let batch = RunBatch(n: argument("--n", in: args).flatMap(Int.init) ?? 10_000,
+                         base: argument("--seed", in: args).flatMap { UInt64($0, radix: 16) } ?? RunSimulationSeeds.release,
+                         determinism: argument("--determinism", in: args).flatMap(Int.init) ?? 100,
+                         options: options, commit: argument("--commit", in: args) ?? "unknown",
+                         date: argument("--date", in: args) ?? "unknown",
+                         out: URL(fileURLWithPath: argument("--out", in: args) ?? "reports/runs"))
+    do {
+        exit(try batch.run() ? 0 : 1)
+    } catch {
+        print("error: \(error)"); exit(2)
+    }
 default:
-    print("usage: cinder-tool validate|seed|daily|make-fixtures|make-golden|simulate-combat|simulate-batch …  (CinderExpansion \(CinderExpansion.version))")
+    print("usage: cinder-tool validate|seed|daily|make-fixtures|make-golden|simulate-combat|simulate-batch|simulate-runs …  (CinderExpansion \(CinderExpansion.version))")
     exit(args.isEmpty ? 0 : 1)
 }

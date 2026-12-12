@@ -912,6 +912,10 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
   - een bot-actie buiten `legalActions()` laat de test meteen falen;
   - opslaan en laden na **elke** actie in de steekproef geeft een identiek vervolg.
 - Daarna komen de balansvragen O-3, O-16 en O-17 met echte runs aan bod, als aparte besluiten.
+- **Gebouwd (2026-12-12, F5-125):** `RandomBot` en `RunSimulator` (CinderCore), `cinder-tool simulate-runs` (rapport en CSV),
+  `RunSimulationTests` SIM-RUN-01..04 (de steekproef van 200 runs met opslaan en laden na elke actie, determinisme, de bot,
+  de controles zelf). **Open:** de tijdmeting (definitief aantal van de steekproef) en de release-run van 10.000 runs
+  (door de gebruiker op de Mac); SV-11, SV-12 voor runs en DT-06 vragen het profiel en de replaybestanden (Fase 7).
 
 ### P2 en P3 (Mac, parallel)
 - **P2:** het app-skelet. Kan beginnen na 5.2. Plan: [P2_PLAN.md](P2_PLAN.md) (F5-107, gestart 2026-12-10).

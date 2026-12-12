@@ -539,6 +539,16 @@ dezelfde commit, configuratie en seeds geven dezelfde uitkomst. `balance.json` w
 alleen in het geheugen. Duurt met de standaardaantallen ongeveer 21 minuten; vergelijk daarna met `Tools/sim_compare.py` (hieronder).
 
 ```bash
+swift run -c release cinder-tool simulate-runs --n 10000 --out reports/runs-DATUM-COMMIT --commit COMMIT --date DATUM
+```
+De release-run van Fase 5 stap 5.11 (F5-125, PHASE5_PLAN §6): hele runs met de bot `random` (uniform uit `legalActions()`,
+eigen RNG), na elke actie gecontroleerd (PT-04, PT-05, een niet-legale actie wordt geweigerd, opslaan en laden in het
+geheugen geeft dezelfde run). De eerste 100 seeds worden nog eens gespeeld met de andere opslaginstelling en moeten
+byte-identiek eindigen. Schrijft `report.md` en `runs.csv`; exitcode 1 als een eis faalt. Opties: `--seed HEX`,
+`--determinism N`, `--no-roundtrip`, `--no-probe`, `--max-actions N`. De CI-steekproef (200 runs) zit in `RunSimulationTests`;
+`CINDER_RUN_SAMPLE=N` verandert het aantal voor een tijdmeting.
+
+```bash
 swift run cinder-tool make-fixtures DIR
 ```
 Schrijft ontbrekende savegame-fixtures. Savegame v2 is bevroren: de fixtures in `SaveFixtures.frozen` worden nooit
