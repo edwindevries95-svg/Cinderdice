@@ -35,11 +35,10 @@ struct RunView: View {
                 HUDBar(model: model, hud: screen?.hud, sidePanelAvailable: true, sidePanelOpen: $sidePanelOpen)
                     .zIndex(1)
                 HStack(spacing: 0) {
-                    if heroWing, let screen {
-                        HeroWing(model: model, session: session, hud: screen.hud, run: session.run,
-                                 equipment: screen.equipment ?? session.run.map {
-                                     EquipmentView(run: $0, database: session.database, balance: session.balance)
-                                 })
+                    // The goals on the left, the hero with stats and gear on the right, as in the user's concept
+                    // (F5-123, 2026-12-12).
+                    if wings, let screen {
+                        GoalsWing(model: model, screen: screen, run: session.run, balance: session.balance)
                             .padding(.leading, 12)
                             .transition(.move(edge: .leading).combined(with: .opacity))
                     }
@@ -64,8 +63,12 @@ struct RunView: View {
                                 .transition(.move(edge: .trailing).combined(with: .opacity))
                         }
                     }
-                    if wings, let screen {
-                        GoalsWing(model: model, screen: screen, run: session.run, balance: session.balance)
+                    if heroWing, let screen {
+                        HeroWing(model: model, session: session, hud: screen.hud, run: session.run,
+                                 equipment: screen.equipment ?? session.run.map {
+                                     EquipmentView(run: $0, database: session.database, balance: session.balance)
+                                 },
+                                 lastRoll: lastRoll)
                             .padding(.trailing, 12)
                             .transition(.move(edge: .trailing).combined(with: .opacity))
                     }
@@ -87,6 +90,15 @@ struct RunView: View {
             // Moves the player's time forward every frame while this screen is shown; stops when it disappears.
             await EventPlayerDriver(player: session.player, clock: ContinuousClock()).run()
         }
+    }
+
+    /// The total of the last movement roll, from the played events (the die in the concept's corner); nil before the first.
+    private var lastRoll: Int? {
+        let played = (session.player.current.map { [$0] } ?? []) + session.player.log.reversed()
+        for item in played {
+            if case .run(.movementRolled(let total)) = item.event { return total }
+        }
+        return nil
     }
 
     /// The collapsed side panel: a thin obsidian edge with one icon per tab; a click opens that tab.

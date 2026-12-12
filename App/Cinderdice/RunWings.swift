@@ -23,6 +23,9 @@ struct HeroWing: View {
     let run: RunState?
     /// The hero's equipment and stats, shown under the hero at all times (F5-122, user 2026-12-10: "always on screen").
     let equipment: EquipmentView?
+    /// The total of the last movement roll, shown in the die in the corner (F5-123, the user's concept); nil before the
+    /// first roll.
+    var lastRoll: Int? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -40,7 +43,11 @@ struct HeroWing: View {
 
     private func content(portraitSize: CGFloat) -> some View {
         VStack(spacing: 12) {
-            portrait(portraitSize)
+            ZStack(alignment: .topLeading) {
+                portrait(portraitSize)
+                    .frame(maxWidth: .infinity)
+                lastRollDie
+            }
             EngravedTitle(text: model.text(.wingHero), size: 15)
             hitPoints
             GoldRule()
@@ -60,6 +67,21 @@ struct HeroWing: View {
             }
             Spacer(minLength: 0)
         }
+    }
+
+    /// The last roll in a carved stone die (F5-123, after the user's concept).
+    private var lastRollDie: some View {
+        Text(lastRoll.map { "\($0)" } ?? "–")
+            .font(.system(size: 22, weight: .heavy, design: .serif).monospacedDigit())
+            .foregroundStyle(Theme.ash)
+            .frame(width: 44, height: 44)
+            .background(RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: [Theme.anthracite, Theme.obsidian],
+                                                                                startPoint: .top, endPoint: .bottom)))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.gold.opacity(0.7), lineWidth: 1.5))
+            .shadow(color: .black.opacity(0.7), radius: 4, y: 2)
+            .contentTransition(.numericText(value: Double(lastRoll ?? 0)))
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: lastRoll)
+            .accessibilityHidden(true)
     }
 
     /// The knight's medallion in a gold ring with a violet glow behind it.

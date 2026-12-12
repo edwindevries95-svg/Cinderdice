@@ -93,8 +93,25 @@ struct BoardView: View {
                         .accessibilityHidden(true)
                 }
 
-                centreText(width: min(280, proxy.size.width * 0.28))
-                    .position(x: min(160, proxy.size.width * 0.16) + 8, y: max(50, proxy.size.height * 0.12))
+                // The user's concept (F5-123): the title over the board, the blessings as relics top left with the
+                // clicked tile under them, the last events bottom left.
+                boardTitle
+                    .padding(.top, 10)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .allowsHitTesting(false)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    relics
+                    centreText(width: min(280, proxy.size.width * 0.28))
+                }
+                .padding(.leading, 14)
+                .padding(.top, 12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+                eventLog
+                    .padding(14)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                    .allowsHitTesting(false)
 
                 if Self.isCard(screen.panel.kind) && screen.panel.kind != .combat && session.combatScreen == nil {
                     // The card waits until the pawn has arrived: what the landing brings shows when it is there.
@@ -180,8 +197,83 @@ struct BoardView: View {
         return sin(playing.progress * .pi)
     }
 
-    /// The text in the board area's empty top-left corner: the tile under the pointer, else the landing of the
-    /// previewed roll, else the game's title and the floor.
+    /// The game's title over the board in engraved gold, the floor under it (the user's concept).
+    private var boardTitle: some View {
+        VStack(spacing: 2) {
+            Text(model.text(.appTitle).uppercased())
+                .font(.system(size: 30, weight: .bold, design: .serif))
+                .tracking(5)
+                .foregroundStyle(Theme.goldGradient)
+                .shadow(color: .black.opacity(0.9), radius: 4, y: 2)
+                .shadow(color: Theme.violet.opacity(0.45), radius: 12)
+            if !screen.tiles.isEmpty {
+                Text(model.text(UILine(.hudFloor, ["floor": "\(screen.hud.floor)", "floors": "\(screen.hud.floors)"])))
+                    .font(.system(size: 12, design: .serif).smallCaps())
+                    .tracking(1.2)
+                    .foregroundStyle(Theme.ashDim)
+            }
+        }
+    }
+
+    /// The run's blessings as relic tiles (the concept's top-left strip); the name and what it does on hover.
+    @ViewBuilder
+    private var relics: some View {
+        let blessings = session.run?.blessings ?? []
+        if !blessings.isEmpty {
+            HStack(spacing: 6) {
+                ForEach(Array(blessings.prefix(8).enumerated()), id: \.offset) { _, id in
+                    GlyphView(glyph: .candle, color: Theme.goldHighlight, weight: 1.8)
+                        .frame(width: 18, height: 18)
+                        .frame(width: 34, height: 34)
+                        .background(RoundedRectangle(cornerRadius: 7).fill(Theme.anthracite))
+                        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.gold.opacity(0.6), lineWidth: 1.5))
+                        .help(session.contentName(id) + (session.contentDescription(id).map { "\n" + $0 } ?? ""))
+                        .accessibilityLabel(Text(session.contentName(id)))
+                }
+            }
+        }
+    }
+
+    /// The last events of the run (the concept's bottom-left feed): the five most recent lines, the one playing now
+    /// in ember. The whole log stays in the side panel.
+    @ViewBuilder
+    private var eventLog: some View {
+        let recent = session.player.log.suffix(12).compactMap { item -> (Int, String)? in
+            let text = logLine(item.event)
+            return text.isEmpty ? nil : (item.sequence, text)
+        }.suffix(5)
+        let now = session.player.current.map { logLine($0.event) } ?? ""
+        if !recent.isEmpty || !now.isEmpty {
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(Array(recent), id: \.0) { entry in
+                    Text(entry.1)
+                        .font(.system(size: 11, design: .serif))
+                        .foregroundStyle(Theme.ash.opacity(0.8))
+                        .lineLimit(1)
+                }
+                if !now.isEmpty {
+                    Text(now)
+                        .font(.system(size: 11, weight: .semibold, design: .serif))
+                        .foregroundStyle(Theme.emberHot)
+                        .lineLimit(1)
+                }
+            }
+            .padding(10)
+            .frame(width: 330, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.62)))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.goldDeep.opacity(0.4), lineWidth: 0.8))
+        }
+    }
+
+    private func logLine(_ event: PlayedEvent) -> String {
+        switch event {
+        case .run(let event): return session.lines(for: event).map { session.text($0) }.joined(separator: " ")
+        case .combat(let event): return session.text(SessionLines.line(for: event))
+        }
+    }
+
+    /// The text in the board area's top-left corner, under the relics: the clicked tile, else the landing of the
+    /// previewed roll, else a clicked cell of the decor.
     @ViewBuilder
     private func centreText(width: CGFloat) -> some View {
         let tile = hovered.flatMap { index in screen.tiles.first { $0.index == index } }
@@ -209,18 +301,6 @@ struct BoardView: View {
                         .foregroundStyle(Theme.ash.opacity(0.85))
                         .lineLimit(4)
                         .minimumScaleFactor(0.8)
-                }
-            } else {
-                Text(model.text(.appTitle).uppercased())
-                    .font(.system(size: 18, weight: .semibold, design: .serif))
-                    .tracking(4)
-                    .foregroundStyle(Theme.goldGradient)
-                    .shadow(color: Theme.violet.opacity(0.5), radius: 10)
-                if !screen.tiles.isEmpty {
-                    Text(model.text(UILine(.hudFloor, ["floor": "\(screen.hud.floor)", "floors": "\(screen.hud.floors)"])))
-                        .font(.system(size: 12, design: .serif).smallCaps())
-                        .tracking(1.2)
-                        .foregroundStyle(Theme.ashDim)
                 }
             }
         }

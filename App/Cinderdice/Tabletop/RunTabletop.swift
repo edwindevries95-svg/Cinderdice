@@ -71,6 +71,7 @@ final class RunTabletop {
         scene.boardAnchor.addChild(marks)
         scene.piecesContainer.addChild(hero)
         scene.syncTiles(tileManager.tiles)
+        buildSanctum()
     }
 
     /// The cell of engine tile `index` on the outer track: the board is the engine's own square (`BoardLayout`), so
@@ -124,7 +125,10 @@ final class RunTabletop {
             guard let coordinate = Self.cell(of: tile.index, count: state.count),
                   var data = tileManager.tile(at: coordinate) else { continue }
             ring.insert(coordinate)
-            // The track's own stone and height; the glyph on top tells what the tile is.
+            // The track's height; the stone in the tone of the tile's family as in the user's concept (blue runes for
+            // fortune and chance, glowing ember for fights, doom and the forge, violet-grey stone for the rest); the
+            // glyph on top tells what the tile is.
+            data.type = Self.stone(for: tile.content)
             data.status = tile.isLanding ? .selected
                 : tile.isOnPath ? .availableMovement
                 : tile.hasShadow ? .restrictedArea
@@ -132,6 +136,12 @@ final class RunTabletop {
             tileManager.updateTile(data)
             placeDecal(for: tile, at: coordinate, lift: data.heightOffset)
             placeBeacon(tile.hasBeacon, at: coordinate, lift: data.heightOffset)
+        }
+        // The retaining wall stands as a wall with battlements (`buildSanctum`), not as a grey obstacle mark.
+        for wall in tileManager.tiles where wall.zone == .sanctumWall && wall.status == .obstacle {
+            var plain = wall
+            plain.status = .normal
+            tileManager.updateTile(plain)
         }
         for coordinate in decals.keys where !ring.contains(coordinate) {
             decals.removeValue(forKey: coordinate)?.removeFromParent()
@@ -142,6 +152,150 @@ final class RunTabletop {
         scene.syncTiles(tileManager.tiles)
         let selected = state.selected.flatMap { index in state.tiles.first { $0.index == index } }
         scene.setHoveredCoordinate(selected.flatMap { Self.cell(of: $0.index, count: state.count) })
+    }
+
+    /// The stone of an engine tile, by its family (art only).
+    static func stone(for content: ContentID) -> TileType {
+        switch TileArt.family(content) {
+        case .combat, .doom, .forge: return .ember
+        case .fortune, .chance, .gate: return .rune
+        case .trade, .rest: return .ruined
+        }
+    }
+
+    // MARK: Sanctum
+
+    /// The set pieces of the user's concept: battlements on the retaining wall, the horned boss chained in the sunken
+    /// arena (chains to the four braziers) and a gate arch with violet light over De Poort. Decor only.
+    private func buildSanctum() {
+        let sanctum = Entity()
+        sanctum.name = "Sanctum"
+        marks.addChild(sanctum)
+
+        var stone = PhysicallyBasedMaterial()
+        stone.baseColor = .init(tint: NSColor(red: 0.16, green: 0.15, blue: 0.18, alpha: 1.0))
+        stone.roughness = .init(floatLiteral: 0.9)
+
+        // Battlements: a merlon on every other wall tile.
+        for wall in tileManager.tiles where wall.zone == .sanctumWall && (wall.coordinate.column + wall.coordinate.row) % 2 == 0 {
+            let merlon = ModelEntity(mesh: .generateBox(size: SIMD3<Float>(0.07, 0.05, 0.07), cornerRadius: 0.004),
+                                     materials: [stone])
+            var position = interaction.worldPosition(for: wall.coordinate, heightOffset: wall.heightOffset)
+            position.y += AppConfiguration.tileHeight / 2.0 + 0.025
+            merlon.position = position
+            sanctum.addChild(merlon)
+        }
+
+        // The boss in the middle of the pit.
+        let middle = GridCoordinate(column: side / 2, row: side / 2)
+        let floor = tileManager.tile(at: middle)?.heightOffset ?? -0.026
+        var base = interaction.worldPosition(for: middle, heightOffset: floor)
+        base.y += AppConfiguration.tileHeight / 2.0
+        let boss = Self.makeBoss()
+        boss.position = base
+        sanctum.addChild(boss)
+
+        // Chains from the boss's chest to the four braziers on the corners of the pit.
+        var iron = PhysicallyBasedMaterial()
+        iron.baseColor = .init(tint: NSColor(red: 0.20, green: 0.19, blue: 0.22, alpha: 1.0))
+        iron.metallic = .init(floatLiteral: 0.9)
+        iron.roughness = .init(floatLiteral: 0.45)
+        let chest = SIMD3<Float>(base.x, base.y + 0.09, base.z)
+        let corner = AppConfiguration.boardStep * (Float(side) / 2.0 - 2.0)
+        for (dx, dz) in [(-1, -1), (1, -1), (-1, 1), (1, 1)] as [(Float, Float)] {
+            let anchor = SIMD3<Float>(dx * corner, 0.05, dz * corner)
+            let span = anchor - chest
+            let length = simd_length(span)
+            guard length > 0.01 else { continue }
+            let chain = ModelEntity(mesh: .generateCylinder(height: length, radius: 0.0035), materials: [iron])
+            chain.position = chest + span / 2
+            chain.orientation = simd_quatf(from: SIMD3<Float>(0, 1, 0), to: span / length)
+            sanctum.addChild(chain)
+        }
+
+        // The gate arch over De Poort (tile 0).
+        if let gate = Self.cell(of: 0, count: (side - 1) * 4) {
+            let height = tileManager.tile(at: gate)?.heightOffset ?? 0
+            var foot = interaction.worldPosition(for: gate, heightOffset: height)
+            foot.y += AppConfiguration.tileHeight / 2.0
+            let arch = Self.makeGateArch(stone: stone)
+            arch.position = foot
+            sanctum.addChild(arch)
+        }
+    }
+
+    /// The horned boss of the concept (the user's own model): an armoured torso with a glowing core, a helm with
+    /// glowing eyes and two horns, and a long blade.
+    private static func makeBoss() -> Entity {
+        var armour = PhysicallyBasedMaterial()
+        armour.baseColor = .init(tint: NSColor(red: 0.12, green: 0.11, blue: 0.15, alpha: 1.0))
+        armour.metallic = .init(floatLiteral: 0.65)
+        armour.roughness = .init(floatLiteral: 0.38)
+        var glow = PhysicallyBasedMaterial()
+        glow.baseColor = .init(tint: NSColor(red: 0.98, green: 0.36, blue: 0.14, alpha: 1.0))
+        glow.emissiveColor = .init(color: NSColor(red: 1.0, green: 0.32, blue: 0.12, alpha: 1.0))
+        glow.emissiveIntensity = 3.0
+
+        let boss = Entity()
+        boss.name = "Boss"
+        let legs = ModelEntity(mesh: .generateBox(size: SIMD3<Float>(0.09, 0.07, 0.06), cornerRadius: 0.008), materials: [armour])
+        legs.position = SIMD3<Float>(0, 0.035, 0)
+        boss.addChild(legs)
+        let torso = ModelEntity(mesh: .generateBox(size: SIMD3<Float>(0.13, 0.11, 0.09), cornerRadius: 0.01), materials: [armour])
+        torso.position = SIMD3<Float>(0, 0.12, 0)
+        boss.addChild(torso)
+        let core = ModelEntity(mesh: .generateBox(size: SIMD3<Float>(0.03, 0.05, 0.02), cornerRadius: 0.004), materials: [glow])
+        core.position = SIMD3<Float>(0, 0.12, 0.046)
+        boss.addChild(core)
+        let helm = ModelEntity(mesh: .generateBox(size: SIMD3<Float>(0.06, 0.06, 0.06), cornerRadius: 0.012), materials: [armour])
+        helm.position = SIMD3<Float>(0, 0.205, 0)
+        boss.addChild(helm)
+        for side: Float in [-1, 1] {
+            let eye = ModelEntity(mesh: .generateBox(size: SIMD3<Float>(0.012, 0.006, 0.004)), materials: [glow])
+            eye.position = SIMD3<Float>(side * 0.013, 0.21, 0.031)
+            boss.addChild(eye)
+            let horn = ModelEntity(mesh: .generateCone(height: 0.07, radius: 0.014), materials: [armour])
+            horn.position = SIMD3<Float>(side * 0.045, 0.255, 0)
+            horn.orientation = simd_quatf(angle: side * -0.5, axis: SIMD3<Float>(0, 0, 1))
+            boss.addChild(horn)
+            let shoulder = ModelEntity(mesh: .generateSphere(radius: 0.032), materials: [armour])
+            shoulder.position = SIMD3<Float>(side * 0.08, 0.16, 0)
+            boss.addChild(shoulder)
+        }
+        let blade = ModelEntity(mesh: .generateBox(size: SIMD3<Float>(0.014, 0.2, 0.004)), materials: [glow])
+        blade.position = SIMD3<Float>(0.11, 0.1, 0.03)
+        blade.orientation = simd_quatf(angle: 0.15, axis: SIMD3<Float>(0, 0, 1))
+        boss.addChild(blade)
+        let light = PointLight()
+        light.light.color = NSColor(red: 1.0, green: 0.40, blue: 0.14, alpha: 1.0)
+        light.light.intensity = 600
+        light.light.attenuationRadius = 0.6
+        light.position = SIMD3<Float>(0, 0.18, 0.12)
+        boss.addChild(light)
+        return boss
+    }
+
+    /// A stone arch with a violet glow between its pillars.
+    private static func makeGateArch(stone: PhysicallyBasedMaterial) -> Entity {
+        var violet = PhysicallyBasedMaterial()
+        violet.baseColor = .init(tint: NSColor(red: 0.45, green: 0.22, blue: 0.88, alpha: 1.0))
+        violet.emissiveColor = .init(color: NSColor(red: 0.62, green: 0.28, blue: 1.0, alpha: 1.0))
+        violet.emissiveIntensity = 2.4
+        let arch = Entity()
+        arch.name = "GateArch"
+        let reach = AppConfiguration.tileSize * 0.4
+        for side: Float in [-1, 1] {
+            let pillar = ModelEntity(mesh: .generateBox(size: SIMD3<Float>(0.028, 0.15, 0.028), cornerRadius: 0.004), materials: [stone])
+            pillar.position = SIMD3<Float>(side * reach, 0.075, -reach)
+            arch.addChild(pillar)
+            let rune = ModelEntity(mesh: .generateBox(size: SIMD3<Float>(0.006, 0.09, 0.03)), materials: [violet])
+            rune.position = SIMD3<Float>(side * (reach - 0.017), 0.08, -reach)
+            arch.addChild(rune)
+        }
+        let lintel = ModelEntity(mesh: .generateBox(size: SIMD3<Float>(reach * 2 + 0.05, 0.03, 0.034), cornerRadius: 0.005), materials: [stone])
+        lintel.position = SIMD3<Float>(0, 0.165, -reach)
+        arch.addChild(lintel)
+        return arch
     }
 
     /// The glyph of the tile's family, in its colour, lying on the tile.
