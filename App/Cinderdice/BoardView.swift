@@ -218,7 +218,7 @@ struct BoardView: View {
     /// The run's blessings as relic tiles (the concept's top-left strip); the name and what it does on hover.
     @ViewBuilder
     private var relics: some View {
-        let blessings = session.run?.blessings ?? []
+        let blessings = session.run?.hero.blessings ?? []
         if !blessings.isEmpty {
             HStack(spacing: 6) {
                 ForEach(Array(blessings.prefix(8).enumerated()), id: \.offset) { _, id in
