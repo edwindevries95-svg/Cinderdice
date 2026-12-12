@@ -104,7 +104,8 @@ final class EnemyFactoryTests: XCTestCase {
         XCTAssertThrowsError(try make("enemy.chain_knight", .boss)) {
             XCTAssertEqual($0 as? EnemyFactory.Error, .notABoss("enemy.chain_knight"))
         }
-        XCTAssertThrowsError(try make("enemy.bell_ringer")) { XCTAssertEqual($0 as? EnemyFactory.Error, .notAnEnemy("enemy.bell_ringer")) }
+        // A stub is refused (the Stage 2–3 enemies are ready since step 5.10, F5-127; the Kampioen record stays a stub).
+        XCTAssertThrowsError(try make("enemy.champion")) { XCTAssertEqual($0 as? EnemyFactory.Error, .notAnEnemy("enemy.champion")) }
     }
 
     // MARK: UT-ENM-03: traits as effects (Bloedzuiger, Woest, Gepantserd, Regeneratie)

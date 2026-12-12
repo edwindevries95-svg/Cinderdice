@@ -145,10 +145,12 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
     }
 
     // UT-SCR-04: every price the shop shows is the gold the purchase takes (F5-114); a sold or empty slot shows none.
+    // Since step 5.9 runs are shorter (the last Poort leads to the boss): seeds 1...26, because 26 is the first seed
+    // whose walks reach a shop with the potion for sale (F5-128).
     func test_UT_SCR_04_shopPricesAreWhatAPurchaseCosts() throws {
         let w = try world()
         var checked: Set<String> = []
-        try walk(w, seeds: 1...20, steps: 320) { manager, legal in
+        try walk(w, seeds: 1...26, steps: 320) { manager, legal in
             guard manager.run.phase == .shop, let shop = manager.run.pendingShop else { return }
             let panel = RunScreen(run: manager.run, legal: legal, database: w.db, balance: w.balance).panel
             XCTAssertEqual(panel.kind, .shop)

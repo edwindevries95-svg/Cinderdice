@@ -136,6 +136,8 @@ public struct CombatScreen: Equatable, Sendable {
                 if case .run(.combatStarted) = item.event { strike = nil; continue }
                 // A move that passes De Poort heals the hero before the fight it lands on (the heal is capped, TileRules).
                 if case .run(.gatePassed(_, _, let healed)) = item.event { heroHP += healed; continue }
+                // The last Poort heals the hero before the boss fight in the same step (step 5.9, F5-07).
+                if case .run(.finalGatePassed(_, let healed)) = item.event { heroHP += healed; continue }
                 guard case .combat(let event) = item.event else { continue }
                 switch event {
                 case .roundStarted(let round): shownRound = round

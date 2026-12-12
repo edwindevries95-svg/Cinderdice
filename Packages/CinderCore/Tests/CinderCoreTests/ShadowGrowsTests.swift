@@ -92,6 +92,12 @@ final class ShadowGrowsTests: XCTestCase {
 
     func test_UT_EVT_32_theFifthMayGrowButNotTheSixth() throws {
         var run = try boardRun(floor: 6)
+        // A 6th free Bloedpad, so that the refusal below is the total cap and not a full board: other tiles (never
+        // De Poort on 0) become Bloedpaden until there are more than the cap.
+        for i in run.board.tiles.indices.reversed() where i != 0 && run.board.tiles[i] != TileRules.bloodPath
+            && bloodPaths(run).count <= balance.caps.shadowsTotalMax {
+            run.board.tiles[i] = TileRules.bloodPath
+        }
         let paths = bloodPaths(run)
         XCTAssertGreaterThan(paths.count, balance.caps.shadowsTotalMax, "the test board has room for more shadows")
         run.board.shadows = Array(paths.prefix(balance.caps.shadowsOnBoardMax))

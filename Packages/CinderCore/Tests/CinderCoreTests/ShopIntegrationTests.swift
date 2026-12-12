@@ -413,12 +413,14 @@ final class ShopIntegrationTests: XCTestCase {
     /// rotating over the write steps. After the "death" the disk holds either the step before (not durable) or the step
     /// after (durable), never anything in between; a step that was not durable is applied once more, a durable step is
     /// not. At every crash the gold and the `shop` stream end exactly as after one application: no double payment and
-    /// no double draw. Both runs end as the straight run.
+    /// no double draw. Both runs end as the straight run. Since step 5.9 the last Poort leads to the boss and runs are
+    /// shorter: the reroller plays seed 0x55_7203 (4 rerolls, 13 shop steps) instead of 0x55_7201 (one shop step, no
+    /// reroll any more), chosen by playing the seeds 0x55_7201… with the user's permission (F5-128).
     func test_INT_SHOP_03_aCrashAtEveryShopStepNeverPaysOrDrawsTwice() throws {
         let writeSteps = SaveManager.WriteStep.allCases
         var crashes = 0, durable = 0, notDurable = 0
         var hit: [String: Int] = [:], kinds: [String: Int] = [:]
-        for (seed, strategy) in [(UInt64(0x55_7201), Strategy.reroller), (0x55_7202, .mixed)] {
+        for (seed, strategy) in [(UInt64(0x55_7203), Strategy.reroller), (0x55_7202, .mixed)] {
             var straightManager = try newRun(seed: seed)
             let straight = try play(&straightManager, strategy, label: "\(strategy) seed \(seed) straight")
             let sub = "crash-\(seed)"

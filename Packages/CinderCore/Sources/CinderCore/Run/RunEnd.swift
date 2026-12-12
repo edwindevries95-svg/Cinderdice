@@ -66,8 +66,13 @@ public enum RunSettlementRules {
                              pendingEmbers: totalEmbers, pendingShards: totalShards)
     }
 
-    static func roundMilli(_ v: Int) -> Int { (v + Milli.scale / 2) / Milli.scale }
-    static func roundMicro(_ v: Int) -> Int { (v + Milli.scale * Milli.scale / 2) / (Milli.scale * Milli.scale) }
+    static func roundMilli(_ v: Int) -> Int { divideRounded(v, by: Milli.scale) }
+    static func roundMicro(_ v: Int) -> Int { divideRounded(v, by: Milli.scale * Milli.scale) }
+
+    /// `value ÷ divisor` for values ≥ 0, rounded half away from zero.
+    static func divideRounded(_ value: Int, by divisor: Int) -> Int {
+        (value + divisor / 2) / divisor // lint: allow halving for rounding half away from zero
+    }
 }
 
 /// The run score (GAME_DESIGN §9.3; a measurement, no currency):
@@ -77,6 +82,18 @@ public enum RunSettlementRules {
 /// - HP% = remaining HP / max HP × 100 (0 after a defeat);
 /// - highest strike ÷ 10 rounded half away from zero; the ascension factor uses `settlement.ascensionBonusPerLevel`.
 public enum RunScore {
+    /// The weights of GAME_DESIGN §9.3. The score is a measurement, not a balance value, so it has no BalanceConfig key
+    /// (F5-124 B-4); each line names its rule.
+    public enum Weights {
+        public static let floor = 100 // lint: allow score per floor (GAME_DESIGN §9.3)
+        public static let kill = 10 // lint: allow score per kill (GAME_DESIGN §9.3)
+        public static let beacon = 25 // lint: allow score per beacon (GAME_DESIGN §9.3)
+        public static let boss = 1000 // lint: allow score for the boss (GAME_DESIGN §9.3)
+        public static let perHPPercent = 2 // lint: allow ⌊HP% × 2⌋ (GAME_DESIGN §9.3)
+        public static let strikeDivisor = 10 // lint: allow highest strike ÷ 10 (GAME_DESIGN §9.3)
+        static let percent = 100 // lint: allow HP as a percentage
+    }
+
     public struct Parts: Codable, Equatable, Sendable {
         public var floors: Int, kills: Int, beacons: Int, boss: Int, hp: Int, strike: Int
         public var subtotal: Int { floors + kills + beacons + boss + hp + strike }
@@ -84,16 +101,17 @@ public enum RunScore {
 
     public static func parts(_ run: RunState, outcome: RunOutcome, database: ContentDatabase, balance: BalanceConfig) -> Parts {
         let maxHP = max(1, StatModifierStack(database: database, balance: balance).hero(run).combatStats.maxHP)
-        let hpPercentTimesTwo = max(0, run.hero.hp) * 200 / maxHP
-        return Parts(floors: run.stats.floorsCleared * 100, kills: run.stats.combatsWon * 10,
-                     beacons: run.board.beacons.count * 25, boss: outcome == .victory ? 1000 : 0,
-                     hp: hpPercentTimesTwo, strike: (run.stats.highestStrike + 5) / 10)
+        let hpPercentTimesTwo = max(0, run.hero.hp) * Weights.perHPPercent * Weights.percent / maxHP
+        return Parts(floors: run.stats.floorsCleared * Weights.floor, kills: run.stats.combatsWon * Weights.kill,
+                     beacons: run.board.beacons.count * Weights.beacon, boss: outcome == .victory ? Weights.boss : 0,
+                     hp: hpPercentTimesTwo,
+                     strike: RunSettlementRules.divideRounded(run.stats.highestStrike, by: Weights.strikeDivisor))
     }
 
     public static func score(_ run: RunState, outcome: RunOutcome, database: ContentDatabase, balance: BalanceConfig) -> Int {
         let subtotal = parts(run, outcome: outcome, database: database, balance: balance).subtotal
         let factor = Milli.scale + Milli.from(balance.settlement.ascensionBonusPerLevel * Double(run.ruleset.ascension))
-        return (subtotal * factor + Milli.scale / 2) / Milli.scale
+        return RunSettlementRules.divideRounded(subtotal * factor, by: Milli.scale)
     }
 }
 
