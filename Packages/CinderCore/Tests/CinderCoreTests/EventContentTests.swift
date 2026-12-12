@@ -62,6 +62,10 @@ final class EventContentTests: XCTestCase {
         Row(id: "event.crooked_dice", spec: spec("event.crooked_dice", .bad, [("a", 0), ("b", 40)], [:]),
             en: ("The Crooked Die", "A: a random Strike die loses 1 on its highest face · B: pay 40 gold."),
             nl: ("De Scheve Teerling", "A: een willekeurige Slagsteen: hoogste vlak −1 · B: betaal 40 goud")),
+        // Step 5.8 (F5-126): ready with its English text; the Dutch text is the catalog's, unchanged.
+        Row(id: "event.shadow_grows", spec: spec("event.shadow_grows", .bad, [("a", 0)], ["fromFloor": 3, "hpLossPct": 0.1]),
+            en: ("The Shadow Grows", "+1 shadow (from floor 3, may be the 5th); otherwise −10% HP."),
+            nl: ("Schaduw Groeit", "+1 schaduw (verdieping ≥ 3, mag de 5e zijn); anders −10% HP")),
     ]
 
     static let tiles: [(id: ContentID, en: (String, String), nl: (String, String))] = [
@@ -98,9 +102,10 @@ final class EventContentTests: XCTestCase {
                 XCTAssertEqual(text(world.db, def.name, .nl), tile.nl.0)
                 XCTAssertEqual(text(world.db, def.description, .nl), tile.nl.1)
             }
-            // Still stubs, without English texts: Schaduw Groeit (5.8) and the curse modifier. The Thief stays a stub
-            // (F5-92 T1) and has only its English name since 5.6-6 (T4, F5-96 D-6); its Dutch texts are unchanged.
-            for id: ContentID in ["enemy.thief", "event.shadow_grows", "modifier.curse_slow"] {
+            // Still stubs, without English texts: the curse modifier (Schaduw Groeit is ready since 5.8, F5-126). The
+            // Thief stays a stub (F5-92 T1) and has only its English name since 5.6-6 (T4, F5-96 D-6); its Dutch texts
+            // are unchanged.
+            for id: ContentID in ["enemy.thief", "modifier.curse_slow"] {
                 let def = try XCTUnwrap(world.db[id])
                 XCTAssertFalse(def.isReady, "\(id)")
                 XCTAssertNil(EventRules.contentSpec(id, in: world.db), "\(id)")
@@ -148,11 +153,13 @@ final class EventContentTests: XCTestCase {
         let toll = try XCTUnwrap(db["event.toll_gate"])
         XCTAssertEqual(validate(toll, in: db), [])
 
-        // No handler: an event without one may not be ready (Schaduw Groeit until 5.8).
-        var grows = try XCTUnwrap(db["event.shadow_grows"])
-        XCTAssertEqual(validate(grows, in: db), [], "a stub is not checked")
-        grows.status = .ready
-        XCTAssertTrue(validate(grows, in: db).contains { $0.contains("needs a handler in EventRules") })
+        // No handler: an event without one may not be ready (Schaduw Groeit was the example until 5.8; now an unknown ID).
+        var unknown = toll
+        unknown.id = "event.unknown"
+        unknown.status = .stub
+        XCTAssertEqual(validate(unknown, in: db), [], "a stub is not checked")
+        unknown.status = .ready
+        XCTAssertTrue(validate(unknown, in: db).contains { $0.contains("needs a handler in EventRules") })
 
         // Other option keys, or the right keys in another order.
         func options(_ keys: [String]) -> ContentDefinition {

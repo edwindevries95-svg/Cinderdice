@@ -938,6 +938,9 @@ extension RunManager {
             try EnemyFactory(database: database, balance: balance).start(&run, enemy: nil, encounter: .thief)
             run.combat!.stolenGold = stolenGold
             events.append(.combatStarted(enemy: EnemyFactory.thiefID))
+        case .shadowPlaced(let tile):
+            // Step 5.8 (F5-126): Schaduw Groeit placed a shadow (EventRules drew it from stream `events`).
+            events.append(.shadowPlaced(tile: tile))
         }
         return events
     }

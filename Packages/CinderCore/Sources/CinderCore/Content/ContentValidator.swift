@@ -596,7 +596,7 @@ extension ContentValidator {
 extension ContentValidator {
     /// CV-20 (F5-78 E1, F5-92): a ready event has a handler in `EventRules`, exactly the option keys of that handler in
     /// the same order, and every number that handler reads in its `balance` (a count as a whole number ≥ 0, a fraction
-    /// between 0 and 1). An event without a handler may not be ready (`event.shadow_grows` until step 5.8). The Ketenvloek
+    /// between 0 and 1). An event without a handler may not be ready. The Ketenvloek
     /// needs its modifier.
     func validateEvent(_ def: ContentDefinition) -> [ContentDiagnostic] {
         var out: [ContentDiagnostic] = []

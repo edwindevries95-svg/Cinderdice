@@ -829,8 +829,10 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
   sessieteksten en de duel-badge in de arena. Nieuwe tests `ShadowDuelTests` (9, slagen op Linux).
   Bestaande tests die het gedrag van vóór 5.8 vastlegden zijn met toestemming van de gebruiker (2026-12-10) bijgewerkt:
   UT-TILE-01/02, UT-RUN-01, SV-26, UT-RWD-06 (2×), de beloningsaudit van INT-RWD-01/EX-04, UT-EVT-28, SV-25
-  (`run_v3_fields.txt`), de veld-dekking van SaveV2FreezeTests, UT-SES-06 en INT-EVT-05. **Nog open:** `event.shadow_grows`;
-  DT-12 met het schaduwgevecht (#13).
+  (`run_v3_fields.txt`), de veld-dekking van SaveV2FreezeTests, UT-SES-06 en INT-EVT-05.
+- **Afgerond (2026-12-12, F5-126):** `event.shadow_grows` ready (vanaf verdieping 3 één schaduw op een vrij Bloedpad uit
+  stream `events`, tot `caps.shadowsTotalMax`, dus ook de 5e; anders −10 % HP) en DT-12 met het schaduwgevecht (#13).
+  Golden-bestanden opnieuw gemaakt na de uitkomstvergelijking (alleen hashes verschillen, plus de nieuwe DT-12-regel).
 
 ### 5.9 Baas, afrekening, RunScore en statistieken
 - **Inhoud:**

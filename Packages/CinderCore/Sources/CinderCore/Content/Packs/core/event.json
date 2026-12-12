@@ -175,16 +175,22 @@
   {
     "id": "event.shadow_grows",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:event.shadow_grows.name",
     "description": "loc:event.shadow_grows.desc",
+    "origin": "X",
     "tags": [],
-    "design": {
-      "catalogSection": "11",
-      "Naam": "Schaduw Groeit",
-      "Pack": "core",
-      "Soort": "slecht",
-      "Opties (exact)": "+1 schaduw (verdieping ≥ 3, mag de 5e zijn); anders −10% HP"
+    "balance": {
+      "fromFloor": 3,
+      "hpLossPct": 0.1
+    },
+    "event": {
+      "pool": "bad",
+      "options": [
+        {
+          "key": "a"
+        }
+      ]
     }
   },
   {

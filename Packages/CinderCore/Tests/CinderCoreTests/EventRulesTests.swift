@@ -29,8 +29,10 @@ final class EventRulesTests: XCTestCase {
     static let thief = spec("event.thief", .bad, [("a", 0), ("b", 0)], ["goldLossPct": 0.25, "winBonus": 20])
     static let withered = spec("event.withered_blessing", .bad, [("a", 0), ("b", 0)], ["hpLossPct": 0.2])
     static let crooked = spec("event.crooked_dice", .bad, [("a", 0), ("b", 40)])
+    /// Step 5.8 (F5-126): Schaduw Groeit, the seventh bad event.
+    static let grows = spec("event.shadow_grows", .bad, [("a", 0)], ["fromFloor": 3, "hpLossPct": 0.1])
     static let good = [pilgrim, candle, grave, well, smith, raven]
-    static let bad = [toll, chain, ash, thief, withered, crooked]
+    static let bad = [toll, chain, ash, thief, withered, crooked, grows]
 
     // MARK: Helpers
 
@@ -264,13 +266,13 @@ final class EventRulesTests: XCTestCase {
     func test_UT_EVT_07_aSpecMustMatchItsHandler() throws {
         let r = rules()
         let run = try newRun()
-        XCTAssertThrowsError(try r.legalChoices(EventRulesTests.spec("event.shadow_grows", .bad, [("a", 0)]), in: run)) {
-            XCTAssertEqual($0 as? EventRules.Error, .noHandler("event.shadow_grows"))
+        XCTAssertThrowsError(try r.legalChoices(EventRulesTests.spec("event.unknown", .bad, [("a", 0)]), in: run)) {
+            XCTAssertEqual($0 as? EventRules.Error, .noHandler("event.unknown"))
         }
         XCTAssertThrowsError(try r.legalChoices(EventRulesTests.spec("event.toll_gate", .bad, [("b", 0), ("a", 30)]), in: run)) {
             XCTAssertEqual($0 as? EventRules.Error, .optionsMismatch("event.toll_gate"))
         }
-        XCTAssertEqual(Set(EventRules.handlers.keys), Set((Self.good + Self.bad).map(\.id)), "twelve events, no shadow_grows")
+        XCTAssertEqual(Set(EventRules.handlers.keys), Set((Self.good + Self.bad).map(\.id)), "thirteen events, Schaduw Groeit included since 5.8")
     }
 
     // MARK: UT-EVT-08 Pelgrim, Kraaiengift, Asregen, Tolpoort

@@ -182,7 +182,8 @@ final class EventRunTests: XCTestCase {
             var run = try richRun()
             let index = try tile(pool, run)
             let allowedNow = try allowed(pool, run)
-            XCTAssertEqual(allowedNow.count, 6, "\(pool): every event of the pool is allowed in the rich run")
+            // Step 5.8 (F5-126): Schaduw Groeit is the seventh bad event.
+            XCTAssertEqual(allowedNow.count, pool == .good ? 6 : 7, "\(pool): every event of the pool is allowed in the rich run")
             var draws: [ContentID] = []
             for _ in 0..<(3 * allowedNow.count) {
                 let m = try RunManager(run: run, database: db, balance: balance)
@@ -353,6 +354,10 @@ final class EventRunTests: XCTestCase {
                 case ("event.singing_well", "b"): XCTAssertGreaterThan(after.hero.engravingTokens, start.hero.engravingTokens, label)
                 case ("event.toll_gate", "b"), ("event.ash_rain", "a"), ("event.withered_blessing", "b"):
                     XCTAssertLessThan(after.hero.hp, start.hero.hp, label)
+                case ("event.shadow_grows", "a"):
+                    // The rich run is on floor 1: below `fromFloor` the shadow cannot grow, so the hero loses HP (F5-126).
+                    XCTAssertLessThan(after.hero.hp, start.hero.hp, label)
+                    XCTAssertEqual(after.board.shadows, start.board.shadows, label)
                 case ("event.withered_blessing", "a"): XCTAssertEqual(after.hero.blessings.count, start.hero.blessings.count - 1, label)
                 case ("event.crooked_dice", "a"): XCTAssertNotEqual(after.hero.dice, start.hero.dice, label)
                 case ("event.thief", "a"), ("event.thief", "b"): XCTAssertEqual(gold.stolen, 50, label)

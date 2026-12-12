@@ -196,7 +196,8 @@ final class EventSaveTests: XCTestCase {
 
     /// Condition 1: every save fixture and golden file keeps its bytes (SHA-256 taken at 6b6e6d2, before step 5.6-3; the
     /// golden files regenerated after the outcome comparison in step 5.6-4, issue #44 and step 5.6-6 (new content hash:
-    /// `winBonus` and the English name of the Thief), F5-11: only hashes and state SHAs differ), and
+    /// `winBonus` and the English name of the Thief), F5-11: only hashes and state SHAs differ; again in step 5.8,
+    /// F5-126: Schaduw Groeit ready and the DT-12 shadow fight added, the other lines equal apart from hashes), and
     /// the v2 fixtures load without any of the new fields; the migrated golden encodes to its own bytes again.
     func test_SV_32_existingFixturesAndGoldensAreByteIdentical() throws {
         let pinned: [String: String] = [
@@ -206,9 +207,9 @@ final class EventSaveTests: XCTestCase {
             "saves/run_v2.json": "a673da2eb1a5ae16a5b7b4be1c68f0b8ed72296fa7891cc0d850bd218a680ee7",
             "saves/run_v2_migrated_v3.json": "66931d73c9d35156213bd0f687704ea05ba07d0a12bc58a3ca6a38c0da140d11",
             "saves/settings_v1.json": "782ea2c97e5247cf2199ef5d3909673409fa187dd292f28a5d5ab5289ca72fc0",
-            "golden/dt12_fights.json": "8489a36869b0f9887f333cd8a3cdb625ace8cbe1ed026eac6152a95684a932a5",
-            "golden/int05_matrix.json": "109169962c17bcb670c20883583fbe33e6623fe9ff4832c4e6386506cc3264a4",
-            "golden/run_v2_continuation.json": "6cbe1c5deb43d0e15dadb625a041ed23b9358e5eb165272639deda9ed304d6eb",
+            "golden/dt12_fights.json": "2e74ef15056eea91cb887dd984050d94c1ca129fdbbd7aea6f715b75b15396f1",
+            "golden/int05_matrix.json": "036718cc3cb2441d8d20e60ca1036b247995fb2d15009c8748c71f70527b781f",
+            "golden/run_v2_continuation.json": "305d9a1f47be99140a37ea0bec5687dd65a8fef0615cd4a2516b23197c28d3a6",
         ]
         for (path, sha) in pinned { XCTAssertEqual(SHA256.hex(try bundled(path)), sha, path) }
         for (name, sha) in SaveFixtures.frozen { XCTAssertEqual(pinned["saves/\(name)"], sha, name) }
@@ -301,7 +302,7 @@ final class EventSaveTests: XCTestCase {
     /// can never get stuck in it (F5-91 V2). With the real content (since 5.6-4) the same event is valid.
     func test_SV_32_aPendingEventWithoutAnExecutableOptionIsIncompatible() throws {
         let events = EventRules.handlers.keys.sorted()
-        XCTAssertEqual(events.count, 12)
+        XCTAssertEqual(events.count, 13, "twelve events and, since step 5.8, Schaduw Groeit")
         for id in events {
             for node in [false, true] where !node || id == PendingEvent.engravingEvent {
                 let pool: EventPool = ["event.lost_pilgrim", "event.candle_window", "event.forgotten_grave", "event.singing_well",

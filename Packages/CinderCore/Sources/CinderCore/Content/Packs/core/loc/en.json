@@ -228,6 +228,8 @@
   "event.old_smith.desc": "A: gear rarity +1 · B: rearrange and engrave one Strike die.",
   "event.raven_gift.name": "Raven's Gift",
   "event.raven_gift.desc": "A: 25 gold.",
+  "event.shadow_grows.name": "The Shadow Grows",
+  "event.shadow_grows.desc": "+1 shadow (from floor 3, may be the 5th); otherwise −10% HP.",
   "event.singing_well.name": "The Singing Well",
   "event.singing_well.desc": "A: +1 potion charge · B: +1 Engraving Token.",
   "event.thief.name": "Theft",

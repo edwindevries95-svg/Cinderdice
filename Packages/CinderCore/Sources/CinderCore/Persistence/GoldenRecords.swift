@@ -5,8 +5,9 @@ import Foundation
 //
 // - `run_v2_continuation.json`: the frozen `run_v2.json` played on from its potion decision, once with "drink" and
 //   once with "skip" (both answers resume exactly).
-// - `dt12_fights.json`: fights of Stage 1 (normal floor 1 and 5, champion floor 5, boss floor 10 at ascension 0 and 6).
-//   Stage 2 and 3, elite fights and the shadow fight (O-15, decided: option a) are added when they are ready (user decision C, step 9.5).
+// - `dt12_fights.json`: fights of Stage 1 (normal floor 1 and 5, champion floor 5, boss floor 10 at ascension 0 and 6)
+//   and, since step 5.8 (F5-126, #13), the shadow fight on floor 5. Stage 2 and 3 and elite fights are added when they
+//   are ready (user decision C, step 9.5).
 //
 // The records hold the content and balance hash they were made with: an identical continuation only holds at equal
 // hashes (R-6). A changed hash is reported as such; the files are then regenerated deliberately with
@@ -116,7 +117,7 @@ public enum GoldenRecords {
                     fixtureSHA256: sha(fixtureData), lines: lines)
     }
 
-    /// The DT-12 fights of Stage 1 (five; the shadow fight waits for `enemy.shadow_warden`, O-15 option a).
+    /// The DT-12 fights of Stage 1 (six: since step 5.8 also the shadow fight, F5-126, #13).
     public static func fights(database db: ContentDatabase, balance: BalanceConfig) throws -> File {
         let factory = EnemyFactory(database: db, balance: balance)
         func fresh(_ seed: UInt64, floor: Int) throws -> RunState {
@@ -152,8 +153,6 @@ public enum GoldenRecords {
             try factory.start(&r, enemy: "enemy.mourning_wolf", encounter: .champion)
             return r
         })
-        // The shadow fight (planned) waits (O-15, decided: option a): its record `enemy.shadow_warden` stays a stub until the board places
-        // shadows (F4-61, Fase 5), and the load check refuses a fight against a stub (F4-74).
         let phase3 = balance.scaling.boss.phase3FromAscension
         for (ascension, boss, base, goal) in [(0, "boss.mother_of_chains", UInt64(0xD712_0500), phase(2)),
                                               (phase3, "boss.extinguished_star", UInt64(0xD712_0600), phase(3))] {
@@ -164,6 +163,14 @@ public enum GoldenRecords {
                 return b
             })
         }
+        // Step 5.8 (F5-126, #13; O-15 option a): the shadow fight, last so the earlier lines keep their place, against
+        // the stub `enemy.shadow_warden` built from `scaling.shadow` (F5-121 S-1: the load check allows exactly this stub
+        // in a shadow fight).
+        lines.append(try pick("shadow floor 5", "new run, floor 5, shadow fight (enemy.shadow_warden)", base: 0xD712_0400, goal: rounds(3)) {
+            var r = try fresh($0.value, floor: 5)
+            try factory.start(&r, enemy: nil, encounter: .shadow)
+            return r
+        })
         return File(kind: "dt12_fights", contentHash: db.contentHash, balanceHash: balance.hash, fixtureSHA256: nil, lines: lines)
     }
 

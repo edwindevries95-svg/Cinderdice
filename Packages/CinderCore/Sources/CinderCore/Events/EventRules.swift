@@ -55,6 +55,8 @@ enum EventOutcome: Equatable, Sendable {
     case curse(modifier: ContentID, floors: Int)
     /// Diefstal B: the gold already taken; the fight follows (F5-82, F5-85, from 5.6-6).
     case thiefFight(stolenGold: Int)
+    /// Schaduw Groeit: the shadow is already on `tile` (step 5.8, F5-126); the RunManager reports it.
+    case shadowPlaced(tile: Int)
 }
 
 /// A choice in an event: the payload of `GameAction.resolveEvent` (step 5.6-5, F5-95).
@@ -88,7 +90,7 @@ struct EventRules {
     static let stream: RNGStream = .events
 
     /// The option keys of every event with a handler, in catalog order (CV-20 checks the records against this,
-    /// F5-78 E1). `event.shadow_grows` stays a stub until 5.8 (F5-83 E14).
+    /// F5-78 E1). `event.shadow_grows` was a stub until 5.8 (F5-83 E14) and has a handler since then (F5-126).
     static let handlers: [ContentID: [String]] = [
         "event.lost_pilgrim": ["a", "b"],
         "event.candle_window": ["a"],
@@ -102,6 +104,7 @@ struct EventRules {
         "event.thief": ["a", "b"],
         "event.withered_blessing": ["a", "b"],
         "event.crooked_dice": ["a", "b"],
+        "event.shadow_grows": ["a"],
     ]
 
     /// The `balance` numbers each handler reads (CV-20 checks the records against this, F5-92). Counts are in
@@ -119,8 +122,9 @@ struct EventRules {
         "event.thief": ["goldLossPct", "winBonus"],
         "event.withered_blessing": ["hpLossPct"],
         "event.crooked_dice": [],
+        "event.shadow_grows": ["fromFloor", "hpLossPct"],
     ]
-    static let wholeNumbers: Set<String> = ["gold", "blessings", "potionCharges", "tokens", "floors", "winBonus"]
+    static let wholeNumbers: Set<String> = ["gold", "blessings", "potionCharges", "tokens", "floors", "winBonus", "fromFloor"]
 
     /// The spec of a ready event record as the content gives it (F5-89 P1, step 5.6-4): pool and options from its
     /// `event` payload, the numbers from its `balance`. A stub, a record of another kind or one without a valid payload
@@ -284,6 +288,9 @@ struct EventRules {
                 let targets = try curseTargets(run)
                 let die = targets[run.rng.with(Self.stream) { $0.nextInt(upperBound: targets.count) }]
                 try crucible.curse(die, face: try highestFace(die, run), in: &run)
+            case ("event.shadow_grows", "a"):
+                if let tile = growShadow(fromFloor: try whole(spec, "fromFloor"), &run) { return .shadowPlaced(tile: tile) }
+                lose(try number(spec, "hpLossPct"), &run)
             case ("event.toll_gate", "b"), ("event.ash_rain", "a"), ("event.withered_blessing", "b"):
                 lose(try number(spec, "hpLossPct"), &run)
             default:
@@ -312,6 +319,19 @@ struct EventRules {
             .lines(primary: base.gearBaseData?.primary, rarity: rarity, floor: run.floor, stage: try stageOrder(run), &run,
                    stream: Self.stream)
         run.hero.gear[slot] = GearInstance(defID: gear.defID, rarity: rarity, affixes: gear.affixes, lines: lines)
+    }
+
+    /// Schaduw Groeit (CATALOG §11, D30, step 5.8 F5-126): from floor `fromFloor` (3) on, one shadow on a Bloedpad
+    /// without a shadow, drawn uniformly (ascending index order) from stream `events` (F5-78 E3); unlike the Poort
+    /// shadow (S-2) it may be the 5th, up to `caps.shadowsTotalMax`. Returns nil when it cannot be placed (too early, the
+    /// total cap reached, no free Bloedpad): then nothing is drawn and the option costs HP instead.
+    func growShadow(fromFloor: Int, _ run: inout RunState) -> Int? {
+        guard run.floor >= fromFloor, run.board.shadows.count < balance.caps.shadowsTotalMax else { return nil }
+        let free = ShadowDuelRules.freeBloodPaths(run)
+        guard !free.isEmpty else { return nil }
+        let tile = free[run.rng.with(Self.stream) { $0.nextInt(upperBound: free.count) }]
+        run.board.shadows = (run.board.shadows + [tile]).sorted()
+        return tile
     }
 
     func maxHP(_ run: RunState) -> Int {
