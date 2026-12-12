@@ -182,6 +182,32 @@ public final class GameSession {
         refresh()
     }
 
+    /// Step 5.9 (F5-124 B-5): gives up the run (menu action, not a move): one step, saved, settled like a defeat.
+    public func abandonRun() {
+        problem = nil
+        guard var current = manager else { problem = .noRun; return }
+        guard !needsSave else { problem = .saveRequired; return }
+        guard !current.run.isEnded else { return }
+        let mark = StepMark(firstSequence: player.enqueuedCount, heroHP: current.run.hero.hp,
+                            enemyHP: current.run.combat?.enemy.hp, round: current.run.combat?.round ?? 0)
+        do {
+            let events = try current.abandon(savingTo: saves, as: Self.saveName)
+            remember(mark)
+            manager = current
+            player.skip()
+            player.enqueue(events)
+        } catch let failed as RunManager.SaveFailed {
+            manager = current
+            needsSave = true
+            problem = .saveFailed(failed.reason)
+            remember(mark)
+            player.enqueue(failed.events)
+        } catch {
+            problem = .contractViolated("\(error)")
+        }
+        refresh()
+    }
+
     /// Saves the committed run after `saveFailed`; never applies the step again.
     public func retrySave() {
         problem = nil

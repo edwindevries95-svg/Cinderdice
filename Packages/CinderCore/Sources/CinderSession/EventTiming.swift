@@ -18,7 +18,7 @@ public enum PlayedEvent: Equatable, Sendable {
 /// the game. A roll or a strike 600 ms; movement, landing, reward and the other visible moments 400 ms; the start and the
 /// end of a round and an effect 250 ms; a log line without a picture (`suppressed`) 0 ms. The board scenes that need
 /// room to be seen (F5-119) 1 400 ms: the Fortuinrad turning to its face, the Bouwveld's beacons rising one by one and
-/// the banner of a new floor; and a boss's entrance and its change of phase.
+/// the banner of a new floor and the end of a run (step 5.9); and a boss's entrance and its change of phase.
 public enum EventTiming {
     public static let roll: Duration = .milliseconds(600)
     public static let scene: Duration = .milliseconds(1400)
@@ -35,7 +35,7 @@ public enum EventTiming {
 
     static func duration(of event: RunEvent) -> Duration {
         switch event {
-        case .beaconsBuilt, .fortuneWheel, .newFloor: return scene
+        case .beaconsBuilt, .fortuneWheel, .newFloor, .runEnded: return scene
         case .combatStarted(let enemy) where enemy.rawValue.hasPrefix("boss."): return scene
         case .movementRolled, .twentyOneDrawn: return roll
         case .combat(let moment): return duration(of: moment)
@@ -44,7 +44,7 @@ public enum EventTiming {
              .rewardOffered, .gearEquipped, .gearDiscarded, .dieTaken, .dieSkipped, .shopOpened, .diePurchased,
              .gearPurchased, .potionPurchased, .engravingPurchased, .shopRerolled, .shopLeft, .eventStarted, .eventChosen,
              .curseApplied, .cursesCountedDown, .thiefRepaid, .shadowPlaced, .shadowBanished, .duelWon, .duelLost, .beaconGold, .twentyOneStarted, .twentyOneBet,
-             .twentyOneLeft, .twentyOneSettled, .twentyOneConsolation:
+             .twentyOneLeft, .twentyOneSettled, .twentyOneConsolation, .finalGatePassed:
             return moment
         }
     }

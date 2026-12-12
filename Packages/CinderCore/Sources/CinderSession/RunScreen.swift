@@ -163,6 +163,38 @@ public struct PanelEventOption: Equatable, Sendable, Identifiable {
     public var id: Int { index }
 }
 
+/// Step 5.9 (GAME_DESIGN §9.2–§9.3): the overview of an ended run, read from the saved end state only, so it is the same
+/// after a restart. The settlement already sits in the pending counters; the score is computed from the end state.
+public struct RunSummary: Equatable, Sendable {
+    public let won: Bool
+    public let floor: Int
+    public let floorsCleared: Int
+    public let combatsWon: Int
+    public let goldEarned: Int
+    public let highestStrike: Int
+    /// The pending Sintels and scherven of the run after the settlement (Fase 7 moves them to the profile).
+    public let embers: Int
+    public let shards: Int
+    public let score: Int
+    public let scoreParts: RunScore.Parts
+
+    public init?(run: RunState, database: ContentDatabase, balance: BalanceConfig) {
+        guard run.isEnded else { return nil }
+        won = run.phase == .victory
+        // A defeat and a run given up score the same (no boss); the outcome only names the end.
+        let outcome: RunOutcome = won ? .victory : .defeat
+        floor = run.floor
+        floorsCleared = run.stats.floorsCleared
+        combatsWon = run.stats.combatsWon
+        goldEarned = run.stats.goldEarned
+        highestStrike = run.stats.highestStrike
+        embers = run.counters.pendingEmbers
+        shards = run.counters.pendingShards
+        scoreParts = RunScore.parts(run, outcome: outcome, database: database, balance: balance)
+        score = RunScore.score(run, outcome: outcome, database: database, balance: balance)
+    }
+}
+
 /// The state of a game of Eenentwintig (phase `minigame`).
 public struct TwentyOneInfo: Equatable, Sendable {
     public let stage: PendingMinigame.Stage
@@ -177,7 +209,7 @@ public struct TwentyOneInfo: Equatable, Sendable {
 public struct RunPanel: Equatable, Sendable {
     public enum Kind: String, Sendable, CaseIterable {
         case begin, roll, preview, blessing, crucible, reward, shop, event, twentyOne, combat, victory, defeat
-        /// No legal action and no other phase: the last Poort until step 5.9 (G2), or a save that must be retried.
+        /// No legal action and no other phase: a save that must be retried.
         case waiting
     }
     public let kind: Kind
@@ -253,6 +285,8 @@ public struct RunScreen: Equatable, Sendable {
     public let equipment: EquipmentView?
     /// The lasting effects of the run and the dice of the Slagrij, for the side panel and the tray (F5-119).
     public let effects: RunEffectsView
+    /// Step 5.9: the run overview of an ended run (victory or defeat); nil while the run goes on.
+    public let summary: RunSummary?
 
     /// Reads the screen of `run` with the legal actions `legal` (the session's, so none while a save is missing).
     public init(run: RunState, legal: [GameAction], database: ContentDatabase, balance: BalanceConfig) {
@@ -272,6 +306,7 @@ public struct RunScreen: Equatable, Sendable {
         panel = Self.panel(run, legal: legal, preview: preview, database: database, balance: balance)
         equipment = EquipmentView.isShown(in: run.phase) ? EquipmentView(run: run, database: database, balance: balance) : nil
         effects = RunEffectsView(run: run)
+        summary = RunSummary(run: run, database: database, balance: balance)
     }
 
     // MARK: Preview

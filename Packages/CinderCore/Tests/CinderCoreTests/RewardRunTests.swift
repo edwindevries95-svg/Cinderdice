@@ -134,11 +134,12 @@ final class RewardRunTests: XCTestCase {
     /// Strict guard (F5-32, F5-37, F5-53 point 3): only a won `normal` fight reaches the generator. A defeat, a fled
     /// fight and a won fight of every other encounter type end with only `combatFinished`: no gold, no reward, no draw.
     /// Since step 5.8 a won shadow fight is rewarded too (F5-121 S-4, `ShadowDuelTests` UT-ENC-10) and a duel has its
-    /// own streak reward (S-6, UT-ENC-12); a fled duel changes nothing.
+    /// own streak reward (S-6, UT-ENC-12); a fled duel changes nothing. Since step 5.9 a defeat ends the run and adds its
+    /// settlement (`runEnded`, F5-124) after `combatFinished`, still without gold, reward or draw.
     func test_UT_RWD_06_onlyAWonNormalFightIsRewardedInTheRun() throws {
         let won = try wonFight()
-        // A boss fight cannot be set up on the board before step 5.9 (invariant A9: a boss fight needs a boss); the
-        // boss is covered by the generator (UT-RWD-06) and by the same `encounter == .normal` guard.
+        // A boss fight needs a boss (invariant A9), so it is not set up here; since step 5.9 a won boss fight ends the
+        // run without a reward (F5-124 B-1, `RunEndTests` UT-RUN-05).
         let cases: [(CombatState.Encounter, CombatOutcome)] = [
             (.normal, .defeat), (.normal, .fled),
             (.champion, .victory), (.elite, .victory),
@@ -150,7 +151,14 @@ final class RewardRunTests: XCTestCase {
             r.combat!.cursor = .ended(outcome)
             var m = try runManager(r)
             let events = try m.apply(.finishCombat)
-            XCTAssertEqual(events, [.combatFinished(outcome)], "\(encounter) \(outcome)")
+            XCTAssertEqual(events.first, .combatFinished(outcome), "\(encounter) \(outcome)")
+            if outcome == .defeat {
+                XCTAssertEqual(events.count, 2, "\(encounter) \(outcome)")
+                guard case .runEnded(let ending)? = events.last else { return XCTFail("\(encounter) \(outcome): \(events)") }
+                XCTAssertEqual(ending.outcome, .defeat)
+            } else {
+                XCTAssertEqual(events, [.combatFinished(outcome)], "\(encounter) \(outcome)")
+            }
             XCTAssertEqual(m.run.rng, r.rng, "\(encounter) \(outcome): no stream draws")
             XCTAssertEqual(m.run.hero.gold, r.hero.gold, "\(encounter) \(outcome): no gold")
             XCTAssertEqual(m.run.stats.goldEarned, r.stats.goldEarned)

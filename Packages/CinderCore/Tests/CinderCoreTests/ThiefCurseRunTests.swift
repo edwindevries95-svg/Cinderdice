@@ -75,16 +75,33 @@ final class ThiefCurseRunTests: XCTestCase {
     }
 
     /// Rolls and passes de Poort through the RunManager, landing on de Poort (index 0); returns the run and the events.
-    /// On the last floor the move is not legal (the boss transition follows in 5.9): nil.
+    /// The last floor's Poort raises no floor (since step 5.9 it leads to the boss fight, `toTheBoss`): nil.
     func crossThePoort(_ run: RunState) throws -> (RunState, [RunEvent])? {
+        guard run.floor < balance.structure.floorsPerStage else { return nil }
+        var crossing = try atThePoort(run)
+        guard crossing.legalActions() == [.confirmMovement] else { return nil }
+        let events = try crossing.apply(.confirmMovement)
+        XCTAssertEqual(crossing.run.floor, run.floor + 1)
+        return (crossing.run, events)
+    }
+
+    /// The previewed move that lands exactly on de Poort.
+    func atThePoort(_ run: RunState) throws -> RunManager {
         var m = try runManager(run)
         _ = try m.apply(.rollMovement)
         var r = m.run
         r.board.position = balance.structure.boardSize - r.pendingMove!.roll.movementTotal
-        var crossing = try runManager(r)
-        guard crossing.legalActions() == [.confirmMovement] else { return nil }
+        return try runManager(r)
+    }
+
+    /// Step 5.9 (F5-07): the last floor's Poort through the RunManager; returns the run in the boss fight and the events.
+    func toTheBoss(_ run: RunState) throws -> (RunState, [RunEvent]) {
+        XCTAssertEqual(run.floor, balance.structure.floorsPerStage)
+        var crossing = try atThePoort(run)
+        XCTAssertEqual(crossing.legalActions(), [.confirmMovement])
         let events = try crossing.apply(.confirmMovement)
-        XCTAssertEqual(crossing.run.floor, run.floor + 1)
+        XCTAssertEqual(crossing.run.floor, run.floor, "the last Poort raises no floor")
+        XCTAssertEqual(crossing.run.combat?.encounter, .boss)
         return (crossing.run, events)
     }
 
@@ -258,9 +275,9 @@ final class ThiefCurseRunTests: XCTestCase {
     // MARK: UT-EVT-28 The curse's lifetime (F5-86, D-5)
 
     /// Through the RunManager: a curse taken on floor f is on in the fights of f and f+1 and gone on f+2; a second
-    /// Ketenvloek refreshes it to 2; taken on floor 9 or 10 it is on in the boss fight (factory level until 5.9, D-5),
-    /// because the last Poort does not raise the floor and its move is not legal before 5.9. `floorsLeft` 0 is never
-    /// in a save.
+    /// Ketenvloek refreshes it to 2; taken on floor 9 or 10 it is on in the boss fight (D-5; since step 5.9 the real
+    /// boss fight after the last Poort), because the last Poort does not raise the floor and counts nothing down.
+    /// `floorsLeft` 0 is never in a save.
     func test_UT_EVT_28_theCurseLastsTheFloorItWasTakenOnAndTheNext() throws {
         func checkSave(_ run: RunState, _ label: String) throws {
             let curses = try JSONValue.encode(run)["curses"]
@@ -306,19 +323,21 @@ final class ThiefCurseRunTests: XCTestCase {
         XCTAssertFalse(try cursedFight(four))
 
         // F5-86 a: taken on 9, counted down once on the way to 10, on in the boss fight; taken on 10, on as well. The
-        // last Poort is not a legal move before 5.9, so nothing counts down on floor 10.
+        // last Poort raises no floor (step 5.9, F5-07), so nothing counts down on floor 10.
         let nine = try takeTheCurse(try boardRun(floor: 9))
         let (ten, _) = try XCTUnwrap(try crossThePoort(nine))
         XCTAssertEqual(ten.floor, 10)
         XCTAssertEqual(ten.curses, [left(1)])
-        XCTAssertNil(try crossThePoort(ten), "the last Poort follows in 5.9")
+        XCTAssertNil(try crossThePoort(ten), "the last Poort raises no floor")
         let takenOnTen = try takeTheCurse(try boardRun(floor: 10))
         XCTAssertNil(try crossThePoort(takenOnTen))
         for (label, run) in [("taken on 9", ten), ("taken on 10", takenOnTen)] {
             XCTAssertTrue(try cursedFight(run), "\(label): on in the fights of floor 10")
-            var boss = run
-            try EnemyFactory(database: db, balance: balance).start(&boss, enemy: "boss.pale_toll", encounter: .boss)
+            let (boss, events) = try toTheBoss(run)
+            XCTAssertEqual(boss.curses, run.curses, "\(label): the last Poort counts nothing down")
+            XCTAssertFalse(events.contains { if case .cursesCountedDown = $0 { return true }; return false }, label)
             XCTAssertEqual(curseModifiers(boss), [expectedCurseModifier], "\(label): on in the boss fight")
+            try checkSave(boss, label)
         }
     }
 
@@ -423,7 +442,10 @@ final class ThiefCurseRunTests: XCTestCase {
             XCTAssertEqual(f.run.stats.goldEarned, before.stats.goldEarned, label)
             XCTAssertEqual(f.run.phase, .awaitingRoll, label)
         case .defeat:
-            XCTAssertEqual(events, [.combatFinished(.defeat)], label)
+            // Step 5.9 (F5-124): a lost Thief fight ends the run; its settlement follows in the same step.
+            XCTAssertEqual(events.first, .combatFinished(.defeat), label)
+            XCTAssertEqual(events.count, 2, label)
+            if case .runEnded(let ending)? = events.last { XCTAssertEqual(ending.outcome, .defeat, label) } else { XCTFail("\(label): \(events)") }
             XCTAssertEqual(f.run.hero.gold, before.hero.gold, label)
             XCTAssertEqual(f.run.phase, .defeat, label)
         }

@@ -3,7 +3,7 @@ import XCTest
 @testable import CinderCore
 
 /// Fase 5 step 5.5-7: the shops in whole runs (integration and regression, F5-59..F5-65, F5-76, F5-77). Whole runs from
-/// `beginRun` to the last Poort or a defeat with four shop strategies, audited after every step by an audit of its own
+/// `beginRun` to the end of the run (since step 5.9 the boss fight, or an earlier defeat) with four shop strategies, audited after every step by an audit of its own
 /// (B2): prices are recomputed with an independent integer formula from the raw saved factors and the raw balance
 /// values (not with `ShopPricing`), and every shop step is checked on the state before and after (gold, dice, gear,
 /// potion charges, engravings, slots, k, r, every RNG stream), not on the events alone. INT-SHOP-01..05. Everything is
@@ -335,12 +335,16 @@ final class ShopIntegrationTests: XCTestCase {
     /// bought potion); no seed or strategy was replaced.
     func test_INT_SHOP_01_wholeRunsPassTheAuditAfterEveryStep() throws {
         var total = Tally()
-        var lastPoort = 0, runs = 0
+        var lastPoort = 0, runs = 0   // lastPoort: runs that reached the boss fight (step 5.9)
         for strategy in Strategy.allCases + [.potionFirst] {
             for seed in UInt64(0x55_7001)...UInt64(0x55_7013) {
                 var m = try newRun(seed: seed)
                 let p = try play(&m, strategy, label: "\(strategy) seed \(seed)")
-                if p.run.phase == .movementPreview { lastPoort += 1 } else { XCTAssertEqual(p.run.phase, .defeat, "\(strategy) seed \(seed)") }
+                // Step 5.9: every run ends; one that cleared every floor fought the boss (a victory only there).
+                XCTAssertTrue(p.run.isEnded, "\(strategy) seed \(seed)")
+                if p.run.stats.floorsCleared == balance.structure.floorsPerStage { lastPoort += 1 } else {
+                    XCTAssertEqual(p.run.phase, .defeat, "\(strategy) seed \(seed)")
+                }
                 if strategy == .leave {
                     XCTAssertEqual(p.tally.spent, 0, "leave spends nothing")
                     XCTAssertEqual(Set(p.tally.actions.keys).subtracting(["leaveShop"]), [], "leave only leaves")
@@ -349,7 +353,7 @@ final class ShopIntegrationTests: XCTestCase {
                 runs += 1
             }
         }
-        print("INT-SHOP-01: \(runs) runs, \(lastPoort) at the last Poort; visits \(total.visits.sorted { $0.key.rawValue < $1.key.rawValue }); "
+        print("INT-SHOP-01: \(runs) runs, \(lastPoort) reached the boss; visits \(total.visits.sorted { $0.key.rawValue < $1.key.rawValue }); "
               + "Smous on floors \(total.peddlerFloors.sorted()); actions \(total.actions.sorted { $0.key < $1.key }); "
               + "paid \(total.paid.sorted { $0.key < $1.key }), free \(total.free.sorted { $0.key < $1.key }); "
               + "gold per kind \(total.goldPerKind.sorted { $0.key < $1.key }); \(total.spent) spent, \(total.earned) earned")

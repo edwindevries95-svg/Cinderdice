@@ -357,6 +357,39 @@ public struct SaveManager: Sendable {
         }
     }
 
+    /// What `removePreservedOriginal` did with `<name>.v<version>` (F5-08).
+    public enum PreservedOriginalRemoval: Equatable, Sendable {
+        /// There was no copy.
+        case none
+        /// The copy belonged to the ended run and is gone.
+        case removed(file: String)
+        /// The copy stays: another `runID`, unreadable, or the delete failed (only a note: the run has ended anyway).
+        case kept(file: String, reason: String)
+    }
+
+    /// Step 5.9 (F5-08): the only way the copy of a migrated original goes away. Called by the RunManager only after the
+    /// end state of the run `runID` was saved without error. The copy is removed only when the `runID` in its payload is
+    /// the same; anything else keeps it. Never throws.
+    public func removePreservedOriginal(of name: String, version: Int = 2, runID: UUID) -> PreservedOriginalRemoval {
+        let target = preservedOriginalURL(name, version: version)
+        let file = target.lastPathComponent
+        guard FileManager.default.fileExists(atPath: target.path) else { return .none }
+        guard let data = try? Data(contentsOf: target), let json = try? JSONValue.parse(data) else {
+            return .kept(file: file, reason: "the copy cannot be read")
+        }
+        let saved = json["payload"]?["runID"]?.stringValue ?? json["runID"]?.stringValue
+        guard let saved, UUID(uuidString: saved) == runID else {
+            return .kept(file: file, reason: "the copy belongs to another run")
+        }
+        do {
+            try FileManager.default.removeItem(at: target)
+            Self.syncDirectory(directory)
+            return .removed(file: file)
+        } catch {
+            return .kept(file: file, reason: "\(error)")
+        }
+    }
+
     /// Moves a file to `corrupt/<timestamp>-<name>`; never overwrites an earlier quarantined file.
     func quarantine(_ file: URL, name: String) throws -> String {
         let target = try quarantineTarget(name)

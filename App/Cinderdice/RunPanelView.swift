@@ -13,6 +13,8 @@ struct RunPanelView: View {
     let model: AppModel
     let session: GameSession
     let panel: RunPanel
+    /// Step 5.9: the overview of an ended run (GAME_DESIGN §9.2–§9.3); nil while the run goes on.
+    var summary: RunSummary? = nil
 
     /// The card is as tall as its content, so everything can be read without scrolling: first in its full layout,
     /// then compact (smaller header, offers in two columns), and only when even that does not fit, scrolling.
@@ -56,6 +58,7 @@ struct RunPanelView: View {
             }
             if !panel.eventOptions.isEmpty { eventOptionsSection }
             if !panel.dice.isEmpty { diceSection }
+            if let summary { summarySection(summary) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -443,6 +446,33 @@ struct RunPanelView: View {
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.gilt.opacity(0.5), lineWidth: 1))
             }
         }
+    }
+
+    /// The run overview: how far the hero came, what the run did, what it settled and its score.
+    private func summarySection(_ summary: RunSummary) -> some View {
+        VStack(spacing: 6) {
+            Text(model.text(UILine(.summaryScore, ["score": "\(summary.score)"])))
+                .font(.system(size: 26, weight: .bold, design: .serif))
+                .foregroundStyle(summary.won ? Theme.goldGradient : LinearGradient(colors: [Ink.ink], startPoint: .top, endPoint: .bottom))
+            Text(model.text(UILine(.summaryEmbers, ["embers": "\(summary.embers)", "shards": "\(summary.shards)"])))
+                .font(.system(size: 14, weight: .semibold, design: .serif))
+                .foregroundStyle(Ink.ember)
+            Divider().overlay(Ink.gilt.opacity(0.4))
+            ForEach([
+                model.text(UILine(.summaryFloors, ["floor": "\(summary.floor)", "cleared": "\(summary.floorsCleared)"])),
+                model.text(UILine(.summaryKills, ["count": "\(summary.combatsWon)"])),
+                model.text(UILine(.summaryGold, ["gold": "\(summary.goldEarned)"])),
+                model.text(UILine(.summaryStrike, ["value": "\(summary.highestStrike)"])),
+            ], id: \.self) { line in
+                Text(line)
+                    .font(.system(size: 13, design: .serif))
+                    .foregroundStyle(Ink.ink.opacity(0.9))
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Ink.parchmentDark.opacity(0.45)))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.gilt.opacity(0.5), lineWidth: 1))
     }
 
     private var actionsSection: some View {

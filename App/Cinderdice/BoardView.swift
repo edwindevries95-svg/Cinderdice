@@ -116,7 +116,7 @@ struct BoardView: View {
                 if Self.isCard(screen.panel.kind) && screen.panel.kind != .combat && session.combatScreen == nil {
                     // The card waits until the pawn has arrived: what the landing brings shows when it is there.
                     // As tall as its content (up to the whole area), so it reads without scrolling.
-                    RunPanelView(model: model, session: session, panel: screen.panel)
+                    RunPanelView(model: model, session: session, panel: screen.panel, summary: screen.summary)
                         .frame(width: min(proxy.size.width - 24, max(span * 0.6, 460)))
                         .frame(maxHeight: proxy.size.height - 12)
                         .opacity(walking ? 0 : 1)

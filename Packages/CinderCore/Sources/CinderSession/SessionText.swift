@@ -79,6 +79,8 @@ public enum TextKey: String, CaseIterable, Sendable {
     case eventShadowBanished = "event.shadowBanished"
     case eventDuelWon = "event.duelWon"
     case eventDuelLost = "event.duelLost"
+    case eventFinalGatePassed = "event.finalGatePassed"
+    case eventRunEnded = "event.runEnded"
     case eventBeaconsBuilt = "event.beaconsBuilt"
     case eventBeaconGold = "event.beaconGold"
     case eventFortuneGold = "event.fortune.gold"
@@ -122,6 +124,7 @@ public enum TextKey: String, CaseIterable, Sendable {
     case sideSystem = "value.side.system"
     case outcomeVictory = "value.outcome.victory"
     case outcomeDefeat = "value.outcome.defeat"
+    case outcomeAbandoned = "value.outcome.abandoned"
     case outcomeFled = "value.outcome.fled"
     case twentyOneBust = "value.twentyOne.bust"
     case twentyOneLost = "value.twentyOne.lost"
@@ -325,6 +328,11 @@ public enum SessionLines {
             return SessionLine(.eventTwentyOneSettled, ["player": .int(player), "ghost": .int(ghost.reduce(0, +)),
                                                         "outcome": .key(twentyOneKey(outcome)), "payout": .int(payout)])
         case .twentyOneConsolation(let gold): return SessionLine(.eventTwentyOneConsolation, ["gold": .int(gold)])
+        case .finalGatePassed(let potions, let healed):
+            return SessionLine(.eventFinalGatePassed, ["potions": .int(potions), "healed": .int(healed)])
+        case .runEnded(let ending):
+            return SessionLine(.eventRunEnded, ["outcome": runOutcomeValue(ending.outcome), "embers": .int(ending.settlement.embers),
+                                                "shards": .int(ending.settlement.shards), "score": .int(ending.score)])
         }
     }
 
@@ -380,6 +388,14 @@ public enum SessionLines {
         case .victory: return .key(.outcomeVictory)
         case .defeat: return .key(.outcomeDefeat)
         case .fled: return .key(.outcomeFled)
+        }
+    }
+
+    static func runOutcomeValue(_ outcome: RunOutcome) -> SessionValue {
+        switch outcome {
+        case .victory: return .key(.outcomeVictory)
+        case .defeat: return .key(.outcomeDefeat)
+        case .abandoned: return .key(.outcomeAbandoned)
         }
     }
 

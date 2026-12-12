@@ -178,11 +178,11 @@ Na elke stap: volledige CI.
   - **Afwijkingen van dit plan:**
     - "Het afhandelen van een vakje": er is nog geen aparte fase `resolvingTile`. Alle vakjes zijn neutraal tot 5.3;
       `confirmMovement` meldt `tileReached` en gaat terug naar `awaitingRoll`. De afhandeling volgt in 5.3.
-    - De laatste Poort heeft tot 5.9 geen legale actie (de preview blijft staan).
+    - De laatste Poort heeft tot 5.9 geen legale actie (de preview blijft staan). Sinds 5.9 (F5-124): de baasovergang.
     - De kopie heet `<naam>.v<oude versie>`: ook een run die vanaf v1 migreert, krijgt een kopie (`.v1`).
     - "Hernoeming die nooit overschrijft" is uitgevoerd als harde link (`link`, faalt bij een bestaand doel) plus het
       verwijderen van het tijdelijke bestand.
-    - Verwijderen van de kopie volgt in 5.9.
+    - Verwijderen van de kopie volgt in 5.9 (gebouwd, F5-124).
     - Bestaande v2-tests zijn omgezet naar v3 (DT-13: de gemigreerde fixture terug in v2-vorm geeft de vastgepinde
       bytes; SV-25: v2-vingerafdruk vastgepind, v3 apart).
 
@@ -874,6 +874,17 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
   - het verwijderen zelf mislukt: alleen een melding, de run is wel beëindigd.
 - **Overige acceptatietests:** UT-RUN (afrekening, RunScore, statistieken); een volledige Stage 1-run eindigt in
   overwinning of nederlaag.
+- **Uitgevoerd (2026-12-12, F5-124):**
+  - de overgang in `RunManager.confirmMovement`: `stoppedAtFinalGate` → `finalGatePassed(potionCharges:healed:)` (lading en
+    herstel in één gebeurtenis, in die volgorde toegepast) → `combatStarted(boss)` met `onBossStart`; exacte landing gelijk;
+  - het einde in de stap zelf: `runEnded(RunEnding)` na de overwinning op de baas of een nederlaag, `RunManager.abandon` voor
+    opgeven (menuactie buiten `legalActions()`, B-5); afrekening `RunSettlementRules.settle`, score `RunScore`;
+  - statistieken: de bestaande `RunStats` (verdiepingen, gevechten, goud, hoogste slag) in het runoverzicht `RunSummary`;
+    geen nieuwe velden, geen schemawijziging;
+  - de invarianten hierboven in `invariantViolations` en `RunContentCheck`;
+  - de v2-kopie: `SaveManager.removePreservedOriginal` na de opslag van de eindstaat (`lastCopyRemoval` meldt `removed`/`kept`);
+  - tests UT-RUN-03..08 (`RunEndTests`) en UT-SES-09 (`RunEndSessionTests`); de tests die "niet voor 5.9" vastlegden, zijn
+    met toestemming aangepast.
 
 ### 5.10 Content Stage 2–3
 - **Inhoud:**

@@ -3,7 +3,7 @@ import XCTest
 @testable import CinderCore
 
 /// Fase 5 step 5.4-7: the rewards in whole runs (integration and regression, F5-49). Whole runs from `beginRun` to the
-/// last Poort or a defeat, with several choice policies, audited after every step: who draws from which stream, where
+/// end of the run (since step 5.9 the boss fight's victory or defeat, or an earlier defeat), with several choice policies, audited after every step: who draws from which stream, where
 /// gold comes from, the trigger budget per floor (EX-04 partly, F5-44), straight against saved and resumed play, and
 /// RNG reproducibility and stream independence (F5-38, F5-49). Everything is written in temporary directories only.
 final class RewardIntegrationTests: XCTestCase {
@@ -247,24 +247,27 @@ final class RewardIntegrationTests: XCTestCase {
             step += 1
         }
         XCTAssertLessThan(step, maxSteps, "the run ends")
-        XCTAssertEqual(m.legalActions(), [], "a run ends at the last Poort or with a defeat")
+        XCTAssertEqual(m.legalActions(), [], "a run ends with the boss fight or an earlier defeat (step 5.9)")
+        XCTAssertTrue(m.run.isEnded, "step 5.9: no legal action only at the end of the run")
         p.run = m.run
         return p
     }
 
     // MARK: Whole runs (F5-49)
 
-    /// Whole runs with every policy over twelve seeds: every step passes the audit; the runs end at the last Poort
-    /// (step 5.9 continues from there) or with a defeat; rewards were offered and every choice was made.
+    /// Whole runs with every policy over twelve seeds: every step passes the audit; the runs end in the boss fight
+    /// (victory or defeat, step 5.9) or with an earlier defeat; rewards were offered and every choice was made.
     func test_INT_RWD_01_wholeRunsPassTheAuditAfterEveryStep() throws {
         var total = Played(run: try newRun(seed: 1).run)
-        var lastPoort = 0
+        var lastPoort = 0   // runs that reached the boss fight (step 5.9)
         for policy in Policy.allCases {
             for seed in UInt64(0x54_7001)...UInt64(0x54_700C) {
                 var m = try newRun(seed: seed)
                 let p = try play(&m, policy)
-                if p.run.phase == .movementPreview {
+                // Step 5.9: a run that cleared every floor fought the boss; a victory only there.
+                if p.run.stats.floorsCleared == balance.structure.floorsPerStage {
                     XCTAssertEqual(p.run.floor, balance.structure.floorsPerStage)
+                    XCTAssertTrue(p.run.phase == .victory || p.run.phase == .defeat, "\(policy) seed \(seed)")
                     lastPoort += 1
                 } else {
                     XCTAssertEqual(p.run.phase, .defeat, "\(policy) seed \(seed)")
@@ -287,7 +290,7 @@ final class RewardIntegrationTests: XCTestCase {
                 }
             }
         }
-        print("INT-RWD-01: 36 runs, \(lastPoort) at the last Poort; \(total.wonNormalFights) won normal fights, "
+        print("INT-RWD-01: 36 runs, \(lastPoort) reached the boss; \(total.wonNormalFights) won normal fights, "
               + "\(total.gearOffers) gear and \(total.dieOffers) die offers; choices \(total.choices.sorted { $0.key < $1.key }); "
               + "shop steps \(total.shopSteps.sorted { $0.key < $1.key }), \(total.spentGold) gold spent")
         // Since step 5.5-6 the runs visit shops: the audit saw purchases and leaving (spending only in phase `shop`).

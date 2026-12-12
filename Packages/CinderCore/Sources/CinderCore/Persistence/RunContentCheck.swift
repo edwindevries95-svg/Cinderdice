@@ -75,6 +75,12 @@ extension RunState {
             if let balance { v += BossRules(database: database, balance: balance).invariantViolations(self) }
         }
 
+        // Step 5.9 (F5-07): all floors of the Stage are cleared only in the boss fight or in an end state (more than
+        // that is impossible: floorsCleared ≤ floor ≤ floorsPerStage).
+        if let balance, stats.floorsCleared == balance.structure.floorsPerStage,
+           !(phase == .victory || phase == .defeat || (phase == .combat && combat?.encounter == .boss)) {
+            v.append("all \(stats.floorsCleared) floors cleared outside the boss fight and the end of the run (F5-07)")
+        }
         // Step 5.5-4c (F5-74, issue #36): a run on a floor above the current `structure.floorsPerStage` cannot move any
         // more (the MovementResolver reads the last floor from the BalanceConfig), so it is incompatible, with its own
         // message. A run on the last floor stays playable and a raise is allowed.

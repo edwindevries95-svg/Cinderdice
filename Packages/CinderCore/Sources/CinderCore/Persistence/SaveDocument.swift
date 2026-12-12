@@ -74,6 +74,8 @@ extension RunState: SaveDocument {
         if stats.combatsWon < 0 || stats.floorsCleared < 0 || stats.goldEarned < 0 || stats.highestStrike < 0 {
             v.append("negative statistic")
         }
+        // Step 5.9 (F5-07): a floor is cleared only by reaching its Poort, so never more floors than the run is on.
+        if stats.floorsCleared > floor { v.append("floorsCleared \(stats.floorsCleared) > floor \(floor)") }
         if let combat { v += combat.invariantViolations(heroHP: hero.hp) }
         // v3 (step 5.2): the movement preview holds exactly one movement roll, and only on a generated board.
         if (phase == .movementPreview) != (pendingMove != nil) { v.append("phase \(phase.rawValue) with\(pendingMove == nil ? "out" : "") a pending move") }

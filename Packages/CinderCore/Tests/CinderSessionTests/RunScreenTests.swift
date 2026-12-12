@@ -75,8 +75,25 @@ final class RunScreenTests: SessionTestCase, @unchecked Sendable {
             XCTAssertEqual(preview.path.last, preview.landing)
             XCTAssertEqual(screen.tiles.filter(\.isLanding).map(\.index), [preview.landing])
             XCTAssertEqual(Set(screen.tiles.filter(\.isOnPath).map(\.index)), Set(preview.path.dropLast()).subtracting([preview.landing]))
-            guard legal.contains(.confirmMovement) else {
-                XCTAssertTrue(preview.reachesFinalGate, "without confirm only at the last Poort")
+            guard legal.contains(.confirmMovement) else { return XCTFail("step 5.9: every preview can be confirmed") }
+            if preview.reachesFinalGate {
+                // Step 5.9 (F5-03, F5-12): the walk stops at the last Poort, the steps left lapse, the boss fight follows.
+                var copy = manager
+                let walked = try copy.apply(.confirmMovement).compactMap { event -> MovementEvent? in
+                    if case .movement(let move) = event { return move }
+                    return nil
+                }
+                let entered = walked.compactMap { event -> Int? in
+                    switch event {
+                    case .passed(let i): return i
+                    case .stoppedAtFinalGate: return MovementResolver.gateIndex
+                    default: return nil
+                    }
+                }
+                XCTAssertEqual(entered, preview.path)
+                XCTAssertEqual(preview.landing, MovementResolver.gateIndex)
+                XCTAssertLessThanOrEqual(preview.path.count, roll.movementTotal)
+                XCTAssertEqual(copy.run.combat?.encounter, .boss)
                 return
             }
             XCTAssertEqual(preview.path.count, roll.movementTotal, "one tile per step")

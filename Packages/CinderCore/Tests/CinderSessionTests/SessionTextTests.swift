@@ -68,6 +68,11 @@ final class SessionTextTests: SessionTestCase, @unchecked Sendable {
             .dieMelted(die: die, gold: 6), .potionPurchased(price: 25),
             // Since step 5.8 the seeded runs below no longer reach a Smeltkroes rearrangement.
             .dieRearranged(die: die, faceA: 0, faceB: 5),
+            // Step 5.9: the boss transition and the end of a run (a seeded run may end before the last Poort).
+            .finalGatePassed(potionCharges: 1, healed: 12),
+            .runEnded(RunEnding(outcome: .abandoned, settlement: RunSettlement(floorsReached: 3, bossDefeated: false, embers: 15,
+                                                                               shards: 0, pendingEmbers: 15, pendingShards: 0),
+                                score: 230)),
             .combat(.statusTick(tick: StatusTick(side: .enemy, status: "scorch", stacks: 2, damage: 4, absorbed: 1, hpLeft: 30)))]
         lines += events.map(SessionLines.line(for:))
 

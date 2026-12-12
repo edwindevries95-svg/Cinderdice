@@ -131,21 +131,23 @@ final class RunManagerTests: XCTestCase {
         XCTAssertTrue(events.contains(.tileReached(index: total - 1, tile: m.run.board.tiles[total - 1])), "\(events)")
     }
 
-    /// The last floor's Poort is not playable before step 5.9: no legal action, and confirming it changes nothing.
-    func test_UT_RUN_01_theLastPoortWaitsForStep5_9() throws {
+    /// Since step 5.9 the last floor's Poort is a legal move: it leads to the boss fight (details in `RunEndTests`).
+    func test_UT_RUN_01_theLastPoortLeadsToTheBoss() throws {
         var m = try runManager(try newRun())
         try play(&m, 1)
         var r = m.run
         r.floor = balance.structure.floorsPerStage
+        r.stats.floorsCleared = balance.structure.floorsPerStage - 1
         r.board.position = 23
         m = try runManager(r)
         _ = try m.apply(.rollMovement)
-        XCTAssertEqual(m.legalActions(), [])
-        let before = m.run
-        XCTAssertThrowsError(try m.apply(.confirmMovement)) {
-            XCTAssertEqual($0 as? RunManager.Error, .illegalAction(.confirmMovement, phase: .movementPreview))
-        }
-        XCTAssertEqual(m.run, before)
+        XCTAssertEqual(m.legalActions(), [.confirmMovement])
+        _ = try m.apply(.confirmMovement)
+        XCTAssertEqual(m.run.phase, .combat)
+        XCTAssertEqual(m.run.combat?.encounter, .boss)
+        XCTAssertEqual(m.run.board.position, 0)
+        XCTAssertEqual(m.run.floor, balance.structure.floorsPerStage)
+        XCTAssertEqual(m.run.stats.floorsCleared, balance.structure.floorsPerStage)
     }
 
     // MARK: UT-RUN-02 — every legal action succeeds, every other one throws and changes nothing
@@ -176,19 +178,19 @@ final class RunManagerTests: XCTestCase {
                 XCTAssertNoThrow(try m.apply(action), "\(action), seed \(seed)")
                 steps += 1
             }
-            // Every run ends at the last Poort (step 5.9 continues from there) or with a lost fight; the reward phases on the way
-            // are passed with their legal actions (5.4-6).
+            // Step 5.9: every run ends, in the boss fight (victory or defeat) or with an earlier lost fight; the reward
+            // phases on the way are passed with their legal actions (5.4-6).
             XCTAssertEqual(m.legalActions(), [], "seed \(seed)")
-            if m.run.phase == .defeat {
-                XCTAssertLessThanOrEqual(m.run.floor, balance.structure.floorsPerStage)
-            } else {
-                XCTAssertEqual(m.run.phase, .movementPreview, "seed \(seed)")
+            XCTAssertTrue(m.run.isEnded, "seed \(seed): \(m.run.phase)")
+            XCTAssertLessThanOrEqual(m.run.floor, balance.structure.floorsPerStage)
+            if m.run.stats.floorsCleared == balance.structure.floorsPerStage {
                 XCTAssertEqual(m.run.floor, balance.structure.floorsPerStage, "seed \(seed)")
-                XCTAssertEqual(m.run.stats.floorsCleared, balance.structure.floorsPerStage - 1)
                 reachedTheLastPoort += 1
+            } else {
+                XCTAssertEqual(m.run.phase, .defeat, "seed \(seed): a victory only over the boss")
             }
         }
-        XCTAssertGreaterThan(reachedTheLastPoort, 0, "a run walks floors 1 to 9 to the last Poort")
+        XCTAssertGreaterThan(reachedTheLastPoort, 0, "a run walks floors 1 to 10 to the boss")
     }
 
     // MARK: DT-01, DT-04 on the board

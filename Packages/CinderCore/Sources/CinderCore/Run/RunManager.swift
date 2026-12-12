@@ -12,8 +12,7 @@ import Foundation
 // Step 5.3 adds the simple tiles and the fights on the board (TileRules): De Poort, Stille Weg, Zegenschrijn and
 // Smeltkroes (phase `choice`, skipping always allowed, F5-19), Bloedpad (phase `combat`). A fight is played with the
 // existing CombatSession, CombatEngine and CombatContext, one save point per action, and ended with its own step
-// `finishCombat` (F4-76, F5-25). The last floor's Poort is not playable yet: a preview that would reach it has no legal
-// action until the boss transition is built (step 5.9, F5-03, F5-07).
+// `finishCombat` (F4-76, F5-25). The last floor's Poort leads to the boss (step 5.9, below).
 //
 // Step 5.4-6 adds the combat reward (F5-32, F5-43). The step `finishCombat` ends the fight with the unchanged base
 // function and, only for a **won `normal` fight**, grants the gold (outside the trigger budget, F5-35) and draws the
@@ -68,6 +67,15 @@ import Foundation
 // shadow, adds the pending shard and rewards it like a normal fight with the shadow numbers. Landing on the Duelkring
 // starts a duel (encounter `duel`, champion scaling): no potions, it stops at 1 HP; a won duel raises `duelStreak` and offers the
 // streak reward, a lost one resets the streak.
+//
+// Step 5.9 (F5-03, F5-07, F5-08, F5-12, F5-124) ends the run. The move that reaches the last floor's Poort (passing it
+// with steps left or landing on it exactly: the same thing, F5-12) is one committed step: the remaining steps lapse,
+// the hero stands on 0, the floor stays the last one and `floorsCleared` becomes `floorsPerStage`; then, in this order,
+// the potion charge (+1 up to the capacity), the heal (`combat.gateHealPct` of max HP, up to max HP), and the boss fight
+// of the Stage on `roundStart(1)` with the bonus of the shadows still on the board. No gold, no slot growth, no curse
+// countdown, no new board, nothing drawn. The step `finishCombat` that ends a run (the boss fight, or any lost fight but
+// the duel) settles it in the same step (RunSettlementRules, RunScore: `runEnded`); `abandon()` gives up a run that has
+// not ended. After the end state was saved, `apply(_:savingTo:)` removes the v2 copy of a migrated run (F5-08).
 
 /// What the player (or a bot) can do on the board (TECH §5.1). Later Fase 5 steps add their actions.
 public enum GameAction: Codable, Equatable, Hashable, Sendable {
@@ -199,6 +207,10 @@ public enum RunEvent: Codable, Equatable, Sendable {
     case beaconsBuilt(roll: [Int], placed: [Int])
     /// Step 5.7 (F5-100 M-6, C-1): passing a beacon on `tile`; the gold is outside the trigger budget.
     case beaconGold(tile: Int, gold: Int)
+    /// Step 5.9 (F5-07): the last Poort; the potion charge and the heal before the boss fight (no gold).
+    case finalGatePassed(potionCharges: Int, healed: Int)
+    /// Step 5.9 (F5-124): the run ended in this step and was settled (pending Sintels and scherven) and scored.
+    case runEnded(RunEnding)
     /// Step 5.7 (F5-101): the Lotsteen of the Fortuinrad and what it gave.
     case fortuneWheel(face: Int, outcome: FortuneOutcome)
     /// Step 5.7 block 2 (F5-102): landing on the Gokkerskrocht opened a game of Eenentwintig.
@@ -227,6 +239,8 @@ public struct RunManager: Sendable {
     let combatContext: CombatContext
     /// True when the committed state is not on disk because the last save failed; the next save retries.
     public private(set) var hasUnsavedState = false
+    /// Step 5.9 (F5-08): what the last saved end step did with the v2 copy of a migrated original; nil before that.
+    public private(set) var lastCopyRemoval: SaveManager.PreservedOriginalRemoval?
 
     public enum Error: Swift.Error, Equatable, CustomStringConvertible {
         case illegalAction(GameAction, phase: RunPhase)
@@ -234,12 +248,18 @@ public struct RunManager: Sendable {
         case contractViolated(GameAction, reason: String)
         /// The run itself is not valid for this content and balance (the same checks as loading).
         case invalidRun([String])
+        /// Step 5.9: a run that has ended cannot be given up.
+        case runHasEnded(phase: RunPhase)
+        /// Giving up would leave an invalid run; nothing was committed.
+        case abandonViolated(reason: String)
 
         public var description: String {
             switch self {
             case .illegalAction(let a, let p): return "\(a) is not a legal action in phase \(p.rawValue)"
             case .contractViolated(let a, let r): return "\(a) would leave an invalid run: \(r)"
             case .invalidRun(let v): return "the run cannot be played: \(v.joined(separator: "; "))"
+            case .runHasEnded(let p): return "the run has ended (phase \(p.rawValue))"
+            case .abandonViolated(let r): return "giving up would leave an invalid run: \(r)"
             }
         }
     }
@@ -277,9 +297,10 @@ public struct RunManager: Sendable {
         case .awaitingRoll:
             return run.board.isGenerated ? [.rollMovement] : [.beginRun]
         case .movementPreview:
+            // Step 5.9: also the move to the last Poort (the boss transition, F5-07).
             guard let move = run.pendingMove,
-                  let walk = try? resolver.move(from: run.board.position, steps: move.roll.movementTotal, floor: run.floor),
-                  !walk.reachedFinalGate else { return [] }   // the boss transition follows in step 5.9
+                  (try? resolver.move(from: run.board.position, steps: move.roll.movementTotal, floor: run.floor)) != nil
+            else { return [] }
             return [.confirmMovement]
         case .choice:
             guard let choice = run.pendingChoice else { return [] }
@@ -426,9 +447,42 @@ public struct RunManager: Sendable {
     }
 
     /// Applies one legal action and saves the committed run (one atomic save per step); the events come after the save.
+    /// A step that ended the run removes, after its save, the v2 copy of a migrated original (F5-08).
     public mutating func apply(_ action: GameAction, savingTo manager: SaveManager, as name: String = "active_run.json") throws -> [RunEvent] {
         let events = try apply(action)
         try persist(to: manager, as: name, events: events)
+        if run.isEnded { lastCopyRemoval = manager.removePreservedOriginal(of: name, runID: run.runID) }
+        return events
+    }
+
+    /// Step 5.9 (F5-124 B-5): the player gives up a run that has not ended. Not a move on the board, so not in
+    /// `legalActions()` (the list of moves the UI shows as buttons): a menu action, legal in every phase but the end
+    /// states, also in a fight (the fight is dropped, nothing of it is rewarded). The run goes to phase `defeat` with
+    /// outcome `abandoned` and is settled like a defeat. Draws nothing; committed only when every invariant holds.
+    public mutating func abandon() throws -> [RunEvent] {
+        guard !run.isEnded else { throw Error.runHasEnded(phase: run.phase) }
+        var next = run
+        next.combat = nil
+        next.pendingMove = nil
+        next.pendingChoice = nil
+        next.pendingReward = nil
+        next.pendingShop = nil
+        next.pendingEvent = nil
+        next.pendingMinigame = nil
+        next.phase = .defeat
+        let events: [RunEvent] = [try endRun(.abandoned, &next)]
+        let problems = next.invariantViolations() + next.contentViolations(database: database, balance: balance)
+        guard problems.isEmpty else { throw Error.abandonViolated(reason: problems.joined(separator: "; ")) }
+        run = next
+        hasUnsavedState = true
+        return events
+    }
+
+    /// `abandon()` and an atomic save of the ended run; then the v2 copy goes (F5-08).
+    public mutating func abandon(savingTo manager: SaveManager, as name: String = "active_run.json") throws -> [RunEvent] {
+        let events = try abandon()
+        try persist(to: manager, as: name, events: events)
+        lastCopyRemoval = manager.removePreservedOriginal(of: name, runID: run.runID)
         return events
     }
 
@@ -467,6 +521,9 @@ public struct RunManager: Sendable {
         for event in walk.events {
             events.append(.movement(event))
             switch event {
+            case .completedFloor(let floor) where floor == resolver.lastFloor:
+                // Step 5.9 (F5-07): the last floor is completed; the boss transition follows after the walk.
+                run.stats.floorsCleared += 1
             case .completedFloor(let floor):
                 // A floor below the last one: its budgets end, the next floor's board is refreshed (F5-13), and de
                 // Poort gives its passage effects (CATALOG §2, D19).
@@ -503,8 +560,36 @@ public struct RunManager: Sendable {
         run.pendingMove = nil
         run.phase = .awaitingRoll
         run.turn += 1
-        if let index = landed { events += try land(on: index, &run) }
+        if walk.reachedFinalGate {
+            events += try enterBossFight(&run)
+        } else if let index = landed {
+            events += try land(on: index, &run)
+        }
         return events
+    }
+
+    /// Step 5.9 (F5-07): after the last Poort, in this order: the potion charge, the heal, the boss fight of the Stage
+    /// with the bonus of the shadows on the board (EnemyFactory, D21). Draws nothing.
+    func enterBossFight(_ run: inout RunState) throws -> [RunEvent] {
+        let charge = run.hero.potionCharges < run.hero.potionCapacity ? 1 : 0
+        run.hero.potionCharges += charge
+        let maxHP = StatModifierStack(database: database, balance: balance).hero(run).combatStats.maxHP
+        let heal = min(max(maxHP - run.hero.hp, 0),
+                       Int((Double(maxHP) * balance.combat.gateHealPct).rounded(.toNearestOrAwayFromZero)))
+        run.hero.hp += heal
+        guard let boss = database[run.stageID]?.stageData?.boss else { throw EnemyFactory.Error.unknownStage(run.stageID) }
+        try EnemyFactory(database: database, balance: balance).start(&run, enemy: boss, encounter: .boss,
+                                                                       shadows: run.board.shadows.count)
+        return [.finalGatePassed(potionCharges: charge, healed: heal), .combatStarted(enemy: boss)]
+    }
+
+    /// Step 5.9 (F5-124 B-2): the run ended in the step that is being applied; settles and scores it.
+    func endRun(_ outcome: RunOutcome, _ run: inout RunState) throws -> RunEvent {
+        let settlement = try RunSettlementRules.settle(run, outcome: outcome, database: database, balance: balance)
+        run.counters.pendingEmbers = settlement.pendingEmbers
+        run.counters.pendingShards = settlement.pendingShards
+        let score = RunScore.score(run, outcome: outcome, database: database, balance: balance)
+        return .runEnded(RunEnding(outcome: outcome, settlement: settlement, score: score))
     }
 
     /// The landing effect of the tile at `index` (TileRules); runs in the same step as the move.
@@ -750,6 +835,12 @@ public struct RunManager: Sendable {
                 run.hero.gold += stolenGold + bonus
                 run.stats.goldEarned += bonus
                 events.append(.thiefRepaid(stolenGold: stolenGold, winBonus: bonus))
+            }
+            // Step 5.9 (F5-124 B-2): a fight that ended the run settles it in this step.
+            switch run.phase {
+            case .victory: events.append(try endRun(.victory, &run))
+            case .defeat: events.append(try endRun(.defeat, &run))
+            default: break
             }
             return events
         }

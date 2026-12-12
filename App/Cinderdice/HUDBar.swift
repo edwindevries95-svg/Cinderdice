@@ -12,7 +12,10 @@ struct HUDBar: View {
     /// Whether the side panel can be opened (the window is wide enough) and whether it is open.
     let sidePanelAvailable: Bool
     @Binding var sidePanelOpen: Bool
+    /// Step 5.9: gives up the run (a menu action, not a move); nil when there is no run to give up.
+    var onAbandon: (() -> Void)? = nil
     @State private var showSettings = false
+    @State private var confirmAbandon = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -28,6 +31,15 @@ struct HUDBar: View {
                 floor(hud)
             }
             Spacer(minLength: 12)
+            if let onAbandon {
+                Button(model.text(.runAbandon)) { confirmAbandon = true }
+                    .buttonStyle(EmberButtonStyle())
+                    .controlSize(.small)
+                    .confirmationDialog(model.text(.runAbandonConfirm), isPresented: $confirmAbandon) {
+                        Button(model.text(.runAbandon), role: .destructive) { onAbandon() }
+                        Button(model.text(.runAbandonCancel), role: .cancel) {}
+                    }
+            }
             Button(model.text(.runBackToCamp)) { model.screen = .camp }
                 .buttonStyle(EmberButtonStyle())
                 .controlSize(.small)

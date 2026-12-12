@@ -393,11 +393,15 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
     `rearrange`, `melt`, `combatStep`, `combatDecide`, `finishCombat`, `equipGear`, `discardGear`, `takeDie`,
     `skipDie`, `buyDie`, `buyGear`, `buyPotion`, `buyEngraving`, `rerollShop`, `leaveShop`, `resolveEvent`, `twentyOne`.
   - **Nog niet gebouwd uit de doelset:** `moveDie` (gepland in P2-6a, F5-107 A3: alleen in `awaitingRoll`, geen
-    schemawijziging, trekt niets), `usePotion` buiten het gevecht, `useEngravingToken`, `sell`, `abandonRun`, `ext`,
+    schemawijziging, trekt niets), `usePotion` buiten het gevecht, `useEngravingToken`, `sell`, `ext`,
     en de fasen `rowEditor` en `bossIntro`. De Slagrij-editor wordt in P2 geen eigen fase: het is een scherm in fase
     `awaitingRoll` dat `moveDie` gebruikt.
-- **Nog niet:** de laatste Poort: een preview die haar bereikt, heeft tot stap 5.9
-  geen legale actie (F5-03, F5-07, F5-12).
+- **Einde van de run (stap 5.9, F5-124):** een worp die de laatste Poort bereikt, wordt bevestigd en gaat in dezelfde stap
+  naar het baasgevecht (drankjeslading, 10 % herstel, `finalGatePassed`, `combatStarted`). De overwinning op de baas
+  (`victory`) of een nederlaag (`defeat`) eindigt de run in de stap zelf met `runEnded(RunEnding)`: afrekening naar
+  `pendingEmbers`/`pendingShards` (`RunSettlementRules`) en de score (`RunScore`). Opgeven is `RunManager.abandon()`
+  (`abandon(savingTo:as:)` met opslag), een menuactie buiten `legalActions()`; het resultaat is een nederlaag met
+  uitkomst `abandoned`. Een beëindigde run (`isEnded`) heeft geen legale acties.
 
 ### 5.2 Gevecht in rondes (Dobbelslag)
 `CombatEngine.advance(_:until:)` speelt hele rondes af volgens GAME_DESIGN §6.1:
@@ -874,7 +878,8 @@ ander pad muteert `ProfileState` tijdens een run.
   bestand weg en een fsync van de map. Een bestaande kopie blijft ongemoeid (melding `originalAlreadyPreserved`);
   mislukt het maken, dan faalt de load met `preservationFailed` zonder halve kopie (test-hook `preservationFault`). De
   kopie staat buiten de save- en laadvolgorde en wordt nooit automatisch geladen. Verwijderen gebeurt alleen na een
-  definitief opgeslagen eindstaat, met een controle van de `runID` (stap 5.9).
+  definitief opgeslagen eindstaat, met een controle van de `runID` (stap 5.9: `SaveManager.removePreservedOriginal`,
+  uitkomst `removed`/`kept` met reden in `RunManager.lastCopyRemoval`; mislukt het verwijderen, dan blijft de run beëindigd).
 - **Golden bestanden (`Fixtures/golden/`, F4-78):** `run_v2_continuation.json` (de fixture uitgespeeld met "drink" en
   met "skip") en `dt12_fights.json` (DT-12), gemaakt met `cinder-tool make-golden`. Per bewaarpunt de SHA-256 van de
   opgeslagen bytes en van de events; ze gelden bij de content- en balanshash waarmee ze gemaakt zijn (R-6). Een andere
@@ -998,8 +1003,8 @@ ander pad muteert `ProfileState` tijdens een run.
   een gebeurteniskaart kiest haar tafereel uit soort en vakje (`SceneKind`); de arena kiest grootte en sokkel per
   vijand (`EnemyWeight`) en toont statussen, schild en bazenfase (`CombatSideView.statuses`/`shield`,
   `CombatScreen.phase`). Bordtaferelen en baasmomenten spelen 1 400 ms bij 1× (`EventTiming.scene`).
-- **P2 (app-skelet):** plan in [docs/P2_PLAN.md](docs/P2_PLAN.md). Functionele schermen zonder art; een run stopt
-  tot stap 5.9 bij de laatste Poort.
+- **P2 (app-skelet):** plan in [docs/P2_PLAN.md](docs/P2_PLAN.md). Functionele schermen zonder art; sinds stap 5.9 loopt een run door tot
+  het baasgevecht en toont het runscherm na het einde een overzicht (`RunSummary`), met Opgeven in de HUD.
 
 ---
 

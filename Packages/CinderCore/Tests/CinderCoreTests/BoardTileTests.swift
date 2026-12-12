@@ -302,7 +302,9 @@ final class BoardTileTests: XCTestCase {
             }
             XCTAssertEqual(m.run.stats.combatsWon, wonBefore + 1)
         case .defeat:
-            XCTAssertEqual(finished, fight.count - 1, "a defeat gives no reward")
+            // Step 5.9 (F5-124): no reward; the run ends and is settled in the same step (`runEnded` last).
+            XCTAssertEqual(finished, fight.count - 2, "a defeat gives no reward")
+            if case .runEnded(let ending)? = fight.last { XCTAssertEqual(ending.outcome, .defeat) } else { XCTFail("\(fight.suffix(2))") }
             XCTAssertEqual(m.run.phase, .defeat)
             XCTAssertEqual(m.legalActions(), [])
         case .fled:

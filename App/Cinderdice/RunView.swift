@@ -32,7 +32,8 @@ struct RunView: View {
             // The hero wing (stats and gear, always on screen; F5-122) stands from a narrower table than the goals.
             let heroWing = tableWidth >= RunWings.minTableWidthHero
             VStack(spacing: 0) {
-                HUDBar(model: model, hud: screen?.hud, sidePanelAvailable: true, sidePanelOpen: $sidePanelOpen)
+                HUDBar(model: model, hud: screen?.hud, sidePanelAvailable: true, sidePanelOpen: $sidePanelOpen,
+                       onAbandon: session.run.map { !$0.isEnded } == true ? { session.abandonRun() } : nil)
                     .zIndex(1)
                 HStack(spacing: 0) {
                     // The goals on the left, the hero with stats and gear on the right, as in the user's concept
