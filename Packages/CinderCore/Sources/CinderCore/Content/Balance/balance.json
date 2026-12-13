@@ -237,8 +237,8 @@
       "extraDice": 1
     },
     "boss": {
-      "hpMultiplier": 8.0,
-      "atkMultiplier": 1.2,
+      "hpMultiplier": 16.0,
+      "atkMultiplier": 0.7,
       "critRate": 0.05,
       "shadowHPBonus": 0.05,
       "shadowATKBonus": 0.03,
