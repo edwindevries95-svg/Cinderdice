@@ -2,6 +2,8 @@
 
 Meting van 2026-12-13 op `d11c4e1`, met de bot `greedy`. **Geen balanswaarde gewijzigd**: alle varianten bestaan alleen in het geheugen of in een kopie van de packs buiten de repo. De keuze ligt bij de gebruiker.
 
+> **Besluit (F5-141, 2026-12-13):** de gebruiker koos optie (A), ATK × 0,7 en HP × 16. Die waarden staan sinds F5-141 in `balance.json`; de meting met echte runs staat in `../runs-2026-12-13-o16/`.
+
 ## Vraag
 
 G4 vraagt een baasgevecht van 7–12 rondes dat krap winbaar is. Met echte builds (F5-137) duurt de Bleke Tollenaar 3,23 rondes en wint de held 22,2 %. Welke combinatie van baas-HP, baas-ATK en de drankjesregel van de Tollenaar brengt het gevecht in G4?
