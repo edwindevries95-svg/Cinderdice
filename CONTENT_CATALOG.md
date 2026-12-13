@@ -453,7 +453,7 @@ Sterren ☆1/☆2/☆3 = `amount` ×1,0/×1,5/×2,0 (niet voor effecten zonder g
 | relic.wolf_fang | Kroon | Wolfstand | core | — | uncommon | +6% Crit Rate | crit | — |
 | relic.splinter_one | Kroon | Splinter van Eén | core | — | rare | elke gegooide 1 (Slag): die slag + ATK × 0,5 | dice | — |
 | relic.mourning_crown | Kroon | Rouwkroon | core | — | legendary | onder 30% HP: +0,3 Speed en +20% ATK | risk | — |
-| relic.iron_seal | Zegel | IJzeren Zegel | core | — | common | +3 Def | — | — |
+| relic.iron_seal | Zegel | IJzeren Zegel | core | — | common | +2 Def (was +3, F6-10) | — | — |
 | relic.mist_seal | Zegel | Nevelzegel | core | — | uncommon | +5% Evasion | — | — |
 | relic.thorn_seal | Zegel | Doornzegel | core | — | rare | +12% Counter | — | — |
 | relic.last_stand | Zegel | Laatste Wake | core | — | legendary | een dodelijke klap → overleef met 1 HP | risk | 1/run |

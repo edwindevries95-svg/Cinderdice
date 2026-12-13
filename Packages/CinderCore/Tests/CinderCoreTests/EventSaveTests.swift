@@ -207,7 +207,8 @@ final class EventSaveTests: XCTestCase {
     /// F5-144: Schaduwwacht × 1,2 and the Poort heals 20 %, only the DT-12 shadow fight changed; again for the Poort text
     /// (20 %, F5-145), every file equal apart from hashes; again for the gear chance of a normal fight, 0,3 → 0,45
     /// (F5-149), every file equal apart from hashes; again for Fase 6, F6-4: relics, uniques, shield bases, four
-    /// enemies and group fights, every file equal apart from hashes), and
+    /// enemies and group fights, every file equal apart from hashes; again for IJzeren Zegel +2 Def, F6-10, every file
+    /// equal apart from hashes), and
     /// the v2 fixtures load without any of the new fields; the migrated golden encodes to its own bytes again.
     func test_SV_32_existingFixturesAndGoldensAreByteIdentical() throws {
         let pinned: [String: String] = [
@@ -217,9 +218,9 @@ final class EventSaveTests: XCTestCase {
             "saves/run_v2.json": "a673da2eb1a5ae16a5b7b4be1c68f0b8ed72296fa7891cc0d850bd218a680ee7",
             "saves/run_v2_migrated_v3.json": "66931d73c9d35156213bd0f687704ea05ba07d0a12bc58a3ca6a38c0da140d11",
             "saves/settings_v1.json": "782ea2c97e5247cf2199ef5d3909673409fa187dd292f28a5d5ab5289ca72fc0",
-            "golden/dt12_fights.json": "41bcdb271b9510b322fe23050cf55bf85b30aa39a1f3772d514a686a0efadd16",
-            "golden/int05_matrix.json": "65f318cca63e1864d30d2d3b91406e6144748ed36178685308ee9c2cebbef68b",
-            "golden/run_v2_continuation.json": "b227e916a8aea7e465878718e6533670d2cb4a562c20942deba09939ae969965",
+            "golden/dt12_fights.json": "c2cd42529fa1f908a3e7f4ac689653bee30dbb3aa8bc0971bd8af49e41073be4",
+            "golden/int05_matrix.json": "4629e03c2a21d6964cc3c90af25bce514a52324a670479eb9678e5ba91ed6675",
+            "golden/run_v2_continuation.json": "b969b20758243ef8c4a20fd8d04b37690a1985f2141615687ee6122d903f84e8",
         ]
         for (path, sha) in pinned { XCTAssertEqual(SHA256.hex(try bundled(path)), sha, path) }
         for (name, sha) in SaveFixtures.frozen { XCTAssertEqual(pinned["saves/\(name)"], sha, name) }

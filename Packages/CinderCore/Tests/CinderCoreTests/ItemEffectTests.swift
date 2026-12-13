@@ -33,7 +33,7 @@ final class ItemEffectTests: XCTestCase {
 
     func test_UT_ITM_01_statRelicsAddTheirStat() throws {
         let base = hero(try newRun())
-        XCTAssertEqual(hero(try newRun(relics: ["relic.iron_seal"])).defMilli - base.defMilli, 3_000)
+        XCTAssertEqual(hero(try newRun(relics: ["relic.iron_seal"])).defMilli - base.defMilli, 2_000)   // +2 Def since F6-10 (was +3)
         XCTAssertEqual(hero(try newRun(relics: ["relic.mist_seal"])).evasionMilli - base.evasionMilli, 50)
         XCTAssertEqual(hero(try newRun(relics: ["relic.wolf_fang"])).critRateMilli - base.critRateMilli, 60)
         XCTAssertEqual(hero(try newRun(relics: ["relic.cup_blood"])).lifestealMilli - base.lifestealMilli, 40)
