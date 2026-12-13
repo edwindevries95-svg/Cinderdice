@@ -30,6 +30,8 @@ public enum Vocabulary {
     public static let triggers: [String: VocabularyEntry] = index(
         core(["passive", "onRunStart", "onFloorStart", "onShopEnter", "onChoiceOffered"]) +
         core(["onMovementRoll", "onDouble", "onPassTile", "onLandTile", "onLapComplete"], .board) +
+        // Issue #54 (F5-136): a completed floor at its Poort (not the last one) and a won fight on the board.
+        core(["onFloorComplete"], .board) + core(["onCombatWon"]) +
         core(["onCombatStart", "onBossStart", "onRoundStart", "onCombatRoll", "onEnemyRoll", "onFaceRolled",
               "onNaturalMax", "onCombo", "onStrike", "onHit", "onCrit", "onMiss", "onEcho", "onCounter",
               "onDamageTaken", "onShieldGained", "onShieldBroken", "onSelfDamage", "onKill", "onPotionUsed",

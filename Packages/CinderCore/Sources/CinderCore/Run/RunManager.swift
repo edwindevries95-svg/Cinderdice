@@ -76,6 +76,11 @@ import Foundation
 // countdown, no new board, nothing drawn. The step `finishCombat` that ends a run (the boss fight, or any lost fight but
 // the duel) settles it in the same step (RunSettlementRules, RunScore: `runEnded`); `abandon()` gives up a run that has
 // not ended. After the end state was saved, `apply(_:savingTo:)` removes the v2 copy of a migrated run (F5-08).
+//
+// Issue #54 (F5-136) fires the run and board triggers for blessings, relics, gear, Tekens and the pet (RunTriggers): the
+// movement roll (`onMovementRoll`, `onDouble`), a Poort passage that raises the floor (`onLapComplete`,
+// `onFloorComplete`) and a won fight that does not end the run (`onCombatWon`, before the reward). Each effect is part
+// of the step that caused it and is reported as `runEffect`; `chance` and `statUp` draw from stream `board`.
 
 /// What the player (or a bot) can do on the board (TECH §5.1). Later Fase 5 steps add their actions.
 public enum GameAction: Codable, Equatable, Hashable, Sendable {
@@ -226,6 +231,8 @@ public enum RunEvent: Codable, Equatable, Sendable {
     case twentyOneSettled(player: Int, ghost: [Int], outcome: TwentyOneOutcome, payout: Int)
     /// After a win with bet 0: the consolation gold taken (a gear goes through `rewardOffered`).
     case twentyOneConsolation(gold: Int)
+    /// Issue #54 (F5-136): an effect that answered a run or board trigger outside a fight (RunTriggers).
+    case runEffect(EffectLog)
 }
 
 public struct RunManager: Sendable {
@@ -237,6 +244,7 @@ public struct RunManager: Sendable {
     let pipeline: RollPipeline
     let crucible: Crucible
     let combatContext: CombatContext
+    let triggers: RunTriggers
     /// True when the committed state is not on disk because the last save failed; the next save retries.
     public private(set) var hasUnsavedState = false
     /// Step 5.9 (F5-08): what the last saved end step did with the v2 copy of a migrated original; nil before that.
@@ -281,6 +289,7 @@ public struct RunManager: Sendable {
         pipeline = RollPipeline(database: database, balance: balance)
         crucible = Crucible(database: database, balance: balance)
         combatContext = CombatContext(database: database, balance: balance, ruleset: run.ruleset)
+        triggers = RunTriggers(database: database, balance: balance)
     }
 
     /// Loads the run and resumes where it was saved; executes and draws nothing (F5-10).
@@ -519,7 +528,7 @@ public struct RunManager: Sendable {
         let roll = try pipeline.rollMovement(&run)
         run.pendingMove = PendingMove(roll: roll)
         run.phase = .movementPreview
-        return [.movementRolled(total: roll.movementTotal)]
+        return [.movementRolled(total: roll.movementTotal)] + (try triggers.movementRolled(roll, &run))
     }
 
     func confirmMovement(_ run: inout RunState) throws -> [RunEvent] {
@@ -550,6 +559,7 @@ public struct RunManager: Sendable {
                 if let tile = ShadowDuelRules.placeShadow(&run, balance: balance) { events.append(.shadowPlaced(tile: tile)) }
                 let gained = TileRules.passGate(&run, database: database, balance: balance)
                 events.append(.gatePassed(combatSlots: gained.slots, potionCharges: gained.potionCharges, healed: gained.healed))
+                events += try triggers.floorCompleted(&run)
             case .landed(let index):
                 landed = index
             case .passed(let index):
@@ -813,6 +823,8 @@ public struct RunManager: Sendable {
                 throw Error.contractViolated(action, reason: "no fight to finish")
             }
             var events: [RunEvent] = [.combatFinished(outcome)]
+            // F5-136: a won fight that did not end the run answers `onCombatWon` first, before its reward.
+            if outcome == .victory && run.phase != .victory { events += try triggers.combatWon(&run) }
             // Step 5.8 (F5-121 S-4): a won shadow fight removes the shadow the hero stands on and gives its shard first.
             if outcome == .victory && encounter == .shadow {
                 let tile = run.board.position

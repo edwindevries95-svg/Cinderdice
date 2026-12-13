@@ -909,6 +909,10 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
   - SIM-RUN-05 speelt volledige runs in Stage 2 en 3; `simulate-runs --stage`;
   - golden opnieuw gemaakt na de uitkomstvergelijking (alleen hashes verschillen, plus de twee nieuwe regels).
 - **Open:** EX-03 en het Zevenster/Raaf-deel van EX-04, want de content is stub en de bewegingstriggers ontbreken.
+- **Opgelost (2026-12-13, issue #54, F5-136):** `RunTriggers` vuurt `onMovementRoll`, `onDouble`, `onLapComplete`,
+  het nieuwe `onFloorComplete` en de nieuwe runtrigger `onCombatWon`; Poortzegen, Pelgrim, Raaf, Zeven en Tweelingen en
+  de talismannen Tweelingmunt en Zevenster zijn ready; EX-03 en EX-04 staan volledig in de suite (`RunTriggerTests`).
+  Torenschild en Kliefschild blijven stub (#55); de padeffecten van stenen volgen met issue #58.
 
 ### 5.11 Integratie, bot en acceptatie
 - **Inhoud:**

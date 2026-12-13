@@ -159,7 +159,7 @@ final class SaveContentCheckTests: XCTestCase {
             ("enemy die that is no die", "is a relic", { $0.combat!.enemy.dice[0].defID = "relic.last_stand" }),
             ("unknown trait", "trait: unknown content ID trait.gone", { $0.combat!.enemy.traits.append("trait.gone") }),
             ("stub relic", "relic.builder_eye is not ready", { $0.metaSnapshot.relics.append(RelicLoadoutEntry(defID: "relic.builder_eye", stars: 1)) }),
-            ("stub blessing", "bless.gate is not ready", { $0.hero.blessings.append("bless.gate") }),
+            ("stub blessing", "bless.balance is not ready", { $0.hero.blessings.append("bless.balance") }),   // bless.gate is ready since F5-136
             ("unknown hero die", "unknown content ID die.gone", { $0.hero.dice[0].defID = "die.gone" }),
             ("unknown stage", "stage: unknown content ID stage.gone", { $0.stageID = "stage.gone" }),
             ("other fight pet", "is not the run's pet", { $0.combat!.pet!.defID = "pet.ash_raven" }),

@@ -16,9 +16,10 @@ public enum PlayedEvent: Equatable, Sendable {
 
 /// How long an item plays at speed 1× (F5-107 S-2). Presentation values only, not balance values: they never change
 /// the game. A roll or a strike 600 ms; movement, landing, reward and the other visible moments 400 ms; the start and the
-/// end of a round and an effect 250 ms; a log line without a picture (`suppressed`) 0 ms. The board scenes that need
-/// room to be seen (F5-119) 1 400 ms: the Fortuinrad turning to its face, the Bouwveld's beacons rising one by one and
-/// the banner of a new floor and the end of a run (step 5.9); and a boss's entrance and its change of phase.
+/// end of a round and an effect (also a board effect, F5-136) 250 ms; a log line without a picture (`suppressed`) 0 ms.
+/// The board scenes that need room to be seen (F5-119) 1 400 ms: the Fortuinrad turning to its face, the Bouwveld's
+/// beacons rising one by one and the banner of a new floor and the end of a run (step 5.9); and a boss's entrance and its
+/// change of phase.
 public enum EventTiming {
     public static let roll: Duration = .milliseconds(600)
     public static let scene: Duration = .milliseconds(1400)
@@ -39,6 +40,7 @@ public enum EventTiming {
         case .combatStarted(let enemy) where enemy.rawValue.hasPrefix("boss."): return scene
         case .movementRolled, .twentyOneDrawn: return roll
         case .combat(let moment): return duration(of: moment)
+        case .runEffect: return short
         case .boardGenerated, .movement, .gatePassed, .gateGold, .tileReached, .choiceOffered, .blessingChosen,
              .choiceSkipped, .dieEngraved, .dieRearranged, .dieMelted, .combatStarted, .combatFinished, .combatGold,
              .rewardOffered, .gearEquipped, .gearDiscarded, .dieTaken, .dieSkipped, .shopOpened, .diePurchased,

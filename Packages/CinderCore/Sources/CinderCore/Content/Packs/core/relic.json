@@ -271,23 +271,36 @@
   {
     "id": "relic.seven_star",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:relic.seven_star.name",
     "description": "loc:relic.seven_star.desc",
+    "flavor": "loc:relic.seven_star.flavor",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "dice"
     ],
-    "design": {
-      "catalogSection": "9",
-      "Type": "Talisman",
-      "Naam": "Zevenster",
-      "Pack": "core",
-      "Zeld.": "rare",
-      "Effect (☆1)": "bewegingssom 7 → +15 goud",
-      "Resonantie": "dice",
-      "Budget": "goudbudget"
-    }
+    "resonance": [
+      "dice"
+    ],
+    "balance": {
+      "gold": 15
+    },
+    "effects": [
+      {
+        "trigger": "onMovementRoll",
+        "condition": {
+          "rollIs": {
+            "sumEq": 7
+          }
+        },
+        "effect": {
+          "gainGold": {
+            "amount": "{gold}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "relic.splinter_one",
@@ -351,23 +364,30 @@
   {
     "id": "relic.twin_coin",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:relic.twin_coin.name",
     "description": "loc:relic.twin_coin.desc",
+    "flavor": "loc:relic.twin_coin.flavor",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "dice"
     ],
-    "design": {
-      "catalogSection": "9",
-      "Type": "Talisman",
-      "Naam": "Tweelingmunt",
-      "Pack": "core",
-      "Zeld.": "uncommon",
-      "Effect (☆1)": "bewegingsdubbel → +1 willekeurige stat-stap (BALANCING §4.4)",
-      "Resonantie": "dice",
-      "Budget": "3/verdieping"
-    }
+    "resonance": [
+      "dice"
+    ],
+    "effects": [
+      {
+        "trigger": "onDouble",
+        "effect": {
+          "statUp": {}
+        },
+        "budget": {
+          "scope": "perFloor",
+          "max": 3
+        }
+      }
+    ]
   },
   {
     "id": "relic.wolf_fang",

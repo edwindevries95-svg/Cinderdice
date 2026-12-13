@@ -83,6 +83,7 @@ public enum TextKey: String, CaseIterable, Sendable {
     case eventRunEnded = "event.runEnded"
     case eventBeaconsBuilt = "event.beaconsBuilt"
     case eventBeaconGold = "event.beaconGold"
+    case eventRunEffect = "event.runEffect"
     case eventFortuneGold = "event.fortune.gold"
     case eventFortunePotionCharges = "event.fortune.potionCharges"
     case eventFortuneGear = "event.fortune.gear"
@@ -328,6 +329,8 @@ public enum SessionLines {
             return SessionLine(.eventTwentyOneSettled, ["player": .int(player), "ghost": .int(ghost.reduce(0, +)),
                                                         "outcome": .key(twentyOneKey(outcome)), "payout": .int(payout)])
         case .twentyOneConsolation(let gold): return SessionLine(.eventTwentyOneConsolation, ["gold": .int(gold)])
+        case .runEffect(let log):
+            return SessionLine(.eventRunEffect, ["effect": .text(log.effect), "name": .content(ContentID(log.source))])
         case .finalGatePassed(let potions, let healed):
             return SessionLine(.eventFinalGatePassed, ["potions": .int(potions), "healed": .int(healed)])
         case .runEnded(let ending):

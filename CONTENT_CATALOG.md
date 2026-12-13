@@ -324,6 +324,10 @@ Slangenogen > Dubbel > Heilige Zeven > Opgang > Hoge/Lage Worp > Even/Oneven Pad
 ---
 
 ## 7. Zegeningen (run) [H] systeem · [A]/[X] inhoud
+**Bordtriggers (F5-136, issue #54):** Poortzegen en Pelgrim vuren bij een Poort-passage die de verdieping verhoogt
+(niet bij de laatste Poort naar de baas; Pelgrim via `onFloorComplete`); Raaf na elk gewonnen gevecht dat de run niet
+beëindigt (`onCombatWon`); Zeven en Zevenster bij een bewegingssom 7; Tweelingen en Tweelingmunt (§9) bij een dubbel
+van de Padstenen. Alle CORE-zegeningen zijn sindsdien ready.
 | ID | Naam | Pack | Δ | Zeld. | Effect | Tags | Budget |
 |---|---|---|---|---|---|---|---|
 | bless.sun | Zegen van de Zon | core | — | common | +8% ATK | atk | — |

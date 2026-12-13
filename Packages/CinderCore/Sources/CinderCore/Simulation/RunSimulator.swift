@@ -12,11 +12,13 @@ import Foundation
 //     `illegalAction` on a copy and leave that copy unchanged;
 //   - the caps of PT-05 hold: gold ≥ 0, slots ≤ `caps.combatSlotsMax`, Graveertekens ≤ `caps.engravingTokensMax`, beacons
 //     ≤ `caps.beaconsMax`, shadows ≤ `caps.shadowsTotalMax`, potion charges ≤ capacity ≤ `caps.potionCapacityMax`, the
-//     gold from triggers this floor ≤ `economy.goldFromTriggersPerFloor`, `goldEarned` never goes down;
+//     gold from triggers this floor ≤ `economy.goldFromTriggersPerFloor`, `goldEarned` never goes down, and (F5-136,
+//     EX-03) the stat steps of one source this floor ≤ `budgets.statGainPerFloor`;
 //   - optionally the run is saved and loaded after every action through the full load pipeline
 //     (`SaveManager.decode`: envelope, checksum, migrations, ID remapping, invariants and content checks) in memory,
 //     and play goes on with the loaded run: the loaded state must equal the saved one;
 //   - a run that has not ended after `maxActions` actions violates PT-04.
+// - Since F5-136 a run can start with a profile loadout (`Options.meta`: talismans, pet) instead of `.empty`.
 // - HP above max HP outside a fight violates PT-05 since F5-130 (the RunManager caps HP in the step that lowers max HP);
 //   it is also still counted per run (`hpAboveMaxSteps`, the CSV column stays).
 // Reproducible: the seeds are fixed (`seeds(base:count:)`), the bot is a fixed function of the seed and the result of a
@@ -49,11 +51,13 @@ public enum RunSimulator {
         public var roundTrip: Bool
         /// Try one action that is not legal after every action (on a copy).
         public var probeIllegal: Bool
+        /// Issue #54 (F5-136): the profile's loadout the run starts with (talismans, pet …); `.empty` by default.
+        public var meta: MetaLoadout
 
         public init(ruleset: Ruleset = .core, stage: ContentID = "stage.gravefields", maxActions: Int = 20_000,
-                    roundTrip: Bool = true, probeIllegal: Bool = true) {
+                    roundTrip: Bool = true, probeIllegal: Bool = true, meta: MetaLoadout = .empty) {
             self.ruleset = ruleset; self.stage = stage; self.maxActions = maxActions
-            self.roundTrip = roundTrip; self.probeIllegal = probeIllegal
+            self.roundTrip = roundTrip; self.probeIllegal = probeIllegal; self.meta = meta
         }
     }
 
@@ -135,7 +139,7 @@ public enum RunSimulator {
         var m: RunManager
         do {
             let run = try RunFactory.newRun(runID: runID(for: seed), seed: RunSeed(seed), ruleset: options.ruleset,
-                                            stage: options.stage, meta: .empty, database: database, balance: balance)
+                                            stage: options.stage, meta: options.meta, database: database, balance: balance)
             m = try RunManager(run: run, database: database, balance: balance)
         } catch {
             fail(nil, "the new run cannot be made: \(error)")
@@ -239,6 +243,11 @@ public enum RunSimulator {
             v.append("gold from triggers \(triggerGold) > \(balance.economy.goldFromTriggersPerFloor) this floor")
         }
         if run.stats.goldEarned < before.stats.goldEarned { v.append("goldEarned went down") }
+        // EX-03 (F5-136): stat steps of one source per floor.
+        for (source, steps) in run.counters.resources.statStepsThisFloor.sorted(by: { $0.key < $1.key })
+        where steps > balance.budgets.statGainPerFloor {
+            v.append("stat steps of \(source) \(steps) > \(balance.budgets.statGainPerFloor) this floor")
+        }
         return v
     }
 

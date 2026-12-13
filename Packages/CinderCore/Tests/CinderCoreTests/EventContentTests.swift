@@ -124,11 +124,12 @@ final class EventContentTests: XCTestCase {
     /// Step 5.10 (F5-127) gives the eight Stage 2–3 enemies, the two stages and nine blessings real Dutch texts and a
     /// flavor line in `core/loc/nl.json`; the expansion and lab tables are unchanged. The second clean-up of issue #44
     /// (F5-131) rewrites seven player texts (Dief, Schaduwwacht, Kampioen, Duelkring, Asvorst-schaduw) without design
-    /// notation.
+    /// notation. Issue #54 (F5-136) gives the five blessings and two talismans it made ready a description without design
+    /// notation and a flavor line.
     func test_theDutchTablesArePinned() throws {
         let root = try PackLoader.bundledPacksURL
         let pinned: [String: String] = [
-            "core/loc/nl.json": "34510680beefdefc3590e78628b344a353d2ae9ecc27681cbab841c4d7453b15",
+            "core/loc/nl.json": "5c1ecc430f45a753db32ab9807c0a979dd839b529893aa4cac6f7a70df56f705",
             "expansion/loc/nl.json": "8c3dc09b14ed84699bf069e3cfcc03db367f7abf61cffe32aa07381247451e06",
             "lab/loc/nl.json": "8c2648251f846faa1a3ac097c620397ebee29d67201e96cdbed1ccc2fb94c444",
         ]

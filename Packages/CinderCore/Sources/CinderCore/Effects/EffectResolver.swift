@@ -298,7 +298,16 @@ public struct EffectResolver: Sendable {
             let added = try Crucible(database: database, balance: balance).addCounter(iid, counter, amount: amount, face: face, in: &run)
             log("\(counter) +\(added)")
         case "statAdd", "statMul":
-            guard run.combat != nil else { log("outside a fight: no effect"); break }
+            guard run.combat != nil else {
+                // F5-136: outside a fight a flat stat line of the hero is a run-permanent gain (`hero.statGainsMilli`,
+                // the layer of the stat steps, F4-48: Pelgrim). A percentage has no fight to last for and does nothing.
+                guard name == "statAdd", me == .hero, let m = try modifier(name, args, l, def, ctx, run, rounds: nil) else {
+                    log("outside a fight: no effect"); break
+                }
+                run.hero.statGainsMilli[m.stat, default: 0] += m.amountMilli
+                log("\(m.stat) +\(m.amountMilli)‰ for the run")
+                break
+            }
             guard let m = try modifier(name, args, l, def, ctx, run, rounds: args["rounds"]?.intValue ?? 1) else { break }
             updateSide(me, &run) { $0.modifiers.append(m) }
             log("\(m.stat) \(m.mode.rawValue) \(m.amountMilli)‰ for \(m.roundsLeft.map(String.init) ?? "the fight")")

@@ -31,6 +31,10 @@ public struct EffectContext: Sendable {
     /// False for a status tick: Laatste Wake does not answer status damage (F4-89).
     public var lastWakeAllowed = true
 
+    /// Issue #54 (F5-136): the final values of the moving dice of the movement roll this board trigger belongs to;
+    /// `rollIs` reads them instead of the fight's roll. Nil in a fight and for board triggers without a roll.
+    public var movementRoll: [Int]?
+
     public init(_ event: TriggerEvent, actor: RollSide? = nil, value: Int? = nil, stream: RNGStream = .combat) {
         self.event = event; self.actor = actor; self.value = value; self.stream = stream
     }
@@ -153,7 +157,8 @@ extension EffectResolver {
             guard let t = arg.stringValue, let die else { return false }
             return database[die.defID]?.tags.contains(t) ?? false
         case "rollIs":
-            return rollIs(arg, values: roll(of: l.owner, run)?.roll.dice.map(\.final) ?? [])
+            // F5-136: a board trigger of a movement roll reads that roll; otherwise the side's last fight roll.
+            return rollIs(arg, values: ctx.movementRoll ?? roll(of: l.owner, run)?.roll.dice.map(\.final) ?? [])
         case "comboAtLeast":
             guard let wanted = arg.stringValue.flatMap({ database[ContentID($0)]?.comboData?.rank }),
                   let rite = roll(of: l.owner, run)?.rite, let rank = database[rite.id]?.comboData?.rank else { return false }

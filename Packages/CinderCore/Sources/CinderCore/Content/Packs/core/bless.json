@@ -59,23 +59,33 @@
   {
     "id": "bless.gate",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.gate.name",
     "description": "loc:bless.gate.desc",
+    "flavor": "loc:bless.gate.flavor",
+    "origin": "X",
     "rarity": "uncommon",
     "tags": [
       "dice",
       "lap"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Poortzegen",
-      "Pack": "core",
-      "Zeld.": "uncommon",
-      "Effect": "de Poort passeren → +1 Graveerteken",
-      "Tags": "dice, lap",
-      "Budget": "1/verdieping"
-    }
+    "balance": {
+      "tokens": 1
+    },
+    "effects": [
+      {
+        "trigger": "onLapComplete",
+        "effect": {
+          "gainEngravingToken": {
+            "amount": "{tokens}"
+          }
+        },
+        "budget": {
+          "scope": "perFloor",
+          "max": 1
+        }
+      }
+    ]
   },
   {
     "id": "bless.hare",
@@ -351,64 +361,92 @@
   {
     "id": "bless.pilgrim",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.pilgrim.name",
     "description": "loc:bless.pilgrim.desc",
+    "flavor": "loc:bless.pilgrim.flavor",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "lap",
       "hp"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van de Pelgrim",
-      "Pack": "core",
-      "Zeld.": "rare",
-      "Effect": "voltooide verdieping → +4 max HP (run-blijvend)",
-      "Tags": "lap, hp",
-      "Budget": "—"
-    }
+    "balance": {
+      "maxHP": 4
+    },
+    "effects": [
+      {
+        "trigger": "onFloorComplete",
+        "effect": {
+          "statAdd": {
+            "stat": "maxHP",
+            "amount": "{maxHP}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "bless.raven",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.raven.name",
     "description": "loc:bless.raven.desc",
+    "flavor": "loc:bless.raven.flavor",
+    "origin": "X",
     "rarity": "common",
     "tags": [
       "gold"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van de Raaf",
-      "Pack": "core",
-      "Zeld.": "common",
-      "Effect": "+8 goud na elk gewonnen gevecht",
-      "Tags": "gold",
-      "Budget": "goudbudget"
-    }
+    "balance": {
+      "gold": 8
+    },
+    "effects": [
+      {
+        "trigger": "onCombatWon",
+        "effect": {
+          "gainGold": {
+            "amount": "{gold}"
+          }
+        }
+      }
+    ]
   },
   {
     "id": "bless.seven",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.seven.name",
     "description": "loc:bless.seven.desc",
+    "flavor": "loc:bless.seven.flavor",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "dice",
       "seven"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen van Zeven",
-      "Pack": "core",
-      "Zeld.": "rare",
-      "Effect": "bewegingssom 7 → +1 drankjeslading",
-      "Tags": "dice, seven",
-      "Budget": "1/verdieping"
-    }
+    "balance": {
+      "charges": 1
+    },
+    "effects": [
+      {
+        "trigger": "onMovementRoll",
+        "condition": {
+          "rollIs": {
+            "sumEq": 7
+          }
+        },
+        "effect": {
+          "gainPotionCharge": {
+            "amount": "{charges}"
+          }
+        },
+        "budget": {
+          "scope": "perFloor",
+          "max": 1
+        }
+      }
+    ]
   },
   {
     "id": "bless.stone",
@@ -467,23 +505,33 @@
   {
     "id": "bless.twins",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:bless.twins.name",
     "description": "loc:bless.twins.desc",
+    "flavor": "loc:bless.twins.flavor",
+    "origin": "X",
     "rarity": "rare",
     "tags": [
       "dice",
       "double"
     ],
-    "design": {
-      "catalogSection": "7",
-      "Naam": "Zegen der Tweelingen",
-      "Pack": "core",
-      "Zeld.": "rare",
-      "Effect": "bewegingsdubbel → heal 10%",
-      "Tags": "dice, double",
-      "Budget": "3/verdieping"
-    }
+    "balance": {
+      "healPct": 0.1
+    },
+    "effects": [
+      {
+        "trigger": "onDouble",
+        "effect": {
+          "healPct": {
+            "pct": "{healPct}"
+          }
+        },
+        "budget": {
+          "scope": "perFloor",
+          "max": 3
+        }
+      }
+    ]
   },
   {
     "id": "bless.wolf",

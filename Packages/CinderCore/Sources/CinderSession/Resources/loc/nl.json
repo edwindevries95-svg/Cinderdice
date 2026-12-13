@@ -50,6 +50,7 @@
   "combat.strikeMissed": "{side} mist.",
   "combat.suppressed": "{trigger} werkt deze keer niet.",
   "event.beaconGold": "Baken op vakje {tile}: {gold} goud.",
+  "event.runEffect": "{name} werkt: {effect}.",
   "event.beaconsBuilt": "Worp {roll}: {count} bakens gebouwd.",
   "event.blessingChosen": "Zegen gekozen: {name}.",
   "event.boardGenerated": "Het bord ligt klaar.",

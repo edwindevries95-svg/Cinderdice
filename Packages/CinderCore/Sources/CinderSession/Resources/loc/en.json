@@ -50,6 +50,7 @@
   "combat.strikeMissed": "{side} misses.",
   "combat.suppressed": "{trigger} has no effect this time.",
   "event.beaconGold": "Beacon on tile {tile}: {gold} gold.",
+  "event.runEffect": "{name} takes effect: {effect}.",
   "event.beaconsBuilt": "Roll {roll}: {count} beacons built.",
   "event.blessingChosen": "Blessing chosen: {name}.",
   "event.boardGenerated": "The board is ready.",

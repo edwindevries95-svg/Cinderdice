@@ -247,6 +247,13 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   stap in het geheugen (`hasUnsavedState`), `persist` probeert opnieuw zonder de stap te herhalen (F4-75).
   `RunManager.resume` laadt en voert niets uit. Events: `RunEvent` (`boardGenerated`, `movementRolled`, `movement`,
   `newFloor`, `tileReached`).
+- **Bord- en runtriggers (F5-136, issue #54):** `Run/RunTriggers.swift` vuurt de triggers buiten een gevecht in de
+  stap die het moment veroorzaakt, met de `EffectResolver`: `rollMovement` → `onMovementRoll`, dan `onDouble` (dubbel
+  van de bewegende stenen); een Poort-passage die de verdieping verhoogt, ná de passage-effecten en het nieuwe bord →
+  `onLapComplete`, dan `onFloorComplete`; `finishCombat` van een gewonnen gevecht dat de run niet beëindigt, vóór de
+  beloning → `onCombatWon`. De laatste Poort geeft niets (F5-07). Luisteraars: zegeningen, talismannen, gear, Tekens
+  en de gezel (TECH §5.3-volgorde), geen stenen of vlakken (padeffecten: issue #58). `chance` en `statUp` trekken uit
+  `board`. Elk effect is een `RunEvent.runEffect(EffectLog)`.
 - **Stap 5.3 (F5-18..F5-26):** vakjeseffecten in `Run/TileRules.swift` (Poort, Stille Weg, Zegenschrijn, Bloedpad,
   Smeltkroes); andere vakjes zijn neutraal tot hun stap (F5-24). Nieuwe fase `choice` (state: `pendingChoice`) met de
   acties `choose(index)`, `skipChoice` (altijd legaal, F5-19), `engrave`, `rearrange` en `melt` (via `Crucible`).
@@ -619,7 +626,7 @@ Een effect in content: `{ trigger, condition?, effect, budget?, stacking?, fallb
 ### 6.1 Triggers
 | Groep | CORE | EXP |
 |---|---|---|
-| Run/bord | `passive`, `onRunStart`, `onFloorStart`, `onMovementRoll`, `onDouble`, `onPassTile`, `onLandTile`, `onLapComplete`, `onShopEnter`, `onChoiceOffered` | `onRite(k)`, `onRiteCharge`, `onReroll` |
+| Run/bord | `passive`, `onRunStart`, `onFloorStart`, `onMovementRoll`, `onDouble`, `onPassTile`, `onLandTile`, `onLapComplete`, `onShopEnter`, `onChoiceOffered`; F5-136: `onFloorComplete` (bord), `onCombatWon` | `onRite(k)`, `onRiteCharge`, `onReroll` |
 | Gevecht | `onCombatStart`, `onBossStart`, `onRoundStart`, `onCombatRoll`, `onEnemyRoll`, `onFaceRolled(v)`, `onNaturalMax`, `onCombo(k)`, `onStrike`, `onHit`, `onCrit`, `onMiss`, `onEcho`, `onCounter`, `onDamageTaken`, `onShieldGained`, `onShieldBroken`, `onSelfDamage`, `onKill`, `onPotionUsed`, `onLowHP(p)`, `onRoundEnd`, `onCombatEnd` | `onElementApplied`, `onStatusTick` |
 | Dobbelsteen | `onDieUpgraded`, `onDieAcquired`, `onDieMelted` | — |
 
@@ -633,6 +640,12 @@ Fase 4 (F4-40): `strikeEvery {n}` (CORE): waar op elke n-de eigen slag in dit ge
 Fase 3 evalueert per steen: `valueIs`, `faceIs`, `dieIs`, `dieTag`, `chance`, `roundGte`, `and`/`or`/`not`;
 de overige condities hebben gevechts- of runstate nodig (Fase 4) en gooien tot dan een fout in plaats van te gokken.
 `chance(p)` trekt uit de stream van de lopende context (determinisme).
+**Buiten een gevecht (F5-136).** Er vuren alleen `onMovementRoll`, `onDouble`, `onLapComplete`, `onFloorComplete` en
+`onCombatWon` (§5.1); `onRunStart`, `onFloorStart`, `onPassTile`, `onLandTile`, `onShopEnter` en `onChoiceOffered`
+hebben nog geen moment en geen content. `rollIs` leest bij een bewegingstrigger de bewegende waarden van die worp
+(`EffectContext.movementRoll`), anders de gevechtsworp van de eigen kant. `chance` en `statUp` trekken uit `board`.
+`statAdd` van de held is buiten een gevecht een run-blijvende winst (`hero.statGainsMilli`, F4-48); `statMul` doet daar
+niets.
 
 ### 6.3 Effecten
 | Groep | CORE | EXP |
@@ -1084,6 +1097,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.81 | F5-136: §5.1 en §6 bord- en runtriggers (`RunTriggers`, `onFloorComplete`, `onCombatWon`, `rollIs` op de bewegingsworp, `statAdd` buiten een gevecht) |
 | v1.80 | F5-130: §5 `RunManager.apply` begrenst HP op max HP buiten een gevecht; F5-132: §9 meerdere processen als geaccepteerd risico (#12 gesloten) |
 | v1.79 | F5-123: bord in RealityKit (`RunTabletop`, `BoardScene` van de gebruiker), speeltafel-sandbox, macOS 15 (§10) |
 | v1.78 | F5-122: isometrisch bord (`BoardScene`, `IsoBoard`) en beginscherm (`StartScene`) in SpriteKit (§10) |

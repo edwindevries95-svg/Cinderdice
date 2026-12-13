@@ -16,9 +16,10 @@ final class EventStreamTests: XCTestCase {
                               meta: .empty, database: p.db, balance: p.balance)
     }
 
-    /// The blessings that became ready in step 5.10 (F5-127), after the fingerprint was pinned.
+    /// The blessings that became ready after the fingerprint was pinned: step 5.10 (F5-127) and issue #54 (F5-136).
     static let laterBlessings: Set<ContentID> = ["bless.hare", "bless.harvest", "bless.ladder", "bless.leech", "bless.mirror",
-                                                 "bless.mist", "bless.moss", "bless.owl", "bless.wolf"]
+                                                 "bless.mist", "bless.moss", "bless.owl", "bless.wolf",
+                                                 "bless.gate", "bless.pilgrim", "bless.raven", "bless.seven", "bless.twins"]
 
     /// The profile with the blessing pool of the pinned code: the later blessings are stubs in this copy, the rest of the
     /// content is the same. The pin is about the call sites and the streams, not about the size of the pool.
