@@ -279,7 +279,7 @@ fase 2 bij ≤ 50% HP; Asniveau ≥ 6: fase 3 bij ≤ 20% HP (+20% ATK)         
 ### 8.1 Drops
 | Bron | Goud | Gear | Steen | Overig | Status |
 |---|---|---|---|---|---|
-| Normaal gevecht | (8 + 2f) × √stageFactor (F5-36) | 30% | 10% (1 uit 2) | — | A |
+| Normaal gevecht | (8 + 2f) × √stageFactor (F5-36) | 45% (F5-149; was 30%) | 10% (1 uit 2) | — | A |
 | Schaduwwacht | × 1,5 | 60% | 25% | +1 scherf | A |
 | Kampioen (duel) | — | reeks | reeks | — | A |
 | Elite (exp) | × 2 | 100% zeldzaam+ (1 uit 2) | of 1 steen | — | A |
@@ -558,3 +558,4 @@ reroll. **A**, validatie V-07.
 | 2026-12-07 | §8.1 goudformule verduidelijkt: (8 + 2f) × √stageFactor, half-away-from-zero, zonder libm, met tabel; drops onafhankelijk, trekvolgorde; §9.1 en §12: gevechtsgoud, Poort en smelten buiten het triggerbudget; geen waarde gewijzigd | stap 5.4-voorbereiding | DECISION_LOG F5-35..F5-38 |
 | 2026-12-13 | `scaling.boss.hpMultiplier` 8 → **16**, `atkMultiplier` 1,2 → **0,7** (O-16 besloten, F5-141; D21 herzien); geldt voor elke baas | G4 met echte builds niet gehaald (3,23 rondes) | `reports/runs-2026-12-13-greedy/BAAS_VARIANTEN.md` (S) |
 | 2026-12-13 | `scaling.shadow.statMult` 1,5 → **1,2**, `combat.gateHealPct` 0,1 → **0,2** (O-23 besloten, F5-144) | G6 met echte builds niet gehaald (10,9 % runwinst met `greedy`) | `reports/runs-2026-12-13-o16/G6_VARIANTEN.md` (S) |
+| 2026-12-13 | `drops.normalGearChance` 0,3 → **0,45** (F5-149) | Gebruiker: gear "mag vaker gevonden worden" | `reports/runs-2026-12-13-gear45/` (S): runwinst `greedy` 22,9 → 28,7 %, G6 blijft gehaald |

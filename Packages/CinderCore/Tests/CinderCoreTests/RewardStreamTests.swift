@@ -52,8 +52,10 @@ final class RewardStreamTests: XCTestCase {
     }
 
     /// The fingerprint of `defaultTranscript()`, taken on the code before the refactor (`d8cab47`). Any change in
-    /// results, number or order of draws, or in any stream state changes it.
-    static let pinnedFingerprint = "803f989f1dd18a889a8a4df23c3e7cacd308b11aaad2061db4e4942c9d05175c"
+    /// results, number or order of draws, or in any stream state changes it. Taken again after the gear chance of a
+    /// normal fight went from 0,3 to 0,45 (F5-149, with the user's permission): gear drops more often, so the
+    /// rewards and the draws after them differ.
+    static let pinnedFingerprint = "2545d4ac067bd44fa3af1da6e936ec2a0402c8f5d28e6ad466de8427a759a100"
 
     func test_UT_SHOP_05_defaultStreamIsBitIdentical() throws {
         let transcript = try defaultTranscript()

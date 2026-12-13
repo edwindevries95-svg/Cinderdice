@@ -81,10 +81,10 @@ final class RewardTests: XCTestCase {
             cells[(drop.gear ? 1 : 0) + (drop.die ? 2 : 0)] += 1
         }
         let g = balance.drops.normalGearChance, d = balance.drops.normalDieChance
-        XCTAssertEqual([g, d], [0.3, 0.1], "BALANCING §8.1")
+        XCTAssertEqual([g, d], [0.45, 0.1], "BALANCING §8.1 (gear 0,45 since F5-149)")
         let expected = [(1 - g) * (1 - d), g * (1 - d), (1 - g) * d, g * d].map { $0 * Double(n) }
         let chi = chiSquare(cells, expected)
-        XCTAssertLessThan(chi, 16.27, "χ² \(chi) (df 3, p = 0.001) against independent 30 % / 10 %; cells \(cells)")
+        XCTAssertLessThan(chi, 16.27, "χ² \(chi) (df 3, p = 0.001) against independent 45 % / 10 %; cells \(cells)")
         XCTAssertGreaterThan(cells[3], 0, "gear and a die can drop in the same fight")
         XCTAssertEqual(others(run.rng, except: .rewards), before, "only stream rewards draws")
     }
