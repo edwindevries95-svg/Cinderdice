@@ -46,6 +46,8 @@ final class BattleArenaScene {
     private let effectLight = PointLight()
     private let slashWhite: ModelEntity
     private let slashGold: ModelEntity
+    /// The slash of the enemy's own attack, in its colour (F6-7: orange fire, violet runes); white without one.
+    private let slashEnemy: ModelEntity
     private let impactRing: ModelEntity
     private let statusRing: ModelEntity
     private var sparks: [ModelEntity] = []
@@ -64,6 +66,7 @@ final class BattleArenaScene {
         enemyShadow = Self.blob()
         slashWhite = ModelEntity(mesh: Self.crescent(), materials: [Self.unlit(.white, opacity: 1)])
         slashGold = ModelEntity(mesh: Self.crescent(), materials: [Self.unlit(NSColor(red: 1, green: 0.82, blue: 0.32, alpha: 1), opacity: 1)])
+        slashEnemy = ModelEntity(mesh: Self.crescent(), materials: [Self.unlit(.white, opacity: 1)])
         impactRing = ModelEntity(mesh: Self.annulus(), materials: [Self.unlit(.white, opacity: 1)])
         statusRing = ModelEntity(mesh: Self.annulus(), materials: [Self.unlit(NSColor(red: 0.72, green: 0.38, blue: 1, alpha: 1), opacity: 1)])
 
@@ -81,7 +84,7 @@ final class BattleArenaScene {
         root.addChild(heroShadow)
         root.addChild(enemyShadow)
 
-        for effect in [slashWhite, slashGold, impactRing, statusRing] {
+        for effect in [slashWhite, slashGold, slashEnemy, impactRing, statusRing] {
             effect.isEnabled = false
             root.addChild(effect)
         }
@@ -153,6 +156,7 @@ final class BattleArenaScene {
         // The slash over the defender, the sparks and the ring of a hit.
         slashWhite.isEnabled = false
         slashGold.isEnabled = false
+        slashEnemy.isEnabled = false
         impactRing.isEnabled = false
         for spark in sparks { spark.isEnabled = false }
         if let slash = frame.slash {
@@ -231,6 +235,8 @@ final class BattleArenaScene {
         enemyRig = rig
         enemyID = enemy
         let size = Float(EnemyWeight.of(enemy).scale)
+        let colour = EnemyFigureRenderer.kind(of: enemy).slash.map { NSColor($0) } ?? .white
+        slashEnemy.model?.materials = [Self.unlit(colour, opacity: 1)]
         enemyShadow.scale = SIMD3<Float>(size, 1, size) * (rig.floats ? 0.75 : 1)
     }
 
@@ -249,7 +255,9 @@ final class BattleArenaScene {
         let sweep = Float(min(max((t - (impact - 0.08)) / 0.22, 0), 1))
         let fade = Float(1 - min(max((t - impact - 0.12) / 0.3, 0), 1))
         if sweep > 0 && fade > 0 {
-            let arc = slash.crit ? slashGold : slashWhite
+            // The hero's crit is gold; an enemy with its own colour strikes in that colour, crit or not.
+            let own = slash.on == .hero && EnemyFigureRenderer.kind(of: enemyID ?? "").slash != nil
+            let arc = own ? slashEnemy : (slash.crit ? slashGold : slashWhite)
             arc.isEnabled = true
             arc.position = centre
             // Sweeping down through the defender: clockwise from the left, mirrored from the right.

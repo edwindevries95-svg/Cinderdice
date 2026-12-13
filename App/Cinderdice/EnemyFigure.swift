@@ -22,8 +22,11 @@ struct EnemyFigure: View {
 
 /// Pure drawing code for `EnemyFigure`, independent of the main actor.
 nonisolated struct EnemyFigureRenderer {
-    enum Shape { case armoured, hooded, ghost, beast, crawler, moth, serpent, colossus }
-    enum Attribute { case none, sword, greatsword, chains, staff, lantern, bell, dagger, cracks }
+    /// `horned`, `hound`, `magus` and `gargoyle` are the user's own designs of 2026-12-13 (F6-7): the horned knight with the
+    /// cleaver, the Sintelhond, the skeleton mage and the winged gargoyle. In 2D they share the drawing of the nearest
+    /// older shape; the 3D arena builds each one on its own (`EnemyRig`).
+    enum Shape { case armoured, hooded, ghost, beast, crawler, moth, serpent, colossus, horned, hound, magus, gargoyle }
+    enum Attribute { case none, sword, greatsword, chains, staff, lantern, bell, dagger, cracks, cleaver, crystalStaff }
 
     struct Kind {
         let shape: Shape
@@ -31,6 +34,8 @@ nonisolated struct EnemyFigureRenderer {
         let eyes: Color
         let attribute: Attribute
         let crown: Bool
+        /// The colour of the slash of its own attack in the 3D arena; nil is the plain white one.
+        var slash: Color? = nil
     }
 
     let kind: Kind
@@ -56,6 +61,14 @@ nonisolated struct EnemyFigureRenderer {
         case "enemy.sky_moth": return Kind(shape: .moth, glow: bone, eyes: ember, attribute: .none, crown: false)
         case "enemy.mirror_serpent": return Kind(shape: .serpent, glow: ice, eyes: violet, attribute: .none, crown: false)
         case "enemy.crater_colossus": return Kind(shape: .colossus, glow: ember, eyes: ember, attribute: .cracks, crown: false)
+        case "enemy.cleaver_knight":
+            return Kind(shape: .horned, glow: ember, eyes: ember, attribute: .cleaver, crown: false, slash: ember)
+        case "enemy.cinder_hound":
+            return Kind(shape: .hound, glow: ember, eyes: ember, attribute: .cracks, crown: false, slash: ember)
+        case "enemy.bone_magus":
+            return Kind(shape: .magus, glow: violet, eyes: violet, attribute: .crystalStaff, crown: false, slash: violet)
+        case "enemy.gargoyle":
+            return Kind(shape: .gargoyle, glow: ember, eyes: ember, attribute: .none, crown: false, slash: ember)
         case "boss.pale_toll": return Kind(shape: .hooded, glow: bone, eyes: ice, attribute: .bell, crown: true)
         case "boss.mother_of_chains": return Kind(shape: .colossus, glow: blood, eyes: blood, attribute: .chains, crown: true)
         case "boss.extinguished_star": return Kind(shape: .colossus, glow: violet, eyes: ember, attribute: .cracks, crown: true)
@@ -89,7 +102,7 @@ nonisolated struct EnemyFigureRenderer {
         var eyes: [CGPoint] = []
 
         switch kind.shape {
-        case .armoured:
+        case .armoured, .horned:
             // Cape behind, flaring at the bottom.
             behind.move(to: p(0.36, 0.3)); behind.addQuadCurve(to: p(0.22, 0.9), control: p(0.24, 0.6))
             behind.addQuadCurve(to: p(0.78, 0.9), control: p(0.5, 0.95 + CGFloat(sin(time * 1.3)) * 0.01))
@@ -113,7 +126,7 @@ nonisolated struct EnemyFigureRenderer {
             details.move(to: p(0.8, 0.43)); details.addQuadCurve(to: p(0.66, 0.35), control: p(0.76, 0.36))
             details.move(to: p(0.5, 0.1)); details.addLine(to: p(0.5, 0.2))   // crest
             eyes = [p(0.455, 0.215), p(0.545, 0.215)]
-        case .hooded:
+        case .hooded, .magus:
             behind.move(to: p(0.3, 0.45)); behind.addQuadCurve(to: p(0.16, 0.92), control: p(0.18, 0.7))
             behind.addLine(to: p(0.84, 0.92)); behind.addQuadCurve(to: p(0.7, 0.45), control: p(0.82, 0.7)); behind.closeSubpath()
             figure.move(to: p(0.5, 0.08)); figure.addQuadCurve(to: p(0.7, 0.34), control: p(0.7, 0.1))
@@ -141,7 +154,7 @@ nonisolated struct EnemyFigureRenderer {
             figure.addQuadCurve(to: p(0.5, 0.1), control: p(0.28, 0.1))
             details.move(to: p(0.44, 0.4)); details.addQuadCurve(to: p(0.56, 0.4), control: p(0.5, 0.46))  // a mouth
             eyes = [p(0.43, 0.3), p(0.57, 0.3)]
-        case .beast:
+        case .beast, .hound:
             behind.move(to: p(0.8, 0.5)); behind.addQuadCurve(to: p(0.97, 0.3 + CGFloat(sin(time * 2)) * 0.03), control: p(0.95, 0.5))
             behind.addQuadCurve(to: p(0.82, 0.44), control: p(0.9, 0.4)); behind.closeSubpath()   // tail
             figure.move(to: p(0.06, 0.5)); figure.addLine(to: p(0.12, 0.42)); figure.addLine(to: p(0.18, 0.36))
@@ -211,7 +224,7 @@ nonisolated struct EnemyFigureRenderer {
             details.move(to: p(0.58 + sway, 0.26)); details.addLine(to: p(0.58 + sway, 0.32))   // tongue
             details.addLine(to: p(0.56 + sway, 0.35)); details.move(to: p(0.58 + sway, 0.32)); details.addLine(to: p(0.6 + sway, 0.35))
             eyes = [p(0.53 + sway, 0.17), p(0.63 + sway, 0.17)]
-        case .colossus:
+        case .colossus, .gargoyle:
             figure.move(to: p(0.34, 0.2)); figure.addLine(to: p(0.28, 0.06)); figure.addLine(to: p(0.38, 0.14))   // horn
             figure.addQuadCurve(to: p(0.62, 0.14), control: p(0.5, 0.06))
             figure.addLine(to: p(0.72, 0.06)); figure.addLine(to: p(0.66, 0.2))                                  // horn
@@ -279,8 +292,8 @@ nonisolated struct EnemyFigureRenderer {
         switch kind.attribute {
         case .none:
             break
-        case .sword, .greatsword:
-            let long = kind.attribute == .greatsword
+        case .sword, .greatsword, .cleaver:
+            let long = kind.attribute != .sword
             var blade = Path()
             blade.move(to: p(0.8, 0.62)); blade.addLine(to: p(0.9, long ? 0.06 : 0.22))
             context.stroke(blade, with: .linearGradient(Gradient(colors: [Self.metal, .white.opacity(0.6 + 0.4 * glint)]),
@@ -313,6 +326,17 @@ nonisolated struct EnemyFigureRenderer {
             let top = p(0.28, 0.16)
             context.fill(Path(ellipseIn: CGRect(x: top.x - w * 0.03, y: top.y - w * 0.03, width: w * 0.06, height: w * 0.06)),
                          with: .color(Color(red: 0.25, green: 0.25, blue: 0.28)))   // the extinguished lantern
+        case .crystalStaff:
+            var staff = Path()
+            staff.move(to: p(0.22, 0.92)); staff.addLine(to: p(0.28, 0.18))
+            context.stroke(staff, with: .color(Color(red: 0.8, green: 0.76, blue: 0.62)), style: StrokeStyle(lineWidth: w * 0.02, lineCap: .round))
+            var crystal = Path()
+            crystal.move(to: p(0.28, 0.04)); crystal.addLine(to: p(0.32, 0.14)); crystal.addLine(to: p(0.28, 0.2))
+            crystal.addLine(to: p(0.24, 0.14)); crystal.closeSubpath()
+            var lit = context
+            lit.addFilter(.blur(radius: 3))
+            lit.fill(crystal, with: .color(kind.glow.opacity(0.8 * glint)))
+            context.fill(crystal, with: .color(kind.glow.opacity(0.7 + 0.3 * glint)))
         case .lantern:
             var handle = Path()
             handle.move(to: p(0.74, 0.52)); handle.addLine(to: p(0.78, 0.62))

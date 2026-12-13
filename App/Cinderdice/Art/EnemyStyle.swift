@@ -11,7 +11,7 @@ nonisolated enum EnemyWeight: String, Sendable {
         switch enemy.rawValue {
         case "enemy.sky_moth", "enemy.ash_wraith", "enemy.weir_ghost", "enemy.thief": return .light
         case "enemy.chain_knight", "enemy.extinguished_knight", "enemy.bell_ringer", "enemy.crater_colossus",
-             "enemy.shadow_warden", "enemy.champion": return .heavy
+             "enemy.shadow_warden", "enemy.champion", "enemy.cleaver_knight", "enemy.gargoyle": return .heavy
         default: return enemy.rawValue.hasPrefix("boss.") ? .boss : .medium
         }
     }

@@ -423,5 +423,17 @@
   "bless.seven.flavor": "Zeven is het getal dat de put vult.",
   "bless.twins.flavor": "Twee gelijke stenen, één adem.",
   "relic.seven_star.flavor": "Zeven punten, en elk wijst naar goud.",
-  "relic.twin_coin.flavor": "Kop of munt: allebei winst."
+  "relic.twin_coin.flavor": "Kop of munt: allebei winst.",
+  "enemy.cleaver_knight.name": "Kliefridder",
+  "enemy.cleaver_knight.desc": "Zwaar en traag; zijn kliever slaat hard. Gepantserd.",
+  "enemy.cleaver_knight.flavor": "Zijn hoorns zijn nooit van een helm geweest.",
+  "enemy.bone_magus.name": "Beendermagiër",
+  "enemy.bone_magus.desc": "Een runensnede van paars licht. Herstelt elke ronde.",
+  "enemy.bone_magus.flavor": "Zijn staf onthoudt de spreuken die zijn tong vergat.",
+  "enemy.gargoyle.name": "Gargouille",
+  "enemy.gargoyle.desc": "Steen met vleugels en vurige klauwen. Gepantserd.",
+  "enemy.gargoyle.flavor": "Hij bewaakte de abdij, ook toen het water kwam.",
+  "enemy.cinder_hound.name": "Sintelhond",
+  "enemy.cinder_hound.desc": "Snel; zijn beet laat Schroei achter.",
+  "enemy.cinder_hound.flavor": "Lava waar zijn vacht had moeten zijn."
 }

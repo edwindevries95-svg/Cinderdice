@@ -60,6 +60,37 @@
     }
   },
   {
+    "id": "enemy.bone_magus",
+    "pack": "core",
+    "status": "ready",
+    "name": "loc:enemy.bone_magus.name",
+    "description": "loc:enemy.bone_magus.desc",
+    "flavor": "loc:enemy.bone_magus.flavor",
+    "origin": "X",
+    "tags": [
+      "sustain"
+    ],
+    "enemy": {
+      "stats": {
+        "hp": 46,
+        "atk": 6,
+        "def": 0,
+        "evasion": 0.05,
+        "speed": 1.0
+      },
+      "dice": [
+        "die.enemy.d6",
+        "die.enemy.d6"
+      ],
+      "traits": [
+        "trait.regenerate"
+      ],
+      "stages": [
+        "stage.drowned_abbey"
+      ]
+    }
+  },
+  {
     "id": "enemy.chain_knight",
     "pack": "core",
     "status": "ready",
@@ -112,6 +143,37 @@
     }
   },
   {
+    "id": "enemy.cinder_hound",
+    "pack": "core",
+    "status": "ready",
+    "name": "loc:enemy.cinder_hound.name",
+    "description": "loc:enemy.cinder_hound.desc",
+    "flavor": "loc:enemy.cinder_hound.flavor",
+    "origin": "X",
+    "tags": [
+      "fire"
+    ],
+    "enemy": {
+      "stats": {
+        "hp": 50,
+        "atk": 6,
+        "def": 0,
+        "evasion": 0.1,
+        "speed": 1.4
+      },
+      "dice": [
+        "die.enemy.d6",
+        "die.enemy.d6"
+      ],
+      "traits": [
+        "trait.scorch"
+      ],
+      "stages": [
+        "stage.star_crater"
+      ]
+    }
+  },
+  {
     "id": "enemy.cinder_witch",
     "pack": "core",
     "status": "ready",
@@ -139,6 +201,37 @@
       ],
       "stages": [
         "stage.star_crater"
+      ]
+    }
+  },
+  {
+    "id": "enemy.cleaver_knight",
+    "pack": "core",
+    "status": "ready",
+    "name": "loc:enemy.cleaver_knight.name",
+    "description": "loc:enemy.cleaver_knight.desc",
+    "flavor": "loc:enemy.cleaver_knight.flavor",
+    "origin": "X",
+    "tags": [
+      "defense"
+    ],
+    "enemy": {
+      "stats": {
+        "hp": 72,
+        "atk": 6,
+        "def": 3,
+        "evasion": 0.0,
+        "speed": 0.7
+      },
+      "dice": [
+        "die.enemy.d6",
+        "die.enemy.d6"
+      ],
+      "traits": [
+        "trait.armored"
+      ],
+      "stages": [
+        "stage.gravefields"
       ]
     }
   },
@@ -198,6 +291,37 @@
       ],
       "stages": [
         "stage.star_crater"
+      ]
+    }
+  },
+  {
+    "id": "enemy.gargoyle",
+    "pack": "core",
+    "status": "ready",
+    "name": "loc:enemy.gargoyle.name",
+    "description": "loc:enemy.gargoyle.desc",
+    "flavor": "loc:enemy.gargoyle.flavor",
+    "origin": "X",
+    "tags": [
+      "defense"
+    ],
+    "enemy": {
+      "stats": {
+        "hp": 66,
+        "atk": 5,
+        "def": 4,
+        "evasion": 0.0,
+        "speed": 0.9
+      },
+      "dice": [
+        "die.enemy.d6",
+        "die.enemy.d6"
+      ],
+      "traits": [
+        "trait.armored"
+      ],
+      "stages": [
+        "stage.drowned_abbey"
       ]
     }
   },

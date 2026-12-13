@@ -391,5 +391,17 @@
   "gearBase.tower.flavor": "A wall you can carry.",
   "gearBase.cleaver_shield.name": "Cleaver Shield",
   "gearBase.cleaver_shield.desc": "Your counter strikes with your highest die instead of your lowest.",
-  "gearBase.cleaver_shield.flavor": "The rim is sharper than the middle."
+  "gearBase.cleaver_shield.flavor": "The rim is sharper than the middle.",
+  "enemy.cleaver_knight.name": "Cleaver Knight",
+  "enemy.cleaver_knight.desc": "Heavy and slow; his cleaver hits hard. Armored.",
+  "enemy.cleaver_knight.flavor": "His horns were never part of a helmet.",
+  "enemy.bone_magus.name": "Bone Magus",
+  "enemy.bone_magus.desc": "A rune slash of violet light. Regenerates every round.",
+  "enemy.bone_magus.flavor": "His staff remembers the spells his tongue forgot.",
+  "enemy.gargoyle.name": "Gargoyle",
+  "enemy.gargoyle.desc": "Stone with wings and fiery claws. Armored.",
+  "enemy.gargoyle.flavor": "It guarded the abbey, even when the water came.",
+  "enemy.cinder_hound.name": "Cinder Hound",
+  "enemy.cinder_hound.desc": "Fast; its bite leaves Scorch.",
+  "enemy.cinder_hound.flavor": "Lava where its fur should be."
 }
