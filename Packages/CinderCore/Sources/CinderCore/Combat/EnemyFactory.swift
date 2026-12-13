@@ -5,15 +5,17 @@ import Foundation
 // - normal: the record, HP × (1 + 0,18 (f−1)) × stageFactor, ATK × (1 + 0,15 (f−1)) × stageFactor^0,8 (table, R-3),
 //   Def + ⌊(f−1)/3⌋ + 2 (s−1); regen of traits × (1 + 0,15 (f−1));
 // - champion (Kampioen): a Stage enemy × `scaling.champion.statMult` on HP and ATK, `extraDice` more (its last die);
-// - shadow (Schaduwwacht): the Stage pool average × `scaling.shadow.statMult`, Def average + `defAdd`, own
+// - shadow (Schaduwwacht): the Stage base × `scaling.shadow.statMult`, Def base + `defAdd`, own
 //   evasion/speed/dice from `scaling.shadow`, no traits; the record `enemy.shadow_warden` stays a stub (step 5.8,
 //   F5-121 S-1, as the Thief);
-// - boss (D21): pool average HP/ATK at the boss floor × stageFactor × multipliers × (1 + bonus × shadows), Def/evasion/
+// - boss (D21): Stage base HP/ATK at the boss floor × stageFactor × multipliers × (1 + bonus × shadows), Def/evasion/
 //   speed/dice from the boss record, crit `scaling.boss.critRate`;
-// - thief (De Dief, step 5.6-6, F5-82, F5-92 T1, F5-96 D-1): the Stage pool average × `scaling.thief.statMult` on HP and
+// - thief (De Dief, step 5.6-6, F5-82, F5-92 T1, F5-96 D-1): the Stage base × `scaling.thief.statMult` on HP and
 //   ATK with the floor and Stage factors, Def always `scaling.thief.def` (0, never scaled), own evasion/speed/dice and
 //   traits (`trait.flee`) from `scaling.thief`; the record `enemy.thief` stays a stub;
 // - elite: Fase 8 (throws).
+// The Stage base is `scaling.stageBase[stage]` (F5-134, issue #19): fixed numbers in the balance (the pool averages
+// of step 5.10), so tuning a single Stage enemy no longer changes the Schaduwwacht, the Dief or the boss.
 // At every combat start an active Ketenvloek gives the hero a Speed modifier for the whole fight (F5-81, F5-96 D-4).
 
 public struct EnemyBlueprint: Equatable, Sendable {
@@ -44,6 +46,8 @@ public struct EnemyFactory: Sendable {
         case emptyPool(ContentID)
         case unknownStage(ContentID)
         case notYet(String, phase: String)
+        /// A ready stage without `scaling.stageBase` (CV-22 rules this out for valid content).
+        case noStageBase(ContentID)
 
         public var description: String {
             switch self {
@@ -54,6 +58,7 @@ public struct EnemyFactory: Sendable {
             case .emptyPool(let id): return "\(id) has no ready enemies"
             case .unknownStage(let id): return "\(id) is not a ready stage"
             case .notYet(let what, let phase): return "\(what) is built in \(phase)"
+            case .noStageBase(let id): return "\(id) has no scaling.stageBase"
             }
         }
     }
@@ -112,9 +117,8 @@ public struct EnemyFactory: Sendable {
             }
             traits = data.traits
         case .shadow:
-            let pool = try self.pool(stageID, ruleset: ruleset)
             let s = balance.scaling.shadow
-            let avg = Self.average(pool)
+            let avg = try base(stageID, ruleset: ruleset)
             id = Self.shadowID
             scaled = ScaledEnemyStats(
                 hp: Self.whole(avg.hp * s.statMult * (try table.hpFactor(floor: floor, stage: stage))),
@@ -127,7 +131,7 @@ public struct EnemyFactory: Sendable {
                 throw Error.notABoss(enemy ?? "")
             }
             let b = balance.scaling.boss
-            let avg = Self.average(try pool(stageID, ruleset: ruleset))
+            let avg = try base(stageID, ruleset: ruleset)
             let n = Double(min(max(shadows, 0), balance.caps.shadowsTotalMax))
             let bossFloor = table.bossFloor()
             id = def.id
@@ -142,9 +146,8 @@ public struct EnemyFactory: Sendable {
         case .thief:
             // Step 5.6-6 (F5-82, F5-96 D-1): HP and ATK scale with floor and Stage like the Schaduwwacht; Def is the
             // absolute `scaling.thief.def` (the Thief has no defence), without the floor and Stage steps.
-            let pool = try self.pool(stageID, ruleset: ruleset)
             let t = balance.scaling.thief
-            let avg = Self.average(pool)
+            let avg = try base(stageID, ruleset: ruleset)
             id = Self.thiefID
             scaled = ScaledEnemyStats(
                 hp: Self.whole(avg.hp * t.statMult * (try table.hpFactor(floor: floor, stage: stage))),
@@ -171,10 +174,11 @@ public struct EnemyFactory: Sendable {
         return pool
     }
 
-    static func average(_ pool: [EnemyData]) -> (hp: Double, atk: Double, def: Double) {
-        let n = Double(pool.count)
-        return (Double(pool.reduce(0) { $0 + $1.stats.hp }) / n, Double(pool.reduce(0) { $0 + $1.stats.atk }) / n,
-                Double(pool.reduce(0) { $0 + $1.stats.def }) / n)
+    /// The fixed Stage base of the special encounters (F5-134). The Stage must still have a ready pool, as before.
+    func base(_ stage: ContentID, ruleset: Ruleset) throws -> (hp: Double, atk: Double, def: Double) {
+        _ = try pool(stage, ruleset: ruleset)
+        guard let b = balance.scaling.stageBase[stage.rawValue] else { throw Error.noStageBase(stage) }
+        return (b.hp, b.atk, b.def)
     }
 
     static func whole(_ v: Double) -> Int { Int(v.rounded(.toNearestOrAwayFromZero)) }

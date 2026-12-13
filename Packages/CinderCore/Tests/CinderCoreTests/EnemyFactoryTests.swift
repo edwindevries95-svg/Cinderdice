@@ -3,8 +3,9 @@ import XCTest
 @testable import CinderCore
 
 /// Fase 4 step 6: EnemyFactory, ScalingTable and StatusSystem (UT-ENM-01..07, UT-CFG-04; BALANCING §3.7, §7).
-/// Stage 1 pool (expanded, ready): ash_wraith 38/5/0, grave_crawler 50/5/1, mourning_wolf 42/6/0, chain_knight 65/5/4
-/// → average HP 48,75, ATK 5,25, Def 1,25.
+/// Stage 1 pool (expanded, ready): ash_wraith 48/5/0, grave_crawler 50/5/1, mourning_wolf 54/6/0, chain_knight 65/5/4 (HP of
+/// the Asgeest and Rouwwolf since F5-134, issue #19). The Schaduwwacht, the Dief and the boss use the fixed Stage base
+/// `scaling.stageBase` (F5-134): HP 48,75, ATK 5,25, Def 1,25, the pool average before that change.
 final class EnemyFactoryTests: XCTestCase {
     var database: ContentDatabase!
     var balance: BalanceConfig!
@@ -71,13 +72,13 @@ final class EnemyFactoryTests: XCTestCase {
     // MARK: UT-ENM-02: encounter kinds
 
     func test_UT_ENM_02_encounterKinds() throws {
-        // Kampioen: Rouwwolf × 1,25 (42 → 52,5 → 53; ATK 6 → 7,5), one die more, its trait.
+        // Kampioen: Rouwwolf × 1,25 (54 → 67,5 → 68 since F5-134; ATK 6 → 7,5), one die more, its trait.
         let champion = try make("enemy.mourning_wolf", .champion)
-        XCTAssertEqual([champion.stats.maxHP, champion.stats.atkMilli, champion.stats.defMilli], [53, 7500, 0])
+        XCTAssertEqual([champion.stats.maxHP, champion.stats.atkMilli, champion.stats.defMilli], [68, 7500, 0])
         XCTAssertEqual(champion.dice.count, 3)
         XCTAssertEqual(champion.traits, ["trait.savage"])
         XCTAssertEqual(champion.id, "enemy.mourning_wolf")
-        // Schaduwwacht: average × 1,5 (73,125 → 73; 7,875), Def round(1,25) + 1 = 2, Eva 0, Speed 1, d6 × 3, no traits.
+        // Schaduwwacht: Stage base × 1,5 (73,125 → 73; 7,875), Def round(1,25) + 1 = 2, Eva 0, Speed 1, d6 × 3, no traits.
         let shadow = try make(nil, .shadow)
         XCTAssertEqual(shadow.id, EnemyFactory.shadowID)
         XCTAssertEqual([shadow.stats.maxHP, shadow.stats.atkMilli, shadow.stats.defMilli, shadow.stats.evasionMilli,

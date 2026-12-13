@@ -204,9 +204,10 @@ final class StatStackTests: XCTestCase {
     // MARK: UT-STAT-06: StatBreakdown, enemy stack, timed modifiers
 
     func test_UT_STAT_06_enemyAndModifiers() throws {
+        // The Rouwwolf has 54 HP since F5-134 (issue #19; it was 42).
         let wolf = try XCTUnwrap(database["enemy.mourning_wolf"]?.enemyData)
         let e = stack.enemy(base: wolf.stats, traits: wolf.traits, ruleset: .expanded)
-        XCTAssertEqual(e.combatStats, CombatStats(maxHP: 42, atkMilli: 6000, defMilli: 0, speedMilli: 1300,
+        XCTAssertEqual(e.combatStats, CombatStats(maxHP: 54, atkMilli: 6000, defMilli: 0, speedMilli: 1300,
                                                   critRateMilli: Milli.from(balance.enemy.critRate), critDmgMilli: Milli.from(balance.enemy.critDmg),
                                                   evasionMilli: 50, critRange: 1))
         let crawler = try XCTUnwrap(database["enemy.grave_crawler"]?.enemyData)

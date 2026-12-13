@@ -87,9 +87,14 @@ public struct BalanceConfig: Codable, Equatable, Sendable {
         }
         /// Kampioen (CATALOG §3.1, F4-61): a Stage enemy, stronger, with one die more.
         public struct Champion: Codable, Equatable, Sendable { public var statMult: Double, extraDice: Int }
+        /// The fixed base of a Stage for the Schaduwwacht, the Dief and the boss (F5-134, issue #19): HP, ATK and Def
+        /// that used to be the average of the Stage pool, so tuning one enemy no longer moves the special encounters.
+        public struct StageBase: Codable, Equatable, Sendable { public var hp: Double, atk: Double, def: Double }
         public var stageFactor: [Double], enemyHPPerFloor: Double, enemyATKPerFloor: Double
         public var enemyATKStageExponent: Double, enemyDefFloorStep: Int, enemyDefPerStage: Int, traitPerFloor: Double
         public var eliteStatMult: Double, shadow: Shadow, thief: Thief, champion: Champion, boss: Boss
+        /// Per Stage ID (F5-134); every ready stage needs one (CV-22).
+        public var stageBase: [String: StageBase]
     }
     public struct Drops: Codable, Equatable, Sendable {
         public struct RarityRow: Codable, Equatable, Sendable {
@@ -319,6 +324,9 @@ extension BalanceConfig {
         try require((1...caps.critDmg).contains(enemy.critDmg), "enemy.critDmg outside 1…caps.critDmg")
         try require(suddenDeath.startRound >= 1 && suddenDeath.bossStartRound >= 1 && suddenDeath.stepPct >= 0,
                     "suddenDeath rounds ≥ 1 and stepPct ≥ 0")
+        for (stage, base) in scaling.stageBase.sorted(by: { $0.key < $1.key }) {
+            try require(base.hp > 0 && base.atk > 0 && base.def >= 0, "scaling.stageBase.\(stage): hp and atk > 0, def ≥ 0")
+        }
         let thief = scaling.thief
         try require(thief.statMult > 0 && thief.def >= 0 && (0...1).contains(thief.evasion) && thief.speed > 0 && thief.dice >= 1,
                     "scaling.thief: statMult and speed > 0, def ≥ 0, evasion within 0–1, dice ≥ 1")

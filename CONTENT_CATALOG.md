@@ -109,9 +109,9 @@ CritDMG ×1,5 (D20), geen Slagrites.
 
 | ID | Naam | Pack | Stage | HP | ATK | Def | Eva | Speed | Stenen | Trait | Δ |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| enemy.ash_wraith | Asgeest | core | 1 | 38 | 5 | 0 | 20% | 1,2 | d6 ×2 | — | |
+| enemy.ash_wraith | Asgeest | core | 1 | 48 | 5 | 0 | 20% | 1,2 | d6 ×2 | — | |
 | enemy.grave_crawler | Grafkruiper | core | 1 | 50 | 5 | 1 | 0% | 1,0 | d6 ×2 | trait.leech | |
-| enemy.mourning_wolf | Rouwwolf | core | 1 | 42 | 6 | 0 | 5% | 1,3 | d6 ×2 | trait.savage | ✎ |
+| enemy.mourning_wolf | Rouwwolf | core | 1 | 54 | 6 | 0 | 5% | 1,3 | d6 ×2 | trait.savage | ✎ |
 | enemy.chain_knight | Ketenknecht | core | 1 | 65 | 5 | 4 | 0% | 0,8 | chain ×2 | trait.armored | |
 | enemy.lanternless_monk | Lantaarnloze Monnik | core | 2 | 55 | 5 | 1 | 0% | 1,0 | d6 ×2 | trait.regenerate | |
 | enemy.weir_ghost | Wiergeest | core | 2 | 44 | 5 | 0 | 10% | 1,2 | d6 ×2 | trait.chill | |

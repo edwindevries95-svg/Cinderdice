@@ -24,7 +24,7 @@ S- of P-resultaten; de gevechtsformules van §3 worden in Fase 4 U. Een waarde g
 |---|---|---|---|---|
 | G1 | Runduur (1 Stage) | 25–40 min bij 1× | A | PLAY-03 |
 | G2 | Beurten per verdieping | ≈ 3,4 (24 vakjes ÷ 7) | B | U |
-| G3 | Rondes per normaal gevecht (f1), **per vijand** (O-17) | 2–4 | B (§13); SIM-02 (§13.1): Grafkruiper 2,07 en Ketenknecht 2,94 binnen, **Asgeest 1,74 eronder** → **O-17** | SIM-02 |
+| G3 | Rondes per normaal gevecht (f1), **per vijand** (O-17) | 2–4 | B (§13); SIM-02 (§13.1): Grafkruiper 2,07 en Ketenknecht 2,94 binnen, Asgeest 1,74 eronder → O-17; **sinds F5-134** (Asgeest 48, Rouwwolf 54 HP; runmeting `reports/runs-2026-12-13-c986a44/`): Asgeest 2,07, Rouwwolf ≈ 2,05, Grafkruiper 2,06, Ketenknecht 2,92 | SIM-02, runs |
 | G4 | Rondes per baasgevecht | 7–12 | B (§13); SIM-02 (§13.1): **niet gehaald** (5,71 rondes, winst 14,5 %) → **O-16** | SIM-02, V-03 |
 | G5 | HP-verlies per normaal gevecht (f1, zonder build) | 10–20% | **S** (§13.1: 11,7 / 18,0 / 12,2 %) | SIM-02, V-05 |
 | G6 | Winstkans Stage 1, nieuw profiel | 20–35% | A | SIM-01 |
@@ -128,6 +128,7 @@ max 20% max HP). Schildvlak: definitieve waarde × 2 (× 1,5 met Torenschild), i
 | Schaduw | exp | Def −3, 2 rondes | max 2 | A |
 
 ### 3.8 Sudden death (O-3, V-04)
+**Besloten (O-3, F5-135, 2026-12-13): behouden als vangnet.** Releaserun `c986a44`: 1 van 68.852 gevechten haalt ronde 12; uit-zetten verandert niets.
 Vanaf gevechtsronde 12 (baas: 20): beide kanten +15% schade per ronde (lineair cumulatief: factor
 1 + 0,15 × (ronde − startronde + 1), F4-11; multiplicatief na
 multCap). **A — open balansvraag, wordt beslist met SIM-04.** Voorlopig gebruikersbesluit (O-3, issue 7): de
@@ -233,10 +234,10 @@ vijandDef(f,s)  = basisDef + ⌊(f − 1)/3⌋ + (s − 1) × 2                 
 Regen/schroei-traits × (1 + 0,15 × (f − 1))                                                                   A
 ```
 ### 7.2 Stenen
-Schaduwwacht (`scaling.shadow`): gemiddelde van de Stage-pool × 1,5 HP/ATK, Def gem. (afgerond) + 1, Eva 0, Speed 1,0,
+Schaduwwacht (`scaling.shadow`): Stage-basis (`scaling.stageBase`, F5-134) × 1,5 HP/ATK, Def basis (afgerond) + 1, Eva 0, Speed 1,0,
 3 × `die.enemy.d6`, geen traits; Kampioen (`scaling.champion`): een Stage-vijand × 1,25 HP/ATK, + 1 steen (zijn laatste)
 (CATALOG §3.1, F4-61). **A**
-Dief (`scaling.thief`, sinds stap 5.6-4): gemiddelde van de Stage-pool × 0,8 HP/ATK, Def 0 (absoluut), Eva 0,15,
+Dief (`scaling.thief`, sinds stap 5.6-4): Stage-basis × 0,8 HP/ATK, Def 0 (absoluut), Eva 0,15,
 Speed 1,3, 2 × `die.enemy.d6`, traits `trait.flee` (CATALOG §3.1, F5-82; gekozen lezing F5-92 T1: `enemy.thief` blijft
 stub en staat in geen Stage-pool). Gespeeld sinds 5.6-6 (F5-96 D-1): HP en ATK met de verdiepings- en Stage-factoren
 (zoals de Schaduwwacht), Def altijd 0, zonder verdiepings- of Stage-stap. Bij winst: het afgenomen goud terug +
@@ -261,9 +262,12 @@ vijanden: geen rites. Bazen: Slagrites, Crit 5%. Vijanden: `enemy.critRate` 0, `
 Stage-vijand × 1,4 HP/ATK + 1 affix + 3 stenen. **A**
 
 ### 7.4 Bazen (D21)
+**Stage-basis (F5-134):** de Schaduwwacht, de Dief en de baas rekenen met een vaste basis per Stage in
+`scaling.stageBase` (HP, ATK, Def): de poolgemiddelden van stap 5.10, Grafvelden 48,75/5,25/1,25, Verdronken Abdij
+51,75/5,25/0,75, Sterrenkrater 64/5,75/1,25. Het afstellen van één Stage-vijand verandert die drie dus niet. **A**
 ```
-baasHP   = gem(basisHP van de Stage-pool) × (1 + 0,18 × 9) × stageFactor × 8 × (1 + 0,05 × schaduwen)         A (B-gecontroleerd §13)
-baasATK  = gem(basisATK) × (1 + 0,15 × 9) × stageFactor^0,8 × 1,2 × (1 + 0,03 × schaduwen)                    A
+baasHP   = basisHP van de Stage (`scaling.stageBase`) × (1 + 0,18 × 9) × stageFactor × 8 × (1 + 0,05 × schaduwen)         A (B-gecontroleerd §13)
+baasATK  = basisATK van de Stage × (1 + 0,15 × 9) × stageFactor^0,8 × 1,2 × (1 + 0,03 × schaduwen)                    A
 schaduwen ≤ 5 (D30)  →  max +25% HP, +15% ATK                                                                  A
 fase 2 bij ≤ 50% HP; Asniveau ≥ 6: fase 3 bij ≤ 20% HP (+20% ATK)                                              A
 ```

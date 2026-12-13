@@ -32,7 +32,17 @@ public struct ContentValidator: Sendable {
         out += validateComboTables()
         out += validateStructureDice()
         out += validateGearSlots()
+        out += validateStageBases()
         return out
+    }
+
+    /// CV-22 (F5-134): every ready stage has a fixed base in `scaling.stageBase`, from which the Schaduwwacht, the
+    /// Dief and the boss are built. Without a balance there is nothing to check.
+    func validateStageBases() -> [ContentDiagnostic] {
+        guard let balance else { return [] }
+        return database.ready(.stage).filter { balance.scaling.stageBase[$0.id.rawValue] == nil }.map {
+            ContentDiagnostic(.error, "CV-22", id: $0.id, file: $0.file, "ready stage has no scaling.stageBase")
+        }
     }
 
     /// CV-19 (F5-48): every gear slot has at least one ready `gearBase` in this profile, so a gear drop can always
