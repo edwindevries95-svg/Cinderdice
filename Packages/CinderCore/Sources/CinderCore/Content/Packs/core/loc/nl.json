@@ -330,7 +330,7 @@
   "tile.fortune_wheel.name": "Fortuinrad",
   "tile.gamblers_crypt.desc": "Eenentwintig: inzet 0/20/40. Elke trek = een willekeurige Slagsteen uit je rij (definitieve waarde, context minigame). Stop wanneer je wilt; >21 = bust (inzet kwijt). De geest trekt Lotstenen tot ≥ 17. Hoger dan de geest = inzet ×2 + een gewone gear of 15 goud (bij inzet 0); precies 21 = ×3. Gelijk = inzet terug.",
   "tile.gamblers_crypt.name": "Gokkerskrocht",
-  "tile.gate.desc": "Passeren: verdieping +1, +1 drankjeslading (tot de capaciteit), heal 10% max HP. Landen: idem + 15 goud. Verdieping 4/8: Slagrij +1.",
+  "tile.gate.desc": "Passeren: verdieping +1, +1 drankjeslading (tot de capaciteit), heal 20% max HP. Landen: idem + 15 goud. Verdieping 4/8: Slagrij +1.",
   "tile.gate.name": "De Poort",
   "tile.night_market.desc": "Winkel: 3 stenen + 3 gear (ongewoon+), 1 dienst; prijzen ×1,5; geen reroll.",
   "tile.night_market.name": "De Nachtmarkt",

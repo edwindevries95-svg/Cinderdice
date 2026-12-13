@@ -19,11 +19,12 @@ final class LocCleanupTests: XCTestCase {
         return try XCTUnwrap(db.text(key, language), "\(id) \(language)")
     }
 
-    /// The two cleaned English tile texts, exactly, in every profile (there is no SHA pin on `en.json`).
+    /// The two cleaned English tile texts, exactly, in every profile (there is no SHA pin on `en.json`). The Poort heals
+    /// 20 % since O-23 (F5-144; was 10 %).
     func test_issue44_theCleanedEnglishTileTexts() throws {
         for world in Self.worlds {
             XCTAssertEqual(try description("tile.gate", .en, in: world.db),
-                           "Pass: floor +1, +1 potion charge (up to capacity), heal 10% max HP. Land: the same + 15 gold. Floor 4/8: Strike Row +1.",
+                           "Pass: floor +1, +1 potion charge (up to capacity), heal 20% max HP. Land: the same + 15 gold. Floor 4/8: Strike Row +1.",
                            "\(world.profile)")
             XCTAssertEqual(try description("tile.blessing_shrine", .en, in: world.db), "Choose 1 of 3 blessings.", "\(world.profile)")
         }
@@ -36,6 +37,16 @@ final class LocCleanupTests: XCTestCase {
             let count = world.balance.structure.blessingChoiceCount
             XCTAssertEqual(try description("tile.blessing_shrine", .nl, in: world.db), "Kies 1 uit \(count) zegeningen.", "\(world.profile)")
             XCTAssertEqual(try description("tile.blessing_shrine", .en, in: world.db), "Choose 1 of \(count) blessings.", "\(world.profile)")
+        }
+    }
+
+    /// The Poort names its heal in both languages; that number is the balance value `combat.gateHealPct` of the profile
+    /// (F5-144), so the value cannot change without the two texts.
+    func test_issue59_theGateTextsFollowTheGateHeal() throws {
+        for world in Self.worlds {
+            let percent = Int((world.balance.combat.gateHealPct * 100).rounded(.toNearestOrAwayFromZero))
+            XCTAssertTrue(try description("tile.gate", .nl, in: world.db).contains("heal \(percent)% max HP"), "\(world.profile)")
+            XCTAssertTrue(try description("tile.gate", .en, in: world.db).contains("heal \(percent)% max HP"), "\(world.profile)")
         }
     }
 
