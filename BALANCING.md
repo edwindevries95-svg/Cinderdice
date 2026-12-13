@@ -25,7 +25,7 @@ S- of P-resultaten; de gevechtsformules van §3 worden in Fase 4 U. Een waarde g
 | G1 | Runduur (1 Stage) | 25–40 min bij 1× | A | PLAY-03 |
 | G2 | Beurten per verdieping | ≈ 3,4 (24 vakjes ÷ 7) | B | U |
 | G3 | Rondes per normaal gevecht (f1), **per vijand** (O-17) | 2–4 | B (§13); SIM-02 (§13.1): Grafkruiper 2,07 en Ketenknecht 2,94 binnen, Asgeest 1,74 eronder → O-17; **sinds F5-134** (Asgeest 48, Rouwwolf 54 HP; runmeting `reports/runs-2026-12-13-c986a44/`): Asgeest 2,07, Rouwwolf ≈ 2,05, Grafkruiper 2,06, Ketenknecht 2,92 | SIM-02, runs |
-| G4 | Rondes per baasgevecht | 7–12 | B (§13); SIM-02 (§13.1): **niet gehaald** (5,71 rondes, winst 14,5 %) → **O-16** | SIM-02, V-03 |
+| G4 | Rondes per baasgevecht | 7–12 | B (§13); SIM-02 (§13.1): **niet gehaald** (5,71 rondes, winst 14,5 %) → **O-16**; met echte builds (bot `greedy`, F5-137) 3,23 rondes; **sinds F5-141** (O-16 besloten: baas-HP × 16, ATK × 0,7) **7,39 rondes, 39,0 % heldwinst** (`reports/runs-2026-12-13-greedy/BAAS_VARIANTEN.md`) | SIM-02, V-03 |
 | G5 | HP-verlies per normaal gevecht (f1, zonder build) | 10–20% | **S** (§13.1: 11,7 / 18,0 / 12,2 %) | SIM-02, V-05 |
 | G6 | Winstkans Stage 1, nieuw profiel | 20–35% | A | SIM-01 |
 | G7 | Winstkans Stage 1 na ~10 runs | 50–65% | A | SIM-08 |
@@ -266,8 +266,8 @@ Stage-vijand × 1,4 HP/ATK + 1 affix + 3 stenen. **A**
 `scaling.stageBase` (HP, ATK, Def): de poolgemiddelden van stap 5.10, Grafvelden 48,75/5,25/1,25, Verdronken Abdij
 51,75/5,25/0,75, Sterrenkrater 64/5,75/1,25. Het afstellen van één Stage-vijand verandert die drie dus niet. **A**
 ```
-baasHP   = basisHP van de Stage (`scaling.stageBase`) × (1 + 0,18 × 9) × stageFactor × 8 × (1 + 0,05 × schaduwen)         A (B-gecontroleerd §13)
-baasATK  = basisATK van de Stage × (1 + 0,15 × 9) × stageFactor^0,8 × 1,2 × (1 + 0,03 × schaduwen)                    A
+baasHP   = basisHP van de Stage (`scaling.stageBase`) × (1 + 0,18 × 9) × stageFactor × 16 × (1 + 0,05 × schaduwen)         A (B-gecontroleerd §13)
+baasATK  = basisATK van de Stage × (1 + 0,15 × 9) × stageFactor^0,8 × 0,7 × (1 + 0,03 × schaduwen)                    A
 schaduwen ≤ 5 (D30)  →  max +25% HP, +15% ATK                                                                  A
 fase 2 bij ≤ 50% HP; Asniveau ≥ 6: fase 3 bij ≤ 20% HP (+20% ATK)                                              A
 ```
@@ -444,6 +444,7 @@ crit-kans, trefkans, Def met bodem, Echo; zonder schilden, sustain, statussen of
 | Held f10 zonder slotgroei | idem, 4 stenen | 98,6 | ≈ 10,4 rondes | B |
 | Baas 1 vs held | ATK 14,8, 3 stenen + rites, held Def 6, trefkans 0,90 | 40,4 per ronde | × 7,3 ≈ 295 schade vs held 170 HP + 2 drankjes (102) + sustain → **krap** | B → V-03 |
 | ~~v0.3: baas ×6~~ | 5 stenen | — | 5,5 rondes, te kort → D21 (×8) | B |
+| **F5-141 (O-16):** baas HP × 16, ATK × 0,7 | gemeten met echte builds (bot `greedy`, 2.785 baasgevechten) | — | baasHP 48,75 × 2,62 × 16 ≈ **2.044**, ATK 8,64 → **7,39 rondes**, heldwinst 39,0 % (was × 8 / × 1,2: 3,23 rondes, 22,2 %) | S |
 
 Conclusie: de doelen G3–G5 liggen binnen of op de rand van het bereik. De baas is "krap winbaar" met een
 gemiddelde build. Dat is bedoeld, maar dit is een **berekening, geen meting**; de simulator beslist (V-03).
@@ -555,3 +556,4 @@ reroll. **A**, validatie V-07.
 | 2026-12-08 | Stap 5.6-4: `scaling.thief` toegevoegd (§7.2; F5-82, F5-92 T1); eventgetallen in de content (CATALOG §11); geen bestaande waarde gewijzigd; balanshash core `65e2ee8d…` → `6bb0d6d1…`, expanded en lab `9d268698…` → `a771547d…` | stap 5.6-4 | `EventContentTests`, DECISION_LOG F5-93 |
 | 2026-12-07 | §6 gear-regels (primair, bonusregels, afronding, archetype buiten de regel, trekvolgorde), legendarisch tijdelijk zeldzaam met effectieve verdeling; §8.1 zeldzaamheid voor stenen; geen waarde gewijzigd | stap 5.4-voorbereiding | DECISION_LOG F5-39..F5-42 |
 | 2026-12-07 | §8.1 goudformule verduidelijkt: (8 + 2f) × √stageFactor, half-away-from-zero, zonder libm, met tabel; drops onafhankelijk, trekvolgorde; §9.1 en §12: gevechtsgoud, Poort en smelten buiten het triggerbudget; geen waarde gewijzigd | stap 5.4-voorbereiding | DECISION_LOG F5-35..F5-38 |
+| 2026-12-13 | `scaling.boss.hpMultiplier` 8 → **16**, `atkMultiplier` 1,2 → **0,7** (O-16 besloten, F5-141; D21 herzien); geldt voor elke baas | G4 met echte builds niet gehaald (3,23 rondes) | `reports/runs-2026-12-13-greedy/BAAS_VARIANTEN.md` (S) |

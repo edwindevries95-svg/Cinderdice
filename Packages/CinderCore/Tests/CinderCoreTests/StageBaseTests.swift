@@ -56,7 +56,7 @@ final class StageBaseTests: XCTestCase {
             XCTAssertEqual(try make(changed, nil, .thief, floor: floor), try make(db, nil, .thief, floor: floor), "thief \(floor)")
         }
         XCTAssertEqual(try make(changed, "boss.pale_toll", .boss, floor: 10), try make(db, "boss.pale_toll", .boss, floor: 10))
-        XCTAssertEqual(try make(db, "boss.pale_toll", .boss, floor: 10).maxHP, 1022, "48,75 × 2,62 × 8 = 1021,8 → 1022, as before")
+        XCTAssertEqual(try make(db, "boss.pale_toll", .boss, floor: 10).maxHP, 2044, "48,75 × 2,62 × 16 = 2043,6 → 2044 (O-16, F5-141)")
         XCTAssertEqual(try make(db, nil, .shadow, floor: 1).maxHP, 73, "48,75 × 1,5 = 73,125 → 73, as before")
         XCTAssertNotEqual(try make(changed, "enemy.ash_wraith", .normal, floor: 1), try make(db, "enemy.ash_wraith", .normal, floor: 1))
     }

@@ -170,7 +170,7 @@ CritDMG ×1,5 (D20), geen Slagrites.
 ---
 
 ## 4. Bazen
-Statregels (D21, BALANCING §7.4): `HP = gem. Stage-vijandHP(f10) × 8 · ATK = gem. Stage-vijandATK(f10) × 1,2 ·
+Statregels (D21, BALANCING §7.4): `HP = Stage-basisHP(f10) × 16 · ATK = Stage-basisATK(f10) × 0,7 (O-16, F5-141) ·
 Def` en de rest volgens de tabel. Bazen gebruiken Slagrites, zijn immuun voor het verwijderen van stenen
 (−1 waarde, min 1) en hebben Crit 5%, CritDMG ×1,5.
 

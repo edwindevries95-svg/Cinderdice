@@ -18,7 +18,7 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(core.caps.lifesteal, 0.25)
         XCTAssertEqual(core.caps.healPerRoundPct, 0.15)
         XCTAssertEqual(core.combat.strikeDivisor, 3.5)
-        XCTAssertEqual(core.scaling.boss.hpMultiplier, 8.0)
+        XCTAssertEqual(core.scaling.boss.hpMultiplier, 16.0)
         XCTAssertEqual(core.scaling.stageFactor, [1.0, 1.9, 3.4, 4.6])
         XCTAssertEqual(core.meta.trainingGrowth, 1.22)
         XCTAssertEqual(core.budgets.recursionDepth, 1)

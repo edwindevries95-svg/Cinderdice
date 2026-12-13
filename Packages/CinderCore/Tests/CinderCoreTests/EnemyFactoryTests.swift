@@ -88,9 +88,9 @@ final class EnemyFactoryTests: XCTestCase {
         // Floor 5: 48,75 × 1,5 × 1,72 = 125,775 → 126; 5,25 × 1,5 × 1,6 = 12,6; Def 2 + 1.
         let shadow5 = try make(nil, .shadow, floor: 5)
         XCTAssertEqual([shadow5.stats.maxHP, shadow5.stats.atkMilli, shadow5.stats.defMilli], [126, 12_600, 3000])
-        // Baas (D21): 48,75 × 2,62 × 8 = 1021,8 → 1022; 5,25 × 2,35 × 1,2 = 14,805; Def/Eva/Speed of the record.
+        // Baas (D21, O-16 F5-141): 48,75 × 2,62 × 16 = 2043,6 → 2044; 5,25 × 2,35 × 0,7 = 8,63625; Def/Eva/Speed of the record.
         let boss = try make("boss.pale_toll", .boss)
-        XCTAssertEqual([boss.stats.maxHP, boss.stats.atkMilli, boss.stats.defMilli, boss.stats.speedMilli], [1022, 14_805, 3000, 1000])
+        XCTAssertEqual([boss.stats.maxHP, boss.stats.atkMilli, boss.stats.defMilli, boss.stats.speedMilli], [2044, 8_636, 3000, 1000])
         XCTAssertEqual(boss.dice.count, 3)
         XCTAssertEqual(try make("boss.pale_toll", .boss, floor: 7).stats, boss.stats, "a boss always scales to the boss floor")
         // Five shadows: HP × 1,25 = 1277,25 → 1277; ATK × 1,15 = 17,02575 → 17,026; more than five count as five.

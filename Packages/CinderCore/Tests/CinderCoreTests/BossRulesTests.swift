@@ -121,9 +121,9 @@ final class BossRulesTests: XCTestCase {
     func test_UT_BOSS_02_thresholdIsInclusiveAndExact() throws {
         var run = try bossFight()
         let maxHP = run.combat!.enemySide.stats.maxHP
-        XCTAssertEqual(maxHP, 1022)
-        // HP × 1000 ≤ 500 × max HP: 511 of 1022 is phase 2, 512 is not.
-        for (hp, phase) in [(512, nil), (511, 2), (1, 2), (0, nil)] as [(Int, Int?)] {
+        XCTAssertEqual(maxHP, 2044)
+        // HP × 1000 ≤ 500 × max HP: 1022 of 2044 is phase 2, 1023 is not.
+        for (hp, phase) in [(1023, nil), (1022, 2), (1, 2), (0, nil)] as [(Int, Int?)] {
             run.combat!.enemy.hp = hp
             XCTAssertEqual(try rules.reachedPhase(run), phase, "hp \(hp)")
         }
