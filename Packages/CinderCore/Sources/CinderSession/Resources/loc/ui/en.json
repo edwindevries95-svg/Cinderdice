@@ -23,6 +23,7 @@
   "ui.combat.why": "Why?",
   "ui.equipment.empty": "Empty",
   "ui.equipment.title": "Equipment",
+  "ui.equipment.total": "Hero total",
   "ui.hud.engravingTokens": "Engraving Tokens",
   "ui.hud.engravingTokens.help": "Engraving Tokens you hold and the most you can carry.",
   "ui.hud.floor": "Floor {floor} of {floors}",

@@ -150,6 +150,7 @@ public enum UIKey: String, CaseIterable, Sendable {
     case statKillRecovery = "ui.stat.killRecovery"
     case equipmentTitle = "ui.equipment.title"
     case equipmentEmpty = "ui.equipment.empty"
+    case equipmentTotal = "ui.equipment.total"
     case slotWeapon = "ui.slot.weapon"
     case slotShield = "ui.slot.shield"
     case slotGloves = "ui.slot.gloves"

@@ -1010,6 +1010,9 @@ ander pad muteert `ProfileState` tijdens een run.
   panelen (`ArenaView`: kop, HP, statussen, dobbelstenen, rite, log, knoppen) en de dobbelbak over de scène.
   In gevecht en beloning toont de dobbelbak de uitrusting (F5-118, `RunScreen.equipment`, `EquipmentView` en `HeroStat` in
   `Equipment.swift`; `EquipmentBar.swift` in de app): de vier slots en de stats van `StatModifierStack` (UT-SCR-11).
+  Sinds F5-148 toont elk slot wat dat stuk zelf aan de held geeft (`EquipmentView.PieceStat`: vaste waarden, procenten
+  en de archetypefactoren, uit `StatModifierStack.gearContributions(of:ruleset:)`, dezelfde onderdelen als `hero`);
+  daaronder het totaal van de held ("Held totaal", UT-SCR-16).
   Obsidian & Gold (F5-119, F5-120; ontwerp in `docs/design/`): alle tekenwerk staat in `App/Cinderdice/Art/` als
   `nonisolated` renderers (`Canvas`) achter een `ArtSlot` met een vaste assetnaam (manifest §11), zodat een
   rasterillustratie de code-tekening vervangt zonder codewijziging. Het bord is sinds F5-123 een RealityKit-scène naar
@@ -1104,6 +1107,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.83 | F5-148: stats per stuk gear (`gearContributions`, `EquipmentView.PieceStat`; §10) |
 | v1.82 | F5-147: eigen 3D-gevechtsarena (`Arena3D/`: `BattleArenaScene`, `EnemyRig`, `BattleArenaFrame`, `BattleArenaCamera`, `CombatStage`; §10) |
 | v1.81 | F5-136: §5.1 en §6 bord- en runtriggers (`RunTriggers`, `onFloorComplete`, `onCombatWon`, `rollIs` op de bewegingsworp, `statAdd` buiten een gevecht) |
 | v1.80 | F5-130: §5 `RunManager.apply` begrenst HP op max HP buiten een gevecht; F5-132: §9 meerdere processen als geaccepteerd risico (#12 gesloten) |

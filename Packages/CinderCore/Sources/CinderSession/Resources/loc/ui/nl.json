@@ -23,6 +23,7 @@
   "ui.combat.why": "Waarom?",
   "ui.equipment.empty": "Leeg",
   "ui.equipment.title": "Uitrusting",
+  "ui.equipment.total": "Held totaal",
   "ui.hud.engravingTokens": "Graveertekens",
   "ui.hud.engravingTokens.help": "Graveertekens die je hebt en het maximum dat je kunt dragen.",
   "ui.hud.floor": "Verdieping {floor} van {floors}",

@@ -39,12 +39,7 @@ public struct StatModifierStack: Sendable {
 
         // Archetype: ×strong / ×weak of every equipped piece (BALANCING §4.3, F4-50).
         for (_, piece) in equipped {
-            guard let archetype = gearBase(of: piece.defID)?.gearBaseData?.archetype else { continue }
-            for (statName, isStrong) in [(archetype.strong, true), (archetype.weak, false)] {
-                guard let name = statName, let stat = StatKey(rawValue: name) else { continue }
-                parts.append((stat, StatContribution(layer: .archetype, source: piece.defID.rawValue, kind: .mul,
-                                                     amount: archetypeFactor(stat, strong: isStrong))))
-            }
+            archetypeParts(of: piece, into: &parts)
         }
 
         // Meta: training (not in a Pure Run); Erfstenen are dice and give no stats.
@@ -67,15 +62,7 @@ public struct StatModifierStack: Sendable {
 
         // Gear: rolled lines (flat), then the base's effects, then the named piece's own effects.
         for (_, piece) in equipped {
-            for line in piece.lines {
-                guard let stat = StatKey(rawValue: line.stat) else { skipped.append("\(piece.defID) line: unknown stat \(line.stat)"); continue }
-                parts.append((stat, StatContribution(layer: .gear, source: "\(piece.defID) line", kind: .flat,
-                                                     amount: Milli.toDouble(line.amountMilli))))
-            }
-            if let base = gearBase(of: piece.defID), base.id != piece.defID {
-                collect(base.id, layer: .gear, scale: 1, ruleset: run.ruleset, into: &parts, &critRange, &skipped)
-            }
-            collect(piece.defID, layer: .gear, scale: 1, ruleset: run.ruleset, into: &parts, &critRange, &skipped)
+            gearParts(of: piece, ruleset: run.ruleset, into: &parts, &critRange, &skipped)
         }
 
         // Blessings in the order they were gained.
@@ -101,6 +88,43 @@ public struct StatModifierStack: Sendable {
 
         // Extensions: none registered yet (the layer keeps its place in the order).
         return finish(base: base, parts: parts, critRange: critRange, skipped: skipped)
+    }
+
+    /// What one gear piece adds to the hero's stats (F5-148, user 2026-12-13: the attributes belong with the gear): its
+    /// archetype's factors, its rolled lines, its base's and its own unconditional passive stat effects. These are the
+    /// very contributions `hero(_:)` counts for the piece, in the same order; the hero's stats come from the pieces worn
+    /// now, so a piece that is replaced takes its contributions with it.
+    public func gearContributions(of piece: GearInstance, ruleset: Ruleset) -> [(stat: StatKey, contribution: StatContribution)] {
+        var parts: [(StatKey, StatContribution)] = []
+        var critRange: [StatContribution] = []
+        var skipped: [String] = []
+        archetypeParts(of: piece, into: &parts)
+        gearParts(of: piece, ruleset: ruleset, into: &parts, &critRange, &skipped)
+        return parts.map { stat, contribution in (stat: stat, contribution: contribution) }
+    }
+
+    /// The archetype factors of one piece: ×strong and ×weak (BALANCING §4.3, F4-50).
+    func archetypeParts(of piece: GearInstance, into parts: inout [(StatKey, StatContribution)]) {
+        guard let archetype = gearBase(of: piece.defID)?.gearBaseData?.archetype else { return }
+        for (statName, isStrong) in [(archetype.strong, true), (archetype.weak, false)] {
+            guard let name = statName, let stat = StatKey(rawValue: name) else { continue }
+            parts.append((stat, StatContribution(layer: .archetype, source: piece.defID.rawValue, kind: .mul,
+                                                 amount: archetypeFactor(stat, strong: isStrong))))
+        }
+    }
+
+    /// The gear layer of one piece: rolled lines (flat), then the base's effects, then the named piece's own effects.
+    func gearParts(of piece: GearInstance, ruleset: Ruleset, into parts: inout [(StatKey, StatContribution)],
+                   _ critRange: inout [StatContribution], _ skipped: inout [String]) {
+        for line in piece.lines {
+            guard let stat = StatKey(rawValue: line.stat) else { skipped.append("\(piece.defID) line: unknown stat \(line.stat)"); continue }
+            parts.append((stat, StatContribution(layer: .gear, source: "\(piece.defID) line", kind: .flat,
+                                                 amount: Milli.toDouble(line.amountMilli))))
+        }
+        if let base = gearBase(of: piece.defID), base.id != piece.defID {
+            collect(base.id, layer: .gear, scale: 1, ruleset: ruleset, into: &parts, &critRange, &skipped)
+        }
+        collect(piece.defID, layer: .gear, scale: 1, ruleset: ruleset, into: &parts, &critRange, &skipped)
     }
 
     // MARK: Enemy

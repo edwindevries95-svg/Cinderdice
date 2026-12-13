@@ -83,14 +83,64 @@ public enum HeroStat: String, CaseIterable, Sendable {
     }
 }
 
-/// The hero's equipment as the dice tray shows it during and after a fight (F5-118): the piece in each slot and the
-/// hero's combat stats as the engine computes them (`StatModifierStack`, gear, blessings and all).
+/// The hero's equipment as the dice tray shows it during and after a fight (F5-118): the piece in each slot with what it
+/// adds itself (F5-148), and the hero's total combat stats as the engine computes them (`StatModifierStack`, gear,
+/// blessings and all).
 public struct EquipmentView: Equatable, Sendable {
     public struct Slot: Equatable, Sendable, Identifiable {
         public let slot: GearSlot
         /// The piece in the slot; nil when it is empty.
         public let gear: GearInstance?
+        /// What the piece adds to the hero's stats (F5-148): one entry per stat and kind, in the order of `HeroStat`;
+        /// empty for an empty slot.
+        public let stats: [PieceStat]
         public var id: GearSlot { slot }
+    }
+
+    /// One stat of a gear piece (F5-148): a flat amount ("+3 ATK", "+2% Evasion"), a relative amount ("+10% ATK") or a
+    /// factor ("ATK ×1.2", an archetype), summed (flat, relative) or multiplied (factor) over the piece's lines and
+    /// effects. In thousandths, as `HeroStat`.
+    public struct PieceStat: Equatable, Sendable, Identifiable {
+        public enum Kind: String, Sendable, CaseIterable { case flat, relative, factor }
+        public let stat: HeroStat
+        public let kind: Kind
+        public let milli: Int
+        public var id: String { "\(stat.rawValue).\(kind.rawValue)" }
+
+        public init(stat: HeroStat, kind: Kind, milli: Int) {
+            self.stat = stat; self.kind = kind; self.milli = milli
+        }
+
+        /// The amount as text: "+3", "+2%" (flat, in the stat's own unit), "+10%" (relative), "×1.2" (factor).
+        public var valueText: String {
+            switch kind {
+            case .flat: return stat.format(milli, signed: true)
+            case .relative: return (milli >= 0 ? "+" : "") + HeroStat.number(Double(milli) / 10, decimals: 1) + "%"
+            case .factor: return "×" + HeroStat.number(Double(milli) / 1000, decimals: 2)
+            }
+        }
+
+        /// The stats of `piece`, from the engine's own contributions (`StatModifierStack.gearContributions`).
+        public static func of(_ piece: GearInstance, ruleset: Ruleset, stack: StatModifierStack) -> [PieceStat] {
+            let parts = stack.gearContributions(of: piece, ruleset: ruleset)
+            return HeroStat.allCases.flatMap { stat -> [PieceStat] in
+                let mine = parts.filter { $0.stat.rawValue == stat.rawValue }.map(\.contribution)
+                return Kind.allCases.compactMap { kind -> PieceStat? in
+                    let value: Double
+                    switch kind {
+                    case .flat: value = mine.filter { $0.kind == .flat }.map(\.amount).reduce(0, +)
+                    case .relative: value = mine.filter { $0.kind == .pct }.map(\.amount).reduce(0, +)
+                    case .factor:
+                        let factors = mine.filter { $0.kind == .mul }
+                        guard !factors.isEmpty else { return nil }
+                        value = factors.map(\.amount).reduce(1, *)
+                    }
+                    let milli = Int((value * 1000).rounded(.toNearestOrAwayFromZero))
+                    let neutral = kind == .factor ? 1000 : 0
+                    return milli == neutral ? nil : PieceStat(stat: stat, kind: kind, milli: milli)
+                }
+            }
+        }
     }
 
     public struct Stat: Equatable, Sendable, Identifiable {
@@ -105,8 +155,12 @@ public struct EquipmentView: Equatable, Sendable {
     public let stats: [Stat]
 
     public init(run: RunState, database: ContentDatabase, balance: BalanceConfig) {
-        slots = GearSlot.allCases.map { Slot(slot: $0, gear: run.hero.gear[$0.rawValue]) }
-        let combat = StatModifierStack(database: database, balance: balance).hero(run).combatStats
+        let stack = StatModifierStack(database: database, balance: balance)
+        slots = GearSlot.allCases.map { slot in
+            let gear = run.hero.gear[slot.rawValue]
+            return Slot(slot: slot, gear: gear, stats: gear.map { PieceStat.of($0, ruleset: run.ruleset, stack: stack) } ?? [])
+        }
+        let combat = stack.hero(run).combatStats
         stats = HeroStat.allCases.compactMap { stat in
             let milli = stat.milli(in: combat)
             return Self.shows(stat, milli: milli) ? Stat(stat: stat, milli: milli) : nil

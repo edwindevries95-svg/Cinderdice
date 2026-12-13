@@ -528,14 +528,13 @@ struct RunPanelView: View {
         case .blessing(let id): return session.contentDescription(id)
         case .die(let id): return session.contentDescription(id)
         case .gear(let gear):
-            let lines = gear.lines.map { line in
-                if let stat = HeroStat(rawValue: line.stat) {
-                    return "\(model.text(stat.label)) \(stat.format(line.amountMilli, signed: true))"
-                }
-                let amount = Double(line.amountMilli) / 1000
-                return "\(line.stat) \(amount >= 0 ? "+" : "")\(amount.formatted(.number.precision(.fractionLength(0...2))))"
+            // Everything the piece adds itself (F5-148): its lines, its base's effects and its archetype.
+            let stack = StatModifierStack(database: session.database, balance: session.balance)
+            let ruleset = session.run?.ruleset ?? .core
+            let stats = EquipmentView.PieceStat.of(gear, ruleset: ruleset, stack: stack).map { stat in
+                "\(model.text(stat.stat.label)) \(stat.valueText)"
             }
-            return ([gear.rarity.rawValue] + lines).joined(separator: " · ")
+            return ([gear.rarity.rawValue] + stats).joined(separator: " · ")
         case .potion, .reroll: return nil
         }
     }
