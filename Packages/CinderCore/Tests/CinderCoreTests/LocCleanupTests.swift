@@ -53,4 +53,38 @@ final class LocCleanupTests: XCTestCase {
             }
         }
     }
+
+    /// Issue #44, second step (F5-131): the stub Thief, Shadow Warden and Champion and the stub tiles Duelkring and
+    /// Asvorst-schaduw get player texts without design notation, in both languages. The Dutch table is pinned in
+    /// `EventContentTests`; the English texts are written out here. Expected values are independent of the content files.
+    static let secondCleanup: [(key: String, nl: String, en: String)] = [
+        ("enemy.thief.name", "Dief", "Thief"),
+        ("enemy.thief.desc", "Een snelle dief. Versla hem binnen vier rondes, anders vlucht hij met je beloning.",
+         "A quick thief. Defeat him within four rounds, or he flees with your reward."),
+        ("enemy.shadow_warden.desc", "Een schaduw van de baas. Versla hem voordat de baas hem opneemt.",
+         "A shadow of the boss. Defeat it before the boss absorbs it."),
+        ("enemy.champion.name", "Kampioen", "Champion"),
+        ("enemy.champion.desc", "Een sterkere vijand uit deze Stage, met een extra steen.", "A stronger enemy from this Stage, with an extra die."),
+        ("tile.duel_ring.desc",
+         "Duel tegen een Kampioen, zonder drankjes; het duel stopt op 1 HP. Een winstreeks geeft betere beloningen, verlies zet de reeks op 0.",
+         "Duel against a Champion, without potions; the duel stops at 1 HP. A winning streak gives better rewards, a loss resets the streak to 0."),
+        ("tile.boss_shadow.desc",
+         "Gevecht met een Schaduwwacht. Winst: de schaduw verdwijnt en je krijgt 1 scherf. Elke schaduw die blijft staan, maakt de baas sterker.",
+         "Fight a Shadow Warden. Win: the shadow disappears and you gain 1 shard. Every shadow left standing makes the boss stronger."),
+    ]
+
+    /// The seven texts of the second clean-up, exactly, in every profile, and none of them holds design notation.
+    func test_issue44_theSecondCleanupTexts() throws {
+        let notation = try NSRegularExpression(pattern: #"§|✚|✎|\(D\d+\)|\([a-z]+[A-Z][A-Za-z]*\)|\b(enemy|modifier|event|tile|trait)\.[a-z_]+"#)
+        for world in Self.worlds {
+            for row in Self.secondCleanup {
+                for (language, expected) in [(Language.nl, row.nl), (.en, row.en)] {
+                    let text = try XCTUnwrap(world.db.text(LocKey(row.key), language), "\(world.profile) \(row.key) \(language)")
+                    XCTAssertEqual(text, expected, "\(world.profile) \(row.key) \(language)")
+                    let range = NSRange(text.startIndex..., in: text)
+                    XCTAssertNil(notation.firstMatch(in: text, range: range), "\(world.profile) \(row.key) \(language): \(text)")
+                }
+            }
+        }
+    }
 }

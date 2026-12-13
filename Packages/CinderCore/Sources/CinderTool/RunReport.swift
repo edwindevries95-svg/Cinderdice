@@ -76,7 +76,7 @@ struct RunBatch {
             "| Verdiend goud per run | \(f(gold.mean, 1)) ± \(f(gold.halfWidth, 1)) |",
             "| RunScore | \(f(score.mean, 1)) ± \(f(score.halfWidth, 1)) |",
             "| Sintels na de afrekening | \(f(embers.mean, 1)) ± \(f(embers.halfWidth, 1)) |",
-            "| Runs met HP boven max HP buiten een gevecht (geteld, geen fout) | \(hpAbove) |",
+            "| Runs met HP boven max HP buiten een gevecht (sinds F5-130 ook een PT-05-fout) | \(hpAbove) |",
             "| Rekentijd | \(f(seconds, 1)) s (\(f(1000 * seconds / Double(max(1, results.count)), 1)) ms per run, alle kernen) |", "",
             "## Bereikte verdieping", "", "| Verdieping | Runs |", "|---|---|"]
         let floors = Dictionary(grouping: results, by: \.floor).mapValues(\.count)

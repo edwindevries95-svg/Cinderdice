@@ -102,29 +102,33 @@ final class EventContentTests: XCTestCase {
                 XCTAssertEqual(text(world.db, def.name, .nl), tile.nl.0)
                 XCTAssertEqual(text(world.db, def.description, .nl), tile.nl.1)
             }
-            // Still stubs, without English texts: the curse modifier (Schaduw Groeit is ready since 5.8, F5-126). The
-            // Thief stays a stub (F5-92 T1) and has only its English name since 5.6-6 (T4, F5-96 D-6); its Dutch texts
-            // are unchanged.
+            // Still stubs: the curse modifier, without English texts (Schaduw Groeit is ready since 5.8, F5-126). The
+            // Thief stays a stub (F5-92 T1); it has its English name since 5.6-6 (T4, F5-96 D-6) and, since the second
+            // clean-up of issue #44 (F5-131), an English description and a Dutch name without design notation.
             for id: ContentID in ["enemy.thief", "modifier.curse_slow"] {
                 let def = try XCTUnwrap(world.db[id])
                 XCTAssertFalse(def.isReady, "\(id)")
                 XCTAssertNil(EventRules.contentSpec(id, in: world.db), "\(id)")
                 XCTAssertEqual(text(world.db, def.name, .en), id == "enemy.thief" ? "Thief" : nil, "\(id)")
-                XCTAssertNil(text(world.db, def.description, .en), "\(id)")
+                XCTAssertEqual(text(world.db, def.description, .en),
+                               id == "enemy.thief" ? "A quick thief. Defeat him within four rounds, or he flees with your reward." : nil,
+                               "\(id)")
             }
             let thief = try XCTUnwrap(world.db["enemy.thief"])
-            XCTAssertEqual(text(world.db, thief.name, .nl), "Dief ✚")
+            XCTAssertEqual(text(world.db, thief.name, .nl), "Dief")
         }
     }
 
     /// Every Dutch table is pinned byte for byte: in step 5.6-4 the Dutch texts stayed unchanged (E15, F5-92); since the
     /// clean-up of issue #44 (F5-94) `core/loc/nl.json` holds six texts without design notation, nothing else changed.
     /// Step 5.10 (F5-127) gives the eight Stage 2–3 enemies, the two stages and nine blessings real Dutch texts and a
-    /// flavor line in `core/loc/nl.json`; the expansion and lab tables are unchanged.
+    /// flavor line in `core/loc/nl.json`; the expansion and lab tables are unchanged. The second clean-up of issue #44
+    /// (F5-131) rewrites seven player texts (Dief, Schaduwwacht, Kampioen, Duelkring, Asvorst-schaduw) without design
+    /// notation.
     func test_theDutchTablesArePinned() throws {
         let root = try PackLoader.bundledPacksURL
         let pinned: [String: String] = [
-            "core/loc/nl.json": "8163507dad5c8812888858e79d6aeba04687a207354b59c9eadbc2ba2e97ada0",
+            "core/loc/nl.json": "34510680beefdefc3590e78628b344a353d2ae9ecc27681cbab841c4d7453b15",
             "expansion/loc/nl.json": "8c3dc09b14ed84699bf069e3cfcc03db367f7abf61cffe32aa07381247451e06",
             "lab/loc/nl.json": "8c2648251f846faa1a3ac097c620397ebee29d67201e96cdbed1ccc2fb94c444",
         ]

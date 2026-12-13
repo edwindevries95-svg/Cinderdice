@@ -241,7 +241,8 @@ breiden (F5-14). Gebouwd in stap 5.2 (`Run/RunManager.swift`):
   stream `board`, F5-10), `rollMovement` (2 Padstenen, stream `movement`) en `confirmMovement` (passeren, Poort, landen;
   bij een Poort onder de laatste verdieping eindigen de budgetten per verdieping en wordt het bord ververst, F5-13).
 - **`RunManager`** is een `struct` (zoals `CombatSession`): `apply` werkt op een kopie, toetst invarianten en de
-  inhoudelijke controle (F4-74) en legt dan pas vast; een actie buiten `legalActions()` gooit `illegalAction` en wijzigt
+  inhoudelijke controle (F4-74) en legt dan pas vast; eindigt de stap buiten een gevecht, dan wordt de HP van de held
+  eerst begrensd op zijn max HP (F5-130: bv. na het wisselen van gear met een max-HP-regel). Een actie buiten `legalActions()` gooit `illegalAction` en wijzigt
   niets. `apply(_:savingTo:)` slaat na elke stap op via `SaveManager`; een mislukte save gooit `SaveFailed` en houdt de
   stap in het geheugen (`hasUnsavedState`), `persist` probeert opnieuw zonder de stap te herhalen (F4-75).
   `RunManager.resume` laadt en voert niets uit. Events: `RunEvent` (`boardGenerated`, `movementRolled`, `movement`,
@@ -843,7 +844,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | `history/` | laatste 50 runoverzichten (+ replay: seed + acties) | na een run |
 
 **SaveEnvelope:** `{ format: "cinderdice", kind, schemaVersion, appVersion, contentHash, savedAt, sha256, payload }`.
-- **Atomisch:** schrijven naar `.tmp` → `replaceItemAt`; het vorige bestand wordt `.bak`. **Eén seriële schrijver per bestand** (stap 9.3): `SaveManager.save` neemt een slot per pad, zodat saves van hetzelfde bestand nooit door elkaar lopen. **Bekend risico:** dat slot geldt binnen één proces; schrijven vanuit meerdere processen naar hetzelfde bestand is niet afgedekt (F4-75).
+- **Atomisch:** schrijven naar `.tmp` → `replaceItemAt`; het vorige bestand wordt `.bak`. **Eén seriële schrijver per bestand** (stap 9.3): `SaveManager.save` neemt een slot per pad, zodat saves van hetzelfde bestand nooit door elkaar lopen. **Bekend risico:** dat slot geldt binnen één proces; schrijven vanuit meerdere processen naar hetzelfde bestand is niet afgedekt (F4-75). Dit is een **geaccepteerd risico** (F5-132, issue #12 gesloten): de app is één macOS-app op één profiel; opnieuw bekijken bij synchronisatie tussen apparaten of meerdere instanties op hetzelfde profiel.
 - **Laden:** formaat → checksum → decode → migratieketen `vN → vN+1 → … → huidig` (genummerde, pure
   functies op JSON, T5) → `deprecated.json`-mapping voor onbekende ID's → validatie van de invarianten.
 - **Fout:** `.bak` proberen → anders `corrupt/<timestamp>.json` (quarantaine) + melding. Een corrupte
@@ -1083,6 +1084,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.80 | F5-130: §5 `RunManager.apply` begrenst HP op max HP buiten een gevecht; F5-132: §9 meerdere processen als geaccepteerd risico (#12 gesloten) |
 | v1.79 | F5-123: bord in RealityKit (`RunTabletop`, `BoardScene` van de gebruiker), speeltafel-sandbox, macOS 15 (§10) |
 | v1.78 | F5-122: isometrisch bord (`BoardScene`, `IsoBoard`) en beginscherm (`StartScene`) in SpriteKit (§10) |
 | v1.77 | F5-119/F5-120: art-laag met `ArtSlot`, Sintelcirkel, materialen, zijpaneel, taferelen, arena (§10) |

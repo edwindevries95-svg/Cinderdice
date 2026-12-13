@@ -439,11 +439,20 @@ public struct RunManager: Sendable {
         case .resolveEvent(let choice): events = try resolveEvent(choice, &next)
         case .twentyOne(let move): events = try playTwentyOne(move, &next)
         }
+        if next.combat == nil { capHPAtMaxHP(&next) }
         let problems = next.invariantViolations() + next.contentViolations(database: database, balance: balance)
         guard problems.isEmpty else { throw Error.contractViolated(action, reason: problems.joined(separator: "; ")) }
         run = next
         hasUnsavedState = true
         return events
+    }
+
+    /// F5-130: outside a fight the hero's HP never stays above max HP. A step that lowers max HP (other gear equipped or
+    /// bought) caps HP in that same step, as the start of a fight already does (EnemyFactory). Only lowers, draws nothing,
+    /// no event: the HUD shows the capped value. In a fight the CombatEngine owns HP.
+    func capHPAtMaxHP(_ run: inout RunState) {
+        let maxHP = StatModifierStack(database: database, balance: balance).hero(run).combatStats.maxHP
+        if run.hero.hp > maxHP { run.hero.hp = maxHP }
     }
 
     /// Applies one legal action and saves the committed run (one atomic save per step); the events come after the save.

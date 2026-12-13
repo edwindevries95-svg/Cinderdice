@@ -117,8 +117,9 @@ public enum GoldenRecords {
                     fixtureSHA256: sha(fixtureData), lines: lines)
     }
 
-    /// The DT-12 fights (eight): five of Stage 1, since step 5.8 the shadow fight (F5-126, #13) and since step 5.10 one
-    /// normal fight in Stage 2 and one in Stage 3 (F5-127, #13).
+    /// The DT-12 fights (twelve): five of Stage 1, since step 5.8 the shadow fight (F5-126, #13), since step 5.10 one
+    /// normal fight in Stage 2 and one in Stage 3 (F5-127, #13) and a champion and a boss fight in each of them (F5-129,
+    /// #13). Elite fights follow in Fase 8.
     public static func fights(database db: ContentDatabase, balance: BalanceConfig) throws -> File {
         let factory = EnemyFactory(database: db, balance: balance)
         func fresh(_ seed: UInt64, floor: Int, stage: ContentID = "stage.gravefields") throws -> RunState {
@@ -185,6 +186,28 @@ public enum GoldenRecords {
             try factory.start(&r, enemy: "enemy.crater_colossus", encounter: .normal)
             return r
         })
+        // F5-129 (#13): a champion in Stage 2 and 3 (a fresh hero, the champion die and multiplier) and the boss of each
+        // Stage with its own stage scaling: the mid-run hero of the earlier boss lines, moved to that Stage.
+        for (stage, champion, base) in [(ContentID("stage.drowned_abbey"), ContentID("enemy.weir_ghost"), UInt64(0xD712_0900)),
+                                        ("stage.star_crater", "enemy.extinguished_knight", 0xD712_0A00)] {
+            let order = db[stage]?.stageData?.order ?? 0
+            lines.append(try pick("champion stage \(order) floor 5", "new run in \(stage), floor 5, champion \(champion)", base: base, goal: rounds(3)) {
+                var r = try fresh($0.value, floor: 5, stage: stage)
+                try factory.start(&r, enemy: champion, encounter: .champion)
+                return r
+            })
+        }
+        for (stage, base) in [(ContentID("stage.drowned_abbey"), UInt64(0xD712_0B00)), ("stage.star_crater", 0xD712_0C00)] {
+            guard let data = db[stage]?.stageData else { throw RecordError.noSeed("\(stage) is not a stage") }
+            let boss = data.boss
+            lines.append(try pick("boss stage \(data.order) floor 10",
+                                  "mid-run hero (SaveFixtures.midRunHero) moved to \(stage), floor 10, \(boss), ascension 0", base: base, goal: rounds(3)) {
+                var b = try SaveFixtures.midRunHero(seed: $0, ascension: 0, database: db, balance: balance)
+                b.stageID = stage
+                try factory.start(&b, enemy: boss, encounter: .boss, shadows: b.board.shadows.count)
+                return b
+            })
+        }
         return File(kind: "dt12_fights", contentHash: db.contentHash, balanceHash: balance.hash, fixtureSHA256: nil, lines: lines)
     }
 

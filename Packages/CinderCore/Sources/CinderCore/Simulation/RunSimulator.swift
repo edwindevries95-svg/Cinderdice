@@ -17,8 +17,8 @@ import Foundation
 //     (`SaveManager.decode`: envelope, checksum, migrations, ID remapping, invariants and content checks) in memory,
 //     and play goes on with the loaded run: the loaded state must equal the saved one;
 //   - a run that has not ended after `maxActions` actions violates PT-04.
-// - HP above max HP outside a fight is counted, not failed: the engine does not clamp HP when gear with a max-HP line is
-//   replaced (an open question for the balance round after 5.11, reported in the run report).
+// - HP above max HP outside a fight violates PT-05 since F5-130 (the RunManager caps HP in the step that lowers max HP);
+//   it is also still counted per run (`hpAboveMaxSteps`, the CSV column stays).
 // Reproducible: the seeds are fixed (`seeds(base:count:)`), the bot is a fixed function of the seed and the result of a
 // run is a pure function of its seed, the content and the balance; `finalSHA256` is the hash of the canonical end state.
 
@@ -83,7 +83,7 @@ public enum RunSimulator {
         public var shards: Int
         /// SHA-256 of the canonical JSON of the end state.
         public var finalSHA256: String
-        /// Actions after which HP was above max HP outside a fight (counted, see the header).
+        /// Actions after which HP was above max HP outside a fight (each one is also a PT-05 violation, F5-130).
         public var hpAboveMaxSteps: Int
         public var violations: [Violation]
     }
@@ -184,7 +184,10 @@ public enum RunSimulator {
                 }
             }
             for problem in capViolations(m.run, before: before, balance: balance) { fail(action, "PT-05: \(problem)") }
-            if m.run.phase != .combat, m.run.hero.hp > stack.hero(m.run).combatStats.maxHP { result.hpAboveMaxSteps += 1 }
+            if m.run.combat == nil, m.run.hero.hp > stack.hero(m.run).combatStats.maxHP {
+                result.hpAboveMaxSteps += 1
+                fail(action, "PT-05: HP \(m.run.hero.hp) above max HP outside a fight (F5-130)")
+            }
 
             if options.roundTrip {
                 do {
