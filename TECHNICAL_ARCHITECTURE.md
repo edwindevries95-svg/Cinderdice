@@ -36,7 +36,7 @@ Cinderdice/
 ├─ App/                                    # macOS SwiftUI-app (presentatie, §10); alleen schermen, geen regels (F5-109 T-2)
 │  ├─ Cinderdice.xcodeproj                 # project.xcproj (JSON, Xcode 27); bundle-ID nl.cinderdice.app, macOS 14, Swift 6, App Sandbox zonder netwerk
 │  └─ Cinderdice/                          # gesynchroniseerde map (T-3)
-│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift · CampView.swift · SettingsPanel.swift · Theme.swift · EmberDie.swift · ArtBackdrop.swift · BoardView.swift · RunPanelView.swift · RollingDice.swift · DiceTray.swift · CombatArena.swift · EnemyFigure.swift · Assets.xcassets/StartKnight, CampKnight, KnightToken (P2-3, P2-4, P2-5)
+│     ├─ CinderdiceApp.swift · AppModel.swift · StartView.swift · RunView.swift · CampView.swift · SettingsPanel.swift · Theme.swift · EmberDie.swift · ArtBackdrop.swift · BoardView.swift · RunPanelView.swift · RollingDice.swift · DiceTray.swift · CombatArena.swift · EnemyFigure.swift · Arena3D/ (3D-gevechtsarena, F5-147) · Assets.xcassets/StartKnight, CampKnight, KnightToken (P2-3, P2-4, P2-5)
 │     ├─ Screens/ · Components/ · Rendering/ (SpriteKit-deeltjes) · Audio/ · Theme/
 │     └─ Assets, fonts, audio; de app-teksten staan in CinderSession (F5-108 S-1)
 ├─ Packages/CinderCore/
@@ -1001,6 +1001,13 @@ ander pad muteert `ProfileState` tijdens een run.
   De arena animeert elk gevechtsitem uit de `EventPlayer` (F5-117, `ArenaMoment` in `CombatArena.swift`): uitval,
   slagboog en vonken, terugslag, ontwijken, schudden bij een kritieke treffer, helings- en statuseffecten, rondebanner,
   een vijand die tot sintels vergaat; HP beweegt bij de treffer. Alleen beeld; de waarden komen uit `CombatScreen`.
+  Sinds F5-147 speelt het gevecht in een eigen 3D-arena (`App/Cinderdice/Arena3D/`): `BattleArenaScene` in een
+  `RealityView` (podium, pilaren met bogen, fakkels, vuurschalen, sintels) met de ridder van het bord (`KnightRig`) en de
+  vijand in dezelfde stijl (`EnemyRig`, per soort uit `EnemyFigureRenderer.kind(of:)`). `BattleArenaFrame` rekent per
+  moment de poses en effecten uit `ArenaMoment` (zelfde timing: uitval tot 0,18, inslag op 0,45, slag van 0,2 tot 0,7);
+  `BattleArenaCamera` zet de camera zo dat de vechters in de vrije strook van de panelen staan
+  (`ArenaView.stageZone(in:)`), en de getallen erboven (`ArenaPopups`) gebruiken dezelfde punten. `CombatStage` legt de
+  panelen (`ArenaView`: kop, HP, statussen, dobbelstenen, rite, log, knoppen) en de dobbelbak over de scène.
   In gevecht en beloning toont de dobbelbak de uitrusting (F5-118, `RunScreen.equipment`, `EquipmentView` en `HeroStat` in
   `Equipment.swift`; `EquipmentBar.swift` in de app): de vier slots en de stats van `StatModifierStack` (UT-SCR-11).
   Obsidian & Gold (F5-119, F5-120; ontwerp in `docs/design/`): alle tekenwerk staat in `App/Cinderdice/Art/` als
@@ -1009,7 +1016,7 @@ ander pad muteert `ProfileState` tijdens een run.
   het ontwerp van de gebruiker (`App/Cinderdice/Tabletop/`: `BoardScene`, `RunTabletop` in een `RealityView`): het
   vierkant van `BoardLayout` in het midden van een 10 × 10-sanctum, met SwiftUI-kaarten erover; dezelfde map bevat de
   speeltafel-sandbox (SwiftData voor eigen borden, los van de savegames). Minimaal macOS 15. Het beginscherm is de
-  SpriteKit-scène `StartScene`, de crypte `BattleScene`; de scènes
+  SpriteKit-scène `StartScene` (de crypte `BattleScene` is sinds F5-147 vervangen door de 3D-arena); de
   scènes krijgen een `Equatable` toestand van SwiftUI en houden geen regels (`BoardRing` blijft in CinderSession voor
   UT-SCR; gepasseerd afgeleid uit de positie, UT-SCR-12); dobbelstenen tekenen hun materiaal
   per soort (`DieMaterial`, ID's uit `MovementPreview.diceIDs` en `CombatSideView.diceIDs`); de bovenbalk, het
@@ -1097,6 +1104,7 @@ ander pad muteert `ProfileState` tijdens een run.
 | v1.10 | Fase 4 stap 6: §5.5 implementatie ScalingTable, EnemyFactory, StatusSystem, Numerics (F4-61..63) |
 | v1.11 | Fase 4 stap 7: §5.2 implementatie CombatEngine en CombatEvent; ProbeCombatRules verwijderd (F4-64..68) |
 | v1.12 | Fase 4 stap 7, aanvullende controle: §5.2 worp-triggers in twee fasen, één dood-afhandeling, `onLowHP` (O-7), audit-invarianten A1–A8 |
+| v1.82 | F5-147: eigen 3D-gevechtsarena (`Arena3D/`: `BattleArenaScene`, `EnemyRig`, `BattleArenaFrame`, `BattleArenaCamera`, `CombatStage`; §10) |
 | v1.81 | F5-136: §5.1 en §6 bord- en runtriggers (`RunTriggers`, `onFloorComplete`, `onCombatWon`, `rollIs` op de bewegingsworp, `statAdd` buiten een gevecht) |
 | v1.80 | F5-130: §5 `RunManager.apply` begrenst HP op max HP buiten een gevecht; F5-132: §9 meerdere processen als geaccepteerd risico (#12 gesloten) |
 | v1.79 | F5-123: bord in RealityKit (`RunTabletop`, `BoardScene` van de gebruiker), speeltafel-sandbox, macOS 15 (§10) |

@@ -69,7 +69,7 @@ Status: **v1.1** (v1.0 goedgekeurd F5-119; v1.1: §11 de assetnamen zoals de app
 ## 5. Combat
 | Naam | Beschrijving | Type | Afmeting | Ratio | Transp. | Gebruik | Soort | Bestaat |
 |---|---|---|---|---|---|---|---|---|
-| `combat.heroFigure` | gouden ridder op sokkel, 3 poses (rust, uitval, gevallen) | raster | 768×1024 px @2x per pose | 3:4 | ja | ArenaView, `ArenaKnightView` | 2 | in code: dezelfde `KnightRig` als op het bord, in 3D op een sokkel (rust met ademhaling, uitval met zwaardslag, gevallen), F5-142; raster nog open |
+| `combat.heroFigure` | gouden ridder op sokkel, 3 poses (rust, uitval, gevallen) | raster | 768×1024 px @2x per pose | 3:4 | ja | 3D-arena (`BattleArenaScene`) | 2 | in code: dezelfde `KnightRig` als op het bord, in de 3D-arena (rust met ademhaling, uitval met zwaardslag, gevallen), F5-142, sinds F5-147 in de eigen 3D-arena; raster nog open |
 | `combat.pedestal.<klasse>` | sokkel licht/midden/zwaar/baas | code | vector | 3:1 | ja | ArenaView | 3 | nee |
 | `combat.riteLabel` | rite-naam in goud klein-kapitaal | code | — | — | ja | ArenaView | 3 | deels |
 | `combat.damageNumber` / `crit` / `heal` | getallen met rand | code | — | — | ja | ArenaView | 3 | deels |
@@ -79,8 +79,8 @@ Status: **v1.1** (v1.0 goedgekeurd F5-119; v1.1: §11 de assetnamen zoals de app
 ## 6. Enemies
 | Naam | Beschrijving | Type | Afmeting | Ratio | Transp. | Gebruik | Soort | Bestaat | Placeholder |
 |---|---|---|---|---|---|---|---|---|---|
-| `enemy.<id>` (15 core: ash_wraith, grave_crawler, mourning_wolf, chain_knight, lanternless_monk, weir_ghost, bell_ringer, mirror_serpent, cinder_witch, crater_colossus, sky_moth, extinguished_knight, shadow_warden, champion, thief) | volledige figuur in de eigen identiteit (P2-5 §2.2) | raster | 1024×1024 px @2x (licht 768) | 1:1 | ja | ArenaView | 2 | deels (in code, `EnemyFigure`) | `EnemyFigure` (code) |
-| `boss.<id>` (3 core: pale_toll, mother_of_chains, extinguished_star) | baasfiguur, 2 fasen | raster | 1536×1536 px @2x per fase | 1:1 | ja | ArenaView | 2 | deels (code) | `EnemyFigure` |
+| `enemy.<id>` (15 core: ash_wraith, grave_crawler, mourning_wolf, chain_knight, lanternless_monk, weir_ghost, bell_ringer, mirror_serpent, cinder_witch, crater_colossus, sky_moth, extinguished_knight, shadow_warden, champion, thief) | volledige figuur in de eigen identiteit (P2-5 §2.2) | raster | 1024×1024 px @2x (licht 768) | 1:1 | ja | 3D-arena | 2 | deels (in code: sinds F5-147 in 3D, `EnemyRig`; de 2D-tekening `EnemyFigure` is de basis) | `EnemyFigure` (code) |
+| `boss.<id>` (3 core: pale_toll, mother_of_chains, extinguished_star) | baasfiguur, 2 fasen | raster | 1536×1536 px @2x per fase | 1:1 | ja | 3D-arena | 2 | deels (code, `EnemyRig` met kroon) | `EnemyFigure` |
 
 ## 7. Effects (deeltjes, alle in code)
 | Naam | Beschrijving | Max. deeltjes | Gebruik | Soort | Bestaat |
@@ -142,8 +142,8 @@ geen codewijziging nodig. Een content-ID wordt `art_` + het ID met `.` → `_` (
 | `art_die_<id>` (bv. `art_die_bone`, `art_die_enemy_chain`) | het materiaal van een dobbelsteen (de ogen blijven getekend) | Art/DieArt | 1:1, vierkant met afgeronde hoeken |
 | `art_scene_<soort>` (shop, nightMarket, doom, omen, blessing, reward, crucible, twentyOne, plain) | de achtergrond van een gebeurteniskaart | Art/SceneArt | ± 8:5, vult de kaart |
 | `art_scene_<soort>_vignette` | de kopillustratie van die kaart | Art/SceneArt | 1:1, rond |
-| `art_plinth_<klasse>` (light, medium, heavy, boss) | de sokkel onder een vijand | Art/EnemyStyle | ± 3,5:1 |
-| `art_arena_background` | de vloer van de arena | CombatArena | ± 16:10, vult de arena |
+| `art_plinth_<klasse>` (light, medium, heavy, boss) | de sokkel onder een vijand; sinds F5-147 niet getoond (de vijand staat in 3D op het podium) | Art/EnemyStyle | ± 3,5:1 |
+| `art_arena_background` | de vloer van de arena; vervallen in F5-147 (de vloer is de 3D-scène `BattleArenaScene`) | — | — |
 
 Nog in code zonder naam (volgt bij de eerste rasterillustraties): de vijandfiguren (`EnemyFigure`, straks
 `art_enemy_<id>` / `art_boss_<id>`), de tafel, de dobbelbak, het Fortuinrad en de banners.

@@ -24,7 +24,7 @@ struct TableView: View {
     var body: some View {
         ZStack {
             if !walking, let arena = session.combatScreen {
-                // A fight is its own screen (F5-122): the crypt instead of the board.
+                // A fight is its own screen (F5-122): the 3D arena (F5-147) instead of the board.
                 CombatStage(model: model, session: session, screen: screen, arena: arena, showTray: !equipmentInWing)
                     .transition(.opacity)
             } else {

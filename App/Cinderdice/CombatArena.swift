@@ -2,14 +2,15 @@ import SwiftUI
 import CinderCore
 import CinderSession
 
-/// The arena (P2-5, F5-115; user decisions 2026-12-10): while a fight lasts it lies over the board. The knight stands on
-/// the left (the user's 3D knight, `ArenaKnightView`, F5-142), the enemy (drawn in code) on the right, each with hit points, the last roll and its rite; the dice roll in
-/// the arena. Everything moves with the EventPlayer (presentation only, timed by its items; speed, Skip, Instant and
-/// Reduce Motion apply): a strike winds up, dashes at the defender and returns; a hit draws a slash with sparks and
-/// knocks the defender back, a miss is dodged, a crit shakes the arena; heals rise in green, a status ticks in violet,
-/// a potion glows; a new round shows a banner; a defeated enemy crumbles to embers. Hit points follow the strike with a
-/// trail of the damage. "Why?" opens the last strike's calculation; under the fighters the last lines of the fight.
-/// The fight plays by itself (`CombatScreen.automatic`) and pauses only at a decision and at the end.
+/// The arena (P2-5, F5-115; user decisions 2026-12-10), since F5-147 over the 3D arena (`BattleArenaView`, laid out
+/// by `CombatStage`): the fighters stand in 3D in the open band under the header (`stageZone(in:)`), the knight of the
+/// board on the left, the enemy on the right; below them per side its hit points, statuses, the last roll and its
+/// rite, between them "Why?" for the last strike's calculation, then the last lines of the fight and the buttons. The
+/// outcome stands over the fighters. Everything moves with the EventPlayer (presentation only, timed by its items;
+/// speed, Skip, Instant and Reduce Motion apply): a new round shows a banner, a boss enters with its name; the blows,
+/// hits, misses and heals play in 3D (`BattleArenaFrame`), the numbers rise over the fighters (`ArenaPopups`). Hit
+/// points follow the strike with a trail of the damage. The fight plays by itself (`CombatScreen.automatic`) and
+/// pauses only at a decision and at the end.
 /// Holds no rules: everything comes from `CombatScreen` and the played events; every button is one legal action (UX-02).
 struct ArenaView: View {
     let model: AppModel
@@ -18,51 +19,67 @@ struct ArenaView: View {
     @State private var showTrace = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    static let headerHeight: CGFloat = 34
+
+    /// The open band where the 3D fighters stand, in the arena's coordinates for an arena of `size`.
+    static func stageZone(in size: CGSize) -> CGRect {
+        let w = size.width, h = size.height
+        let top = h * 0.035 + headerHeight + h * 0.018
+        return CGRect(x: w * 0.035, y: top, width: w * 0.93, height: h * 0.42)
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let w = proxy.size.width, h = proxy.size.height
+            let zone = Self.stageZone(in: proxy.size)
             let moment = reduceMotion ? nil : ArenaMoment(session: session)
-            let portrait = min(w * 0.25, h * 0.38)
+            let diceHeight = min(w * 0.25, h * 0.38) * 0.32
             let weight = EnemyWeight.of(screen.enemy)
             let tint = BossTint.color(screen.enemy, phase: screen.phase)
             let defeated = screen.outcome == .defeat && !screen.isPlaying && screen.encounter != .duel
-            ZStack {
-                ArenaBackground(tint: tint)
-                ArenaEmbers(reduceMotion: reduceMotion)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            ZStack(alignment: .top) {
+                // Shade under the panels so their text reads over the lit floor.
+                LinearGradient(colors: [.clear, .black.opacity(0.55), .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: h - zone.maxY + h * 0.04)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
                     .allowsHitTesting(false)
                 VStack(spacing: h * 0.018) {
                     header
-                    HStack(alignment: .center, spacing: 0) {
-                        fighter(.hero, portrait: portrait, width: w * 0.37, dash: w * 0.2, moment: moment)
+                        .frame(height: Self.headerHeight)
+                    outcomeTitle
+                        .frame(height: zone.height)
+                        .frame(maxWidth: .infinity)
+                        .animation(.spring(duration: 0.4), value: screen.outcome)
+                    HStack(alignment: .top, spacing: 0) {
+                        fighter(.hero, width: w * 0.37, diceHeight: diceHeight, moment: moment)
                         centre(moment: moment)
                             .frame(width: w * 0.16)
-                        fighter(.enemy, portrait: portrait, width: w * 0.37, dash: w * 0.2, moment: moment)
+                        fighter(.enemy, width: w * 0.37, diceHeight: diceHeight, moment: moment)
                     }
-                    .frame(maxHeight: .infinity)
+                    Spacer(minLength: 0)
                     logLines
                     footer
                 }
                 .padding(.horizontal, w * 0.035)
                 .padding(.vertical, h * 0.035)
-                .offset(moment?.arenaShake ?? .zero)
-                .offset(phaseShake(moment))
                 .saturation(defeated ? 0.25 : 1)
                 .animation(reduceMotion ? nil : .easeOut(duration: 1.2), value: defeated)
-                if let moment, case .roundStarted(let round) = moment.event {
-                    RoundBanner(text: model.text(UILine(.combatRound, ["round": "\(round)"])), progress: moment.progress)
-                        .allowsHitTesting(false)
+                Group {
+                    if let moment, case .roundStarted(let round) = moment.event {
+                        RoundBanner(text: model.text(UILine(.combatRound, ["round": "\(round)"])), progress: moment.progress)
+                    }
+                    if let moment, case .bossPhase(_, let to, _, _) = moment.event {
+                        RoundBanner(text: model.text(UILine(.combatPhase, ["phase": "\(to)"])), progress: moment.progress,
+                                    colors: [tint ?? Theme.goldHighlight, Theme.goldDeep])
+                    }
+                    if weight == .boss, let entrance = bossEntrance {
+                        BossEntrance(name: session.contentName(screen.enemy), detail: session.contentDescription(screen.enemy),
+                                     tint: tint ?? Theme.goldHighlight, progress: reduceMotion ? 0.5 : entrance)
+                    }
                 }
-                if let moment, case .bossPhase(_, let to, _, _) = moment.event {
-                    RoundBanner(text: model.text(UILine(.combatPhase, ["phase": "\(to)"])), progress: moment.progress,
-                                colors: [tint ?? Theme.goldHighlight, Theme.goldDeep])
-                        .allowsHitTesting(false)
-                }
-                if weight == .boss, let entrance = bossEntrance {
-                    BossEntrance(name: session.contentName(screen.enemy), detail: session.contentDescription(screen.enemy),
-                                 tint: tint ?? Theme.goldHighlight, progress: reduceMotion ? 0.5 : entrance)
-                        .allowsHitTesting(false)
-                }
+                .frame(width: zone.width, height: zone.height)
+                .offset(y: zone.minY)
+                .allowsHitTesting(false)
             }
         }
         .environment(\.colorScheme, .dark)
@@ -82,13 +99,6 @@ struct ArenaView: View {
         let total = player.duration(of: current.event)
         guard total > .zero else { return 1 }
         return min(max(1 - max(.zero, player.currentEnd - player.now) / total, 0), 1)
-    }
-
-    /// A boss's change of phase shakes the arena lightly at its start (not with Reduce Motion).
-    private func phaseShake(_ moment: ArenaMoment?) -> CGSize {
-        guard let moment, case .bossPhase = moment.event, moment.progress < 0.35 else { return .zero }
-        let fade = 1 - moment.progress / 0.35
-        return CGSize(width: sin(moment.progress * 90) * 7 * fade, height: cos(moment.progress * 70) * 3 * fade)
     }
 
     private struct AutoKey: Hashable {
@@ -130,63 +140,46 @@ struct ArenaView: View {
                 EngravedTitle(text: model.text(UILine(.combatRound, ["round": "\(screen.round)"])), size: 15, color: Theme.ash)
             }
         }
+        .padding(.horizontal, 14)
+        .background(Capsule().fill(Color.black.opacity(0.45)))
     }
 
-    /// One side: its figure (moving with the moment), the effects on it, hit points, dice and rite.
-    private func fighter(_ side: RollSide, portrait: CGFloat, width: CGFloat, dash: CGFloat, moment: ArenaMoment?) -> some View {
-        let view = side == .hero ? screen.hero : screen.foe
-        let motion = moment?.motion(of: side, dash: dash) ?? .still
-        let fallen = screen.outcome != nil && !screen.isPlaying
-            && ((side == .enemy && screen.outcome == .victory) || (side == .hero && screen.outcome == .defeat))
-        let dying = moment.map { m -> Double in
-            guard case .combatEnded(let outcome) = m.event else { return 0 }
-            let loser: RollSide? = outcome == .victory ? .enemy : outcome == .defeat ? .hero : nil
-            return loser == side ? m.progress : 0
-        } ?? 0
-        let gone = fallen ? 1 : dying
-        return VStack(spacing: portrait * 0.08) {
-            ZStack {
-                Group {
-                    if side == .hero {
-                        ArenaKnightView(pose: ArenaMoment.knightPose(moment, hurt: motion.flash, fallen: gone),
-                                        reduceMotion: reduceMotion)
-                            .frame(width: portrait * 1.3, height: portrait * 1.2)
-                    } else {
-                        EnemyStand(enemy: screen.enemy, tint: BossTint.color(screen.enemy, phase: screen.phase),
-                                   size: portrait * 1.2, reduceMotion: reduceMotion)
-                    }
-                }
-                .colorMultiply(Color(red: 1, green: 1 - motion.flash * 0.6, blue: 1 - motion.flash * 0.6))
-                .brightness(motion.flash * 0.25)
-                .saturation(1 - gone * 0.9)
-                .opacity(1 - gone * 0.75)
-                .scaleEffect(motion.scale * (1 - gone * 0.12))
-                .offset(x: motion.offset.width, y: motion.offset.height + gone * portrait * 0.12)
-                .zIndex(motion.attacking ? 2 : 1)
-                if let moment {
-                    ArenaEffects(moment: moment, side: side, size: portrait * 1.3)
-                        .frame(width: portrait * 1.3, height: portrait * 1.3)
-                        .allowsHitTesting(false)
-                    if let pop = moment.popup(on: side, model: model) {
-                        DamagePopup(pop: pop, progress: moment.popupProgress)
-                            .offset(y: -portrait * 0.55)
-                            .allowsHitTesting(false)
-                    }
-                }
-                if gone > 0 && side == .enemy {
-                    CrumbleEmbers(progress: fallen ? 1 : dying)
-                        .frame(width: portrait * 1.3, height: portrait * 1.3)
-                        .allowsHitTesting(false)
-                }
+    /// Victory, defeat or flight, over the fighters once the fight has played.
+    @ViewBuilder
+    private var outcomeTitle: some View {
+        if let outcome = screen.outcome, !screen.isPlaying {
+            let duel = screen.encounter == .duel
+            let color = outcome == .victory ? Theme.goldHighlight : outcome == .defeat && !duel ? Theme.crimson : Theme.ashDim
+            VStack(spacing: 4) {
+                GoldRule().frame(width: 220).opacity(outcome == .victory ? 1 : 0.4)
+                EngravedTitle(text: model.text(outcome == .victory ? .combatVictory : outcome == .defeat ? (duel ? .combatDuelLost : .combatDefeat)
+                                                : .combatFled), size: 36, color: color)
+                    .shadow(color: .black, radius: 4)
+                    .shadow(color: color.opacity(0.7), radius: 14)
+                GoldRule().frame(width: 220).opacity(outcome == .victory ? 1 : 0.4)
             }
-            .frame(height: portrait * 1.2)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 10)
+            .background(Capsule().fill(Color.black.opacity(0.4)))
+            .frame(maxHeight: .infinity, alignment: .top)
+            .padding(.top, 8)
+            .transition(.scale(scale: 0.6).combined(with: .opacity))
+        } else {
+            Color.clear
+        }
+    }
+
+    /// One side under its 3D figure: hit points, statuses, dice and rite.
+    private func fighter(_ side: RollSide, width: CGFloat, diceHeight: CGFloat, moment: ArenaMoment?) -> some View {
+        let view = side == .hero ? screen.hero : screen.foe
+        return VStack(spacing: 6) {
             HPBar(hp: moment?.shownHP(of: side, screen: view.hp) ?? view.hp, maxHP: view.maxHP, hero: side == .hero,
                   shield: view.shield)
                 .frame(width: min(width * 0.85, 300), height: 24)
             StatusRow(model: model, statuses: view.statuses, shield: view.shield)
                 .frame(height: 22)
             dice(side, view)
-                .frame(width: min(width * 0.95, 320), height: portrait * 0.32)
+                .frame(width: min(width * 0.95, 320), height: diceHeight)
             Text(view.rite.map { model.text(UILine(.combatRite, ["rite": session.contentName($0)])) } ?? " ")
                 .font(.system(size: 15, weight: .semibold, design: .serif))
                 .foregroundStyle(Theme.ember)
@@ -271,18 +264,6 @@ struct ArenaView: View {
     @ViewBuilder
     private var footer: some View {
         VStack(spacing: 8) {
-            if let outcome = screen.outcome, !screen.isPlaying {
-                let duel = screen.encounter == .duel
-                let color = outcome == .victory ? Theme.goldHighlight : outcome == .defeat && !duel ? Theme.crimson : Theme.ashDim
-                VStack(spacing: 4) {
-                    GoldRule().frame(width: 220).opacity(outcome == .victory ? 1 : 0.4)
-                    EngravedTitle(text: model.text(outcome == .victory ? .combatVictory : outcome == .defeat ? (duel ? .combatDuelLost : .combatDefeat)
-                                                    : .combatFled), size: 32, color: color)
-                        .shadow(color: color.opacity(0.7), radius: 14)
-                    GoldRule().frame(width: 220).opacity(outcome == .victory ? 1 : 0.4)
-                }
-                .transition(.scale(scale: 0.6).combined(with: .opacity))
-            }
             if let problem = session.problem {
                 Text(model.message(problem))
                     .font(.system(size: 12))
@@ -305,7 +286,6 @@ struct ArenaView: View {
             }
             .frame(minHeight: 34)
         }
-        .animation(.spring(duration: 0.4), value: screen.outcome)
     }
 
     /// Whether finishing this fight ends the run (the hero fell, or the final boss fell): read from the engine's own
@@ -332,7 +312,8 @@ struct ArenaView: View {
 
 // MARK: - The moment that plays
 
-/// The combat item the EventPlayer plays now and how far (0…1); the poses and effects of the arena follow from it.
+/// The combat item the EventPlayer plays now and how far (0…1); the 3D arena's poses and effects (`BattleArenaFrame`)
+/// and the numbers over the fighters follow from it.
 struct ArenaMoment {
     let event: CombatEvent
     let progress: Double
@@ -350,70 +331,12 @@ struct ArenaMoment {
         progress = min(max(1 - remaining / total, 0), 1)
     }
 
-    struct Motion {
-        var offset: CGSize = .zero
-        var scale: CGFloat = 1
-        var flash: Double = 0
-        var attacking = false
-        static let still = Motion()
-    }
-
-    private var strike: StrikeTrace? { if case .strike(let trace) = event { return trace } else { return nil } }
+    var strike: StrikeTrace? { if case .strike(let trace) = event { return trace } else { return nil } }
 
     /// 0 before the impact of a strike, then 1 falling to 0.
     var impact: Double {
         guard strike != nil, progress >= Self.impactAt else { return 0 }
         return 1 - (progress - Self.impactAt) / (1 - Self.impactAt)
-    }
-
-    /// How a side moves now: the attacker winds up, dashes and returns; the defender is knocked back and shakes on a
-    /// hit, or dodges a miss.
-    func motion(of side: RollSide, dash: CGFloat) -> Motion {
-        var m = Motion()
-        let toward: CGFloat = side == .hero ? 1 : -1
-        if let trace = strike, trace.attacker != .system {
-            let t = progress
-            if trace.attacker == side {
-                m.attacking = true
-                let x: CGFloat
-                if t < 0.18 {
-                    x = -14 * CGFloat(Self.ease(t / 0.18))
-                } else if t < Self.impactAt {
-                    let k = Self.easeIn((t - 0.18) / (Self.impactAt - 0.18))
-                    x = -14 + (dash + 14) * CGFloat(k)
-                } else if t < 0.6 {
-                    x = dash
-                } else {
-                    x = dash * CGFloat(1 - Self.ease((t - 0.6) / 0.4))
-                }
-                m.offset = CGSize(width: x * toward, height: t > 0.18 && t < Self.impactAt ? -6 : 0)
-                m.scale = 1 + 0.08 * CGFloat(sin(.pi * min(t / Self.impactAt, 1)))
-            } else if t >= Self.impactAt {
-                let k = (t - Self.impactAt) / (1 - Self.impactAt), fade = CGFloat(1 - k)
-                if trace.hit {
-                    let shake = CGFloat(sin(k * 46)) * 9 * fade
-                    // Knocked back, away from the attacker, shaking as it recovers.
-                    m.offset = CGSize(width: -toward * 18 * fade + shake, height: 0)
-                    m.flash = (trace.crit ? 1 : 0.8) * Double(fade)
-                    m.scale = 1 - 0.05 * fade
-                } else {
-                    let arc = CGFloat(sin(.pi * k))
-                    m.offset = CGSize(width: (side == .hero ? -1 : 1) * 22 * arc, height: -16 * arc)
-                }
-            }
-        }
-        if case .statusTick(let tick) = event, tick.side == side {
-            m.offset.width = CGFloat(sin(progress * 40)) * 4 * CGFloat(1 - progress)
-            m.flash = 0.4 * (1 - progress)
-        }
-        return m
-    }
-
-    /// The arena shakes after a crit lands.
-    var arenaShake: CGSize {
-        guard let trace = strike, trace.hit, trace.crit, progress >= Self.impactAt else { return .zero }
-        let k = impact
-        return CGSize(width: CGFloat(sin(progress * 90)) * 7 * CGFloat(k), height: CGFloat(cos(progress * 70)) * 4 * CGFloat(k))
     }
 
     /// The hit points to show for a side: the new value once the strike, heal, tick or potion has landed, so the bar
@@ -464,113 +387,12 @@ struct ArenaMoment {
 
     static func ease(_ t: Double) -> Double { let c = min(max(t, 0), 1); return 1 - pow(1 - c, 3) }
     static func easeIn(_ t: Double) -> Double { let c = min(max(t, 0), 1); return c * c * c }
-
-    /// The pose of the arena's knight (F5-142): during its own strike the legs swing while it dashes in (0.18 to the
-    /// impact) and walks back (from 0.6), and its sword stroke plays from 0.2 to 0.7, so the sweep passes through the
-    /// impact; a hit it takes flashes red; `fallen` tips it over. Standing still otherwise, and with Reduce Motion
-    /// (`moment` nil) only the fall.
-    static func knightPose(_ moment: ArenaMoment?, hurt: Double, fallen: Double) -> ArenaKnightPose {
-        var pose = ArenaKnightPose(hurt: hurt, fallen: fallen)
-        guard let moment, let trace = moment.strike, trace.attacker == .hero else { return pose }
-        let t = moment.progress
-        if t >= 0.18 && t < impactAt {
-            pose.stride = (t - 0.18) / (impactAt - 0.18)
-        } else if t >= 0.6 {
-            pose.stride = (t - 0.6) / 0.4
-        }
-        if t >= 0.2 && t < 0.7 {
-            pose.strike = (t - 0.2) / 0.5
-        }
-        return pose
-    }
 }
 
-// MARK: - Effects
-
-/// The effects drawn over a side: the slash and sparks of a hit, the whoosh of a miss, rising sparkles of a heal or a
-/// potion, the violet pulse of a status.
-private struct ArenaEffects: View {
-    let moment: ArenaMoment
-    let side: RollSide
-    let size: CGFloat
-
-    var body: some View {
-        Canvas { context, canvas in
-            let c = CGPoint(x: canvas.width / 2, y: canvas.height * 0.45)
-            let r = canvas.width * 0.42
-            switch moment.event {
-            case .strike(let trace) where trace.attacker != side && trace.attacker != .system:
-                let t = moment.progress
-                // The slash: an arc that sweeps over the defender around the impact.
-                let sweep = min(max((t - (ArenaMoment.impactAt - 0.08)) / 0.22, 0), 1)
-                let fade = 1 - min(max((t - ArenaMoment.impactAt - 0.12) / 0.3, 0), 1)
-                if sweep > 0 && fade > 0 {
-                    let fromLeft = side == .enemy
-                    let start = Angle.degrees(fromLeft ? 200 : -20), end = Angle.degrees(fromLeft ? 340 : -160)
-                    let now = Angle.degrees(start.degrees + (end.degrees - start.degrees) * sweep)
-                    var arc = Path()
-                    arc.addArc(center: c, radius: r * 0.8, startAngle: start, endAngle: now, clockwise: !fromLeft)
-                    let colour = trace.hit ? (trace.crit ? Color(red: 1, green: 0.85, blue: 0.35) : Color.white) : Color.white.opacity(0.4)
-                    var glow = context
-                    glow.addFilter(.blur(radius: 6))
-                    glow.stroke(arc, with: .color(colour.opacity(0.8 * fade)), style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                    context.stroke(arc, with: .color(colour.opacity(fade)), style: StrokeStyle(lineWidth: trace.crit ? 4 : 2.5, lineCap: .round))
-                }
-                // Sparks burst from the point of impact on a hit.
-                if trace.hit && t >= ArenaMoment.impactAt {
-                    let k = (t - ArenaMoment.impactAt) / (1 - ArenaMoment.impactAt)
-                    let count = trace.crit ? 22 : 14
-                    for i in 0..<count {
-                        let angle = Double(i) / Double(count) * 2 * .pi + Double(i % 3) * 0.4
-                        let speed = (0.6 + Double((i * 37) % 10) / 20) * Double(r)
-                        let d = CGFloat(Self.ease(k) * speed)
-                        let p = CGPoint(x: c.x + CGFloat(cos(angle)) * d, y: c.y + CGFloat(sin(angle)) * d + CGFloat(k * k) * r * 0.4)
-                        let s = CGFloat(3.2 * (1 - k)) * (trace.crit ? 1.4 : 1)
-                        let colour = i % 2 == 0 ? Color(red: 1, green: 0.75, blue: 0.3) : Color(red: 1, green: 0.45, blue: 0.15)
-                        context.fill(Path(ellipseIn: CGRect(x: p.x - s, y: p.y - s, width: 2 * s, height: 2 * s)),
-                                     with: .color(colour.opacity(1 - k)))
-                    }
-                    // A flash ring.
-                    let ring = CGFloat(Self.ease(k)) * r
-                    context.stroke(Path(ellipseIn: CGRect(x: c.x - ring, y: c.y - ring, width: 2 * ring, height: 2 * ring)),
-                                   with: .color(Color.white.opacity(0.5 * (1 - k))), lineWidth: 3)
-                }
-            case .heal(let healed, _, _, _, _) where healed == side:
-                sparkles(in: &context, c: c, r: r, colour: Color(red: 0.45, green: 0.95, blue: 0.5))
-            case .potion where side == .hero:
-                sparkles(in: &context, c: c, r: r, colour: Color(red: 1, green: 0.45, blue: 0.55))
-            case .statusTick(let tick) where tick.side == side:
-                let k = moment.progress
-                let ring = CGFloat(0.4 + 0.6 * k) * r
-                context.stroke(Path(ellipseIn: CGRect(x: c.x - ring, y: c.y - ring, width: 2 * ring, height: 2 * ring)),
-                               with: .color(Color(red: 0.7, green: 0.35, blue: 0.95).opacity(0.8 * (1 - k))), lineWidth: 5)
-            default:
-                break
-            }
-        }
-    }
-
-    private func sparkles(in context: inout GraphicsContext, c: CGPoint, r: CGFloat, colour: Color) {
-        let k = moment.progress
-        for i in 0..<16 {
-            let x = c.x + CGFloat(((i * 53) % 100) - 50) / 50 * r * 0.8
-            let y = c.y + r * 0.7 - CGFloat(k) * r * (1.2 + CGFloat(i % 4) * 0.15)
-            let s = CGFloat(2.5 + Double(i % 3)) * CGFloat(1 - k * 0.5)
-            var star = Path()
-            star.move(to: CGPoint(x: x, y: y - s * 2)); star.addLine(to: CGPoint(x: x, y: y + s * 2))
-            star.move(to: CGPoint(x: x - s * 2, y: y)); star.addLine(to: CGPoint(x: x + s * 2, y: y))
-            context.stroke(star, with: .color(colour.opacity(sin(.pi * k))), lineWidth: 1.5)
-        }
-        context.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
-                     with: .radialGradient(Gradient(colors: [colour.opacity(0.35 * sin(.pi * k)), .clear]), center: c,
-                                           startRadius: 0, endRadius: r))
-    }
-
-    static func ease(_ t: Double) -> Double { ArenaMoment.ease(t) }
-}
+// MARK: - Numbers, banners, bars
 
 /// A number that pops up and rises: damage in red, a crit larger in gold, a miss in ash, a heal in green, a status in violet.
-private struct DamagePopup: View {
+struct DamagePopup: View {
     let pop: ArenaMoment.Popup
     let progress: Double
 
@@ -618,47 +440,6 @@ private struct RoundBanner: View {
             .scaleEffect(0.85 + 0.15 * fade)
             .offset(x: CGFloat(progress - 0.5) * 60)
             .opacity(fade)
-    }
-}
-
-/// Embers rising from a defeated enemy as it crumbles.
-private struct CrumbleEmbers: View {
-    let progress: Double
-
-    var body: some View {
-        Canvas { context, size in
-            guard progress > 0 && progress < 1 else { return }
-            for i in 0..<40 {
-                let x = size.width * (0.2 + CGFloat((i * 61) % 60) / 100)
-                let y = size.height * (0.85 - CGFloat(progress) * (0.5 + CGFloat(i % 5) * 0.1)) - CGFloat((i * 17) % 30)
-                let s = CGFloat(1.5 + Double(i % 3)) * CGFloat(1 - progress * 0.6)
-                context.fill(Path(ellipseIn: CGRect(x: x - s, y: y - s, width: 2 * s, height: 2 * s)),
-                             with: .color(Color(red: 1, green: 0.55 + Double(i % 4) * 0.08, blue: 0.2).opacity(sin(.pi * progress))))
-            }
-        }
-    }
-}
-
-/// Embers drifting up through the whole arena, always.
-private struct ArenaEmbers: View {
-    let reduceMotion: Bool
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
-            let t = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            Canvas { context, size in
-                for i in 0..<28 {
-                    let speed = 0.025 + Double(i % 7) * 0.006
-                    let phase = (t * speed + Double(i) * 0.137).truncatingRemainder(dividingBy: 1)
-                    let x = size.width * CGFloat((Double(i) * 0.618).truncatingRemainder(dividingBy: 1))
-                        + CGFloat(sin(t * 0.7 + Double(i))) * 14
-                    let y = size.height * CGFloat(1 - phase)
-                    let s = CGFloat(1 + i % 3)
-                    context.fill(Path(ellipseIn: CGRect(x: x - s, y: y - s, width: 2 * s, height: 2 * s)),
-                                 with: .color(Theme.emberHot.opacity(0.5 * sin(.pi * phase))))
-                }
-            }
-        }
     }
 }
 
@@ -757,67 +538,6 @@ private struct StrikeTraceView: View {
 
     private func pct(_ value: Double) -> String { (value * 100).formatted(.number.precision(.fractionLength(0...1))) }
     private func num(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...2))) }
-}
-
-/// The arena (F5-119): an obsidian floor in a gold frame, lit from below in the boss's colour (ember otherwise), with
-/// a vignette. Replaceable as `art_arena_background`.
-private struct ArenaBackground: View {
-    var tint: Color? = nil
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        let light = tint ?? Theme.emberHot
-        ZStack {
-            ArtSlot("art_arena_background", contentMode: .fill) {
-                ZStack {
-                    LinearGradient(colors: [Theme.anthracite, Theme.obsidian], startPoint: .top, endPoint: .bottom)
-                    StoneGrain(opacity: 0.05)
-                }
-            }
-            shape.fill(RadialGradient(colors: [light.opacity(0.2), .clear], center: UnitPoint(x: 0.5, y: 0.72), startRadius: 0,
-                                      endRadius: 520))
-            // The floor: a lit ellipse the fighters stand on.
-            Ellipse()
-                .fill(RadialGradient(colors: [light.opacity(0.22), .clear], center: .center, startRadius: 0, endRadius: 320))
-                .scaleEffect(x: 1.4, y: 0.35)
-                .offset(y: 40)
-            shape.fill(RadialGradient(colors: [.clear, .black.opacity(0.6)], center: .center, startRadius: 220, endRadius: 620))
-        }
-        .clipShape(shape)
-        .overlay {
-            shape.strokeBorder(LinearGradient(colors: [Theme.goldHighlight.opacity(0.9), Theme.gold.opacity(0.6), Theme.goldDeep],
-                                              startPoint: .top, endPoint: .bottom), lineWidth: 1.6)
-        }
-        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.brass.opacity(0.4), lineWidth: 1).padding(6) }
-        .shadow(color: .black.opacity(0.9), radius: 24, y: 12)
-        .animation(.easeInOut(duration: 0.8), value: tint)
-    }
-}
-
-/// The enemy on its plinth, sized by its weight class; light enemies float and bob (P2-5 §2.1).
-private struct EnemyStand: View {
-    let enemy: ContentID
-    let tint: Color?
-    let size: CGFloat
-    let reduceMotion: Bool
-
-    var body: some View {
-        let weight = EnemyWeight.of(enemy)
-        let figure = size * weight.scale
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || !weight.floats)) { timeline in
-            let t = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            let bob = weight.floats ? CGFloat(sin(t * .pi)) * size * 0.03 - size * 0.06 : 0
-            ZStack(alignment: .bottom) {
-                Plinth(weight: weight, tint: tint ?? Theme.emberHot)
-                    .frame(width: figure * 0.85, height: figure * 0.24)
-                    .offset(y: figure * 0.08)
-                EnemyFigure(enemy: enemy)
-                    .frame(width: figure, height: figure)
-                    .offset(y: bob)
-            }
-            .frame(width: size, height: size, alignment: .bottom)
-        }
-    }
 }
 
 /// The statuses of a side under its hit points: per status its glyph, its stacks and the rounds it still lasts as
