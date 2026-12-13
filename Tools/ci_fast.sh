@@ -45,7 +45,7 @@ python3 Tools/ci_testcheck.py selftest
 step "Document references"
 python3 Tools/check_doc_refs.py
 
-step "Catalog IDs = pack IDs (387, D36)"
+step "Catalog IDs = pack IDs (391, D36)"
 python3 Tools/catalog_to_packs.py --check
 
 step "Toolchain"

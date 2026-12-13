@@ -299,7 +299,7 @@ document zijn nog **ontwerp**.
 |---|---|---|
 | UT-RNG-00..04, DT-05 (in UT-RNG-02), DT-07, golden streamreeks | ✅ geslaagd | `RNGTests` |
 | UT-JSON-01..04, UT-SHA-01..02, ContentID-formaat | ✅ geslaagd | `FoundationTests` |
-| CV-01..12, CV-14, LOAD, alle packs geldig, 387 ID's | ✅ geslaagd | `ContentTests` |
+| CV-01..12, CV-14, LOAD, alle packs geldig, 391 ID's (sinds F6-7) | ✅ geslaagd | `ContentTests` |
 | UT-CFG-01..03, 05..07 (F4-90), CapPolicy, merge | ✅ geslaagd | `RulesTests` |
 | CV-17, CV-18, UT-CFG-01 (gevechtssleutels `enemy.*`, `suddenDeath.mode`), referentieset en CORE-traits/-bazen `ready` | ✅ geslaagd (Fase 4 stap 1) | `CombatSchemaTests` |
 | SV-01 (+ RunFactory, canonieke encoding) | ✅ geslaagd | `SaveSchemaTests` |

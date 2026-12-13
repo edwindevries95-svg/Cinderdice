@@ -17,7 +17,7 @@ combinaties (**rites**). Je bouwt je dobbelstenen uit en speelt meta-progressie 
 | **Taal** | Swift 6 (strict concurrency); de app in SwiftUI (Xcode-project in `App/`) |
 | **Status** | Fase 1–4 gereed. **Fase 5** (bord en runstructuur): stap 5.1–5.7 gereed; stap 5.8 (schaduwen en Duelkring, F5-121) gereed. **P2** (app-skelet, [docs/P2_PLAN.md](docs/P2_PLAN.md)): P2-1 t/m P2-3 afgerond; startscherm en kamp met eigen artwork (F5-112, F5-113); P2-4 (bordscherm, HUD en fasepanelen, F5-114) gereed op Linux, de app draait op de Mac; **P2-5** (gevechtsscherm als arena over het bord, F5-115) gereed op Linux, de Mac-controle volgt. Daarna P2-6 (Slagrij-editor). Zie [§6](#6-projectstatus-en-roadmap) |
 | **Tests** | `Tools/ci_fast.sh`: **739/739 groen** op Linux (678 CinderCore + 1 CinderExpansion + 60 CinderSession), geen compilerwaarschuwingen. Laatste volledige Mac-run: 711/711 bij `c0b2d66`, identieke contenthashes |
-| **Content** | 387 content-ID's in packs; `ready`: 94 in `core`, 132 in `expanded` en `lab`; de rest `stub` |
+| **Content** | 391 content-ID's in packs; `ready`: 144 in `core`, 182 in `expanded` en `lab`; de rest `stub` |
 | **Documentatie** | Nederlands; code en identifiers in het Engels |
 
 ---
@@ -470,7 +470,7 @@ De volledige architectuur, het state-model, het savegame-formaat en de effectvoc
 Tools/ci_fast.sh
 ```
 Dit is de standaard-CI (F5-27). Vanuit de root van de repository draait het in ongeveer een minuut:
-1. een zelftest van de testcontrole, de documentverwijzingen (`check_doc_refs.py`) en catalogus-ID's = pack-ID's (387);
+1. een zelftest van de testcontrole, de documentverwijzingen (`check_doc_refs.py`) en catalogus-ID's = pack-ID's (391);
 2. een toolchain-controle (op de Mac: Xcode actief?);
 3. één build van de tests in release (`-c release -Xswiftc -enable-testing`); DT-10 gebruikt de `cinder-tool` uit diezelfde build (F5-29);
 4. de **testinventaris** (`swift test list`), die gelijk moet zijn aan de `func test…()`-declaraties in de broncode;
@@ -598,7 +598,7 @@ Controleert alle verwijzingen tussen documenten en test-ID's.
 ```bash
 python3 Tools/catalog_to_packs.py --check
 ```
-Controleert dat de catalogus en de packs dezelfde 387 ID's hebben.
+Controleert dat de catalogus en de packs dezelfde 391 ID's hebben.
 
 ```bash
 python3 Tools/check_catalog_ids.py CONTENT_CATALOG.md --compare docs/history/CONTENT_CATALOG_v0.3.md
@@ -638,7 +638,7 @@ Bij een conflict geldt: **DECISION_LOG > GAME_DESIGN > CONTENT_CATALOG/BALANCING
 | Document | Inhoud |
 |---|---|
 | [GAME_DESIGN](GAME_DESIGN.md) | wat en waarom: visie, kernlus, bord, dobbelstenen, Dobbelslag, builds, meta, UX |
-| [CONTENT_CATALOG](CONTENT_CATALOG.md) | alle content (387 ID's) met schema en ID-policy |
+| [CONTENT_CATALOG](CONTENT_CATALOG.md) | alle content (391 ID's) met schema en ID-policy |
 | [BALANCING](BALANCING.md) | formules, plafonds, budgetten en getallen, met bewijsniveau en changelog |
 | [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) | architectuur, state-model, RollPipeline, StrikeResolver, CombatEngine, RunManager, effectvocabulaire, saves, app en sessie |
 | [TEST_STRATEGY](TEST_STRATEGY.md) | testsoorten, test-ID's en status per fase |
