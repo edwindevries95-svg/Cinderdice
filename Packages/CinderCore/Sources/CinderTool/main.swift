@@ -16,7 +16,7 @@ import Foundation
 //                                    SIM-02 and SIM-04 of step 10 (F4-87): report.md + CSV; compare with Tools/sim_compare.py
 //                                    play a scenario fight (CombatEngine) to the end and print every event and save point (DT-10)
 //   cinder-tool simulate-runs [--n 10000] [--seed HEX] [--determinism 100] [--no-roundtrip] [--no-probe] [--max-actions N]
-//                                    [--stage ID] [--out DIR] [--commit C] [--date D]
+//                                    [--stage ID] [--bot random|greedy] [--out DIR] [--commit C] [--date D]
 //                                    step 5.11 (F5-125): whole runs with the bot `random`, checked after every action;
 //                                    report.md + runs.csv; exit code 1 when a requirement fails
 
@@ -178,6 +178,11 @@ case "simulate-runs":
     if let max = argument("--max-actions", in: args).flatMap(Int.init) { options.maxActions = max }
     // Step 5.10 (F5-127): Stage 2 and 3 are ready; a run starts in the given Stage (default stage.gravefields).
     if let stage = argument("--stage", in: args) { options.stage = ContentID(stage) }
+    // Issue #18 (F5-137): the bot `greedy` next to `random` (default).
+    if let bot = argument("--bot", in: args) {
+        guard let kind = BotKind(rawValue: bot) else { print("unknown bot \(bot); use random or greedy"); exit(1) }
+        options.bot = kind
+    }
     let batch = RunBatch(n: argument("--n", in: args).flatMap(Int.init) ?? 10_000,
                          base: argument("--seed", in: args).flatMap { UInt64($0, radix: 16) } ?? RunSimulationSeeds.release,
                          determinism: argument("--determinism", in: args).flatMap(Int.init) ?? 100,

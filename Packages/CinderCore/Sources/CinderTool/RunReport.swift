@@ -1,7 +1,8 @@
 import Foundation
 import CinderCore
 
-// `cinder-tool simulate-runs` (Fase 5 step 5.11, F5-125): whole runs with the bot `random` (RunSimulator), a markdown
+// `cinder-tool simulate-runs` (Fase 5 step 5.11, F5-125): whole runs with the bot `random` or (issue #18, F5-137)
+// `greedy` (RunSimulator, `--bot`), a markdown
 // report and one CSV line per run. The release run of PHASE5_PLAN §6 is `--n 10000`; the CI sample runs in the tests
 // (`RunSimulationTests`).
 
@@ -51,10 +52,13 @@ struct RunBatch {
         let passed = violations.isEmpty && ended.count == results.count && mismatches.isEmpty
 
         var md: [String] = [
-            "# Runrapport Fase 5 stap 5.11 — bot `random` (\(passed ? "geslaagd" : "NIET geslaagd"))", "",
-            "- Datum: \(date) · commit: `\(commit)` · commando: `cinder-tool simulate-runs --n \(n) --seed \(String(base, radix: 16)) --determinism \(determinism)\(options.roundTrip ? "" : " --no-roundtrip")\(options.probeIllegal ? "" : " --no-probe")\(options.stage == "stage.gravefields" ? "" : " --stage \(options.stage.rawValue)")`",
+            "# Runrapport Fase 5 stap 5.11 — bot `\(options.bot.rawValue)` (\(passed ? "geslaagd" : "NIET geslaagd"))", "",
+            "- Datum: \(date) · commit: `\(commit)` · commando: `cinder-tool simulate-runs --n \(n) --seed \(String(base, radix: 16)) --determinism \(determinism)\(options.roundTrip ? "" : " --no-roundtrip")\(options.probeIllegal ? "" : " --no-probe")\(options.stage == "stage.gravefields" ? "" : " --stage \(options.stage.rawValue)")\(options.bot == .random ? "" : " --bot \(options.bot.rawValue)")`",
             "- Profiel `\(profile.rawValue)`, Stage `\(options.stage.rawValue)`; contentHash `\(db.contentHash)`; balanshash `\(balance.hash)`.",
-            "- Methode: F5-125. De bot kiest uniform uit `legalActions()` met een eigen RNG (`RandomBot`, los van de spelstreams). "
+            "- Methode: F5-125. "
+                + (options.bot == .random
+                   ? "De bot kiest uniform uit `legalActions()` met een eigen RNG (`RandomBot`, los van de spelstreams). "
+                   : "De bot `greedy` (F5-137, `GreedyBot`) kiest met vaste regels uit `legalActions()`: drinken als het gevecht het vraagt, betere gear, de zeldzaamste steen, de laagste vlakken graveren, vaste eventkeuzes; een eigen RNG alleen voor de zegenkeuze. ")
                 + "Na elke actie: PT-05 (goud ≥ 0, slots, Graveertekens, bakens, schaduwen, drankjes, triggergoud per verdieping, `goldEarned` daalt nooit)"
                 + (options.probeIllegal ? "; één niet-legale actie op een kopie moet `illegalAction` geven zonder wijziging" : "")
                 + (options.roundTrip ? "; opslaan en laden in het geheugen via de volledige laadpijplijn, verder met de geladen run" : "")

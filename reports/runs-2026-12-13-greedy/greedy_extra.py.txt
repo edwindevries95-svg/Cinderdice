@@ -1,0 +1,26 @@
+import csv,sys,collections,math
+rows=list(csv.DictReader(open(sys.argv[1])))
+def ci(k,n):
+    if n==0: return (0,0)
+    p=k/n; z=1.96; d=1+z*z/n; c=(p+z*z/(2*n))/d; h=z*math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d; return (100*(c-h),100*(c+h))
+runs=collections.defaultdict(list)
+for r in rows: runs[r['seed']].append(r)
+n=len(runs); vic=sum(1 for s,f in runs.items() if f[-1]['runOutcome']=='victory')
+print(f"runs {n}, victories {vic} ({100*vic/n:.2f} %)")
+cause=collections.Counter(f[-1]['encounter'] for f in runs.values() if f[-1]['result']=='loss')
+print("doodsoorzaak:",dict(cause))
+boss=[r for r in rows if r['encounter']=='boss']
+if boss:
+    hp=[100*int(r['hpStart'])/int(r['maxHP']) for r in boss]
+    print(f"baas: n {len(boss)}, HP bij start {sum(hp)/len(hp):.1f} % van max, max HP {sum(int(r['maxHP']) for r in boss)/len(boss):.1f}, drankjes bij start {sum(int(r['potions']) for r in boss)/len(boss):.2f}, gedronken {sum(int(r['potions'])-int(r['potionsEnd']) for r in boss)/len(boss):.2f}")
+    for lo,hi in [(0,50),(50,75),(75,101)]:
+        b=[r for r in boss if lo<=100*int(r['hpStart'])/int(r['maxHP'])<hi]; w=sum(r['result']=='win' for r in b)
+        if b: l,h=ci(w,len(b)); print(f"  HP-start {lo}-{hi} %: n {len(b)}, winst {100*w/len(b):.1f} % [{l:.1f}; {h:.1f}], rondes {sum(int(r['rounds']) for r in b)/len(b):.2f}")
+    rd=collections.Counter(min(int(r['rounds']),8) for r in boss); print("  rondes-verdeling:",dict(sorted(rd.items())))
+    w=[r for r in boss if r['result']=='win']; print(f"  rondes bij winst {sum(int(r['rounds']) for r in w)/max(1,len(w)):.2f}, bij verlies {sum(int(r['rounds']) for r in boss if r['result']!='win')/max(1,len(boss)-len(w)):.2f}")
+sh=[r for r in rows if r['encounter']=='shadow']
+if sh:
+    for lo,hi in [(0,50),(50,101)]:
+        b=[r for r in sh if lo<=100*int(r['hpStart'])/int(r['maxHP'])<hi]; w=sum(r['result']=='win' for r in b)
+        if b: print(f"schaduw HP-start {lo}-{hi} %: n {len(b)}, winst {100*w/len(b):.1f} %, verdieping gem {sum(int(r['floor']) for r in b)/len(b):.1f}")
+fl=collections.Counter(int(f[-1]['floor']) for f in runs.values()); print("eindverdieping:",dict(sorted(fl.items())))

@@ -18,6 +18,8 @@ import Foundation
 //     (`SaveManager.decode`: envelope, checksum, migrations, ID remapping, invariants and content checks) in memory,
 //     and play goes on with the loaded run: the loaded state must equal the saved one;
 //   - a run that has not ended after `maxActions` actions violates PT-04.
+// - Since F5-137 (issue #18) the bot is `random` or `greedy` (`Options.bot`, `GreedyBot`); `random` stays the default,
+//   so every earlier result is unchanged.
 // - Since F5-136 a run can start with a profile loadout (`Options.meta`: talismans, pet) instead of `.empty`.
 // - HP above max HP outside a fight violates PT-05 since F5-130 (the RunManager caps HP in the step that lowers max HP);
 //   it is also still counted per run (`hpAboveMaxSteps`, the CSV column stays).
@@ -41,6 +43,38 @@ public struct RandomBot: Sendable {
     }
 }
 
+/// The bots of the simulator (issue #18, F5-137).
+public enum BotKind: String, CaseIterable, Sendable {
+    /// Uniform over the legal actions (F5-125).
+    case random
+    /// Simple strategic choices (`GreedyBot`).
+    case greedy
+}
+
+/// One bot of either kind, made from the run seed.
+public enum RunBot: Sendable {
+    case random(RandomBot)
+    case greedy(GreedyBot)
+
+    public init(_ kind: BotKind, seed: UInt64) {
+        switch kind {
+        case .random: self = .random(RandomBot(seed: seed))
+        case .greedy: self = .greedy(GreedyBot(seed: seed))
+        }
+    }
+
+    public mutating func pick(_ legal: [GameAction], _ m: RunManager) -> GameAction? {
+        switch self {
+        case .random(var bot):
+            defer { self = .random(bot) }
+            return bot.pick(legal)
+        case .greedy(var bot):
+            defer { self = .greedy(bot) }
+            return bot.pick(legal, m)
+        }
+    }
+}
+
 public enum RunSimulator {
     public struct Options: Equatable, Sendable {
         public var ruleset: Ruleset
@@ -53,11 +87,13 @@ public enum RunSimulator {
         public var probeIllegal: Bool
         /// Issue #54 (F5-136): the profile's loadout the run starts with (talismans, pet …); `.empty` by default.
         public var meta: MetaLoadout
+        /// Issue #18 (F5-137): the bot that plays; `random` by default.
+        public var bot: BotKind
 
         public init(ruleset: Ruleset = .core, stage: ContentID = "stage.gravefields", maxActions: Int = 20_000,
-                    roundTrip: Bool = true, probeIllegal: Bool = true, meta: MetaLoadout = .empty) {
+                    roundTrip: Bool = true, probeIllegal: Bool = true, meta: MetaLoadout = .empty, bot: BotKind = .random) {
             self.ruleset = ruleset; self.stage = stage; self.maxActions = maxActions
-            self.roundTrip = roundTrip; self.probeIllegal = probeIllegal; self.meta = meta
+            self.roundTrip = roundTrip; self.probeIllegal = probeIllegal; self.meta = meta; self.bot = bot
         }
     }
 
@@ -125,7 +161,7 @@ public enum RunSimulator {
         return nil
     }
 
-    /// Plays one whole run with the bot `random` and checks every action (see the header).
+    /// Plays one whole run with the bot of `options.bot` and checks every action (see the header).
     public static func play(seed: UInt64, database: ContentDatabase, balance: BalanceConfig,
                             options: Options = Options()) -> RunResult {
         var violations: [Violation] = []
@@ -149,12 +185,12 @@ public enum RunSimulator {
         let codec = SaveManager(directory: FileManager.default.temporaryDirectory, appVersion: "simulate-runs",
                                 clock: { Date(timeIntervalSince1970: 0) })
         let stack = StatModifierStack(database: database, balance: balance)
-        var bot = RandomBot(seed: seed)
+        var bot = RunBot(options.bot, seed: seed)
 
         while !m.run.isEnded {
             guard step < options.maxActions else { fail(nil, "PT-04: the run has not ended after \(step) actions"); break }
             let legal = m.legalActions()
-            guard let action = bot.pick(legal) else { fail(nil, "no legal action in phase \(m.run.phase.rawValue)"); break }
+            guard let action = bot.pick(legal, m) else { fail(nil, "no legal action in phase \(m.run.phase.rawValue)"); break }
 
             if options.probeIllegal, let probe = probe(step: step, legal: legal) {
                 var copy = m

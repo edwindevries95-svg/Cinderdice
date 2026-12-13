@@ -1,0 +1,52 @@
+import csv,sys,collections,math
+def load(p): return list(csv.DictReader(open(p)))
+def stats(v):
+    n=len(v); m=sum(v)/n; sd=math.sqrt(sum((x-m)**2 for x in v)/n) if n>1 else 0; return n,m,sd
+def ci(k,n):
+    if n==0: return (0,0)
+    p=k/n; z=1.96; d=1+z*z/n; c=(p+z*z/(2*n))/d; h=z*math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d; return (100*(c-h),100*(c+h))
+def table(rows,title,key):
+    print(f"\n### {title}")
+    print("| groep | n | rondes gem ± se | 1 ronde | ≥ 12 (baas ≥ 20) | > 12 | heldwinst [95 %] | HP-verlies (% max, winst) |")
+    print("|---|---|---|---|---|---|---|---|")
+    g=collections.defaultdict(list)
+    for r in rows: g[key(r)].append(r)
+    for k in sorted(g, key=lambda k:(str(k))):
+        rs=g[k]; n,m,sd=stats([int(r['rounds']) for r in rs])
+        one=sum(int(r['rounds'])==1 for r in rs)
+        sdr=sum(int(r['rounds'])>=(20 if r['encounter']=='boss' else 12) for r in rs)
+        gt=sum(int(r['rounds'])>12 for r in rs)
+        w=sum(r['result']=='win' for r in rs); lo,hi=ci(w,n)
+        loss=[100*(int(r['hpStart'])-int(r['hpEnd']))/int(r['maxHP']) for r in rs if r['result']=='win']
+        hl=sum(loss)/len(loss) if loss else 0
+        print(f"| {k} | {n} | {m:.2f} ± {sd/math.sqrt(n):.2f} | {100*one/n:.1f} % | {100*sdr/n:.1f} % | {100*gt/n:.1f} % | {100*w/n:.1f} % [{lo:.1f}; {hi:.1f}] | {hl:.1f} % |")
+mode=sys.argv[1]
+if mode=='overview':
+    rows=load(sys.argv[2])
+    table(rows,"Per soort gevecht",lambda r:r['encounter'])
+    table([r for r in rows if r['encounter']=='normal' and r['floor']=='1'],"Normale gevechten verdieping 1, per vijand (G3, G5)",lambda r:r['enemy'])
+    table([r for r in rows if r['encounter']=='normal'],"Normale gevechten alle verdiepingen, per vijand",lambda r:r['enemy'])
+    table([r for r in rows if r['encounter']=='normal'],"Normale gevechten per verdieping",lambda r:int(r['floor']))
+    table([r for r in rows if r['encounter'] in ('boss','champion','shadow','duel','thief')],"Bijzondere gevechten per vijand",lambda r:(r['encounter'],r['enemy']))
+elif mode=='pair':
+    on=load(sys.argv[2]); off=load(sys.argv[3])
+    def byseed(rows):
+        d=collections.defaultdict(list)
+        for r in rows: d[r['seed']].append(r)
+        return d
+    a=byseed(on); b=byseed(off)
+    reached=changed=0; examples=collections.Counter(); runsdiff=0; runout=collections.Counter()
+    for s in a:
+        fa=a[s]; fb=b.get(s,[])
+        for i,(x,y) in enumerate(zip(fa,fb)):
+            lim=20 if x['encounter']=='boss' else 12
+            if x!=y or int(x['rounds'])>=lim or int(y['rounds'])>=lim:
+                if int(x['rounds'])>=lim or int(y['rounds'])>=lim:
+                    reached+=1
+                    if x['result']!=y['result']: changed+=1; examples[(x['encounter'],x['result'],y['result'])]+=1
+                break
+        if fa and fb and fa[-1]['runOutcome']!=fb[-1]['runOutcome']: runsdiff+=1; runout[(fa[-1]['runOutcome'],fb[-1]['runOutcome'])]+=1
+    tot=len(on)
+    print(f"gevechten totaal (aan): {tot}; eerste gevecht per run dat de sudden-death-ronde haalt: {reached}; daarvan andere uitkomst dan zonder: {changed}")
+    print("  (soort, met SD, zonder SD):",dict(examples))
+    print(f"runs met een andere einduitkomst: {runsdiff} van {len(a)}: {dict(runout)}")
