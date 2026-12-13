@@ -492,7 +492,7 @@ Sterren ☆1/☆2/☆3 = `amount` ×1,0/×1,5/×2,0 (niet voor effecten zonder g
 | ID | Naam | Pack | Rol | Vaardigheid (cooldown in rondes) | Passief | Unlock |
 |---|---|---|---|---|---|---|
 | pet.ash_raven | Askraai | core | schade | bij een rite ≥ Paar en klaar: pik = 60% ATK (cd 2) | +3% Crit Rate | default |
-| pet.grave_hound | Grafhond | core | controle | brul: vijand volgende ronde −1 steen (min 1; baas: −1 waarde) (cd 3) | +5% max HP | reachFloor(5) |
+| pet.grave_hound | Grafhond | core | controle | brul: vijand volgende ronde −1 steen (min 1; baas: −1 waarde) (cd 4; was 3, F6-11) | +5% max HP | reachFloor(5) |
 | pet.candle_moth | Kaarsmot | core | herstel | heal 8% max HP (cd 4) | elke gegooide 1 → +1 HP (max 3 per ronde; heal-plafond) | winStage(stage.gravefields) |
 | pet.mirror_cat | Spiegelkat | exp | counter | elke 3e ronde: de volgende counter is gegarandeerd (cd 3) | counterslagen ×1,2 | ach.counter_50 |
 | pet.dice_beetle | Dobbelkever | exp | dobbelsteen | bij een bewegingsdubbel: de vaardigheid is direct klaar; vaardigheid: je laagste Slagsteen deze ronde = je hoogste (cd 4) | — | ach.doubles_100 |
