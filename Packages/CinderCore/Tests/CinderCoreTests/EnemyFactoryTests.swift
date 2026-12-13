@@ -93,9 +93,9 @@ final class EnemyFactoryTests: XCTestCase {
         XCTAssertEqual([boss.stats.maxHP, boss.stats.atkMilli, boss.stats.defMilli, boss.stats.speedMilli], [2044, 8_636, 3000, 1000])
         XCTAssertEqual(boss.dice.count, 3)
         XCTAssertEqual(try make("boss.pale_toll", .boss, floor: 7).stats, boss.stats, "a boss always scales to the boss floor")
-        // Five shadows: HP × 1,25 = 1277,25 → 1277; ATK × 1,15 = 17,02575 → 17,026; more than five count as five.
+        // Five shadows: HP × 1,25 = 2554,5 → 2555; ATK × 1,15 = 9,9316875 → 9,932; more than five count as five.
         let shadowed = try make("boss.pale_toll", .boss, shadows: 5)
-        XCTAssertEqual([shadowed.stats.maxHP, shadowed.stats.atkMilli], [1277, 17_026])
+        XCTAssertEqual([shadowed.stats.maxHP, shadowed.stats.atkMilli], [2555, 9_932])
         XCTAssertEqual(try make("boss.pale_toll", .boss, shadows: 9), shadowed)
         // Elite is Fase 8; wrong record kinds are refused.
         XCTAssertThrowsError(try make("enemy.chain_knight", .elite)) {

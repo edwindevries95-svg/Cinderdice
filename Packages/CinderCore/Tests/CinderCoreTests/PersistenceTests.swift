@@ -266,7 +266,13 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(settings.language, .nl)
 
         // The fixtures are exactly what the generator writes, apart from the hashes of content that may have changed.
+        // A frozen fixture (F4-80) is pinned by its bytes instead: its recipe follows the current balance and may give
+        // another file after a balance change (O-16, F5-141: the boss fight of run_v2 ends at another seed).
         for (name, data) in try SaveFixtures.files(appVersion: "0.2.0") {
+            if let pinned = SaveFixtures.frozen[name] {
+                XCTAssertEqual(SHA256.hex(try fixture(String(name.dropLast(5)))), pinned, name)
+                continue
+            }
             func stripped(_ d: Data) throws -> String {
                 var v = try JSONValue.parse(d)
                 for key in ["contentHash", "sha256"] { v[key] = nil }

@@ -141,7 +141,9 @@ final class BossRulesTests: XCTestCase {
     func test_UT_BOSS_02_transitionAtTheNextRoundStart() throws {
         var seen = 0
         for code in Self.seeds {
-            let run = try bossFight(seed: code)
+            // O-16 (F5-141): the boss's max HP doubled (1022 → 2044); it starts 511 HP above the 50 % threshold, as
+            // it did at full HP before, so the same fights reach the threshold.
+            let run = try bossFight(seed: code, prepare: { $0.combat!.enemy.hp = $0.combat!.enemySide.stats.maxHP * 3 / 4 })
             let (events, final) = try play(run)
             let all = rounds(events)
             let maxHP = run.combat!.enemySide.stats.maxHP
@@ -210,7 +212,9 @@ final class BossRulesTests: XCTestCase {
         // never entered, so there is no transition and the phase at the end is the phase of that round.
         var found = 0
         for code in Self.seeds {
-            for atk in [60_000, 90_000, 120_000] { for hp in stride(from: 520, through: 640, by: 30) {
+            // O-16 (F5-141): the boss's max HP doubled (1022 → 2044), so its HP and the hero's ATK are doubled too
+            // (before: ATK 60–120, HP 520–640), the same fractions of the threshold.
+            for atk in [120_000, 180_000, 240_000] { for hp in stride(from: 1040, through: 1280, by: 60) {
                 let run = try bossFight(seed: code, hero: { $0.atkMilli = atk }, prepare: { $0.combat!.enemy.hp = hp })
                 let (events, final) = try play(run)
                 guard outcome(final) == .victory, let start = events.lastIndex(where: { if case .roundStarted = $0 { return true }; return false })
