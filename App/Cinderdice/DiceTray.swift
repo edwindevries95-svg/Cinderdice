@@ -14,9 +14,11 @@ struct TableView: View {
     var equipmentInWing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Whether the pawn is still walking: a fight waits until it has arrived.
+    /// Whether the hero is still walking or striking: a fight waits until it has arrived and struck its blow.
     private var walking: Bool {
-        !screen.tiles.isEmpty && session.player.heroStep(boardSize: screen.tiles.count) != nil
+        guard !screen.tiles.isEmpty else { return false }
+        return session.player.heroStep(boardSize: screen.tiles.count) != nil
+            || BoardView.heroStrike(session.player, reduceMotion: reduceMotion) != nil
     }
 
     var body: some View {

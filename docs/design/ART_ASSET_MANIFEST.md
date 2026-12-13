@@ -30,7 +30,7 @@ Status: **v1.1** (v1.0 goedgekeurd F5-119; v1.1: §11 de assetnamen zoals de app
 | `board.keystone` | grotere sleutelsteen (hoeken 0/6/12/18) | sleutelvakje | code | vector | 1:1 | ja | TileView | 3 | nee | — |
 | `board.beacon` | messing bakentorentje | `hasBeacon` | code | vector | 1:2 | ja | TileView | 4 | deels (SF) | SF Symbol |
 | `board.shadowMark` | violette rookring | `hasShadow` | code + deeltjes | vector | 1:1 | ja | TileView | 5 | deels | SF Symbol |
-| `board.heroPawn` | gouden ridderpion met sokkel | spelerpositie | raster of code | 256×384 px @2x | 2:3 | ja | BoardView | 2 | deels (`KnightToken.jpg`, rond medaillon) | huidig medaillon |
+| `board.heroPawn` | gouden ridderpion met sokkel | spelerpositie | raster of code | 256×384 px @2x | 2:3 | ja | BoardView, `RunTabletop` | 2 | op het 3D-bord in code: `KnightRig` (ridder van RealityKit-blokken met loop- en slaganimatie, ontwerp van de gebruiker, F5-140); raster nog open | huidig medaillon |
 | `board.table` | donkere stenen/houten tafel onder het bord | omgeving | raster | 2880×1800 px | 16:10 | nee | TableView | 1 | nee (in code) | huidige code-tafel |
 
 ## 2. Dice

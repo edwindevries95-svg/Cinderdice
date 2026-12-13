@@ -33,6 +33,8 @@ struct RunTabletopState: Equatable {
     /// The engine tile the player clicked; nil for none.
     var selected: Int?
     var pawn: Pawn?
+    /// How far the hero's sword stroke has played (0…1) as a fight begins; nil for none.
+    var strike: Double?
     /// The dice of the previewed roll, as the engine rolled them; empty when there is none.
     var dice: [Int]
     /// The floating ash and dust; off with Reduce Motion.
@@ -43,8 +45,8 @@ struct RunTabletopState: Equatable {
 /// outer track, four corner bastions, the retaining wall and the sunken arena in the middle, ruins, lights and ash),
 /// as large as the engine's square: 7 × 7 for 24 tiles, so the outer track is exactly the engine's tiles in their order
 /// (`cell(of:count:)`), its corners on the bastions; wall and arena are decor only. A tile of the engine carries the glyph of its family in its colour; the landing of a previewed roll is lit gold,
-/// the path to it blue, a shadow red, a beacon stands as a small gold pillar. The hero is a glowing ember pawn that
-/// walks with the EventPlayer; the dice of a previewed roll drop onto the board's edge with the engine's values.
+/// the path to it blue, a shadow red, a beacon stands as a small gold pillar. The hero is a small knight with its own
+/// glow (`KnightRig`, the user's design) that walks with the EventPlayer and strikes as a fight begins; the dice of a previewed roll drop onto the board's edge with the engine's values.
 @MainActor
 final class RunTabletop {
     /// Tiles per side of the board: the engine's square (7 for 24 tiles), so the outer track holds exactly its tiles.
@@ -54,7 +56,11 @@ final class RunTabletop {
     private let dice = DiceManager()
     private let interaction: TileInteractionManager
     private let marks = Entity()
-    private let hero: ModelEntity
+    /// The hero: the knight and its glow, placed every frame of a walk.
+    private let hero = Entity()
+    private let knight: KnightRig
+    /// Where the knight looks (radians around +y); kept while it stands, so it keeps facing the way it walked.
+    private var heroYaw: Float?
     private var decals: [GridCoordinate: ModelEntity] = [:]
     private var beacons: [GridCoordinate: ModelEntity] = [:]
     private var glyphMaterials: [String: UnlitMaterial] = [:]
@@ -65,7 +71,10 @@ final class RunTabletop {
         scene = BoardScene(size: side)
         tileManager = TileManager(size: side)
         interaction = TileInteractionManager(size: side)
-        hero = Self.makeHero()
+        knight = KnightRig()
+        hero.name = "HeroPawn"
+        hero.addChild(knight.root)
+        hero.addChild(Self.makeGlow())
         hero.isEnabled = false
         marks.name = "RunMarks"
         scene.boardAnchor.addChild(marks)
@@ -89,7 +98,7 @@ final class RunTabletop {
         if old?.tiles != state.tiles || old?.count != state.count || old?.selected != state.selected {
             layTiles(state)
         }
-        if old?.pawn != state.pawn || old?.count != state.count {
+        if old?.pawn != state.pawn || old?.strike != state.strike || old?.count != state.count {
             placeHero(state)
         }
         if old?.dice != state.dice, !state.dice.isEmpty {
@@ -388,31 +397,30 @@ final class RunTabletop {
         let row = Double(from.row) + Double(to.row - from.row) * p
         let lift = (tileManager.tile(at: from)?.heightOffset ?? 0) * Float(1 - p) + (tileManager.tile(at: to)?.heightOffset ?? 0) * Float(p)
         var position = interaction.worldPosition(column: column, row: row)
-        position.y = AppConfiguration.tileHeight + lift + 0.045 + Float(pawn.hop) * 0.06
+        // The knight's feet on the stone (the tile's top), lifted by the hop between two tiles.
+        position.y = AppConfiguration.tileHeight + lift + 0.002 + Float(pawn.hop) * 0.035
         hero.position = position
+        // It looks the way it walks, at the arena in the middle (where the fight and the boss wait) when it strikes,
+        // and keeps its last look while it stands; at the start it looks at the middle.
+        let start = interaction.worldPosition(for: from), end = interaction.worldPosition(for: to)
+        if state.strike != nil || heroYaw == nil {
+            heroYaw = atan2(-position.x, -position.z)
+        } else if from != to {
+            heroYaw = atan2(end.x - start.x, end.z - start.z)
+        }
+        knight.face(yaw: heroYaw ?? 0)
+        knight.pose(stride: from == to ? 0 : p, strike: state.strike)
         hero.isEnabled = true
     }
 
-    /// The hero's pawn: an ember piece in the sandbox's style (the Ashen Order's colours) with a head and its own glow.
-    private static func makeHero() -> ModelEntity {
-        var material = PhysicallyBasedMaterial()
-        material.baseColor = .init(tint: NSColor(red: 0.72, green: 0.45, blue: 0.22, alpha: 1.0))
-        material.emissiveColor = .init(color: NSColor(red: 0.95, green: 0.40, blue: 0.12, alpha: 1.0))
-        material.emissiveIntensity = 0.85
-        material.metallic = .init(floatLiteral: 0.78)
-        material.roughness = .init(floatLiteral: 0.30)
-        let body = ModelEntity(mesh: .generateCylinder(height: 0.085, radius: 0.036), materials: [material])
-        body.name = "HeroPawn"
-        let head = ModelEntity(mesh: .generateSphere(radius: 0.026), materials: [material])
-        head.position = SIMD3<Float>(0, 0.064, 0)
-        body.addChild(head)
+    /// The hero's own glow over the knight, in the ember colour of the Ashen Order.
+    private static func makeGlow() -> PointLight {
         let glow = PointLight()
         glow.light.color = NSColor(red: 0.98, green: 0.55, blue: 0.20, alpha: 1.0)
         glow.light.intensity = 300
         glow.light.attenuationRadius = 0.5
-        glow.position = SIMD3<Float>(0, 0.14, 0)
-        body.addChild(glow)
-        return body
+        glow.position = SIMD3<Float>(0, 0.16, 0)
+        return glow
     }
 }
 

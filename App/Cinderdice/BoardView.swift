@@ -56,6 +56,24 @@ struct BoardView: View {
                 p < 0.5 ? step.from : step.to)
     }
 
+    /// How far the hero's sword stroke has played (0…1), from the EventPlayer: while the landing on a fight's tile plays
+    /// (`tileReached` with `combatStarted` next) and while the last Poort before the boss plays (`finalGatePassed`); nil
+    /// otherwise. The arena waits for it (`TableView`); not with Reduce Motion.
+    static func heroStrike(_ player: EventPlayer, reduceMotion: Bool) -> Double? {
+        guard !reduceMotion, let current = player.current else { return nil }
+        switch current.event {
+        case .run(.tileReached):
+            guard case .run(.combatStarted)? = player.queue.first?.event else { return nil }
+        case .run(.finalGatePassed):
+            break
+        default:
+            return nil
+        }
+        let total = player.duration(of: current.event)
+        guard total > .zero else { return nil }
+        return min(max(1 - max(.zero, player.currentEnd - player.now) / total, 0), 1)
+    }
+
     /// Everything the 3D board shows.
     private var tabletopState: RunTabletopState {
         let tiles = screen.tiles.map { tile in
@@ -64,6 +82,7 @@ struct BoardView: View {
                                   hasShadow: tile.hasShadow, hasBeacon: tile.hasBeacon)
         }
         return RunTabletopState(count: count, tiles: tiles, selected: hovered, pawn: heroPlace?.pawn,
+                                strike: Self.heroStrike(session.player, reduceMotion: reduceMotion),
                                 dice: screen.panel.preview?.dice ?? [], particles: !reduceMotion)
     }
 
