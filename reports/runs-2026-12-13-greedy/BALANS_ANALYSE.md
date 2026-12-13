@@ -137,6 +137,8 @@ Een opgebouwde held loopt dus uit op de normale vijanden, maar niet op de baas. 
 
 ## Opties voor O-16 (keuze bij de gebruiker)
 
+> **Vervolg (F5-139):** optie (c) is uitgevoerd. De varianten en de nieuwe opties (A)–(E) staan in `BAAS_VARIANTEN.md`.
+
 - **(a) Baas-ATK omlaag en baas-HP omhoog** (D21: HP × 8, ATK × 1,2). Doel: het gevecht duurt langer zonder dat de winstkans daalt. Met de meettool hierboven kan ik varianten in het geheugen meten, bijvoorbeeld ATK × 1,0 met HP × 9 of × 10.
 - **(b) De Tollenaar-halvering van drankjes verzachten** (F4-70, × 0,5 → × 0,75). Dit was in stap 10 de grootste factor voor overleven. Het verlengt het gevecht weinig.
 - **(c) Eerst varianten meten, dan beslissen.** Ik meet (a) en (b), apart en samen, met de greedy bot op dezelfde 10.000 seeds. Dan kies jij met cijfers. **Aanbeveling.** Er verandert niets aan de balans tot jij kiest.

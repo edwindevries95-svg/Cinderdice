@@ -1,0 +1,19 @@
+import csv,math,sys
+def ci(k,n):
+    p=k/n; z=1.96; d=1+z*z/n; c=(p+z*z/(2*n))/d; h=z*math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d; return (100*(c-h),100*(c+h))
+names=[('base','basis (HP ×8, ATK ×1,2, drankje ×0,5)'),('atk10_hp8','ATK ×1,0'),('atk10_hp10','ATK ×1,0, HP ×10'),('atk09_hp10','ATK ×0,9, HP ×10'),
+('atk09_hp12','ATK ×0,9, HP ×12'),('atk08_hp12','ATK ×0,8, HP ×12'),('atk08_hp14','ATK ×0,8, HP ×14'),('atk07_hp14','ATK ×0,7, HP ×14'),
+('atk07_hp16','ATK ×0,7, HP ×16'),('atk065_hp15','ATK ×0,65, HP ×15'),('atk06_hp16','ATK ×0,6, HP ×16'),('pot075','drankje ×0,75'),('pot100','drankje ×1,0 (geen halvering)'),('pot075_atk10_hp10','drankje ×0,75, ATK ×1,0, HP ×10'),
+('pot075_atk09_hp12','drankje ×0,75, ATK ×0,9, HP ×12'),('pot075_atk08_hp12','drankje ×0,75, ATK ×0,8, HP ×12'),('pot075_atk08_hp14','drankje ×0,75, ATK ×0,8, HP ×14')]
+print('| Variant | rondes gem | mediaan | 1 ronde | 7–12 rondes | heldwinst [95 %] | rondes bij winst | HP-verlies bij winst | drankjes gedronken |')
+print('|---|---|---|---|---|---|---|---|---|')
+for key,label in names:
+    b=[r for r in csv.DictReader(open(f'bv_{key}.csv')) if r['encounter']=='boss']
+    n=len(b); rd=sorted(int(r['rounds']) for r in b); m=sum(rd)/n; med=rd[n//2]
+    one=sum(x==1 for x in rd); g4=sum(7<=x<=12 for x in rd)
+    w=[r for r in b if r['result']=='win']; lo,hi=ci(len(w),n)
+    rw=sum(int(r['rounds']) for r in w)/max(1,len(w))
+    hl=sum(100*(int(r['hpStart'])-int(r['hpEnd']))/int(r['maxHP']) for r in w)/max(1,len(w))
+    drank=sum(int(r['potions'])-int(r['potionsEnd']) for r in b)/n
+    print(f'| {label} | {m:.2f} | {med} | {100*one/n:.1f} % | {100*g4/n:.1f} % | {100*len(w)/n:.1f} % [{lo:.1f}; {hi:.1f}] | {rw:.2f} | {hl:.1f} % | {drank:.2f} |')
+print(f'\nn = {n} baasgevechten per variant (dezelfde runs tot de baas); runwinst = heldwinst × 27,85 %')
