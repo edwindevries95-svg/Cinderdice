@@ -2,6 +2,8 @@
 
 Meting van 2026-12-13 op `c680f2b` (baasbalans van F5-141), met de bot `greedy` op de 10.000 releaseseeds van Grafvelden. **Geen balanswaarde gewijzigd**: alle varianten bestaan alleen in het geheugen van de meettool (`../runs-2026-12-13-greedy/fightstats_main.swift.txt`). De keuze ligt bij de gebruiker.
 
+> **Besluit (F5-144, 2026-12-13):** de gebruiker koos optie (C), Schaduwwacht × 1,2 en de Poort heelt 20 %. Die waarden staan sinds F5-144 in `balance.json`.
+
 ## Vraag
 
 G6 (BALANCING §1) vraagt 20–35 % runwinst in Stage 1 voor een nieuw profiel. Na F5-141 haalt `greedy` 10,9 %. De grootste doodsoorzaak is het schaduwgevecht (4.350 van de 8.913 nederlagen). Welke balanswaarden brengen de runwinst in G6, zonder G4 (7–12 rondes tegen de baas) kwijt te raken?
