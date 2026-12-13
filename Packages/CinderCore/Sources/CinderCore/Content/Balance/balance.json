@@ -260,7 +260,7 @@
     "shadowGoldMult": 1.5,
     "eliteGoldMult": 2.0,
     "bossGoldPerStage": 100,
-    "normalGearChance": 0.3,
+    "normalGearChance": 0.45,
     "normalDieChance": 0.1,
     "shadowGearChance": 0.6,
     "shadowDieChance": 0.25,
