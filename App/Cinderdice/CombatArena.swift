@@ -3,7 +3,7 @@ import CinderCore
 import CinderSession
 
 /// The arena (P2-5, F5-115; user decisions 2026-12-10): while a fight lasts it lies over the board. The knight stands on
-/// the left, the enemy (drawn in code) on the right, each with hit points, the last roll and its rite; the dice roll in
+/// the left (the user's 3D knight, `ArenaKnightView`, F5-142), the enemy (drawn in code) on the right, each with hit points, the last roll and its rite; the dice roll in
 /// the arena. Everything moves with the EventPlayer (presentation only, timed by its items; speed, Skip, Instant and
 /// Reduce Motion apply): a strike winds up, dashes at the defender and returns; a hit draws a slash with sparks and
 /// knocks the defender back, a miss is dodged, a crit shakes the arena; heals rise in green, a status ticks in violet,
@@ -148,7 +148,9 @@ struct ArenaView: View {
             ZStack {
                 Group {
                     if side == .hero {
-                        KnightPortrait(size: portrait, reduceMotion: reduceMotion)
+                        ArenaKnightView(pose: ArenaMoment.knightPose(moment, hurt: motion.flash, fallen: gone),
+                                        reduceMotion: reduceMotion)
+                            .frame(width: portrait * 1.3, height: portrait * 1.2)
                     } else {
                         EnemyStand(enemy: screen.enemy, tint: BossTint.color(screen.enemy, phase: screen.phase),
                                    size: portrait * 1.2, reduceMotion: reduceMotion)
@@ -462,6 +464,25 @@ struct ArenaMoment {
 
     static func ease(_ t: Double) -> Double { let c = min(max(t, 0), 1); return 1 - pow(1 - c, 3) }
     static func easeIn(_ t: Double) -> Double { let c = min(max(t, 0), 1); return c * c * c }
+
+    /// The pose of the arena's knight (F5-142): during its own strike the legs swing while it dashes in (0.18 to the
+    /// impact) and walks back (from 0.6), and its sword stroke plays from 0.2 to 0.7, so the sweep passes through the
+    /// impact; a hit it takes flashes red; `fallen` tips it over. Standing still otherwise, and with Reduce Motion
+    /// (`moment` nil) only the fall.
+    static func knightPose(_ moment: ArenaMoment?, hurt: Double, fallen: Double) -> ArenaKnightPose {
+        var pose = ArenaKnightPose(hurt: hurt, fallen: fallen)
+        guard let moment, let trace = moment.strike, trace.attacker == .hero else { return pose }
+        let t = moment.progress
+        if t >= 0.18 && t < impactAt {
+            pose.stride = (t - 0.18) / (impactAt - 0.18)
+        } else if t >= 0.6 {
+            pose.stride = (t - 0.6) / 0.4
+        }
+        if t >= 0.2 && t < 0.7 {
+            pose.strike = (t - 0.2) / 0.5
+        }
+        return pose
+    }
 }
 
 // MARK: - Effects
@@ -597,28 +618,6 @@ private struct RoundBanner: View {
             .scaleEffect(0.85 + 0.15 * fade)
             .offset(x: CGFloat(progress - 0.5) * 60)
             .opacity(fade)
-    }
-}
-
-/// The knight's medallion, breathing slowly.
-private struct KnightPortrait: View {
-    let size: CGFloat
-    let reduceMotion: Bool
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
-            let t = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            let breath = 1 + 0.015 * CGFloat(sin(t * 2 * .pi / 3.4))
-            Image("KnightToken")
-                .resizable()
-                .scaledToFill()
-                .frame(width: size, height: size)
-                .clipShape(Circle())
-                .overlay { Circle().strokeBorder(LinearGradient(colors: [Color(red: 0.85, green: 0.64, blue: 0.25), Theme.bronze],
-                                                                startPoint: .top, endPoint: .bottom), lineWidth: 5) }
-                .shadow(color: Theme.emberHot.opacity(0.55 + 0.15 * Double(sin(t * 1.7))), radius: 18)
-                .scaleEffect(breath)
-        }
     }
 }
 

@@ -69,7 +69,7 @@ Status: **v1.1** (v1.0 goedgekeurd F5-119; v1.1: §11 de assetnamen zoals de app
 ## 5. Combat
 | Naam | Beschrijving | Type | Afmeting | Ratio | Transp. | Gebruik | Soort | Bestaat |
 |---|---|---|---|---|---|---|---|---|
-| `combat.heroFigure` | gouden ridder op sokkel, 3 poses (rust, uitval, gevallen) | raster | 768×1024 px @2x per pose | 3:4 | ja | ArenaView | 2 | deels (portret `StartKnight`) |
+| `combat.heroFigure` | gouden ridder op sokkel, 3 poses (rust, uitval, gevallen) | raster | 768×1024 px @2x per pose | 3:4 | ja | ArenaView, `ArenaKnightView` | 2 | in code: dezelfde `KnightRig` als op het bord, in 3D op een sokkel (rust met ademhaling, uitval met zwaardslag, gevallen), F5-142; raster nog open |
 | `combat.pedestal.<klasse>` | sokkel licht/midden/zwaar/baas | code | vector | 3:1 | ja | ArenaView | 3 | nee |
 | `combat.riteLabel` | rite-naam in goud klein-kapitaal | code | — | — | ja | ArenaView | 3 | deels |
 | `combat.damageNumber` / `crit` / `heal` | getallen met rand | code | — | — | ja | ArenaView | 3 | deels |
