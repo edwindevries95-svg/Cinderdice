@@ -79,7 +79,7 @@ scaling, slots, movement, survival, defense, economy`.
 
 | ID | Naam | Pack | Herkomst | Plaats | Effect (exact) |
 |---|---|---|---|---|---|
-| tile.gate | De Poort | core | [H] | hoek 0 | **Passeren:** verdieping +1, +1 drankjeslading (tot de capaciteit), heal 10% max HP. **Landen:** idem + 15 goud. Verdieping 4/8: Slagrij +1 (D19). |
+| tile.gate | De Poort | core | [H] | hoek 0 | **Passeren:** verdieping +1, +1 drankjeslading (tot de capaciteit), heal 20% max HP (O-23, F5-144; eerder 10%). **Landen:** idem + 15 goud. Verdieping 4/8: Slagrij +1 (D19). |
 | tile.builder_field | Het Bouwveld | core | [H] | hoek 6 | **Landen:** aparte worp met 2 Padstenen; plaats ⌊som/2⌋ bakens (min 1, max 5) op de volgende vakjes zonder baken. Bakens blijven de hele run; max 10 (D30). |
 | tile.night_market | De Nachtmarkt | core | [H] | hoek 12 | Winkel: 3 stenen + 3 gear (ongewoon+), 1 dienst; prijzen ×1,5; **geen reroll**. |
 | tile.gamblers_crypt | Gokkerskrocht | core | [H] regel / [X] stenen | hoek 18 | Eenentwintig: inzet 0/20/40. Elke trek = een willekeurige Slagsteen uit je rij (definitieve waarde, context `minigame`). Stop wanneer je wilt; >21 = bust (inzet kwijt). De geest trekt Lotstenen tot ≥ 17. Hoger dan de geest = inzet ×2 + een gewone gear of 15 goud (bij inzet 0); precies 21 = ×3. Gelijk = inzet terug. |
@@ -121,7 +121,7 @@ CritDMG ×1,5 (D20), geen Slagrites.
 | enemy.crater_colossus | Kraterkolos | core | 3 | 110 | 7 | 3 | 0% | 0,6 | colossus ×1 | — | |
 | enemy.sky_moth | Hemelvlinder | core | 3 | 30 | 4 | 0 | 30% | 1,6 | d6 ×3 | — | |
 | enemy.extinguished_knight | Gedoofde Ridder | core | 3 | 70 | 6 | 2 | 0% | 1,0 | d6 ×2 | trait.potion_leech | |
-| enemy.shadow_warden | Schaduwwacht | core | alle | Stage-gem. ×1,5 | ×1,5 | +1 | 0% | 1,0 | d6 ×3 | — | |
+| enemy.shadow_warden | Schaduwwacht | core | alle | Stage-gem. ×1,2 (O-23, F5-144; eerder ×1,5) | ×1,2 | +1 | 0% | 1,0 | d6 ×3 | — | |
 | enemy.champion | Kampioen ✚ | core | alle | willekeurige Stage-vijand ×1,25 | ×1,25 | +0 | = | = | = +1 steen | trait van de basisvijand | ✚ |
 | enemy.thief | Dief ✚ | core | alle | Stage-gem. ×0,8 | ×0,8 | 0 | 15% | 1,3 | d6 ×2 | trait.flee (vlucht na ronde 4: geen beloning) | ✚ |
 | enemy.bone_choir | Bottenkoor | exp | 1 | 45 | 4 | 1 | 0% | 1,0 | d6 ×2 (+1 per ronde, max 4) | trait.swelling | ✚ |

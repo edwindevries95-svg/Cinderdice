@@ -151,7 +151,7 @@ RUN = 1 Stage = 10 verdiepingen + baas                                    [H] st
          3. Lopen → passeer-effecten (Poort, bakens)                       [H]
          4. Landingsvakje → encounter (gevecht · event · winkel · zegen · minigame · Smeltkroes)
          5. Beloning / keuze → Slagrij-editor beschikbaar
-     └─ De Poort passeren → verdieping +1, drankjeslading +1, heal 10%     [H] concept, [A] waarden
+     └─ De Poort passeren → verdieping +1, drankjeslading +1, heal 20%     [H] concept, [A] waarden
      └─ Verdieping 4 en 8: Slagrij +1 slot                                 [X] D19
      └─ Elke 3e verdieping: Smous actief                                   [H]
      └─ Vanaf verdieping 5: Asvorst-schaduwen                              [H] type, [A] regel

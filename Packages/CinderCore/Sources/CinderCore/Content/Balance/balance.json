@@ -93,7 +93,7 @@
     "rounding": "halfAwayFromZero",
     "decisionHPThreshold": 0.4,
     "potionHealPct": 0.3,
-    "gateHealPct": 0.1,
+    "gateHealPct": 0.2,
     "shieldFaceMultiplier": 2.0,
     "echoMultiplierEchoDie": 1.5,
     "fistValue": 1
@@ -211,8 +211,8 @@
     "traitPerFloor": 0.15,
     "eliteStatMult": 1.4,
     "shadow": {
-      "_note": "CATALOG enemy.shadow_warden: Stage average x1.5 HP/ATK, Def +1, Eva 0, Speed 1.0, d6 x3 (F4-61)",
-      "statMult": 1.5,
+      "_note": "CATALOG enemy.shadow_warden: Stage average x1.2 HP/ATK (O-23, F5-144; was x1.5), Def +1, Eva 0, Speed 1.0, d6 x3 (F4-61)",
+      "statMult": 1.2,
       "defAdd": 1,
       "evasion": 0.0,
       "speed": 1.0,

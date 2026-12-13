@@ -27,7 +27,7 @@ S- of P-resultaten; de gevechtsformules van §3 worden in Fase 4 U. Een waarde g
 | G3 | Rondes per normaal gevecht (f1), **per vijand** (O-17) | 2–4 | B (§13); SIM-02 (§13.1): Grafkruiper 2,07 en Ketenknecht 2,94 binnen, Asgeest 1,74 eronder → O-17; **sinds F5-134** (Asgeest 48, Rouwwolf 54 HP; runmeting `reports/runs-2026-12-13-c986a44/`): Asgeest 2,07, Rouwwolf ≈ 2,05, Grafkruiper 2,06, Ketenknecht 2,92 | SIM-02, runs |
 | G4 | Rondes per baasgevecht | 7–12 | B (§13); SIM-02 (§13.1): **niet gehaald** (5,71 rondes, winst 14,5 %) → **O-16**; met echte builds (bot `greedy`, F5-137) 3,23 rondes; **sinds F5-141** (O-16 besloten: baas-HP × 16, ATK × 0,7) **7,39 rondes, 39,0 % heldwinst** (`reports/runs-2026-12-13-greedy/BAAS_VARIANTEN.md`) | SIM-02, V-03 |
 | G5 | HP-verlies per normaal gevecht (f1, zonder build) | 10–20% | **S** (§13.1: 11,7 / 18,0 / 12,2 %) | SIM-02, V-05 |
-| G6 | Winstkans Stage 1, nieuw profiel | 20–35% | A | SIM-01 |
+| G6 | Winstkans Stage 1, nieuw profiel | 20–35% | A; met echte builds (bot `greedy`) na F5-141 10,9 % → **O-23**; **sinds F5-144** (Schaduwwacht × 1,2, Poort 20 %) **22,9 %** (`reports/runs-2026-12-13-o16/G6_VARIANTEN.md`; `greedy` is een ondergrens) | SIM-01 |
 | G7 | Winstkans Stage 1 na ~10 runs | 50–65% | A | SIM-08 |
 | G8 | Winstkans per archetype | 35–60%; geen archetype > 1,3× het gemiddelde | A | SIM-03, V-02 |
 | G9 | Dobbelsteen-aandeel in de schadevariatie tussen builds | ≥ 50% | A | SIM-05, V-01 |
@@ -106,7 +106,7 @@ Speed < 1,0: geen straf behalve het initiatief                                  
 drankje        = 30% max HP (Tollenaar fase 1: × 0,5); 1 per ronde; tussen rondes                              A
 capaciteit     = 2 (+1 `relic.cup_deep`; −1 `upgrade.barter`) · min 1, max 4; `start.potion` eenmalig erboven      A
 herstel        = +1 lading bij het passeren van de Poort (tot de capaciteit)                                    H concept / A waarde
-Poort          = heal 10% max HP bij passeren (Asniveau 9: 0)                                                   A
+Poort          = heal 20% max HP bij passeren (sinds F5-144, O-23; eerder 10%) (Asniveau 9: 0)                  A
 passieve heal per ronde (Lifesteal + Regen + triggered heals) ≤ 15% max HP; het overschot vervalt (D28);
   geldt voor beide kanten (F4-4)                                                                                 A
 Kill Recovery  = KR × max HP bij een kill (buiten het plafond, max 25%)                                         A
@@ -234,7 +234,7 @@ vijandDef(f,s)  = basisDef + ⌊(f − 1)/3⌋ + (s − 1) × 2                 
 Regen/schroei-traits × (1 + 0,15 × (f − 1))                                                                   A
 ```
 ### 7.2 Stenen
-Schaduwwacht (`scaling.shadow`): Stage-basis (`scaling.stageBase`, F5-134) × 1,5 HP/ATK, Def basis (afgerond) + 1, Eva 0, Speed 1,0,
+Schaduwwacht (`scaling.shadow`): Stage-basis (`scaling.stageBase`, F5-134) × 1,2 HP/ATK (sinds F5-144, O-23; eerder × 1,5), Def basis (afgerond) + 1, Eva 0, Speed 1,0,
 3 × `die.enemy.d6`, geen traits; Kampioen (`scaling.champion`): een Stage-vijand × 1,25 HP/ATK, + 1 steen (zijn laatste)
 (CATALOG §3.1, F4-61). **A**
 Dief (`scaling.thief`, sinds stap 5.6-4): Stage-basis × 0,8 HP/ATK, Def 0 (absoluut), Eva 0,15,
@@ -557,3 +557,4 @@ reroll. **A**, validatie V-07.
 | 2026-12-07 | §6 gear-regels (primair, bonusregels, afronding, archetype buiten de regel, trekvolgorde), legendarisch tijdelijk zeldzaam met effectieve verdeling; §8.1 zeldzaamheid voor stenen; geen waarde gewijzigd | stap 5.4-voorbereiding | DECISION_LOG F5-39..F5-42 |
 | 2026-12-07 | §8.1 goudformule verduidelijkt: (8 + 2f) × √stageFactor, half-away-from-zero, zonder libm, met tabel; drops onafhankelijk, trekvolgorde; §9.1 en §12: gevechtsgoud, Poort en smelten buiten het triggerbudget; geen waarde gewijzigd | stap 5.4-voorbereiding | DECISION_LOG F5-35..F5-38 |
 | 2026-12-13 | `scaling.boss.hpMultiplier` 8 → **16**, `atkMultiplier` 1,2 → **0,7** (O-16 besloten, F5-141; D21 herzien); geldt voor elke baas | G4 met echte builds niet gehaald (3,23 rondes) | `reports/runs-2026-12-13-greedy/BAAS_VARIANTEN.md` (S) |
+| 2026-12-13 | `scaling.shadow.statMult` 1,5 → **1,2**, `combat.gateHealPct` 0,1 → **0,2** (O-23 besloten, F5-144) | G6 met echte builds niet gehaald (10,9 % runwinst met `greedy`) | `reports/runs-2026-12-13-o16/G6_VARIANTEN.md` (S) |
