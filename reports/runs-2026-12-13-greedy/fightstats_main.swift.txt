@@ -18,6 +18,16 @@ let sdBalance = sdOff ? try CombatSimulator.suddenDeath(loaded, enabled: false) 
 let balance = try sdBalance.with {
     if let hp = arg("--boss-hp").flatMap(Double.init) { $0.scaling.boss.hpMultiplier = hp }
     if let atk = arg("--boss-atk").flatMap(Double.init) { $0.scaling.boss.atkMultiplier = atk }
+    // Shadow variants (G6, after F5-141): the Schaduwwacht's `scaling.shadow` and the placement of shadows.
+    if let v = arg("--shadow-mult").flatMap(Double.init) { $0.scaling.shadow.statMult = v }
+    if let v = arg("--shadow-def").flatMap(Int.init) { $0.scaling.shadow.defAdd = v }
+    if let v = arg("--shadow-dice").flatMap(Int.init) { $0.scaling.shadow.dice = v }
+    if let v = arg("--shadows-board-max").flatMap(Int.init) { $0.caps.shadowsOnBoardMax = v }
+    if let v = arg("--shadows-from").flatMap(Int.init) { $0.structure.shadowsFromFloor = v }
+    // Sustain between fights: the heal of a Poort passage, a potion's heal, the potions at the start.
+    if let v = arg("--gate-heal").flatMap(Double.init) { $0.combat.gateHealPct = v }
+    if let v = arg("--potion-heal").flatMap(Double.init) { $0.combat.potionHealPct = v }
+    if let v = arg("--potions").flatMap(Int.init) { $0.hero.potionCharges = v; $0.hero.potionCapacity = v }
 }
 // `--seeds FILE`: only these seed codes (one per line), e.g. the runs that reached the boss.
 let seeds: [UInt64] = try arg("--seeds").map { file in

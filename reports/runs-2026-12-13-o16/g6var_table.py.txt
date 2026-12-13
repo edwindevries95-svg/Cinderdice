@@ -1,0 +1,19 @@
+import csv,sys,collections,math,os
+def ci(k,n):
+    p=k/n; z=1.96; d=1+z*z/n; c=(p+z*z/(2*n))/d; h=z*math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d; return (100*(c-h),100*(c+h))
+d=sys.argv[1]; names=sys.argv[2:]
+def f(x): return f"{x:.1f}".replace('.',',')
+print("| Variant | Runwinst [95 %] | Baas bereikt | Baaswinst | Baasrondes | Dood: schaduw | Dood: normaal/duel | Dood: baas | Schaduwgevechten | Winst schaduw | Winst schaduw, HP < 50 % |")
+print("|---|---|---|---|---|---|---|---|---|---|---|")
+for nm in names:
+    rows=list(csv.DictReader(open(os.path.join(d,f"sv_{nm}.csv"))))
+    runs=collections.defaultdict(list)
+    for r in rows: runs[r['seed']].append(r)
+    n=len(runs); vic=sum(1 for x in runs.values() if x[-1]['runOutcome']=='victory')
+    cause=collections.Counter(x[-1]['encounter'] for x in runs.values() if x[-1]['result']=='loss')
+    boss=[r for r in rows if r['encounter']=='boss']; sh=[r for r in rows if r['encounter']=='shadow']
+    low=[r for r in sh if int(r['hpStart'])*2<int(r['maxHP'])]
+    bw=sum(r['result']=='win' for r in boss)
+    l,h=ci(vic,n)
+    print(f"| {nm} | **{f(100*vic/n)} %** [{f(l)}; {f(h)}] | {len(boss)} | {f(100*bw/max(1,len(boss)))} % | {sum(int(r['rounds']) for r in boss)/max(1,len(boss)):.2f}".replace('.',',')+
+          f" | {cause['shadow']} | {cause['normal']+cause['duel']+cause['thief']} | {cause['boss']} | {len(sh)} | {f(100*sum(r['result']=='win' for r in sh)/max(1,len(sh)))} % | {f(100*sum(r['result']=='win' for r in low)/max(1,len(low)))} % |")
