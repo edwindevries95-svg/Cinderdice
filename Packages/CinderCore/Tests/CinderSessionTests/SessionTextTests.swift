@@ -76,9 +76,10 @@ final class SessionTextTests: SessionTestCase, @unchecked Sendable {
             .combat(.statusTick(tick: StatusTick(side: .enemy, status: "scorch", stacks: 2, damage: 4, absorbed: 1, hpLeft: 30)))]
         lines += events.map(SessionLines.line(for:))
 
-        // Every action and event of whole runs.
+        // Every action and event of whole runs. F5-138 added 0x5E5_060B (a skipped choice and a skipped die) and 0x5E5_060C
+        // (a bought gear piece): HP 48/54 and the larger blessing pool of F5-134/F5-136 changed the runs. No seed replaced.
         var runEvents = 0
-        for seed in [UInt64(0x5E5_0601), 0x5E5_0602, 0x5E5_0603] {
+        for seed in [UInt64(0x5E5_0601), 0x5E5_0602, 0x5E5_0603, 0x5E5_060B, 0x5E5_060C] {
             for policy in SessionPolicy.allCases {
                 let s = session(w, saves("s-\(seed)-\(policy)"))
                 try s.startNewRun(seed: RunSeed(seed), runID: Self.runID)

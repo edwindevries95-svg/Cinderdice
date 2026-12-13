@@ -146,7 +146,8 @@ final class ThiefCurseRunTests: XCTestCase {
     // MARK: UT-EVT-25 The Thief (D-1)
 
     /// The Thief is built from `scaling.thief` in every profile and on every floor: the stub `enemy.thief` with
-    /// `trait.flee` and two d6; HP and ATK are the Stage pool average × 0.8 with the floor and Stage factors; Def is always
+    /// `trait.flee` and two d6; HP and ATK are the fixed Stage base (`scaling.stageBase`, F5-134; until then the Stage pool
+    /// average) × 0.8 with the floor and Stage factors; Def is always
     /// 0 (no floor or Stage step, unlike the Schaduwwacht); evasion 0.15, speed 1.3. The build draws nothing.
     func test_UT_EVT_25_theThiefIsBuiltFromScalingThief() throws {
         for profile in [RulesetProfile.core, .expanded, .lab] {
@@ -155,11 +156,10 @@ final class ThiefCurseRunTests: XCTestCase {
             let ruleset: Ruleset = profile == .core ? .core : .expanded
             let factory = EnemyFactory(database: database, balance: balance)
             let table = ScalingTable(balance)
-            let pool = database.enemyPool(of: "stage.gravefields").filter { $0.isReady && $0.requires.isSubset(of: ruleset.flags) }
-                .compactMap(\.enemyData)
-            XCTAssertFalse(pool.isEmpty)
-            let hp = Double(pool.map(\.stats.hp).reduce(0, +)) / Double(pool.count)
-            let atk = Double(pool.map(\.stats.atk).reduce(0, +)) / Double(pool.count)
+            // F5-134 (O-17): the fixed Stage base, no longer the pool average (which the Asgeest/Rouwwolf HP raised).
+            let base = try XCTUnwrap(balance.scaling.stageBase["stage.gravefields"], "\(profile)")
+            let hp = base.hp
+            let atk = base.atk
             var lastHP = 0
             for floor in [1, 4, 7, 10] {
                 let label = "\(profile) floor \(floor)"

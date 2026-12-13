@@ -149,8 +149,15 @@ final class RewardIntegrationTests: XCTestCase {
                         ? try RewardRules.shadowCombatGold(floor: before.floor, stage: 1, balance: balance)
                         : try RewardRules.normalCombatGold(floor: before.floor, stage: 1, balance: balance)
                     XCTAssertEqual(combatGold, gold)
+                    // Combat gold is not trigger gold. Since issue #54 (F5-136) a won fight that goes on fires
+                    // `onCombatWon` (Raaf) in this step: only that gold counts in the trigger budget.
+                    let wonGold = events.compactMap { event -> Int? in
+                        guard case .runEffect(let log) = event, log.trigger == "onCombatWon", log.effect == "gainGold",
+                              let amount = log.detail.split(separator: " ").first.flatMap({ Int($0.dropFirst()) }) else { return nil }
+                        return amount
+                    }.reduce(0, +)
                     XCTAssertEqual(after.counters.resources.goldFromTriggersThisFloor,
-                                   before.counters.resources.goldFromTriggersThisFloor, "combat gold is not trigger gold")
+                                   before.counters.resources.goldFromTriggersThisFloor + wonGold, "combat gold is not trigger gold")
                 }
             case .equipGear, .discardGear, .takeDie, .skipDie:
                 XCTAssertEqual(after.rng, before.rng, "step \(step): a reward choice draws nothing")

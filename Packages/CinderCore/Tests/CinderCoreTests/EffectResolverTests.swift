@@ -177,12 +177,15 @@ final class EffectResolverTests: XCTestCase {
         let again = try resolver.fire(EffectContext(TriggerEvent("onCombatRoll"), actor: .hero), &run)
         XCTAssertEqual(again.fired.map(\.detail), ["budget used up"])
         XCTAssertEqual(run.combat?.hero.modifiers.count, 1)
-        // Outside a fight a triggered stat effect does nothing.
+        // Outside a fight a triggered `statAdd` of the hero is a gain for the whole run (issue #54, F5-136; until then it
+        // did nothing): it goes to `hero.statGainsMilli`, no modifier is added.
         var calm = run
         calm.combat = nil
+        let gains = calm.hero.statGainsMilli["atk"] ?? 0
         let (l, def) = try listener("die.thorn")
         XCTAssertEqual(try resolver.execute("statAdd", .object(["stat": "atk", "amount": 1]), l, def,
-                                            EffectContext(TriggerEvent("x")), &calm).fired.map(\.detail), ["outside a fight: no effect"])
+                                            EffectContext(TriggerEvent("x")), &calm).fired.map(\.detail), ["atk +1000‰ for the run"])
+        XCTAssertEqual(calm.hero.statGainsMilli["atk"], gains + Milli.scale)
     }
 
     // MARK: UT-EFF-05: statMul as a conditional passive (relic.mourning_crown, stars)

@@ -57,9 +57,10 @@ final class CombatSchemaTests: XCTestCase {
     static let validBoss = #","boss":{"stats":{"def":3,"evasion":0.0,"speed":1.0},"dice":["die.enemy.d6","die.enemy.d6"],"phases":[{"effects":[{"trigger":"onPotionUsed","subject":"opponent","effect":{"custom":{"id":"boss.b","rule":"potionHeal","mult":0.5}}}]},{"atHPPct":"@scaling.boss.phase2AtHPPct","addDice":["die.enemy.d6"],"addStats":{"speed":0.5},"effects":[{"trigger":"onRoundStart","condition":{"roundEvery":{"n":3,"offset":0}},"effect":{"addShield":{"pctMaxHP":0.1}}}]},{"atHPPct":0.2}]}"#
 
     func test_CV_17_18_validCombatRecordsPass() throws {
-        let enemy = ready("enemy.e", #","enemy":{"stats":{"hp":40,"atk":5,"def":0,"evasion":0.05,"speed":1.3},"dice":["die.enemy.d6","die.enemy.d6"],"traits":["trait.t"],"stages":["stage.s"]}"#)
+        // The valid stage carries an ID with a `scaling.stageBase` in the core balance (CV-22, F5-134).
+        let enemy = ready("enemy.e", #","enemy":{"stats":{"hp":40,"atk":5,"def":0,"evasion":0.05,"speed":1.3},"dice":["die.enemy.d6","die.enemy.d6"],"traits":["trait.t"],"stages":["stage.gravefields"]}"#)
         let trait = ready("trait.t", #","balance":{"m":2.0},"effects":[{"trigger":"onStrike","condition":{"roundEvery":{"n":3,"offset":0}},"effect":{"modifyStrike":{"mult":"{m}"}},"stacking":"multiplicative"}]"#)
-        let stage = ready("stage.s", #","stage":{"order":1,"boss":"boss.b"}"#)
+        let stage = ready("stage.gravefields", #","stage":{"order":1,"boss":"boss.b"}"#)
         let base = ready("gearBase.g", #","gearBase":{"slot":"weapon","primary":"atk","archetype":{"strong":"atk","weak":"speed"}}"#)
         let gear = ready("gear.weapon.w", #","rarity":"legendary","gear":{"base":"gearBase.g"},"effects":[{"trigger":"onStrike","condition":{"strikeEvery":{"n":5}},"effect":{"modifyStrike":{"mult":2,"crit":"natural"}},"stacking":"multiplicative"}]"#)
         let pet = ready("pet.p", #","balance":{"cooldown":2},"pet":{"role":"damage","ability":{"trigger":"onCombatRoll","condition":{"comboAtLeast":"combo.pair"},"effect":{"dealDamage":{"atkMult":0.6}}}}"#)

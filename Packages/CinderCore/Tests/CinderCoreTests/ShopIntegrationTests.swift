@@ -328,16 +328,17 @@ final class ShopIntegrationTests: XCTestCase {
 
     // MARK: INT-SHOP-01
 
-    /// Whole runs, 19 seeds × 5 strategies (the four of 5.5-7 and, since 5.6-5, `potionFirst`), audited after every
+    /// Whole runs, 23 seeds × 5 strategies (the four of 5.5-7 and, since 5.6-5, `potionFirst`), audited after every
     /// step: every step passes; the Smous opened only on 3, 6 and 9; both kinds were visited; every action was played;
     /// every kind of purchase was paid exactly its price and none was free. Step 5.7 extended the seeds from
     /// 0x55_7001…0x55_700C to …0x55_7013 (the minigames changed the runs; 0x55_7013 is the first seed again with a
-    /// bought potion); no seed or strategy was replaced.
+    /// bought potion); F5-138 extended them to …0x55_7017 (HP 48/54 and the larger blessing pool of F5-134/F5-136
+    /// changed the runs; 0x55_7017 is the first seed again with a bought potion); no seed or strategy was replaced.
     func test_INT_SHOP_01_wholeRunsPassTheAuditAfterEveryStep() throws {
         var total = Tally()
         var lastPoort = 0, runs = 0   // lastPoort: runs that reached the boss fight (step 5.9)
         for strategy in Strategy.allCases + [.potionFirst] {
-            for seed in UInt64(0x55_7001)...UInt64(0x55_7013) {
+            for seed in UInt64(0x55_7001)...UInt64(0x55_7017) {
                 var m = try newRun(seed: seed)
                 let p = try play(&m, strategy, label: "\(strategy) seed \(seed)")
                 // Step 5.9: every run ends; one that cleared every floor fought the boss (a victory only there).

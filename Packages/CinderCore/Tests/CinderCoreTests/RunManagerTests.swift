@@ -154,7 +154,9 @@ final class RunManagerTests: XCTestCase {
 
     func test_UT_RUN_02_legalActionsSucceedAndOthersThrow() throws {
         var reachedTheLastPoort = 0
-        for seed in UInt64(1)...UInt64(12) {
+        // Seeds 1...12, extended to ...22 after F5-134 and F5-136 changed the runs (HP 48/54, a larger blessing pool):
+        // 22 is the first seed again whose run reaches the boss with the first legal action (F5-138). No seed replaced.
+        for seed in UInt64(1)...UInt64(22) {
             var m = try runManager(try newRun(seed: seed))
             var steps = 0
             while steps < 3000 {

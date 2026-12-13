@@ -295,8 +295,10 @@ final class EventIntegrationTests: XCTestCase {
 
     /// The runs of INT-EVT-04 (V-4): both profiles, both policies, extra seeds so that every ready event is crashed.
     /// Step 5.7 extended the seeds from 0x56_7401…0x56_7406 to …0x56_740C: the minigames changed the runs, and 0x56_740C
-    /// is the first seed again whose Thief fight is finished. No seed or policy was replaced.
-    static let crashSeeds: [UInt64] = Array(UInt64(0x56_7401)...UInt64(0x56_740C))
+    /// is the first seed again whose Thief fight is finished. No seed or policy was replaced. F5-138 extended them to
+    /// …0x56_7411 (HP 48/54 and the larger blessing pool of F5-134/F5-136 changed the runs; 0x56_7411 is the first seed
+    /// again whose Thief fight is finished).
+    static let crashSeeds: [UInt64] = Array(UInt64(0x56_7401)...UInt64(0x56_7411))
 
     /// A crash while saving every event step of whole runs, rotating over the write steps (as INT-SHOP-03). Before the step
     /// the run is on disk; after the "death" the disk holds either the step before (not durable) or the step after

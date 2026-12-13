@@ -434,7 +434,9 @@ final class CombatScreenTests: SessionTestCase, @unchecked Sendable {
     func test_UT_CBT_10_statusesAndShieldAreTheEngines() async throws {
         var withShield = 0, idle = 0
         var sample: RunState?
-        try play(seeds: [1, 2, 3, 4, 5, 6]) { session, m, _, _ in
+        // F5-138 added seed 32: HP 48/54 and the larger blessing pool of F5-134/F5-136 changed the runs, and seeds 1–6
+        // no longer meet a shield; 32 is the first seed after them that does. No seed replaced.
+        try play(seeds: [1, 2, 3, 4, 5, 6, 32]) { session, m, _, _ in
             guard let screen = m.screen, let combat = m.run.combat else { return }
             for (view, side) in [(screen.hero, combat.hero), (screen.foe, combat.enemySide)] {
                 XCTAssertEqual(view.statuses.map(\.status), side.statuses.map(\.status))
