@@ -195,9 +195,12 @@ final class RewardIntegrationTests: XCTestCase {
             }
             if eventStarted { p.eventsStarted += 1 }
             // Since step 5.7 the Fortuinrad offers gear and dice too (F5-101); those are no combat drops, so they do not
-            // count against the drop chances below.
+            // count against the drop chances below. Neither do the drops of a won shadow fight (own chances,
+            // `drops.shadowGearChance`) or a duel's streak reward: the chances below are those of a normal fight, so only
+            // its offers count (F5-144: with the weaker Schaduwwacht of O-23 these runs win more shadow fights).
             let fortuneWheel = events.contains { if case .fortuneWheel = $0 { return true }; return false }
-            for e in events where !fortuneWheel {
+            let normalWin: Bool = { if case .finishCombat = action { return outcome == .victory && encounter == .normal }; return false }()
+            for e in events where !fortuneWheel && normalWin {
                 if case .rewardOffered(let r) = e {
                     if r.gear != nil { p.gearOffers += 1 }
                     if r.dieOptions != nil { p.dieOffers += 1 }

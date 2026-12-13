@@ -78,16 +78,17 @@ final class EnemyFactoryTests: XCTestCase {
         XCTAssertEqual(champion.dice.count, 3)
         XCTAssertEqual(champion.traits, ["trait.savage"])
         XCTAssertEqual(champion.id, "enemy.mourning_wolf")
-        // Schaduwwacht: Stage base × 1,5 (73,125 → 73; 7,875), Def round(1,25) + 1 = 2, Eva 0, Speed 1, d6 × 3, no traits.
+        // Schaduwwacht (O-23, F5-144): Stage base × 1,2 (58,5 → 59; 6,3), Def round(1,25) + 1 = 2, Eva 0, Speed 1, d6 × 3,
+        // no traits.
         let shadow = try make(nil, .shadow)
         XCTAssertEqual(shadow.id, EnemyFactory.shadowID)
         XCTAssertEqual([shadow.stats.maxHP, shadow.stats.atkMilli, shadow.stats.defMilli, shadow.stats.evasionMilli,
-                        shadow.stats.speedMilli], [73, 7875, 2000, 0, 1000])
+                        shadow.stats.speedMilli], [59, 6300, 2000, 0, 1000])
         XCTAssertEqual(shadow.dice, Array(repeating: "die.enemy.d6", count: 3))
         XCTAssertEqual(shadow.traits, [])
-        // Floor 5: 48,75 × 1,5 × 1,72 = 125,775 → 126; 5,25 × 1,5 × 1,6 = 12,6; Def 2 + 1.
+        // Floor 5: 48,75 × 1,2 × 1,72 = 100,62 → 101; 5,25 × 1,2 × 1,6 = 10,08; Def 2 + 1.
         let shadow5 = try make(nil, .shadow, floor: 5)
-        XCTAssertEqual([shadow5.stats.maxHP, shadow5.stats.atkMilli, shadow5.stats.defMilli], [126, 12_600, 3000])
+        XCTAssertEqual([shadow5.stats.maxHP, shadow5.stats.atkMilli, shadow5.stats.defMilli], [101, 10_080, 3000])
         // Baas (D21, O-16 F5-141): 48,75 × 2,62 × 16 = 2043,6 → 2044; 5,25 × 2,35 × 0,7 = 8,63625; Def/Eva/Speed of the record.
         let boss = try make("boss.pale_toll", .boss)
         XCTAssertEqual([boss.stats.maxHP, boss.stats.atkMilli, boss.stats.defMilli, boss.stats.speedMilli], [2044, 8_636, 3000, 1000])
