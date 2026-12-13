@@ -77,7 +77,7 @@ t/m `ddd4e25` met dezelfde aantallen; dat heeft de gebruiker op 2026-12-04 gemel
 | F5-08 | Het v2-origineel in één extra kopie tot de run succesvol eindigt | 5.2 (kopie), 5.9 (verwijderen) |
 | F5-09 | Fasearchitectuur; hergebruik van CombatEngine, CombatSession en SaveManager | 5.2 e.v. |
 | F5-10 | Bord in de eerste RunManager-stap, deterministisch en atomisch; migratie en laden verbruiken geen RNG | 5.2 |
-| F5-11 | Golden opnieuw maken met een uitkomstvergelijking; CI-steekproef voorlopig 200 runs | 5.2 e.v., 5.11 |
+| F5-11 | Golden opnieuw maken met een uitkomstvergelijking; CI-steekproef 200 runs (voorlopig; definitief sinds F5-151) | 5.2 e.v., 5.11 |
 | F5-12 | Ook een exacte landing op de laatste Poort: geen goud, dezelfde overgangsregel | 5.1, 5.9 |
 | F5-13 | Verversing: elk niet-vast zijvakje los met 50 % kans | 5.1 |
 
@@ -981,7 +981,8 @@ afwijking: stoppen, oorzaak rapporteren (GitHub-issue), geen productiecodewijzig
 
 ## 6. Acceptatie van Fase 5 (DEVELOPMENT_ROADMAP, F5-06, F5-11)
 - **CI-steekproef:**
-  - voorlopig 200 runs met vaste seeds (bot `random`); het definitieve aantal volgt na een tijdmeting in 5.11;
+  - 200 runs met vaste seeds (bot `random`); eerst voorlopig, sinds F5-151 definitief (issue #56: op de Mac groen met
+    200 en 500, de tijden per klasse niet meer beschikbaar; de gebruiker houdt 200);
   - eisen: geen crash, geen illegale state, elke legale actie slaagt, opslaan en laden na elke actie geeft een
     identiek vervolg, de goudbudgetten worden niet overschreden.
 - **Release-run (verplicht voor de releaseacceptatie):**
