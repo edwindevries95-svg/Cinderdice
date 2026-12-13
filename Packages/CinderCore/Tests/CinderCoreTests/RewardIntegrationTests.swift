@@ -145,8 +145,14 @@ final class RewardIntegrationTests: XCTestCase {
                 XCTAssertFalse(othersChanged, "step \(step): finishCombat draws from no other stream")
                 if rewarded {
                     if encounter == .normal { p.wonNormalFights += 1 }
+                    // Fase 6 (F6-8, with the user's permission): a won group fight of 2 or 3 enemies gives the normal gold
+                    // × `scaling.group.goldMult`.
+                    let enemies = before.combat?.enemyCount ?? 1
                     let gold = encounter == .shadow
                         ? try RewardRules.shadowCombatGold(floor: before.floor, stage: 1, balance: balance)
+                        : enemies > 1
+                        ? try RewardRules.combatGold(floor: before.floor, stage: 1,
+                                                     multiplier: GroupRules.goldMult(size: enemies, balance: balance), balance: balance)
                         : try RewardRules.normalCombatGold(floor: before.floor, stage: 1, balance: balance)
                     XCTAssertEqual(combatGold, gold)
                     // Combat gold is not trigger gold. Since issue #54 (F5-136) a won fight that goes on fires

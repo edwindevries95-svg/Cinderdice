@@ -93,6 +93,7 @@ final class SaveV2FreezeTests: XCTestCase {
         "combat.lastRolls.enemy.roll.dice[].special": "no ready enemy die has a special face; filled for the hero",
         "combat.lastRolls.enemy.roll.fist": "the Vuist is only rolled by a side without dice",
         "combat.lastRolls.hero.roll.fist": "the Vuist is only rolled by a side without dice",
+        "combat.group": "only a group fight of 2 or 3 enemies fills it (F6-6); the fixture is a 1v1 boss fight",
         "combat.pet.flags": "no pet rule sets a flag yet",
         "combat.scheduled[].source.iid": "the scheduled effect comes from the pet, not a die; iid is filled in combat.hero.modifiers[]",
         "extensions": "no EXPANSION module writes run state before Fase 8 (SV-12 covers blobs)",
@@ -145,6 +146,8 @@ final class SaveV2FreezeTests: XCTestCase {
         run.combat!.enemySide.statuses = [StatusInstance(status: "curse_slow", stacks: 1, roundsLeft: 1)]
         run.combat!.scheduled[0].source.iid = crown
         run.combat!.pet!.flags = ["roared"]
+        run.combat!.group = GroupFight(size: 3, waiting: [GroupMember(enemy: run.combat!.enemy, side: run.combat!.enemySide)],
+                                       fallen: ["enemy.chain_knight"])
         run.combat!.lastRolls.hero!.rite!.filledGap = 3
         run.combat!.lastRolls.enemy!.rite!.filledGap = 2
         run.combat!.lastRolls.hero!.roll.fist = 1

@@ -403,6 +403,7 @@ document zijn nog **ontwerp**.
 | v1.115 | 2026-12-13 | F5-151: CI-steekproef SIM-RUN-01 definitief 200 runs (issue #56 gesloten) |
 | v1.116 | 2026-12-13 | Fase 6 (F6-1..F6-3): UT-ITM-00..16 (`ItemEffectTests`) voor de relics, unieken, schildbases en Kaarsmot |
 | v1.117 | 2026-12-13 | F6-6..F6-8: UT-GRP-01..08 (`GroupFightTests`) voor groepsgevechten |
+| v1.118 | 2026-12-13 | F6-4: vastgepinde tests aangepast met toestemming (ready-tellingen, catalogus 391, NL-SHA, stub-ID's, UT-RWD-07, UT-SHOP-05, groepsgoud, INT-SHOP-01 tot 0x55_7021, `combat.group` in SV-25 en de veld-dekking, SV-32); golden opnieuw |
 | v1.114 | 2026-12-13 | F5-150: macOS-CI groen op `e386bfe` (803/803, steekproef 200); UT-SCR-16 en de tests van F5-149 geslaagd op Linux en macOS |
 | v1.113 | 2026-12-13 | F5-149: UT-RWD-03 verwacht gear 45 %; SV-32 en UT-SHOP-05 met nieuwe vastgelegde waarden (met toestemming) |
 | v1.112 | 2026-12-13 | F5-148: UT-SCR-16 (`EquipmentPieceTests`, stats per stuk gear) |

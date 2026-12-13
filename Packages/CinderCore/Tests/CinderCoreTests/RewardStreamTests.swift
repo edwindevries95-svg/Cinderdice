@@ -54,8 +54,9 @@ final class RewardStreamTests: XCTestCase {
     /// The fingerprint of `defaultTranscript()`, taken on the code before the refactor (`d8cab47`). Any change in
     /// results, number or order of draws, or in any stream state changes it. Taken again after the gear chance of a
     /// normal fight went from 0,3 to 0,45 (F5-149, with the user's permission): gear drops more often, so the
-    /// rewards and the draws after them differ.
-    static let pinnedFingerprint = "2545d4ac067bd44fa3af1da6e936ec2a0402c8f5d28e6ad466de8427a759a100"
+    /// rewards and the draws after them differ. Taken again in Fase 6 (F6-4, with the user's permission): Torenschild and
+    /// Kliefschild are ready bases (F6-2), so the shield slot draws from three bases.
+    static let pinnedFingerprint = "42d92b6a50949846e0252f802939f0d2c7dbb513f196331479e27eaf68fb8cca"
 
     func test_UT_SHOP_05_defaultStreamIsBitIdentical() throws {
         let transcript = try defaultTranscript()

@@ -77,6 +77,7 @@ public enum RunMigrations {
         ("curses", "new, absent: a v2 run has no curse (step 5.6-3, F5-81, F5-91)"),
         ("pendingMinigame", "new, absent: a v2 run has no game of Eenentwintig in progress (phase minigame is new in v3, step 5.7 block 2, F5-99 M-2, F5-106)"),
         ("duelStreak", "new, absent: a v2 run has won no duel (the Duelkring is played from v3, step 5.8, F5-121 S-6)"),
+        ("combat.group", "new, absent: a v2 fight is never a group fight (group fights are new in v3, Fase 6, F6-6)"),
         ("combat.stolenGold", "new, absent: a v2 fight is never a Thief fight (encounter thief is new in v3, step 5.6-3, F5-85, F5-91)"),
         ("phase", "unchanged: the v2 phases awaitingRoll, combat, victory and defeat keep their meaning; a fight in progress stays one"),
     ]

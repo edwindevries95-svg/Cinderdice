@@ -49,7 +49,7 @@ final class MinigameContentTests: XCTestCase {
             XCTAssertTrue(fate.isReady)
             XCTAssertEqual(fate.dieData?.faces.map(\.value), [1, 2, 3, 4, 5, 6])
             XCTAssertEqual(fate.dieData?.rerollable, false)
-            for id: ContentID in ["relic.builder_eye", "bless.fortune", "tile.duel_ring"] {
+            for id: ContentID in ["bless.fortune", "tile.duel_ring"] {   // relic.builder_eye is ready since F6-2
                 if let def = world.db[id] { XCTAssertFalse(def.isReady, "\(world.profile) \(id)") }
             }
         }

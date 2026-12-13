@@ -196,9 +196,10 @@ final class RewardTests: XCTestCase {
             XCTAssertEqual(others(run.rng, except: .rewards), before, "only stream rewards draws")
             slotsSeen.insert(db[item.defID]!.gearBaseData!.slot.rawValue)
         }
-        // The shield slot has one ready base (the Beukelaar): it still draws (F5-47), which the replay above checks.
+        // The shield slot has three ready bases since F6-2 (Beukelaar, Kliefschild, Torenschild).
         XCTAssertEqual(slotsSeen, ["boots", "gloves", "shield", "weapon"])
-        XCTAssertEqual(db.ready(.gearBase).filter { $0.gearBaseData?.slot == .shield }.map(\.id), ["gearBase.buckler"])
+        XCTAssertEqual(db.ready(.gearBase).filter { $0.gearBaseData?.slot == .shield }.map(\.id),
+                       ["gearBase.buckler", "gearBase.cleaver_shield", "gearBase.tower"])
     }
 
     func test_UT_RWD_07_slotThenBaseIsUniform() throws {
@@ -213,7 +214,8 @@ final class RewardTests: XCTestCase {
             slots[def.gearBaseData!.slot, default: 0] += 1
             bases[item.defID, default: 0] += 1
         }
-        XCTAssertNil(bases["gearBase.tower"]); XCTAssertNil(bases["gearBase.cleaver_shield"])
+        // Torenschild and Kliefschild are ready since F6-2 and drop like every other shield base (checked below).
+        XCTAssertGreaterThan(bases["gearBase.tower"] ?? 0, 0); XCTAssertGreaterThan(bases["gearBase.cleaver_shield"] ?? 0, 0)
         let slotCounts = GearSlot.allCases.map { slots[$0] ?? 0 }
         let chi = chiSquare(slotCounts, Array(repeating: Double(n) / 4, count: 4))
         XCTAssertLessThan(chi, 16.27, "slots each 25 %: χ² \(chi) (df 3, p = 0.001), \(slotCounts)")
@@ -226,7 +228,7 @@ final class RewardTests: XCTestCase {
             let limit = [2: 10.83, 3: 13.82, 4: 16.27, 5: 18.47][ids.count]!   // df 1…4, p = 0.001
             XCTAssertLessThan(chi, limit, "bases of \(slot) uniform: χ² \(chi), \(zip(ids, counts).map { "\($0)=\($1)" })")
         }
-        XCTAssertEqual(db.ready(.gearBase).count, 12, "4 weapons from Fase 4 + 8 bases of step 5.4-2 (F5-39)")
+        XCTAssertEqual(db.ready(.gearBase).count, 14, "4 weapons from Fase 4 + 8 bases of step 5.4-2 (F5-39) + Torenschild and Kliefschild (F6-2)")
     }
 
     // MARK: UT-RWD-08 — gear lines (F5-40)

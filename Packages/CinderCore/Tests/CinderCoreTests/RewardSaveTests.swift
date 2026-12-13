@@ -207,7 +207,7 @@ final class RewardSaveTests: XCTestCase {
         core.ruleset.flags.remove(.elements)
         let cases: [(String, RunState, (inout RunState) -> Void, String)] = [
             ("unknown gear", ok, { $0.pendingReward!.gear!.defID = "gearBase.nothing" }, "unknown content ID gearBase.nothing"),
-            ("stub gear base", ok, { $0.pendingReward!.gear!.defID = "gearBase.tower" }, "gearBase.tower is not ready"),
+            ("stub gear base", ok, { $0.pendingReward!.gear!.defID = "gearBase.gone" }, "unknown content ID gearBase.gone"),   // no gear base is a stub since F6-2 (Torenschild, Kliefschild ready)
             ("not a gear base", ok, { $0.pendingReward!.gear!.defID = "die.bone" }, "die.bone is a die"),
             ("mythic gear", ok, { $0.pendingReward!.gear!.rarity = .mythic }, "rarity mythic cannot drop"),
             ("unknown stat", ok, { $0.pendingReward!.gear!.lines[0].stat = "luck" }, "unknown stat 'luck'"),

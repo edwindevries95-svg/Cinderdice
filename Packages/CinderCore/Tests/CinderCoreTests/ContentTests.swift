@@ -18,12 +18,12 @@ final class ContentPackTests: XCTestCase {
         XCTAssertEqual(diags.errors, [], diags.errors.map(\.description).joined(separator: "\n"))
     }
 
-    /// CV-12 / D36: every one of the 387 catalog IDs has a record, and no record is missing from the catalog.
+    /// CV-12 / D36: every one of the 391 catalog IDs (387 + the four enemies of F6-7) has a record, and no record is missing from the catalog.
     func test_CV_12_catalogIDsPreserved() throws {
         let expected = try Self.catalogIDs()
-        XCTAssertEqual(expected.count, 387)
+        XCTAssertEqual(expected.count, 391)
         let db = try PackLoader.load(profile: .lab).database
-        XCTAssertEqual(db.definitions.count, 387)
+        XCTAssertEqual(db.definitions.count, 391)
         XCTAssertEqual(ContentValidator(db).compare(withExpected: expected), [])
     }
 
@@ -34,9 +34,9 @@ final class ContentPackTests: XCTestCase {
         let lab = try PackLoader.load(profile: .lab).database
         XCTAssertEqual(Set(core.definitions.values.map(\.pack)), [.core])
         XCTAssertEqual(Set(expanded.definitions.values.map(\.pack)), [.core, .expansion])
-        XCTAssertEqual(lab.definitions.count, 387)
+        XCTAssertEqual(lab.definitions.count, 391)
         XCTAssertEqual(core.definitions.count + expanded.definitions.values.filter { $0.pack == .expansion }.count
-                       + lab.definitions.values.filter { $0.pack == .lab }.count, 387)
+                       + lab.definitions.values.filter { $0.pack == .lab }.count, 391)
         XCTAssertNil(core["boss.sixless_king"], "expansion content must not load in the core profile")
         XCTAssertNotNil(expanded["boss.sixless_king"])
         XCTAssertNil(expanded["lab.endless"])
@@ -64,11 +64,12 @@ final class ContentPackTests: XCTestCase {
         XCTAssertEqual(db.text(try XCTUnwrap(db["die.bone"]?.name), .nl), "Benen Steen")
         XCTAssertEqual(db.text(try XCTUnwrap(db["die.bone"]?.name), .en), "Bone Die")
         let pool = db.enemyPool(of: "stage.gravefields").map(\.id)
-        XCTAssertEqual(pool, ["enemy.ash_wraith", "enemy.chain_knight", "enemy.grave_crawler", "enemy.mourning_wolf"])
+        XCTAssertEqual(pool, ["enemy.ash_wraith", "enemy.chain_knight", "enemy.cleaver_knight", "enemy.grave_crawler", "enemy.mourning_wolf"],
+                       "Kliefridder since F6-7")
         XCTAssertEqual(db["enemy.chain_knight"]?.enemyData?.stats.def, 4)
         XCTAssertEqual(db.ready(.stage).map(\.id), ["stage.drowned_abbey", "stage.gravefields", "stage.star_crater"], "Stage 2–3 since step 5.10 (F5-127)")
-        XCTAssertEqual(db.ready(.relic).count, 7, "the five relics of the Fase 4 reference set (F4-5) + Tweelingmunt and Zevenster (issue #54, F5-136)")
-        XCTAssertEqual(db.counts.ready, 121, "10 from Fase 2 + 23 core dice, faces and Slagrites (Fase 3) + 29 (Fase 4 step 1) + 5 tiles (Fase 5 step 5.3) + 8 gear bases (step 5.4-2) + 2 shop tiles (step 5.5-5) + 12 events and 2 event tiles (step 5.6-4) + 3 minigame tiles (step 5.7, F5-99) + Schaduw Groeit (step 5.8, F5-126) + 8 enemies, 2 stages and 9 blessings (step 5.10, F5-127) + 5 blessings and 2 talismans (issue #54, F5-136)")
+        XCTAssertEqual(db.ready(.relic).count, 16, "the five relics of the Fase 4 reference set (F4-5) + Tweelingmunt and Zevenster (issue #54, F5-136) + 9 in Fase 6 (F6-1, F6-2)")
+        XCTAssertEqual(db.counts.ready, 144, "10 from Fase 2 + 23 core dice, faces and Slagrites (Fase 3) + 29 (Fase 4 step 1) + 5 tiles (Fase 5 step 5.3) + 8 gear bases (step 5.4-2) + 2 shop tiles (step 5.5-5) + 12 events and 2 event tiles (step 5.6-4) + 3 minigame tiles (step 5.7, F5-99) + Schaduw Groeit (step 5.8, F5-126) + 8 enemies, 2 stages and 9 blessings (step 5.10, F5-127) + 5 blessings and 2 talismans (issue #54, F5-136) + Fase 6 (F6-1..F6-7): 9 relics, 7 uniques, Kaarsmot, Torenschild and Kliefschild, 4 enemies")
         XCTAssertEqual(db.ready(.tile).map(\.id), ["tile.blessing_shrine", "tile.blood_path", "tile.builder_field", "tile.crucible",
                                                     "tile.doom", "tile.fortune_wheel", "tile.gamblers_crypt", "tile.gate",
                                                     "tile.night_market", "tile.omen", "tile.quiet_road", "tile.shop"])

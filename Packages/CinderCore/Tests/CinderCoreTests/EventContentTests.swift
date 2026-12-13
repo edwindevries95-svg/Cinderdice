@@ -129,7 +129,7 @@ final class EventContentTests: XCTestCase {
     func test_theDutchTablesArePinned() throws {
         let root = try PackLoader.bundledPacksURL
         let pinned: [String: String] = [
-            "core/loc/nl.json": "522ef5589a6883106495c22c6282231b5fe2010bf190c7b60088a51f40c07de8",
+            "core/loc/nl.json": "ff7d3efdb9299b2328e445038a234e80d696e7e42803c8fd1c9cff460777b63e",
             "expansion/loc/nl.json": "8c3dc09b14ed84699bf069e3cfcc03db367f7abf61cffe32aa07381247451e06",
             "lab/loc/nl.json": "8c2648251f846faa1a3ac097c620397ebee29d67201e96cdbed1ccc2fb94c444",
         ]

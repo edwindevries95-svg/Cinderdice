@@ -229,7 +229,8 @@ final class CombatSchemaTests: XCTestCase {
         XCTAssertEqual(db.ready(.trait).count, 10, "all CORE traits")
         XCTAssertEqual(db.ready(.boss).map(\.id), ["boss.extinguished_star", "boss.mother_of_chains", "boss.pale_toll"], "F4-6")
         XCTAssertEqual(db.enemyPool(of: "stage.gravefields").filter(\.isReady).map(\.id),
-                       ["enemy.ash_wraith", "enemy.chain_knight", "enemy.grave_crawler", "enemy.mourning_wolf"])
+                       ["enemy.ash_wraith", "enemy.chain_knight", "enemy.cleaver_knight", "enemy.grave_crawler", "enemy.mourning_wolf"],
+                       "Kliefridder since F6-7")
         // The special encounters stay stubs (F4-6); the Stage 2–3 enemies are ready since step 5.10 (F5-127).
         for id: ContentID in ["enemy.shadow_warden", "enemy.champion", "enemy.thief"] {
             XCTAssertEqual(db[id]?.isReady, false, "\(id)")
@@ -241,7 +242,7 @@ final class CombatSchemaTests: XCTestCase {
         XCTAssertEqual(star.phases[1].addDice, ["die.enemy.d6"])
         XCTAssertEqual(db["pet.grave_hound"]?.balance["cooldown"]?.intValue, 3)
         XCTAssertEqual(db["trait.potion_leech"]?.effects.first?.subject, .opponent)
-        XCTAssertEqual(db.counts.ready, 121, "33 from Fase 2–3 + 29 in Fase 4 step 1 + 5 tiles (Fase 5 step 5.3) + 8 gear bases (step 5.4-2, F5-39) + 2 shop tiles (step 5.5-5) + 12 events and 2 event tiles (step 5.6-4) + 3 minigame tiles (step 5.7, F5-99) + Schaduw Groeit (step 5.8, F5-126) + 8 enemies, 2 stages and 9 blessings (step 5.10, F5-127) + 5 blessings and 2 talismans (issue #54, F5-136)")
+        XCTAssertEqual(db.counts.ready, 144, "33 from Fase 2–3 + 29 in Fase 4 step 1 + 5 tiles (Fase 5 step 5.3) + 8 gear bases (step 5.4-2, F5-39) + 2 shop tiles (step 5.5-5) + 12 events and 2 event tiles (step 5.6-4) + 3 minigame tiles (step 5.7, F5-99) + Schaduw Groeit (step 5.8, F5-126) + 8 enemies, 2 stages and 9 blessings (step 5.10, F5-127) + 5 blessings and 2 talismans (issue #54, F5-136) + Fase 6 (F6-1..F6-7): 9 relics, 7 uniques, Kaarsmot, Torenschild and Kliefschild, 4 enemies")
     }
 
     func test_UT_CFG_01_combatBalanceKeys() throws {
