@@ -94,7 +94,15 @@ public struct BalanceConfig: Codable, Equatable, Sendable {
         public struct StageBase: Codable, Equatable, Sendable { public var hp: Double, atk: Double, def: Double }
         public var stageFactor: [Double], enemyHPPerFloor: Double, enemyATKPerFloor: Double
         public var enemyATKStageExponent: Double, enemyDefFloorStep: Int, enemyDefPerStage: Int, traitPerFloor: Double
-        public var eliteStatMult: Double, shadow: Shadow, thief: Thief, champion: Champion, boss: Boss
+        /// Group fights (F6-8; user 2026-12-13: "soms meer dan 1 vijand ... maar ook betere rewards"): from `fromFloor` a
+        /// normal fight on a Bloedpad is a group with chance `chance`; from `threeFromFloor` a group is three with chance
+        /// `threeChance`, else two. The enemies behind the front strike the hero every round with `flankAtkMult` × ATK.
+        /// Reward: gold × `goldMult[size − 2]`, gear chance `gearChance` (at least `minGearRarity`), die chance `dieChance`.
+        public struct Group: Codable, Equatable, Sendable {
+            public var fromFloor: Int, chance: Double, threeFromFloor: Int, threeChance: Double, flankAtkMult: Double
+            public var goldMult: [Double], gearChance: Double, dieChance: Double, minGearRarity: String
+        }
+        public var eliteStatMult: Double, shadow: Shadow, thief: Thief, champion: Champion, boss: Boss, group: Group
         /// Per Stage ID (F5-134); every ready stage needs one (CV-22).
         public var stageBase: [String: StageBase]
     }
@@ -332,6 +340,12 @@ extension BalanceConfig {
         let thief = scaling.thief
         try require(thief.statMult > 0 && thief.def >= 0 && (0...1).contains(thief.evasion) && thief.speed > 0 && thief.dice >= 1,
                     "scaling.thief: statMult and speed > 0, def ≥ 0, evasion within 0–1, dice ≥ 1")
+        let group = scaling.group
+        try require(group.fromFloor >= 1 && group.threeFromFloor >= group.fromFloor && group.flankAtkMult >= 0
+                    && [group.chance, group.threeChance, group.gearChance, group.dieChance].allSatisfy { (0...1).contains($0) }
+                    && group.goldMult.count == 2 && group.goldMult.allSatisfy { $0 >= 1 }
+                    && Rarity(rawValue: group.minGearRarity) != nil,
+                    "scaling.group: floors ≥ 1 (three from the same floor or later), chances within 0–1, flankAtkMult ≥ 0, goldMult for 2 and 3 enemies ≥ 1, minGearRarity a rarity")
     }
 
     static func read(_ url: URL) throws -> JSONValue {

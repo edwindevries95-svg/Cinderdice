@@ -17,6 +17,9 @@ import Foundation
 //  5 strikes alternately in value order (A1, B1, A2 …; a Tweeling twice, the Vuist once); a side's Echo follows its own
 //    last strike; per strike: onStrike → StrikeResolver → trace events → death check of the target (Laatste Wake at
 //    onDamageTaken) → onKill | counter → death check of the attacker (F4-13)
+//    In a group fight (F6-8) the enemies behind the front then strike the hero once each (flank strikes: direct
+//    damage of `scaling.group.flankAtkMult` × their ATK, no counter); when the front falls the next one steps
+//    forward at once and the fallen front's remaining strikes of the round lapse.
 //  6 round end: onRoundEnd → round shields expire → durations −1 → potion decision or `roundStart(n+1)`
 // A death ends the fight at once (F4-32): onKill → Kill Recovery → onCombatEnd → statuses expire → `ended`.
 // Everything that outlives a save point is in RunState (R-1); the per-round bookkeeping below lives only inside one
@@ -111,6 +114,8 @@ struct Turn {
     var lastStrike: StrikeTrace?
     /// The boss phase after the round start's transitions; it may not change after that (A9, F4-22).
     var phaseAtStart: Int
+    /// F6-8: the front of a group fell this round; the strikes of its roll lapse.
+    var frontFell = false
 
     init(run: RunState, ctx: CombatContext, audit: Bool) {
         self.run = run; self.ctx = ctx; self.audit = audit
@@ -450,10 +455,47 @@ struct Turn {
         for k in 0..<max(a.count, b.count) {
             for list in [a, b] where k < list.count {
                 guard outcome == nil else { return }
+                // F6-8: the roll of a fallen front strikes no more.
+                if frontFell && list[k].side == .enemy { continue }
                 try strike(list[k])
                 if outcome == nil, k == list.count - 1 { try echo(list[k].side) }
             }
         }
+        try flankStrikes()
+    }
+
+    /// F6-8: every enemy behind the front of a group strikes the hero once, in order: direct damage of
+    /// `scaling.group.flankAtkMult` × its own ATK against the hero's Def, with the round's sudden death factor; no
+    /// counter, no lifesteal. A death ends the fight as any damage does.
+    mutating func flankStrikes() throws {
+        guard let waiting = c.group?.waiting else { return }
+        for member in waiting {
+            guard outcome == nil else { return }
+            var input = StrikeInput.direct(attacker: .enemy, atkMult: balance.scaling.group.flankAtkMult)
+            input.damageFactor = suddenDeath
+            var stats = ctx.effects.stack.effective(member.side.stats, modifiers: member.side.modifiers)
+            stats.lifestealMilli = 0
+            let t = ctx.strikes.strike(input, attacker: stats, defender: try effective(.hero), &run)
+            try emit(.strike(trace: t))
+            try afterStrike(t, slot: nil, depth: 1)
+        }
+    }
+
+    /// F6-8: the next enemy of the group takes the front: its own state replaces the fallen one's, the fallen front's
+    /// roll is forgotten, and the event says who stepped forward.
+    mutating func advanceGroup() throws {
+        guard var group = c.group, !group.waiting.isEmpty else { return }
+        let next = group.waiting.removeFirst()
+        let from = c.enemy.id, fromMax = c.enemySide.stats.maxHP
+        group.fallen.append(from)
+        c.group = group
+        c.enemy = next.enemy
+        c.enemySide = next.side
+        c.lastRolls.enemy = nil
+        rolls[Self.index(.enemy)] = nil
+        frontFell = true
+        try emit(.enemyAdvanced(from: from, fromMaxHP: fromMax, to: next.enemy.id, hp: next.enemy.hp,
+                                maxHP: next.side.stats.maxHP))
     }
 
     /// The rite mult of a scoring die of this side.
@@ -552,6 +594,8 @@ struct Turn {
     /// natural crit, no onStrike (D29), never countered. Kliefschild (F6-2, `counterHighestDie`): the hero counters with
     /// the highest striking value.
     mutating func counter(by s: RollSide, depth: Int) throws {
+        // F6-8: the enemy that just stepped forward has no roll this round, so it does not counter yet.
+        if s == .enemy && frontFell { return }
         let highest = s == .hero && ItemRules(resolver: ctx.effects).countersUseHighestDie(run)
         var input = StrikeInput(kind: .counter, attacker: s, value: ctx.strikes.counterValue(strikingValues(s), highest: highest))
         input.damageFactor = suddenDeath
@@ -595,6 +639,15 @@ struct Turn {
             try log(try ctx.effects.fireLastWake(EffectContext(TriggerEvent("onDamageTaken"), actor: .hero), &run), trigger: "onDamageTaken")
         }
         for s in [first, first.opponent] where hp(s) == 0 {
+            // F6-8: a fallen front of a group gives way to the next enemy; the fight goes on.
+            if s == .enemy, let waiting = c.group?.waiting, !waiting.isEmpty {
+                if let killer, killer == .hero {
+                    try handle(try fire("onKill", slot: slot, actor: killer, value: value, depth: depth), depth: depth)
+                    if outcome != nil { return true }
+                }
+                try advanceGroup()
+                continue
+            }
             outcome = s == .hero ? .defeat : .victory
             if let killer, killer == s.opponent {
                 try handle(try fire("onKill", slot: slot, actor: killer, value: value, depth: depth), depth: depth)

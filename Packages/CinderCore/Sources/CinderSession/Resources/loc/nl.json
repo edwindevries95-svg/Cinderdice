@@ -41,6 +41,7 @@
   "combat.heal": "{side} herstelt {amount} HP ({hp} HP).",
   "combat.initiative": "{side} slaat eerst.",
   "combat.potion": "Drankje: {healed} HP hersteld, nog {charges} over.",
+  "combat.enemyAdvanced": "{from} valt; {to} stapt naar voren ({hp} HP).",
   "combat.roundEnded": "Einde van ronde {round}.",
   "combat.roundStarted": "Ronde {round}.",
   "combat.shieldExpired": "Het schild van {side} verdwijnt ({amount}).",

@@ -188,14 +188,19 @@ public struct EnemyFactory: Sendable {
     /// Starts a fight in `run` (which must have none) on the run's floor and Stage: the hero's stats from the stack
     /// (or `heroStats`), the enemy from the blueprint, both frozen (R-4), the pet with its ability ready (F4-28),
     /// cursor `roundStart(1)`, and the modifier of an active Ketenvloek (`curseModifiers`).
+    /// `companions` (F6-8): the enemies that stand with the front in a group fight, built like it (only `normal`).
     public func start(_ run: inout RunState, enemy: ContentID?, encounter: CombatState.Encounter = .normal, shadows: Int = 0,
-                      heroStats: CombatStats? = nil) throws {
+                      heroStats: CombatStats? = nil, companions: [ContentID] = []) throws {
         let blueprint = try make(enemy, encounter: encounter, floor: run.floor, stage: run.stageID, shadows: shadows,
                                  ruleset: run.ruleset)
-        start(&run, blueprint, heroStats: heroStats)
+        let group = encounter == .normal
+            ? try companions.map { try make($0, encounter: .normal, floor: run.floor, stage: run.stageID, ruleset: run.ruleset) }
+            : []
+        start(&run, blueprint, heroStats: heroStats, group: group)
     }
 
-    public func start(_ run: inout RunState, _ blueprint: EnemyBlueprint, heroStats: CombatStats? = nil) {
+    public func start(_ run: inout RunState, _ blueprint: EnemyBlueprint, heroStats: CombatStats? = nil,
+                      group: [EnemyBlueprint] = []) {
         let hero = heroStats ?? stack.hero(run).combatStats
         let enemyStats = blueprint.stats
         let dice = blueprint.dice.enumerated().map { EnemyDie(iid: $0.offset + 1, defID: $0.element) }
@@ -205,6 +210,15 @@ public struct EnemyFactory: Sendable {
                                  hero: CombatSide(stats: hero), enemySide: CombatSide(stats: enemyStats),
                                  pet: run.metaSnapshot.pet.map { PetCombatState(defID: $0.defID) })   // F4-28: ability ready
         run.combat!.hero.modifiers = curseModifiers(run) + keenModifiers(&run)
+        if !group.isEmpty {
+            let waiting = group.map { b in
+                GroupMember(enemy: EnemyCombatant(id: b.id, hp: b.stats.maxHP,
+                                                  dice: b.dice.enumerated().map { EnemyDie(iid: $0.offset + 1, defID: $0.element) },
+                                                  traits: b.traits),
+                            side: CombatSide(stats: b.stats))
+            }
+            run.combat!.group = GroupFight(size: group.count + 1, waiting: waiting)
+        }
         run.phase = .combat
     }
 

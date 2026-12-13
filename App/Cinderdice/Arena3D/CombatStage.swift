@@ -29,7 +29,7 @@ struct CombatStage: View {
             ZStack(alignment: .topLeading) {
                 RadialGradient(colors: [Color(red: 0.1, green: 0.07, blue: 0.06), Color(red: 0.03, green: 0.025, blue: 0.03)],
                                center: .center, startRadius: 60, endRadius: max(proxy.size.width, proxy.size.height) * 0.7)
-                BattleArenaView(enemy: arena.enemy, phase: arena.phase, frame: BattleArenaFrame.make(moment: moment, screen: arena),
+                BattleArenaView(enemy: arena.enemy, waiting: arena.waiting, phase: arena.phase, frame: BattleArenaFrame.make(moment: moment, screen: arena),
                                 camera: BattleArenaCamera(view: proxy.size, zone: zone), reduceMotion: reduceMotion)
                 VStack(spacing: Self.gap) {
                     ArenaView(model: model, session: session, screen: arena)

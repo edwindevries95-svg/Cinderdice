@@ -250,6 +250,11 @@
       "phase3ATKBonus": 0.2,
       "phase3FromAscension": 6
     },
+    "group": {
+      "_note": "F6-8: group fights on a Bloedpad from floor 3 (2 enemies; from floor 7 sometimes 3), flank strikes, better reward",
+      "fromFloor": 3, "chance": 0.2, "threeFromFloor": 7, "threeChance": 0.35, "flankAtkMult": 0.5,
+      "goldMult": [1.5, 2.0], "gearChance": 0.7, "dieChance": 0.2, "minGearRarity": "uncommon"
+    },
     "stageBase": {
       "_note": "F5-134 (#19): fixed Stage base (HP, ATK, Def) for Schaduwwacht, Dief and boss; the Stage pool averages of step 5.10, the Gravefields before the Asgeest/Rouwwolf HP change",
       "stage.gravefields": { "hp": 48.75, "atk": 5.25, "def": 1.25 },

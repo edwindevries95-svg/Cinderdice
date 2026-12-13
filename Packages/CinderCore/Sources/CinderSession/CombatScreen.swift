@@ -72,7 +72,11 @@ public struct CombatStrikeView: Equatable, Sendable {
 }
 
 public struct CombatScreen: Equatable, Sendable {
+    /// The front enemy as far as the fight has played (F6-8: in a group fight the next one only shows once it stepped
+    /// forward).
     public let enemy: ContentID
+    /// F6-8: the enemies of a group fight that stand behind the front, in order, as far as played; empty one on one.
+    public let waiting: [ContentID]
     public let encounter: CombatState.Encounter
     /// The round the arena shows (the last round that started, as far as played).
     public let round: Int
@@ -101,9 +105,21 @@ public struct CombatScreen: Equatable, Sendable {
     public init?(run: RunState, legal: [GameAction], marks: [StepMark], played: [EventPlayer.Item],
                  current: EventPlayer.Item?, currentProgress: Double, pending: [EventPlayer.Item]) {
         guard let combat = run.combat else { return nil }
-        enemy = combat.enemy.id
         encounter = combat.encounter
-        let heroMax = combat.hero.stats.maxHP, foeMax = combat.enemySide.stats.maxHP
+        let heroMax = combat.hero.stats.maxHP
+        var foeMax = combat.enemySide.stats.maxHP
+        // F6-8: a group's front that fell in a step not yet played is still shown, with the ones behind it.
+        var shownEnemy = combat.enemy.id
+        var shownWaiting = combat.group?.waiting.map(\.enemy.id) ?? []
+        let advances: [(from: ContentID, fromMax: Int, to: ContentID)] = ((current.map { [$0] } ?? []) + pending).compactMap {
+            if case .combat(.enemyAdvanced(let from, let fromMax, let to, _, _)) = $0.event { return (from, fromMax, to) }
+            return nil
+        }
+        if let first = advances.first {
+            shownEnemy = first.from
+            foeMax = first.fromMax
+            shownWaiting = advances.map(\.to) + shownWaiting
+        }
 
         // The engine's own values: what the arena shows once everything has played.
         var heroHP = run.hero.hp, foeHP = combat.enemy.hp
@@ -158,6 +174,7 @@ public struct CombatScreen: Equatable, Sendable {
                 // The engine already caps the heal at max HP: `healed` is what was really healed (F4-70).
                 case .potion(let healed, _): heroHP += healed
                 case .combatEnded(let outcome): ended = outcome
+                case .enemyAdvanced(_, _, _, let hp, _): foeHP = hp
                 default: break
                 }
             }
@@ -181,6 +198,8 @@ public struct CombatScreen: Equatable, Sendable {
             }
         }
 
+        enemy = shownEnemy
+        self.waiting = shownWaiting
         round = shownRound
         hero = CombatSideView(hp: heroHP, maxHP: heroMax, dice: heroDice,
                               diceIDs: Self.ids(combat.lastRolls.hero, count: heroDice.count), rite: heroRite,

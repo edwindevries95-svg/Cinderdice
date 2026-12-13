@@ -40,4 +40,6 @@ public enum CombatEvent: Codable, Equatable, Sendable {
     case decided(kind: DecisionKind, option: String)
     case potion(healed: Int, chargesLeft: Int)
     case combatEnded(outcome: CombatOutcome)
+    /// A group fight (F6-8): the front enemy `from` fell and `to` steps forward with `hp` of `maxHP`.
+    case enemyAdvanced(from: ContentID, fromMaxHP: Int, to: ContentID, hp: Int, maxHP: Int)
 }

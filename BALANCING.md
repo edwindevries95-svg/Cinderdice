@@ -283,10 +283,19 @@ fase 2 bij ≤ 50% HP; Asniveau ≥ 6: fase 3 bij ≤ 20% HP (+20% ATK)         
 | Bron | Goud | Gear | Steen | Overig | Status |
 |---|---|---|---|---|---|
 | Normaal gevecht | (8 + 2f) × √stageFactor (F5-36) | 45% (F5-149; was 30%) | 10% (1 uit 2) | — | A |
+| Groepsgevecht (F6-8) | normaal × 1,5 (2 vijanden) of × 2 (3) | 70%, minstens ongewoon | 20% | — | A |
 | Schaduwwacht | × 1,5 | 60% | 25% | +1 scherf | A |
 | Kampioen (duel) | — | reeks | reeks | — | A |
 | Elite (exp) | × 2 | 100% zeldzaam+ (1 uit 2) | of 1 steen | — | A |
 | Baas | 100 × s | 100% legendarisch (1 uit 3) | 100% zeldzaam+ (1 uit 3) | Teken (1 uit 3, exp) | A |
+
+**Groepsgevechten (F6-8, `scaling.group`):** vanaf verdieping `fromFloor` (3) is een gewoon gevecht op een Bloedpad
+met kans `chance` (20 %) een groep van twee; vanaf `threeFromFloor` (7) is een groep met kans `threeChance` (35 %) drie.
+De held slaat de voorste; de anderen slaan elke ronde één keer terug met `flankAtkMult` (0,5) × hun ATK (directe schade,
+geen counter). Valt de voorste, dan stapt de volgende naar voren; de rest van de worp van de gevallen vijand vervalt.
+Beloning: goud × `goldMult` (1,5 of 2,0), gearkans `gearChance` (70 %) met minstens `minGearRarity` (ongewoon),
+steenkans `dieChance` (20 %). De groepstrekking gebruikt een eigen generator uit de runseed en de plek van het gevecht,
+zodat geen spelstroom verschuift.
 
 **Gevechtsgoud (F5-36):** `gold = roundHalfAwayFromZero((8 + 2f) × √stageFactor)`, met f = de verdieping van het
 gevecht en `stageFactor` uit `scaling.stageFactor` (Stage = volgorde van de Stage). De wortel wordt zonder libm berekend
@@ -563,3 +572,4 @@ reroll. **A**, validatie V-07.
 | 2026-12-13 | `scaling.shadow.statMult` 1,5 → **1,2**, `combat.gateHealPct` 0,1 → **0,2** (O-23 besloten, F5-144) | G6 met echte builds niet gehaald (10,9 % runwinst met `greedy`) | `reports/runs-2026-12-13-o16/G6_VARIANTEN.md` (S) |
 | 2026-12-13 | `drops.normalGearChance` 0,3 → **0,45** (F5-149) | Gebruiker: gear "mag vaker gevonden worden" | `reports/runs-2026-12-13-gear45/` (S): runwinst `greedy` 22,9 → 28,7 %, G6 blijft gehaald |
 | 2026-12-13 | nieuw: `statuses.keen.critRate` **0,15** (F6-2) | Fase 6: Tweelingdolk ("+15% Crit Rate in het volgende gevecht", CATALOG) | Waarde uit de catalogus; meting per item in F6-3 |
+| 2026-12-13 | nieuw: `scaling.group` (fromFloor 3, chance 0,2, threeFromFloor 7, threeChance 0,35, flankAtkMult 0,5, goldMult 1,5/2,0, gearChance 0,7, dieChance 0,2, minGearRarity uncommon) (F6-8) | Gebruiker: "soms meer dan 1 vijand ... maar ook betere rewards"; gekozen: 20 % vanaf verdieping 3, per vijand meer | Lezing van de ontwikkelaar voor threeChance en flankAtkMult; meting volgt (F6-3) |

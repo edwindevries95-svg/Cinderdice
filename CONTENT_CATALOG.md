@@ -113,14 +113,18 @@ CritDMG ×1,5 (D20), geen Slagrites.
 | enemy.grave_crawler | Grafkruiper | core | 1 | 50 | 5 | 1 | 0% | 1,0 | d6 ×2 | trait.leech | |
 | enemy.mourning_wolf | Rouwwolf | core | 1 | 54 | 6 | 0 | 5% | 1,3 | d6 ×2 | trait.savage | ✎ |
 | enemy.chain_knight | Ketenknecht | core | 1 | 65 | 5 | 4 | 0% | 0,8 | chain ×2 | trait.armored | |
+| enemy.cleaver_knight | Kliefridder (F6-7) | core | 1 | 72 | 6 | 3 | 0% | 0,7 | d6 ×2 | trait.armored | ✚ |
 | enemy.lanternless_monk | Lantaarnloze Monnik | core | 2 | 55 | 5 | 1 | 0% | 1,0 | d6 ×2 | trait.regenerate | |
 | enemy.weir_ghost | Wiergeest | core | 2 | 44 | 5 | 0 | 10% | 1,2 | d6 ×2 | trait.chill | |
 | enemy.bell_ringer | Klokkenluider | core | 2 | 60 | 6 | 1 | 0% | 0,8 | bell ×2 | trait.toll | |
 | enemy.mirror_serpent | Spiegelslang | core | 2 | 48 | 5 | 1 | 5% | 1,0 | d6 ×2 | trait.riposte | |
+| enemy.bone_magus | Beendermagiër (F6-7) | core | 2 | 46 | 6 | 0 | 5% | 1,0 | d6 ×2 | trait.regenerate | ✚ |
+| enemy.gargoyle | Gargouille (F6-7) | core | 2 | 66 | 5 | 4 | 0% | 0,9 | d6 ×2 | trait.armored | ✚ |
 | enemy.cinder_witch | Sintelheks | core | 3 | 46 | 6 | 0 | 5% | 1,0 | d6 ×2 | trait.scorch | |
 | enemy.crater_colossus | Kraterkolos | core | 3 | 110 | 7 | 3 | 0% | 0,6 | colossus ×1 | — | |
 | enemy.sky_moth | Hemelvlinder | core | 3 | 30 | 4 | 0 | 30% | 1,6 | d6 ×3 | — | |
 | enemy.extinguished_knight | Gedoofde Ridder | core | 3 | 70 | 6 | 2 | 0% | 1,0 | d6 ×2 | trait.potion_leech | |
+| enemy.cinder_hound | Sintelhond (F6-7) | core | 3 | 50 | 6 | 0 | 10% | 1,4 | d6 ×2 | trait.scorch | ✚ |
 | enemy.shadow_warden | Schaduwwacht | core | alle | Stage-gem. ×1,2 (O-23, F5-144; eerder ×1,5) | ×1,2 | +1 | 0% | 1,0 | d6 ×3 | — | |
 | enemy.champion | Kampioen ✚ | core | alle | willekeurige Stage-vijand ×1,25 | ×1,25 | +0 | = | = | = +1 steen | trait van de basisvijand | ✚ |
 | enemy.thief | Dief ✚ | core | alle | Stage-gem. ×0,8 | ×0,8 | 0 | 15% | 1,3 | d6 ×2 | trait.flee (vlucht na ronde 4: geen beloning) | ✚ |

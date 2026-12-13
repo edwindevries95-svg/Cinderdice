@@ -118,6 +118,7 @@ public enum TextKey: String, CaseIterable, Sendable {
     case combatDecision = "combat.decision"
     case combatDecided = "combat.decided"
     case combatPotion = "combat.potion"
+    case combatEnemyAdvanced = "combat.enemyAdvanced"
     case combatEnded = "combat.ended"
     // Values inside a line
     case sideHero = "value.side.hero"
@@ -377,6 +378,8 @@ public enum SessionLines {
         case .decided(_, let option): return SessionLine(.combatDecided, ["option": optionValue(option)])
         case .potion(let healed, let left): return SessionLine(.combatPotion, ["healed": .int(healed), "charges": .int(left)])
         case .combatEnded(let outcome): return SessionLine(.combatEnded, ["outcome": outcomeValue(outcome)])
+        case .enemyAdvanced(let from, _, let to, let hp, _):
+            return SessionLine(.combatEnemyAdvanced, ["from": .content(from), "to": .content(to), "hp": .int(hp)])
         }
     }
 

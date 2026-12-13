@@ -56,7 +56,7 @@ public enum EventTiming {
         case .diceRolled, .strike: return roll
         case .roundStarted, .roundEnded, .effect: return short
         case .suppressed: return none
-        case .bossPhase: return scene
+        case .bossPhase, .enemyAdvanced: return scene
         case .heal, .statusTick, .initiative, .shieldExpired, .decision, .decided, .potion, .combatEnded:
             return moment
         }

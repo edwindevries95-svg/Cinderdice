@@ -34,13 +34,15 @@ struct RewardGenerator {
 
     /// The reward of a won fight against an opponent of type `encounter` (F5-37). Nil for every type other than
     /// `normal` and `shadow` (step 5.8), without touching the run.
-    func generate(encounter: CombatState.Encounter, _ run: inout RunState) throws -> CombatReward? {
-        try generate(encounter: encounter, diePool: nil, &run)
+    /// `enemies` (F6-8): a won group fight of 2 or 3 enemies gives gold × `scaling.group.goldMult`, the gear and die
+    /// chances of the group and gear of at least `minGearRarity`; 1, the default, draws exactly as before.
+    func generate(encounter: CombatState.Encounter, enemies: Int = 1, _ run: inout RunState) throws -> CombatReward? {
+        try generate(encounter: encounter, enemies: enemies, diePool: nil, &run)
     }
 
     /// The same with a given die pool (in ContentID order), so empty pools and lapsed options can be tested through
     /// the whole draw order. Nil uses `DieDropFactory.pool(run.ruleset)`.
-    func generate(encounter: CombatState.Encounter, diePool: [DieDropFactory.Candidate]?,
+    func generate(encounter: CombatState.Encounter, enemies: Int = 1, diePool: [DieDropFactory.Candidate]?,
                   _ run: inout RunState) throws -> CombatReward? {
         // F5-37: no reward and no draw, except the normal fight and (step 5.8, F5-121 S-4) the Schaduwwacht.
         guard encounter == .normal || encounter == .shadow else { return nil }
@@ -49,14 +51,20 @@ struct RewardGenerator {
         }
         let floor = run.floor
         let shadow = encounter == .shadow
+        let group = !shadow && enemies > 1
         let gold = shadow ? try RewardRules.shadowCombatGold(floor: floor, stage: order, balance: balance)
+                 : group ? try RewardRules.combatGold(floor: floor, stage: order,
+                                                      multiplier: GroupRules.goldMult(size: enemies, balance: balance), balance: balance)
                           : try RewardRules.normalCombatGold(floor: floor, stage: order, balance: balance)
 
         var work = run
+        let g = balance.scaling.group
         let drops = shadow ? RewardRules.shadowDropChances(&work, balance: balance)
+                  : group ? RewardRules.dropChances(gear: g.gearChance, die: g.dieChance, &work)
                            : RewardRules.normalDropChances(&work, balance: balance)
         let gear = drops.gear
-            ? try GearFactory(database: database, balance: balance).make(floor: floor, stage: order, &work)
+            ? try GearFactory(database: database, balance: balance).make(floor: floor, stage: order, &work,
+                                                                         minimumRarity: group ? Rarity(rawValue: g.minGearRarity) : nil)
             : nil
         var dieOptions: [ContentID] = []
         if drops.die {

@@ -226,6 +226,27 @@ public struct CombatRolls: Codable, Equatable, Sendable {
     public static let none = CombatRolls(hero: nil, enemy: nil)
 }
 
+/// An enemy of a group fight that waits behind the front (F6-8): its own state, as the front's `enemy` and `enemySide`.
+public struct GroupMember: Codable, Equatable, Sendable {
+    public var enemy: EnemyCombatant
+    public var side: CombatSide
+    public init(enemy: EnemyCombatant, side: CombatSide) { self.enemy = enemy; self.side = side }
+}
+
+/// A group fight (F6-8; user 2026-12-13): `size` enemies (2 or 3) stand together. The hero strikes the front
+/// (`CombatState.enemy`); the others wait in `waiting`, in order, and strike the hero every round (flank strikes).
+/// When the front falls the next one steps forward; the fight is won when the last one falls. Absent in a 1-on-1 fight,
+/// so a fight without a group saves exactly as before.
+public struct GroupFight: Codable, Equatable, Sendable {
+    public var size: Int
+    public var waiting: [GroupMember]
+    /// The enemies that fell, in order.
+    public var fallen: [ContentID]
+    public init(size: Int, waiting: [GroupMember], fallen: [ContentID] = []) {
+        self.size = size; self.waiting = waiting; self.fallen = fallen
+    }
+}
+
 /// Combat in progress (TECH §7.3), schema v2.
 public struct CombatState: Codable, Equatable, Sendable {
     /// `thief` (step 5.6-3, F5-85): the fight of De Dief, option B; built and played since step 5.6-6 (F5-96).
@@ -245,14 +266,20 @@ public struct CombatState: Codable, Equatable, Sendable {
     public var pendingDecision: DecisionPoint?
     /// Step 5.6-3 (F5-85): the gold De Dief took before the fight; set exactly at encounter `thief`, absent otherwise.
     public var stolenGold: Int?
+    /// F6-8: the group of a group fight; absent in every other fight.
+    public var group: GroupFight?
 
     public init(encounter: Encounter, cursor: CombatCursor, round: Int, enemy: EnemyCombatant, hero: CombatSide,
                 enemySide: CombatSide, scheduled: [ScheduledEffect] = [], pet: PetCombatState? = nil,
-                lastRolls: CombatRolls = .none, pendingDecision: DecisionPoint? = nil, stolenGold: Int? = nil) {
+                lastRolls: CombatRolls = .none, pendingDecision: DecisionPoint? = nil, stolenGold: Int? = nil,
+                group: GroupFight? = nil) {
         self.encounter = encounter; self.cursor = cursor; self.round = round; self.enemy = enemy; self.hero = hero
         self.enemySide = enemySide; self.scheduled = scheduled; self.pet = pet; self.lastRolls = lastRolls
-        self.pendingDecision = pendingDecision; self.stolenGold = stolenGold
+        self.pendingDecision = pendingDecision; self.stolenGold = stolenGold; self.group = group
     }
+
+    /// The number of enemies of this fight (1 without a group).
+    public var enemyCount: Int { group?.size ?? 1 }
 
     /// Domain invariants (SV-22). `heroHP` comes from `HeroState`.
     public func invariantViolations(heroHP: Int) -> [String] {
@@ -263,6 +290,16 @@ public struct CombatState: Codable, Equatable, Sendable {
             v.append(encounter == .thief ? "a thief fight without stolenGold" : "stolenGold in a \(encounter.rawValue) fight")
         }
         if let gold = stolenGold, gold < 0 { v.append("stolenGold \(gold) < 0") }
+        if let group {
+            if encounter != .normal { v.append("a group in a \(encounter.rawValue) fight") }
+            if !(2...3).contains(group.size) { v.append("group size \(group.size) outside 2…3") }
+            if group.waiting.count + group.fallen.count + 1 != group.size {
+                v.append("group: \(group.waiting.count) waiting + \(group.fallen.count) fallen + 1 ≠ size \(group.size)")
+            }
+            for m in group.waiting where m.enemy.hp < 1 || m.enemy.hp > m.side.stats.maxHP || m.enemy.dice.isEmpty {
+                v.append("waiting \(m.enemy.id): HP \(m.enemy.hp) outside 1…\(m.side.stats.maxHP) or no dice")
+            }
+        }
         switch cursor {
         case .roundStart(let n):
             if n < 1 { v.append("cursor roundStart(\(n)) < 1") }

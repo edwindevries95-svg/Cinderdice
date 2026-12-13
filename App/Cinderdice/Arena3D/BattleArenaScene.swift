@@ -10,6 +10,8 @@ import CinderCore
 struct BattleArenaState: Equatable {
     var frame: BattleArenaFrame
     var enemy: ContentID
+    /// F6-8: the enemies of a group fight behind the front, in order.
+    var waiting: [ContentID] = []
     var phase: Int
     var camera: BattleArenaCamera
     var time: Double
@@ -41,6 +43,10 @@ final class BattleArenaScene {
     private let enemyShadow: ModelEntity
     private var enemyRig: EnemyRig?
     private var enemyID: ContentID?
+    /// F6-8: the enemies of a group that wait behind the front, smaller, on the dais behind it.
+    private let waitingHolder = Entity()
+    private var waitingRigs: [EnemyRig] = []
+    private var waitingIDs: [ContentID] = []
 
     private let hurtLight = PointLight()
     private let effectLight = PointLight()
@@ -81,6 +87,7 @@ final class BattleArenaScene {
         heroHolder.scale = SIMD3<Float>(repeating: Self.knightScale)
         root.addChild(heroHolder)
         root.addChild(enemyHolder)
+        root.addChild(waitingHolder)
         root.addChild(heroShadow)
         root.addChild(enemyShadow)
 
@@ -113,6 +120,10 @@ final class BattleArenaScene {
 
     func apply(_ state: BattleArenaState) {
         if state.enemy != enemyID { setEnemy(state.enemy) }
+        if state.waiting != waitingIDs { setWaiting(state.waiting) }
+        for (i, rig) in waitingRigs.enumerated() {
+            rig.pose(stride: 0, attack: nil, time: state.time + Double(i) * 0.7)
+        }
         applyTint(enemy: state.enemy, phase: state.phase)
         let frame = state.frame, time = state.time
 
@@ -238,6 +249,21 @@ final class BattleArenaScene {
         let colour = EnemyFigureRenderer.kind(of: enemy).slash.map { NSColor($0) } ?? .white
         slashEnemy.model?.materials = [Self.unlit(colour, opacity: 1)]
         enemyShadow.scale = SIMD3<Float>(size, 1, size) * (rig.floats ? 0.75 : 1)
+    }
+
+    /// Places the waiting enemies of a group behind the front, to the far side, one behind the other (F6-8).
+    private func setWaiting(_ ids: [ContentID]) {
+        for rig in waitingRigs { rig.root.removeFromParent() }
+        waitingRigs = ids.enumerated().map { i, id in
+            let rig = EnemyRig(enemy: id)
+            let k = Float(i + 1)
+            rig.root.position = SIMD3<Float>(BattleArenaCamera.half + 0.035 * k, BattleArenaCamera.floorY, -0.05 * k)
+            rig.root.orientation = simd_quatf(angle: Self.enemyYaw, axis: SIMD3<Float>(0, 1, 0))
+            rig.root.scale *= 0.85
+            waitingHolder.addChild(rig.root)
+            return rig
+        }
+        waitingIDs = ids
     }
 
     private func applyTint(enemy: ContentID, phase: Int) {
@@ -527,6 +553,7 @@ final class BattleArenaScene {
 /// clock at 30 frames a second, paused with Reduce Motion.
 struct BattleArenaView: View {
     let enemy: ContentID
+    var waiting: [ContentID] = []
     let phase: Int
     let frame: BattleArenaFrame
     let camera: BattleArenaCamera
@@ -537,7 +564,7 @@ struct BattleArenaView: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
-            let state = BattleArenaState(frame: frame, enemy: enemy, phase: phase, camera: camera,
+            let state = BattleArenaState(frame: frame, enemy: enemy, waiting: waiting, phase: phase, camera: camera,
                                          time: reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate,
                                          still: reduceMotion)
             RealityView { content in

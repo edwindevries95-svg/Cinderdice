@@ -41,6 +41,7 @@
   "combat.heal": "{side} heals {amount} HP ({hp} HP).",
   "combat.initiative": "{side} strikes first.",
   "combat.potion": "Potion: {healed} HP restored, {charges} left.",
+  "combat.enemyAdvanced": "{from} falls; {to} steps forward ({hp} HP).",
   "combat.roundEnded": "End of round {round}.",
   "combat.roundStarted": "Round {round}.",
   "combat.shieldExpired": "The shield of {side} fades ({amount}).",

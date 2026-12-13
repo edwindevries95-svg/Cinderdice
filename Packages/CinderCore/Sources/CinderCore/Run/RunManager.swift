@@ -635,7 +635,10 @@ public struct RunManager: Sendable {
             events += try startEvent(.bad, on: index, &run)
         case TileRules.bloodPath:
             let enemy = try TileRules.bloodPathEnemy(&run, database: database)
-            try EnemyFactory(database: database, balance: balance).start(&run, enemy: enemy, encounter: .normal)
+            // F6-8: from floor 3 sometimes a group; its draw has its own generator (GroupRules), no game stream.
+            let companions = GroupRules.companions(run, tile: index, database: database, balance: balance)
+            try EnemyFactory(database: database, balance: balance).start(&run, enemy: enemy, encounter: .normal,
+                                                                         companions: companions)
             events.append(.combatStarted(enemy: enemy))
         case ShadowDuelRules.duelRing:
             // Step 5.8 (F5-121 S-5): a Stage enemy as on a Bloedpad (stream `board`), fought as the Kampioen.
@@ -701,10 +704,10 @@ public struct RunManager: Sendable {
 
     /// The reward of a won normal fight, in the step `finishCombat` (F5-32): the gold is granted, the drops are drawn and
     /// fixed (F5-34); a choice goes to phase `reward`. The run has just been set to the board phase by `finishCombat`.
-    func reward(_ encounter: CombatState.Encounter, _ run: inout RunState) throws -> [RunEvent] {
+    func reward(_ encounter: CombatState.Encounter, enemies: Int = 1, _ run: inout RunState) throws -> [RunEvent] {
         precondition((encounter == .normal || encounter == .shadow) && run.phase == .awaitingRoll,
                       "only a won normal or shadow fight is rewarded")
-        guard let reward = try RewardGenerator(database: database, balance: balance).generate(encounter: encounter, &run) else {
+        guard let reward = try RewardGenerator(database: database, balance: balance).generate(encounter: encounter, enemies: enemies, &run) else {
             return []
         }
         RewardRules.grantCombatGold(reward.gold, to: &run)
@@ -819,6 +822,7 @@ public struct RunManager: Sendable {
     func playCombat(_ action: GameAction, _ run: inout RunState) throws -> [RunEvent] {
         if action == .finishCombat {
             let stolenGold = run.combat?.stolenGold
+            let enemies = run.combat?.enemyCount ?? 1   // F6-8: a group fight rewards more
             guard let encounter = run.combat?.encounter, let outcome = try run.finishCombat() else {
                 throw Error.contractViolated(action, reason: "no fight to finish")
             }
@@ -831,7 +835,9 @@ public struct RunManager: Sendable {
                 events.append(.shadowBanished(tile: tile, shards: ShadowDuelRules.banishShadow(on: tile, &run, balance: balance)))
             }
             // F5-32, F5-37: only a won normal (and since 5.8 shadow) fight is rewarded through the generator.
-            if outcome == .victory && (encounter == .normal || encounter == .shadow) { events += try reward(encounter, &run) }
+            if outcome == .victory && (encounter == .normal || encounter == .shadow) {
+                events += try reward(encounter, enemies: enemies, &run)
+            }
             // Step 5.8 (F5-121 S-6): the duel streak and its reward; a fled duel changes nothing.
             if encounter == .duel {
                 switch outcome {
