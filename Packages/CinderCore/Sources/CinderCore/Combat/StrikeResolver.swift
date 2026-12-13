@@ -34,7 +34,7 @@ public struct StrikeResolver: Sendable {
         var t = StrikeTrace(kind: input.kind, attacker: input.attacker, value: input.value, draws: draws,
                             hitChance: 0, hit: false, hitReason: .roll, critChance: 0, crit: false, critReason: .none,
                             naturalMax: false, base: 0, multRaw: 0, mult: 0, critFactor: 1, flat: 0, damageFactor: input.damageFactor,
-                            beforeDef: 0, def: Milli.toDouble(defender.defMilli), afterDef: 0, rounded: 0, absorbed: 0,
+                            beforeDef: 0, def: input.ignoreDef ? 0 : Milli.toDouble(defender.defMilli), afterDef: 0, rounded: 0, absorbed: 0,
                             shieldLeft: state.defenderShield, hpDamage: 0, defenderHPLeft: state.defenderHP, lifestealHeal: 0,
                             attackerHPLeft: state.attackerHP, events: [], counterChance: 0, counter: false)
         if input.noStrike && input.kind != .direct {
@@ -98,7 +98,8 @@ public struct StrikeResolver: Sendable {
             t.hpDamage = min(rounded - t.absorbed, state.defenderHP)
             t.defenderHPLeft = state.defenderHP - t.hpDamage
             if input.kind != .direct {
-                let rate = caps.clamp(CapPolicy.CappedStat.lifesteal, Milli.toDouble(attacker.lifestealMilli))
+                var rate = caps.clamp(CapPolicy.CappedStat.lifesteal, Milli.toDouble(attacker.lifestealMilli))
+                if t.critReason == .natural { rate *= input.naturalCritLifestealMult }   // Zuigersgreep (F6-2)
                 let wanted = Int((Double(t.hpDamage) * rate).rounded(.toNearestOrAwayFromZero))
                 let allowed = caps.allowedPassiveHeal(wanted, alreadyHealed: state.attackerHealedThisRound, maxHP: state.attackerMaxHP)
                 t.lifestealHeal = max(0, min(allowed, state.attackerMaxHP - state.attackerHP))

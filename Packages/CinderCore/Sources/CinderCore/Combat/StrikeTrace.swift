@@ -49,6 +49,10 @@ public struct StrikeInput: Equatable, Sendable {
     public var damageFactor: Double
     /// `direct` only: ATK multiplier.
     public var atkMult: Double
+    /// Fase 6 (F6-2): the strike ignores Def (Klokhamer).
+    public var ignoreDef = false
+    /// Fase 6 (F6-2): lifesteal factor on a natural-maximum crit (Zuigersgreep); 1 otherwise.
+    public var naturalCritLifestealMult = 1.0
 
     public init(kind: StrikeKind = .normal, attacker: RollSide, value: Int, valueMult: Double = 1, isNaturalMax: Bool = false,
                 naturalMax: Int? = nil, riteMult: Double = 1, multAdd: Double = 0, multMul: Double = 1, flat: Double = 0,
@@ -92,6 +96,10 @@ public struct StrikeInput: Equatable, Sendable {
                 multAdd += a
             case .critRangeAdd(let n):
                 critRangeAdd += n
+            case .ignoreDef:
+                ignoreDef = true
+            case .naturalCritLifesteal(let m):
+                naturalCritLifestealMult *= m
             case .addEcho, .dealDamage:
                 rest.append(effect)
             }

@@ -393,7 +393,8 @@ van de Padstenen. Alle CORE-zegeningen zijn sindsdien ready.
 Zeldzaamheid: het aantal bonusregels (0/1/2/2+uniek) en de stat-schaal (BALANCING §6). Bonusregels
 worden uniform gekozen uit de negen gear-stats (BALANCING §4.2), zonder de primaire stat en zonder dubbele (F5-40);
 een tag- of gewogen selectie kan later. Stap 5.4 maakt speer, beukelaar, de drie handschoenen en de drie beenstukken
-ready (F5-39); Torenschild en Kliefschild blijven stub (steenkoppeling nog niet getoetst). Een drop kiest eerst
+ready (F5-39); Torenschild en Kliefschild zijn sinds Fase 6 ready (F6-2: schildvlakken ×1,5 en counters met de hoogste
+slagwaarde, regels `shieldFaceMult` en `counterHighestDie`; issue #55). Een drop kiest eerst
 uniform een slot, dan uniform een basis binnen dat slot.
 
 ### 8.2 Legendarische unieken (core)

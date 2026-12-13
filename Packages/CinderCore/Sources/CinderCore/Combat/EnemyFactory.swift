@@ -204,7 +204,7 @@ public struct EnemyFactory: Sendable {
                                  enemy: EnemyCombatant(id: blueprint.id, hp: enemyStats.maxHP, dice: dice, traits: blueprint.traits),
                                  hero: CombatSide(stats: hero), enemySide: CombatSide(stats: enemyStats),
                                  pet: run.metaSnapshot.pet.map { PetCombatState(defID: $0.defID) })   // F4-28: ability ready
-        run.combat!.hero.modifiers = curseModifiers(run)
+        run.combat!.hero.modifiers = curseModifiers(run) + keenModifiers(&run)
         run.phase = .combat
     }
 
@@ -212,6 +212,15 @@ public struct EnemyFactory: Sendable {
     /// `statuses.curseSlow.speed` for the whole fight, as a modifier without a duration from `modifier.curse_slow`. It
     /// is written once at combat start and saved with the fight, so a fight that is already on keeps its stats (R-4,
     /// F5-86 c). The Ketenvloek is the only curse an event writes; another modifier in `curses` has no combat effect.
+    /// Fase 6 (F6-2): a waiting `keen` status (Tweelingdolk) becomes Crit Rate `statuses.keen.critRate` for this whole
+    /// fight and leaves `hero.statuses`; saved with the fight like the curse.
+    func keenModifiers(_ run: inout RunState) -> [TimedModifier] {
+        guard run.hero.statuses.contains(where: { $0.status == StatusSystem.keen }) else { return [] }
+        run.hero.statuses.removeAll { $0.status == StatusSystem.keen }
+        return [TimedModifier(source: EffectSource(StatusSystem.keenSource), stat: StatKey.critRate.rawValue, mode: .flat,
+                              amountMilli: Milli.from(balance.statuses.keen.critRate), roundsLeft: nil)]
+    }
+
     func curseModifiers(_ run: RunState) -> [TimedModifier] {
         guard run.curses?.contains(where: { $0.modifier == StatusSystem.curseSlowSource }) == true else { return [] }
         return [TimedModifier(source: EffectSource(StatusSystem.curseSlowSource), stat: StatKey.speed.rawValue, mode: .flat,

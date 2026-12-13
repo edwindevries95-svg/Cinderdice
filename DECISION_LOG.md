@@ -485,6 +485,18 @@ Geen van deze besluiten wijzigt een balanswaarde of een content-ID.
 | F5-150 | macOS bevestigt `e386bfe` (gebruiker 2026-12-13) | Op de Mac van de gebruiker: `xcodebuild` (Debug, arm64) geslaagd, dus de 3D-arena (F5-147) en de stats per stuk gear (F5-148) bouwen; `CINDER_RUN_SAMPLE=200 Tools/ci_fast.sh` groen: 803 tests geslaagd, 0 gefaald (737 CinderCore, 1 CinderExpansion, 65 CinderSession), contenthashes gelijk aan Linux (core `31a041c2…`, expanded `146c3982…`, lab `5b9cf01e…`) | Geen code | Uitvoer van de gebruiker |
 | F5-151 | De CI-steekproef blijft 200 runs, nu definitief; issue #56 gesloten (gebruiker 2026-12-13: "De oudere CI-werkmappen heb ik niet meer. Dus kan je nu als goed markeren En afsluiten") | F5-11 en F5-125 hielden 200 runs voorlopig tot een tijdmeting op de Mac. Op de Mac is `Tools/ci_fast.sh` groen met `CINDER_RUN_SAMPLE=200` en `=500` (F5-146) en opnieuw met 200 (F5-150); de tijden per testklasse uit die werkmappen zijn er niet meer. 200 blijft de standaard in `RunSimulationTests`; `CINDER_RUN_SAMPLE` kiest een ander aantal. De release-run (10.000 runs, `simulate-runs`) blijft de zware controle. PHASE5_PLAN §6 en TEST_STRATEGY (SIM-RUN-01) bijgewerkt | Geen code; de standaard was al 200 | Uitvoer van de gebruiker (F5-146, F5-150) |
 
+### 3.4 Fase 6-besluiten (F6)
+Gebruikersopdracht van 2026-12-13: "plan hoeft niet. Maak fase 6 zo snel mogelijk af". Waar de catalogus een effect
+vastlegt, volgt de implementatie de catalogus; wat een **lezing** van de ontwikkelaar is, staat erbij.
+
+| # | Besluit | Uitwerking | Gevolg | Bron |
+|---|---|---|---|---|
+| F6-1 | De relics, unieken en de gezel die het bestaande vocabulaire al kan uitdrukken worden ready | Relics: Sintelkroon (ATK ×1,06), IJzeren Zegel (Def +3), Nevelzegel (Evasion +0,05), Wolfstand (Crit Rate +0,06), Bloedkelk (Lifesteal +0,04), Pelgrimskelk (de Poort passeren heelt nog eens 20 % max HP, bovenop de Poort zelf). Unieken: Rouwlaarzen van de Laatste Mars (Kill Recovery +100 % vanaf verdieping 7, conditie `floorGte`), Pelgrimszolen (`onLapComplete` → +1 Graveerteken), Dobbelaarshandschoenen (de laagste slagsteen +1). Gezel Kaarsmot (herstel; elke gegooide 1 → +1 HP, max 3 per ronde; vaardigheid 8 % max HP, cooldown 4; ontgrendeling `winStage` Grafvelden). Alle met naam, beschrijving en flavor in NL en EN | Relics en de gezel komen alleen uit het profiel en unieken pas na de ontgrendeling (Fase 7); in een gewone run veranderen ze nog niets. **Lezing:** "de Poort passeren" is `onLapComplete`, het moment dat ook de Poort heelt | CATALOG §6–§9 |
+| F6-2 | Engine-hooks voor de items die meer vragen dan het vocabulaire (issue #55 voor de schildbases) | `ItemRules` (nieuw): passieve `custom`-regels van relics en gear, gevraagd door het systeem waar ze gelden: `potionCapacity` (Diepe Kelk, +1 drankcapaciteit bij de start), `buildBeacons` (Bouwmeestersoog, +1 baken op het Bouwveld, binnen de plafonds), `earlySlot` (Kettingschakel, de Slagrij-groei van verdieping 4 vanaf de start, het maximum blijft gelijk), `shieldFaceMult` (Torenschild, schildvlakken ×1,5) en `counterHighestDie` (Kliefschild, counters met de hoogste slagwaarde). CV-17 kent alleen deze regels en alleen passief. Nieuw in het schema: de conditie `tookNoDamage` (Waakschild: na een ronde zonder schade 4 schild in de volgende ronde, `addShield.when = nextRound`), `modifyStrike.ignoreDef` (Klokhamer bij een drieling of hoger) en `modifyStrike.naturalCritLifestealMult` (Zuigersgreep: lifesteal ×2 bij een natuurlijke crit) | Torenschild en Kliefschild zijn bases en kunnen dus vallen: dit verandert de geardrops (zie F6-4). RNG-stromen en savegameschema ongewijzigd | CATALOG §8; issue #55 |
+| F6-3 | De Tweelingdolk werkt via een nieuwe kernstatus Scherp (`keen`) | Een dubbel op het pad geeft de held de status Scherp (stapelt niet; bewaard in `hero.statuses`, dus geen schemawijziging). Bij de start van het volgende gevecht wordt Scherp omgezet in Crit Rate `statuses.keen.critRate` (+0,15) voor het hele gevecht en verdwijnt | Nieuw balansveld; de balanshash verandert | CATALOG §8.2 |
+| F6-4 | Golden en vastgepinde tests na F6-1..F6-3 | Zie de testlijst bij de commit; aanpassingen van tests met oud gedrag alleen met toestemming van de gebruiker | Contenthashes: core `31a041c2…` → `30fee5a6…`, expanded `146c3982…` → `693d23b8…`, lab `5b9cf01e…` → `9318845b…` | — |
+| F6-5 | Issue #58 (padeffecten) hoort bij Fase 8 | De padeffecten vragen de expanded-vlag `pathDice`; Fase 6 is CORE | Issue #58 verplaatst naar Fase 8 | ROADMAP Fase 8 |
+
 ## 4. Open beslissingen (O)
 | # | Vraag | Opties | Aanbeveling | Status |
 |---|---|---|---|---|
@@ -546,6 +558,7 @@ Geen van deze besluiten wijzigt een balanswaarde of een content-ID.
 ## 7. Wijzigingshistorie
 | Versie | Datum | Wijziging |
 |---|---|---|
+| v1.144 | 2026-12-13 | Fase 6: F6-1..F6-5 (relics, unieken, schildbases, Kaarsmot, status Scherp) |
 | v1.143 | 2026-12-13 | F5-151: CI-steekproef definitief 200 runs; #56 gesloten |
 | v1.142 | 2026-12-13 | F5-150: macOS bevestigt `e386bfe` (build en 803/803) |
 | v1.141 | 2026-12-13 | F5-149: gearkans na een gewoon gevecht 45 % (was 30 %); runwinst `greedy` 28,7 % |

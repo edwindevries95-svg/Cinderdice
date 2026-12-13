@@ -48,6 +48,8 @@ public enum Vocabulary {
               "floorGte", "stageIs", "tagCount", "chance", "roundGte", "isBoss", "goldGte", "and", "or", "not"]) +
         // Fase 4: F4-21 (roundEvery), F4-40 (strikeEvery).
         core(["roundEvery", "strikeEvery"]) +
+        // Fase 6 (F6-2): the own side took no HP or shield damage this round (Waakschild).
+        core(["tookNoDamage"]) +
         exp(.wayRites, ["riteIs"]) + exp(.elements, ["elementOn"]) + exp(.emberRerolls, ["emberGte"]) +
         exp(.challenges, ["isElite"])
     )
@@ -65,7 +67,7 @@ public enum Vocabulary {
     )
 
     /// Status effects for `applyStatus` (BALANCING §3.7).
-    public static let coreStatuses: Set<String> = ["curse_slow", "scorch"]
+    public static let coreStatuses: Set<String> = ["curse_slow", "scorch", "keen"]
     public static let expansionStatuses: Set<String> = ["burn", "frozen", "chain", "shadow"]
 
     public static let budgetScopes: Set<String> = ["perStrike", "perRound", "perCombat", "perFloor", "perRun"]

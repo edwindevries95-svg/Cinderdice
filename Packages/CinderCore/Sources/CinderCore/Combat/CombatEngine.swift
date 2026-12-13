@@ -549,9 +549,11 @@ struct Turn {
     }
 
     /// A Counter (F4-9): the lowest striking value of the countering side (the Vuist without dice), rite mult 1, no
-    /// natural crit, no onStrike (D29), never countered.
+    /// natural crit, no onStrike (D29), never countered. Kliefschild (F6-2, `counterHighestDie`): the hero counters with
+    /// the highest striking value.
     mutating func counter(by s: RollSide, depth: Int) throws {
-        var input = StrikeInput(kind: .counter, attacker: s, value: ctx.strikes.counterValue(strikingValues(s)))
+        let highest = s == .hero && ItemRules(resolver: ctx.effects).countersUseHighestDie(run)
+        var input = StrikeInput(kind: .counter, attacker: s, value: ctx.strikes.counterValue(strikingValues(s), highest: highest))
         input.damageFactor = suddenDeath
         let t = ctx.strikes.strike(input, attacker: try effective(s), defender: try effective(s.opponent), &run)
         try emit(.strike(trace: t))

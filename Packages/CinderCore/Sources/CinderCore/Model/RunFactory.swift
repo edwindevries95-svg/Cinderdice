@@ -59,10 +59,27 @@ public enum RunFactory {
         let hero = HeroState(archetype: nil, hp: h.maxHP, gold: 0, potionCharges: h.potionCharges, potionCapacity: h.potionCapacity,
                              engravingTokens: h.engravingTokens, gear: [:], blessings: [], upgrades: [], dice: dice,
                              combatSlots: slots, statuses: [], statGainsMilli: [:])
-        return RunState(schemaVersion: RunState.currentSchemaVersion, runID: runID, seed: seed, ruleset: ruleset,
+        var run = RunState(schemaVersion: RunState.currentSchemaVersion, runID: runID, seed: seed, ruleset: ruleset,
                         contentHash: database.contentHash, balanceHash: balance.hash, rng: RNGStreams(seed: seed.value),
                         stageID: stage, floor: 1, turn: 0, phase: .awaitingRoll,
                         board: BoardState(tiles: [], position: 0, beacons: [], shadows: []), hero: hero, metaSnapshot: meta,
                         counters: .zero, budget: TriggerBudget(), stats: .zero, combat: nil, nextDieIID: nextIID, extensions: [:])
+        applyItemRules(&run, database: database, balance: balance)
+        return run
+    }
+
+    /// Fase 6 (F6-2): the relic rules that change the start (ItemRules). Kettingschakel: the first Slagrij growth is
+    /// there from the start (D19; the growth on its floor then adds nothing). Diepe Kelk: more potion capacity, within
+    /// the caps. Without such a relic the run is unchanged.
+    static func applyItemRules(_ run: inout RunState, database: ContentDatabase, balance: BalanceConfig) {
+        let rules = ItemRules(database: database, balance: balance)
+        if rules.hasEarlySlot(run), let first = balance.structure.combatSlotGrowthFloors.min() {
+            run.hero.combatSlots = max(run.hero.combatSlots,
+                                       DiceLoadout(database: database, balance: balance).combatSlots(onFloor: first))
+        }
+        let extra = rules.potionCapacityBonus(run)
+        if extra != 0 {
+            run.hero.potionCapacity = CapPolicy(balance).clampPotionCapacity(run.hero.potionCapacity + extra)
+        }
     }
 }

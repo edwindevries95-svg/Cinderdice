@@ -97,10 +97,11 @@ public enum CombatSchema {
     ]
 
     /// Kinds that may use `custom(id)` (TECH §6.3, F4-21): bosses, events, and `trait.flee`.
-    public static let customKinds: Set<ContentKind> = [.boss, .event, .trait]
+    public static let customKinds: Set<ContentKind> = [.boss, .event, .trait, .relic, .gear, .gearBase]
 
     /// Keys of `modifyStrike` (F4-39).
-    public static let modifyStrikeKeys: Set<String> = ["mult", "add", "crit", "noStrike", "echoValueMult"]
+    public static let modifyStrikeKeys: Set<String> = ["mult", "add", "crit", "noStrike", "echoValueMult", "ignoreDef",
+                                                         "naturalCritLifestealMult"]
     public static let critModes: Set<String> = ["force", "natural"]
     public static let removeTimings: Set<String> = ["thisRound", "nextRound"]
 
@@ -177,7 +178,10 @@ struct CombatArgumentChecker {
         case "healPct":
             keys(args, allowed: ["pct"]); number(args, "pct", in: 0.0001...1)
         case "addShield":
-            keys(args, allowed: ["amount", "pctMaxHP", "valueMult"])
+            keys(args, allowed: ["amount", "pctMaxHP", "valueMult", "when"])
+            if let w = args["when"], !(w.stringValue.map(CombatSchema.removeTimings.contains) ?? false) {
+                fail("'when' must be thisRound or nextRound")
+            }
             switch exactlyOne(args, of: ["amount", "pctMaxHP", "valueMult"]) {
             case "amount": number(args, "amount", in: 1...Double.greatestFiniteMagnitude)
             case "pctMaxHP": number(args, "pctMaxHP", in: 0.0001...1)
@@ -213,6 +217,8 @@ struct CombatArgumentChecker {
                 fail("'crit' must be \(CombatSchema.critModes.sorted().map { "\"\($0)\"" }.joined(separator: " or "))")
             }
             if let n = args["noStrike"], n.boolValue != true { fail("'noStrike' must be true") }
+            if let n = args["ignoreDef"], n.boolValue != true { fail("'ignoreDef' must be true") }
+            if args["naturalCritLifestealMult"] != nil { number(args, "naturalCritLifestealMult", in: 1...5) }
         case "critRangeAdd":
             keys(args, allowed: ["amount"]); number(args, "amount", in: 1...5, whole: true)
         case "comboMultAdd":
@@ -234,7 +240,7 @@ struct CombatArgumentChecker {
             keys(args, allowed: ["hp"]); number(args, "hp", in: 1...Double.greatestFiniteMagnitude, whole: true)
         case "custom":
             guard let o = args.objectValue else { fail("custom needs {\"id\": \"\(def.id)\", ...}"); break }
-            if !CombatSchema.customKinds.contains(def.kind) { fail("custom is only allowed on boss, event and trait records") }
+            if !CombatSchema.customKinds.contains(def.kind) { fail("custom is only allowed on boss, event, trait, relic and gear records") }
             if o["id"]?.stringValue != def.id.rawValue { fail("custom 'id' must be the record's own ID '\(def.id)' (F4-21)") }
             if let r = o["rule"], r.stringValue?.isEmpty ?? true { fail("'rule' must be a non-empty string") }
             for k in o.keys.sorted() where k != "id" && k != "rule" { number(args, k) }
@@ -277,6 +283,8 @@ struct CombatArgumentChecker {
             }
         case "isBoss":
             if arg.boolValue == nil { fail("isBoss must be true or false") }
+        case "tookNoDamage":
+            if arg.boolValue != true { fail("tookNoDamage must be true") }
         case "and", "or":
             for part in arg.arrayValue ?? [] { condition(part) }
         case "not":

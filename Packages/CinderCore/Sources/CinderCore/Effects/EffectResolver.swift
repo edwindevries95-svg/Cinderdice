@@ -23,6 +23,10 @@ public enum StrikeEffect: Equatable, Sendable {
     case addEcho
     /// Damage outside a strike (F4-41), against the opponent of the owner.
     case dealDamage(atkMult: Double)
+    /// Fase 6 (F6-2): the strike ignores the defender's Def (`modifyStrike.ignoreDef`, Klokhamer).
+    case ignoreDef
+    /// Fase 6 (F6-2): lifesteal × mult when the strike crits on a natural maximum (`modifyStrike`, Zuigersgreep).
+    case naturalCritLifesteal(mult: Double)
 }
 
 /// One effect that fired, for the log and the explanation (TECH P9).
@@ -251,6 +255,17 @@ public struct EffectResolver: Sendable {
             if let a = try number(args, "amount", def) { raw = a * s }
             if let p = try number(args, "pctMaxHP", def) { raw = Double(maxHP) * p * s }
             if let m = try number(args, "valueMult", def) { raw = Double(value ?? 0) * m * s }
+            // Torenschild (F6-2, `shieldFaceMult`): the hero's shield faces give more.
+            if me == .hero, l.kind == .face, database[l.source.id]?.faceData?.role == .shield {
+                raw *= ItemRules(resolver: self).shieldFaceMult(run)
+            }
+            // Waakschild (F6-2): `when: nextRound` keeps the shield for the start of the next round.
+            if args["when"]?.stringValue == "nextRound", var combat = run.combat {
+                combat.scheduled.append(ScheduledEffect(source: l.source, path: l.path, owner: me, round: combat.round + 1))
+                run.combat = combat
+                log("scheduled for round \(combat.round + 1)")
+                break
+            }
             let amount = max(0, Self.whole(raw))
             updateSide(me, &run) { $0.shield += amount }
             log("+\(amount) shield")
@@ -340,8 +355,18 @@ public struct EffectResolver: Sendable {
             run.combat = combat
             log("−\(removable) enemy dice")
         case "applyStatus":
-            guard run.combat != nil else { break }
             let status = args.stringValue ?? args["status"]?.stringValue ?? ""
+            // Fase 6 (F6-2): `keen` is the hero's own status for the next fight (Tweelingdolk). It waits in
+            // `hero.statuses` and becomes a modifier at the start of that fight (EnemyFactory); never stacks.
+            if status == StatusSystem.keen {
+                guard me == .hero else { log("keen is a hero status"); break }
+                if !run.hero.statuses.contains(where: { $0.status == status }) {
+                    run.hero.statuses.append(StatusInstance(status: status, stacks: 1, roundsLeft: 1))
+                }
+                log("keen for the next fight")
+                break
+            }
+            guard run.combat != nil else { break }
             guard Vocabulary.coreStatuses.contains(status) else {
                 throw EffectError.notYet("status \(status)", phase: "Fase 8")
             }
@@ -370,6 +395,10 @@ public struct EffectResolver: Sendable {
             result.strike.append((me, .modifyStrike(mult: mult, add: add, crit: args["crit"]?.stringValue,
                                                      noStrike: args["noStrike"]?.boolValue ?? false,
                                                      echoValueMult: try number(args, "echoValueMult", def))))
+            if args["ignoreDef"]?.boolValue == true { result.strike.append((me, .ignoreDef)) }
+            if let m = try number(args, "naturalCritLifestealMult", def) {
+                result.strike.append((me, .naturalCritLifesteal(mult: 1 + (m - 1) * s)))
+            }
             log("strike modifier")
         case "bonusDamage":
             result.strike.append((me, .bonusDamage(amount: try number(args, "amount", def).map { $0 * s },

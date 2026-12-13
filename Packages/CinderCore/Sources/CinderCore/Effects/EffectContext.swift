@@ -194,6 +194,10 @@ extension EffectResolver {
             return strikes > 0 && strikes % n == 0
         case "isBoss":
             return (combat?.encounter == .boss) == (arg.boolValue ?? true)
+        case "tookNoDamage":
+            // Fase 6 (F6-2): no HP or shield damage to the own side this round (`counters.damageTakenThisRound`).
+            guard let combat else { return false }
+            return (l.owner == .hero ? combat.hero : combat.enemySide).counters.damageTakenThisRound == 0
         case "isElite":
             return (combat?.encounter == .elite) == (arg.boolValue ?? true)
         case "riteIs":

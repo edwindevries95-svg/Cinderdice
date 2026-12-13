@@ -120,6 +120,9 @@
     "curseSlow": {
       "speed": -0.2
     },
+    "keen": {
+      "critRate": 0.15
+    },
     "burn": {
       "base": 2,
       "atkPct": 0.1,

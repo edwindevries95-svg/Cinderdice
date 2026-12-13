@@ -79,17 +79,32 @@
   {
     "id": "gearBase.cleaver_shield",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gearBase.cleaver_shield.name",
     "description": "loc:gearBase.cleaver_shield.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.1",
-      "Slot": "Schild",
-      "Naam": "Kliefschild",
-      "Primair": "Counter +8%",
-      "Afweging": "Def ×0,8",
-      "Dobbelsteenkoppeling": "counter met je hoogste steen"
+    "flavor": "loc:gearBase.cleaver_shield.flavor",
+    "origin": "X",
+    "tags": [
+      "counter"
+    ],
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "custom": {
+            "id": "gearBase.cleaver_shield",
+            "rule": "counterHighestDie"
+          }
+        }
+      }
+    ],
+    "gearBase": {
+      "slot": "shield",
+      "primary": "counter",
+      "archetype": {
+        "strong": "counter",
+        "weak": "def"
+      }
     }
   },
   {
@@ -301,17 +316,36 @@
   {
     "id": "gearBase.tower",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gearBase.tower.name",
     "description": "loc:gearBase.tower.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.1",
-      "Slot": "Schild",
-      "Naam": "Torenschild",
-      "Primair": "Def ×1,2",
-      "Afweging": "Speed ×0,8",
-      "Dobbelsteenkoppeling": "schildvlakken +50%"
+    "flavor": "loc:gearBase.tower.flavor",
+    "origin": "X",
+    "tags": [
+      "def"
+    ],
+    "balance": {
+      "shieldFaceMult": 1.5
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "effect": {
+          "custom": {
+            "id": "gearBase.tower",
+            "rule": "shieldFaceMult",
+            "mult": "{shieldFaceMult}"
+          }
+        }
+      }
+    ],
+    "gearBase": {
+      "slot": "shield",
+      "primary": "def",
+      "archetype": {
+        "strong": "def",
+        "weak": "speed"
+      }
     }
   }
 ]

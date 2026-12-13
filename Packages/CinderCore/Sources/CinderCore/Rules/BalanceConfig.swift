@@ -54,7 +54,9 @@ public struct BalanceConfig: Codable, Equatable, Sendable {
         public struct Burn: Codable, Equatable, Sendable { public var base: Int, atkPct: Double, rounds: Int, maxStacks: Int }
         public struct Chain: Codable, Equatable, Sendable { public var maxCarryPctOfTargetHP: Double }
         public struct Shadow: Codable, Equatable, Sendable { public var def: Int, rounds: Int, maxStacks: Int }
-        public var scorch: Scorch, curseSlow: CurseSlow, burn: Burn, chain: Chain, shadow: Shadow
+        /// Fase 6 (F6-2): the hero's `keen` status gives this Crit Rate for one whole fight.
+        public struct Keen: Codable, Equatable, Sendable { public var critRate: Double }
+        public var scorch: Scorch, curseSlow: CurseSlow, burn: Burn, chain: Chain, shadow: Shadow, keen: Keen
     }
     public struct StatStep: Codable, Equatable, Sendable {
         public var perFloorPerSource: Int

@@ -24,6 +24,9 @@ public struct StatusSystem: Sendable {
     public let table: ScalingTable
     /// The content ID of Ketenvloek, the source of its speed modifier.
     public static let curseSlowSource: ContentID = "modifier.curse_slow"
+    /// Fase 6 (F6-2): the hero's run status for the next fight (`statuses.keen.critRate`, Tweelingdolk).
+    public static let keen = "keen"
+    public static let keenSource: ContentID = "gear.weapon.twin_dagger"
 
     public init(balance: BalanceConfig) {
         self.balance = balance

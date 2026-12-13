@@ -47,18 +47,48 @@
   {
     "id": "pet.candle_moth",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:pet.candle_moth.name",
     "description": "loc:pet.candle_moth.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "10",
-      "Naam": "Kaarsmot",
-      "Pack": "core",
-      "Rol": "herstel",
-      "Vaardigheid (cooldown in rondes)": "heal 8% max HP (cd 4)",
-      "Passief": "elke gegooide 1 → +1 HP (max 3 per ronde; heal-plafond)",
-      "Unlock": "winStage(stage.gravefields)"
+    "flavor": "loc:pet.candle_moth.flavor",
+    "origin": "X",
+    "tags": [
+      "sustain"
+    ],
+    "balance": {
+      "cooldown": 4,
+      "healPct": 0.08,
+      "onesHeal": 1
+    },
+    "effects": [
+      {
+        "trigger": "onFaceRolled",
+        "triggerParam": "1",
+        "effect": {
+          "heal": {
+            "amount": "{onesHeal}"
+          }
+        },
+        "budget": {
+          "scope": "perRound",
+          "max": 3
+        }
+      }
+    ],
+    "unlock": {
+      "type": "winStage",
+      "ref": "stage.gravefields"
+    },
+    "pet": {
+      "role": "heal",
+      "ability": {
+        "trigger": "onRoundEnd",
+        "effect": {
+          "healPct": {
+            "pct": "{healPct}"
+          }
+        }
+      }
     }
   },
   {

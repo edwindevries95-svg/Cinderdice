@@ -126,6 +126,17 @@ public struct ContentValidator: Sendable {
         }
         // CV-16: combinations
         if def.kind == .combo || def.kind == .rite { out += validateCombo(def) }
+        // CV-17 for items (Fase 6, F6-2): a `custom` rule of a relic or gear record must be a known passive item rule.
+        if [.relic, .gear, .gearBase].contains(def.kind) {
+            for e in def.allEffects {
+                guard let rule = e.spec.effect["custom"]?["rule"]?.stringValue else { continue }
+                if !ItemRules.rules.contains(rule) {
+                    err("CV-17", "\(e.path): unknown item rule '\(rule)' (\(ItemRules.rules.sorted().joined(separator: ", ")))")
+                } else if e.spec.trigger != "passive" {
+                    err("CV-17", "\(e.path): item rule '\(rule)' must be passive")
+                }
+            }
+        }
 
         // CV-02 / CV-07: references
         for ref in references(of: def) {

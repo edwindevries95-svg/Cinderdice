@@ -88,6 +88,7 @@ extension MinigameRules {
         let roll = pipeline.evaluate(dice, resolved, faces: faces, context: .movement, side: .hero, environment: .init())
         let wanted = beaconCount(sum: roll.movementTotal, min: try number("beaconsMin", of: builderField, in: database),
                                  max: try number("beaconsMax", of: builderField, in: database))
+            + ItemRules(database: database, balance: balance).extraBeacons(run)   // Bouwmeestersoog (F6-2), board cap below
         let placed = beaconTiles(from: index, count: wanted, beacons: run.board.beacons, boardSize: run.board.tiles.count,
                                  cap: balance.caps.beaconsMax)
         run.board.beacons = (run.board.beacons + placed).sorted()

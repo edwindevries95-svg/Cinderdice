@@ -254,6 +254,9 @@ andere waarde vraagt eerst een besluit over de invariant; `EventRunTests` (UT-EV
 stap 5.6-6 (F5-96 D-3) staat ook `winBonus` (20) van `event.thief` in de content; de NL- en EN-tekst noemen "+ 20"
 letterlijk (`EventContentTests`). De Ketenvloek geeft in elk gevecht Speed `statuses.curseSlow.speed` (−0,2) en stapelt
 niet met de status van Ijzige aanraking: samen hoogstens −0,2 (F5-96 D-4).
+Sinds Fase 6 (F6-2) geeft de status Scherp (`keen`, van de Tweelingdolk na een dubbel op het pad) het volgende gevecht
+Crit Rate `statuses.keen.critRate` (+0,15), het hele gevecht; de status stapelt niet en is daarna op. De NL- en EN-tekst
+van de Tweelingdolk noemen "+15%" letterlijk.
 
 Normaal 2 · Schaduwwacht/Elite/Kampioen 3 (Kampioen: basis + 1) · Baas 3–4 (CATALOG §4). Normale
 vijanden: geen rites. Bazen: Slagrites, Crit 5%. Vijanden: `enemy.critRate` 0, `enemy.critDmg` ×1,5 (D20, F4-25). **A**
@@ -559,3 +562,4 @@ reroll. **A**, validatie V-07.
 | 2026-12-13 | `scaling.boss.hpMultiplier` 8 → **16**, `atkMultiplier` 1,2 → **0,7** (O-16 besloten, F5-141; D21 herzien); geldt voor elke baas | G4 met echte builds niet gehaald (3,23 rondes) | `reports/runs-2026-12-13-greedy/BAAS_VARIANTEN.md` (S) |
 | 2026-12-13 | `scaling.shadow.statMult` 1,5 → **1,2**, `combat.gateHealPct` 0,1 → **0,2** (O-23 besloten, F5-144) | G6 met echte builds niet gehaald (10,9 % runwinst met `greedy`) | `reports/runs-2026-12-13-o16/G6_VARIANTEN.md` (S) |
 | 2026-12-13 | `drops.normalGearChance` 0,3 → **0,45** (F5-149) | Gebruiker: gear "mag vaker gevonden worden" | `reports/runs-2026-12-13-gear45/` (S): runwinst `greedy` 22,9 → 28,7 %, G6 blijft gehaald |
+| 2026-12-13 | nieuw: `statuses.keen.critRate` **0,15** (F6-2) | Fase 6: Tweelingdolk ("+15% Crit Rate in het volgende gevecht", CATALOG) | Waarde uit de catalogus; meting per item in F6-3 |

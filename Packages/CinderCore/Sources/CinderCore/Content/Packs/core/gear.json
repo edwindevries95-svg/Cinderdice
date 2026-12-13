@@ -2,85 +2,186 @@
   {
     "id": "gear.boots.last_march",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gear.boots.last_march.name",
     "description": "loc:gear.boots.last_march.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.2",
-      "Naam": "Rouwlaarzen van de Laatste Mars",
-      "Basis": "mourning_boots",
-      "Uniek effect": "Kill Recovery ×2 op verdiepingen ≥ 7"
+    "flavor": "loc:gear.boots.last_march.flavor",
+    "origin": "X",
+    "rarity": "legendary",
+    "tags": [
+      "sustain"
+    ],
+    "balance": {
+      "killRecoveryPct": 1.0
+    },
+    "effects": [
+      {
+        "trigger": "passive",
+        "condition": {
+          "floorGte": 7
+        },
+        "effect": {
+          "statMul": {
+            "stat": "killRecovery",
+            "amount": "{killRecoveryPct}"
+          }
+        }
+      }
+    ],
+    "gear": {
+      "base": "gearBase.mourning_boots"
     }
   },
   {
     "id": "gear.boots.pilgrim_soles",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gear.boots.pilgrim_soles.name",
     "description": "loc:gear.boots.pilgrim_soles.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.2",
-      "Naam": "Pelgrimszolen ✎",
-      "Basis": "moss_treads",
-      "Uniek effect": "de Poort passeren → +1 Graveerteken (D23)"
+    "flavor": "loc:gear.boots.pilgrim_soles.flavor",
+    "origin": "X",
+    "rarity": "legendary",
+    "tags": [
+      "dice"
+    ],
+    "balance": {
+      "tokens": 1
+    },
+    "effects": [
+      {
+        "trigger": "onLapComplete",
+        "effect": {
+          "gainEngravingToken": {
+            "amount": "{tokens}"
+          }
+        }
+      }
+    ],
+    "gear": {
+      "base": "gearBase.moss_treads"
     }
   },
   {
     "id": "gear.gloves.dice_gloves",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gear.gloves.dice_gloves.name",
     "description": "loc:gear.gloves.dice_gloves.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.2",
-      "Naam": "Dobbelaarshandschoenen",
-      "Basis": "iron_gloves",
-      "Uniek effect": "stap 4: je laagste Slagsteen +1"
+    "flavor": "loc:gear.gloves.dice_gloves.flavor",
+    "origin": "X",
+    "rarity": "legendary",
+    "tags": [
+      "dice"
+    ],
+    "balance": {
+      "add": 1
+    },
+    "effects": [
+      {
+        "trigger": "onCombatRoll",
+        "effect": {
+          "dieValueAdd": {
+            "amount": "{add}",
+            "target": "lowest"
+          }
+        }
+      }
+    ],
+    "gear": {
+      "base": "gearBase.iron_gloves"
     }
   },
   {
     "id": "gear.gloves.leech_grip",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gear.gloves.leech_grip.name",
     "description": "loc:gear.gloves.leech_grip.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.2",
-      "Naam": "Zuigersgreep",
-      "Basis": "blood_gloves",
-      "Uniek effect": "Lifesteal ×2 op natuurlijke crits"
+    "flavor": "loc:gear.gloves.leech_grip.flavor",
+    "origin": "X",
+    "rarity": "legendary",
+    "tags": [
+      "crit",
+      "sustain"
+    ],
+    "balance": {
+      "lifestealMult": 2
+    },
+    "effects": [
+      {
+        "trigger": "onStrike",
+        "effect": {
+          "modifyStrike": {
+            "naturalCritLifestealMult": "{lifestealMult}"
+          }
+        }
+      }
+    ],
+    "gear": {
+      "base": "gearBase.blood_gloves"
     }
   },
   {
     "id": "gear.shield.vigil_shield",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gear.shield.vigil_shield.name",
     "description": "loc:gear.shield.vigil_shield.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.2",
-      "Naam": "Waakschild",
-      "Basis": "tower",
-      "Uniek effect": "een ronde zonder ontvangen schade → +4 schild volgende ronde"
+    "flavor": "loc:gear.shield.vigil_shield.flavor",
+    "origin": "X",
+    "rarity": "legendary",
+    "tags": [
+      "def"
+    ],
+    "balance": {
+      "shield": 4
+    },
+    "effects": [
+      {
+        "trigger": "onRoundEnd",
+        "condition": {
+          "tookNoDamage": true
+        },
+        "effect": {
+          "addShield": {
+            "amount": "{shield}",
+            "when": "nextRound"
+          }
+        }
+      }
+    ],
+    "gear": {
+      "base": "gearBase.tower"
     }
   },
   {
     "id": "gear.weapon.bell_hammer",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gear.weapon.bell_hammer.name",
     "description": "loc:gear.weapon.bell_hammer.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.2",
-      "Naam": "Klokhamer",
-      "Basis": "hammer",
-      "Uniek effect": "Drieling of beter → alle slagen deze ronde negeren Def"
+    "flavor": "loc:gear.weapon.bell_hammer.flavor",
+    "origin": "X",
+    "rarity": "legendary",
+    "tags": [
+      "atk",
+      "high"
+    ],
+    "effects": [
+      {
+        "trigger": "onStrike",
+        "condition": {
+          "comboAtLeast": "combo.triple"
+        },
+        "effect": {
+          "modifyStrike": {
+            "ignoreDef": true
+          }
+        }
+      }
+    ],
+    "gear": {
+      "base": "gearBase.hammer"
     }
   },
   {
@@ -122,15 +223,28 @@
   {
     "id": "gear.weapon.twin_dagger",
     "pack": "core",
-    "status": "stub",
+    "status": "ready",
     "name": "loc:gear.weapon.twin_dagger.name",
     "description": "loc:gear.weapon.twin_dagger.desc",
-    "tags": [],
-    "design": {
-      "catalogSection": "8.2",
-      "Naam": "Tweelingdolk",
-      "Basis": "dagger",
-      "Uniek effect": "bewegingsdubbel → volgend gevecht +15% Crit Rate"
+    "flavor": "loc:gear.weapon.twin_dagger.flavor",
+    "origin": "X",
+    "rarity": "legendary",
+    "tags": [
+      "crit",
+      "dice"
+    ],
+    "effects": [
+      {
+        "trigger": "onDouble",
+        "effect": {
+          "applyStatus": {
+            "status": "keen"
+          }
+        }
+      }
+    ],
+    "gear": {
+      "base": "gearBase.dagger"
     }
   }
 ]
