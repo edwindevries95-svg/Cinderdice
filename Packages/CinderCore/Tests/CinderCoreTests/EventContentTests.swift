@@ -125,11 +125,11 @@ final class EventContentTests: XCTestCase {
     /// flavor line in `core/loc/nl.json`; the expansion and lab tables are unchanged. The second clean-up of issue #44
     /// (F5-131) rewrites seven player texts (Dief, Schaduwwacht, Kampioen, Duelkring, Asvorst-schaduw) without design
     /// notation. Issue #54 (F5-136) gives the five blessings and two talismans it made ready a description without design
-    /// notation and a flavor line.
+    /// notation and a flavor line. The Poort heals 20 % since O-23 (F5-144); its text says so since F5-145.
     func test_theDutchTablesArePinned() throws {
         let root = try PackLoader.bundledPacksURL
         let pinned: [String: String] = [
-            "core/loc/nl.json": "5c1ecc430f45a753db32ab9807c0a979dd839b529893aa4cac6f7a70df56f705",
+            "core/loc/nl.json": "522ef5589a6883106495c22c6282231b5fe2010bf190c7b60088a51f40c07de8",
             "expansion/loc/nl.json": "8c3dc09b14ed84699bf069e3cfcc03db367f7abf61cffe32aa07381247451e06",
             "lab/loc/nl.json": "8c2648251f846faa1a3ac097c620397ebee29d67201e96cdbed1ccc2fb94c444",
         ]
