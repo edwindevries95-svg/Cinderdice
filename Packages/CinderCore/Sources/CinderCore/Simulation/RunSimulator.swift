@@ -89,12 +89,24 @@ public enum RunSimulator {
         public var meta: MetaLoadout
         /// Issue #18 (F5-137): the bot that plays; `random` by default.
         public var bot: BotKind
+        /// Fase 6 (F6-3): gear records worn from the start, legendary, in the slot of their base (measuring one item).
+        public var startGear: [ContentID] = []
 
         public init(ruleset: Ruleset = .core, stage: ContentID = "stage.gravefields", maxActions: Int = 20_000,
                     roundTrip: Bool = true, probeIllegal: Bool = true, meta: MetaLoadout = .empty, bot: BotKind = .random) {
             self.ruleset = ruleset; self.stage = stage; self.maxActions = maxActions
             self.roundTrip = roundTrip; self.probeIllegal = probeIllegal; self.meta = meta; self.bot = bot
         }
+    }
+
+    public enum EquipError: Swift.Error, Equatable { case notGear(ContentID) }
+
+    /// Puts gear record `id` (a base or a unique) in the hero's slot of its base, legendary (F6-3, measuring one item).
+    static func equip(_ id: ContentID, _ run: inout RunState, database: ContentDatabase) throws {
+        guard let def = database[id] else { throw EquipError.notGear(id) }
+        let baseID = def.gearData?.base ?? id
+        guard let slot = database[baseID]?.gearBaseData?.slot else { throw EquipError.notGear(id) }
+        run.hero.gear[slot.rawValue] = GearInstance(defID: id, rarity: .legendary)
     }
 
     public struct Violation: Equatable, Sendable, CustomStringConvertible {
@@ -174,8 +186,9 @@ public enum RunSimulator {
                                finalSHA256: "", hpAboveMaxSteps: 0, violations: [])
         var m: RunManager
         do {
-            let run = try RunFactory.newRun(runID: runID(for: seed), seed: RunSeed(seed), ruleset: options.ruleset,
+            var run = try RunFactory.newRun(runID: runID(for: seed), seed: RunSeed(seed), ruleset: options.ruleset,
                                             stage: options.stage, meta: options.meta, database: database, balance: balance)
+            for id in options.startGear { try Self.equip(id, &run, database: database) }
             m = try RunManager(run: run, database: database, balance: balance)
         } catch {
             fail(nil, "the new run cannot be made: \(error)")

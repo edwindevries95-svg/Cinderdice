@@ -54,6 +54,9 @@ struct RunBatch {
         var md: [String] = [
             "# Runrapport Fase 5 stap 5.11 — bot `\(options.bot.rawValue)` (\(passed ? "geslaagd" : "NIET geslaagd"))", "",
             "- Datum: \(date) · commit: `\(commit)` · commando: `cinder-tool simulate-runs --n \(n) --seed \(String(base, radix: 16)) --determinism \(determinism)\(options.roundTrip ? "" : " --no-roundtrip")\(options.probeIllegal ? "" : " --no-probe")\(options.stage == "stage.gravefields" ? "" : " --stage \(options.stage.rawValue)")\(options.bot == .random ? "" : " --bot \(options.bot.rawValue)")`",
+            "- Loadout (F6-3): relics \(options.meta.relics.isEmpty ? "geen" : options.meta.relics.map { "`\($0.defID.rawValue)`" }.joined(separator: ", ")); "
+                + "pet \(options.meta.pet.map { "`\($0.defID.rawValue)`" } ?? "geen"); gear vanaf de start "
+                + "\(options.startGear.isEmpty ? "geen" : options.startGear.map { "`\($0.rawValue)` (legendary)" }.joined(separator: ", ")).",
             "- Profiel `\(profile.rawValue)`, Stage `\(options.stage.rawValue)`; contentHash `\(db.contentHash)`; balanshash `\(balance.hash)`.",
             "- Methode: F5-125. "
                 + (options.bot == .random

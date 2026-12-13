@@ -318,6 +318,8 @@ public struct HeirloomLoadout: Codable, Equatable, Sendable {
 public struct RelicLoadoutEntry: Codable, Equatable, Sendable {
     public var defID: ContentID
     public var stars: Int
+
+    public init(defID: ContentID, stars: Int) { self.defID = defID; self.stars = stars }
 }
 
 /// Meta progression frozen at the start of a run (GAME_DESIGN §10, rule 2). Relics only arrive in a run this way (D39).
@@ -331,6 +333,8 @@ public struct MetaLoadout: Codable, Equatable, Sendable {
     public struct PetLoadout: Codable, Equatable, Sendable {
         public var defID: ContentID
         public var level: Int
+
+        public init(defID: ContentID, level: Int) { self.defID = defID; self.level = level }
     }
 
     public static let empty = MetaLoadout(training: [:], heirlooms: [], relics: [], pet: nil, startOption: nil)

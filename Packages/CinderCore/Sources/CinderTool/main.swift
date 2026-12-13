@@ -16,6 +16,7 @@ import Foundation
 //                                    SIM-02 and SIM-04 of step 10 (F4-87): report.md + CSV; compare with Tools/sim_compare.py
 //                                    play a scenario fight (CombatEngine) to the end and print every event and save point (DT-10)
 //   cinder-tool simulate-runs [--n 10000] [--seed HEX] [--determinism 100] [--no-roundtrip] [--no-probe] [--max-actions N]
+//                             [--relic ID]… [--pet ID] [--gear ID]…  (F6-3: measure one item)
 //                                    [--stage ID] [--bot random|greedy] [--out DIR] [--commit C] [--date D]
 //                                    step 5.11 (F5-125): whole runs with the bot `random`, checked after every action;
 //                                    report.md + runs.csv; exit code 1 when a requirement fails
@@ -183,6 +184,12 @@ case "simulate-runs":
         guard let kind = BotKind(rawValue: bot) else { print("unknown bot \(bot); use random or greedy"); exit(1) }
         options.bot = kind
     }
+    // Fase 6 (F6-3): measure one item. `--relic ID` (☆1) and `--pet ID` go in the profile loadout, `--gear ID` is worn
+    // from the start; each may be given more than once.
+    func all(_ name: String) -> [String] { args.indices.filter { args[$0] == name && $0 + 1 < args.count }.map { args[$0 + 1] } }
+    options.meta.relics = all("--relic").map { RelicLoadoutEntry(defID: ContentID($0), stars: 1) }
+    if let pet = argument("--pet", in: args) { options.meta.pet = MetaLoadout.PetLoadout(defID: ContentID(pet), level: 1) }
+    options.startGear = all("--gear").map { ContentID($0) }
     let batch = RunBatch(n: argument("--n", in: args).flatMap(Int.init) ?? 10_000,
                          base: argument("--seed", in: args).flatMap { UInt64($0, radix: 16) } ?? RunSimulationSeeds.release,
                          determinism: argument("--determinism", in: args).flatMap(Int.init) ?? 100,
