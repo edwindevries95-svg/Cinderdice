@@ -391,9 +391,9 @@ final class CombatEngineTests: XCTestCase {
     func test_graveHoundRemovesADieNextRound() throws {
         let run = try fight(pet: "pet.grave_hound", hero: { $0.atkMilli = 1500; $0.maxHP = 400 })
         let all = rounds(try play(run).events)
-        // Round 1 end: the ability fires (scheduled); round 2: the enemy rolls one die less; cooldown 3 → again at round 4.
+        // Round 1 end: the ability fires (scheduled); round 2: the enemy rolls one die less; cooldown 4 (F6-11) → again at round 5.
         let fired = all.indices.filter { n in all[n].contains { if case .effect(let l) = $0 { return l.trigger == "pet.ability" }; return false } }
-        XCTAssertEqual(Array(fired.prefix(2)), [0, 3])
+        XCTAssertEqual(Array(fired.prefix(2)), [0, 4])
         XCTAssertEqual(diceValues(all[0], .enemy).count, 2)
         XCTAssertEqual(diceValues(all[1], .enemy).count, balance.caps.enemyDiceMin)
     }

@@ -310,19 +310,18 @@ struct SpeedControl: View {
     let session: GameSession
 
     var body: some View {
-        @Bindable var model = model
-        return HStack(spacing: 8) {
-            Picker(model.text(.runSpeed), selection: $model.speed) {
-                Text(verbatim: "1×").tag(EventPlayer.Speed.x1)
-                Text(verbatim: "2×").tag(EventPlayer.Speed.x2)
-                Text(verbatim: "4×").tag(EventPlayer.Speed.x4)
-                Text(model.text(.runSpeedInstant)).tag(EventPlayer.Speed.instant)
+        HStack(spacing: 8) {
+            // One button cycles 1× → 2× → 4× → Instant → 1× (user 2026-12-14).
+            Button { model.speed = Self.next(after: model.speed) } label: {
+                Text(label(model.speed))
+                    .monospacedDigit()
+                    .frame(minWidth: 52)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            .buttonStyle(EmberButtonStyle())
             .controlSize(.small)
-            .frame(width: 190)
             .help(model.text(.runSpeed))
+            .accessibilityLabel(model.text(.runSpeed))
+            .accessibilityValue(label(model.speed))
             Button(model.text(.runSkip)) { session.player.skip() }
                 .buttonStyle(EmberButtonStyle())
                 .controlSize(.small)
@@ -331,5 +330,21 @@ struct SpeedControl: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(ObsidianPanel(cornerRadius: 9, inset: false).opacity(0.92))
+    }
+
+    /// The speed after `speed` in the cycle 1× → 2× → 4× → Instant, and back to 1× after Instant.
+    static func next(after speed: EventPlayer.Speed) -> EventPlayer.Speed {
+        let all = EventPlayer.Speed.allCases
+        let i = all.firstIndex(of: speed) ?? 0
+        return all[(i + 1) % all.count]
+    }
+
+    private func label(_ speed: EventPlayer.Speed) -> String {
+        switch speed {
+        case .x1: return "1×"
+        case .x2: return "2×"
+        case .x4: return "4×"
+        case .instant: return model.text(.runSpeedInstant)
+        }
     }
 }

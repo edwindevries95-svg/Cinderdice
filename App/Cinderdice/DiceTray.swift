@@ -28,19 +28,20 @@ struct TableView: View {
                 CombatStage(model: model, session: session, screen: screen, arena: arena, showTray: !equipmentInWing)
                     .transition(.opacity)
             } else {
-                VStack(spacing: 14) {
+                VStack(spacing: 10) {
                     BoardView(model: model, session: session, screen: screen, hovered: $pointed)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     // The equipment shows in the hero wing when that is there, not twice.
                     let equipment = equipmentInWing ? nil : screen.equipment
                     DiceTrayView(model: model, session: session, panel: screen.panel, equipment: equipment,
                                  row: screen.effects.rowSlots)
-                        .frame(maxWidth: 720)
-                        .frame(height: equipment == nil ? 186 : 150)
+                        // Smaller since 2026-12-14 (user: "iets kleiner waardoor ik meer van het bord zie").
+                        .frame(maxWidth: 620)
+                        .frame(height: equipment == nil ? 144 : 128)
                 }
                 .padding(.horizontal, 24)
-                .padding(.top, 14)
-                .padding(.bottom, 18)
+                .padding(.top, 12)
+                .padding(.bottom, 12)
                 .transition(.opacity)
             }
         }
@@ -118,22 +119,22 @@ struct DiceTrayView: View {
     var body: some View {
         let rolled = panel.preview?.dice ?? []
         let rolling = rolled.isEmpty ? nil : rollProgress
-        HStack(spacing: 14) {
+        HStack(spacing: 10) {
             if let equipment {
                 EquipmentBar(model: model, session: session, equipment: equipment)
                     .transition(.opacity)
             } else {
-                VStack(spacing: 8) {
+                VStack(spacing: 6) {
                     felt(dice: rolled.isEmpty ? lastDice : rolled, kinds: rolled.isEmpty ? lastKinds : panel.preview?.diceIDs,
                          progress: rolling ?? 1, resting: rolled.isEmpty)
                     SlagrijStrap(model: model, session: session, row: row)
-                        .frame(height: 30)
+                        .frame(height: 24)
                 }
             }
             side(rolling: rolling != nil)
-                .frame(width: 190)
+                .frame(width: 170)
         }
-        .padding(14)
+        .padding(10)
         .background(box)
         .onChange(of: rolled) {
             if !rolled.isEmpty { lastDice = rolled; lastKinds = panel.preview?.diceIDs ?? [] }
@@ -189,7 +190,7 @@ struct DiceTrayView: View {
 
     @ViewBuilder
     private func side(rolling: Bool) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             // A card shows the problem itself; otherwise the tray does.
             if let problem = session.problem, !BoardView.isCard(panel.kind) {
                 Text(model.message(problem))
@@ -210,7 +211,7 @@ struct DiceTrayView: View {
             } else if !rolling {
                 if let preview = panel.preview {
                     Text(model.text(UILine(.panelPreview, ["total": "\(preview.total)"])))
-                        .font(.system(size: 18, weight: .bold, design: .serif))
+                        .font(.system(size: 16, weight: .bold, design: .serif))
                         .foregroundStyle(Theme.ember)
                     if let landing = panel.subject {
                         Text(model.text(UILine(.panelLanding, ["tile": session.contentName(landing)])))
@@ -299,6 +300,6 @@ private struct SlagrijStrap: View {
                     .help(session.contentName(kind))
             }
         }
-        .frame(width: 26, height: 26)
+        .frame(width: 20, height: 20)
     }
 }
